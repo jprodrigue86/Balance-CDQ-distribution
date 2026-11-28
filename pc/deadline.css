@@ -17,7 +17,7 @@
 
 #deadline-panel [data-field=heading]{scroll-margin-top:82px}
 
-html body .bottom-nav .bottom-nav-item[data-open-deadlines] > small{--cdq-ink:#ebc45a!important;color:#ebc45a!important;-webkit-text-fill-color:#ebc45a!important;text-shadow:0 0 5px #7b5b22!important}
+html body .bottom-nav .bottom-nav-item[data-open-deadlines] > small{color:white!important;-webkit-text-fill-color:white!important;text-shadow:none!important}
 
 #deadline-panel .deadline-body{max-width:770px;padding:14px 12px}
 .deadline-bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -35,3 +35,5 @@ html body .bottom-nav .bottom-nav-item[data-open-deadlines] > small{--cdq-ink:#e
 #deadline-panel:has([data-band=red][aria-pressed=true]) .equipment-list{border-color:#ef595a}
 #deadline-panel .equipment-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:40px;padding:6px 2px;text-align:left;background:transparent;border:0;border-radius:0;font-size:.89em}
 .equipment-row time{white-space:nowrap}
+
+#deadline-panel #deadline-title{color:white!important;-webkit-text-fill-color:white!important}

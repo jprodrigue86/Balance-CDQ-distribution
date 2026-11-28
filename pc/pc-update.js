@@ -13,6 +13,8 @@
     const center=document.querySelector('.cdq-update-center');
     if(center){
       text(center.querySelector('.cdq-update-help'),'Application PC : les mises à jour se téléchargent automatiquement et s’installent après la fermeture de vos documents, pendant une période d’inactivité.');
+      text(center.querySelector('#cdqUpdateInstalled'),'V'+version);
+      text(center.querySelector('#cdqUpdateLatest'),state.latestVersion?'V'+state.latestVersion:'—');
       const status=center.querySelector('#cdqUpdateStatus');text(status,state.message);
       const install=center.querySelector('#cdqInstallUpdateButton');
       if(install){install.disabled=!state.available||state.checking;text(install,state.available?'Mettre à jour et relancer':'Mise à jour PC');install.title='Mise à jour PC';}
@@ -22,6 +24,7 @@
     if(banner){banner.classList.toggle('show',!!state.available);text(banner.querySelector('span'),'Une mise à jour PC est prête.');}
     document.querySelectorAll('#cdqAndroidUpdaterBoxV2313,#cdqAndroidUpdaterButtonV2316').forEach(n=>{n.hidden=true;});
   }
+  window.cdqRenderPcUpdate=render;
   function schedule(){if(scheduled)return;scheduled=true;setTimeout(render,60);}
   function parentRequest(type){window.parent.postMessage({type},origin);}
   function mountFrame(){
@@ -109,7 +112,7 @@
     const frame=document.getElementById('app');
     if(frame?.contentWindow)frame.contentWindow.postMessage({type:'CDQ_PC_STATUS',state},origin);
   }
-  function status(message,available=false,busy=false){state={message,available,checking:busy};post();startupLabel();if(available)scheduleAutomatic();}
+  function status(message,available=false,busy=false){state={message,available,checking:busy,latestVersion:latest&&latest.release!==current?latest.version:null};post();startupLabel();if(available)scheduleAutomatic();}
   const verifiedWorkerReleases=new WeakMap();
   async function workerRelease(worker) {
     if (!worker) return '';
@@ -201,7 +204,7 @@
           }
         }
         if(await waiting())return;
-        if(latest.release===current)status('Version PC '+version+' à jour.');
+        if(latest.release===current)status('Version PC '+version+' à jour. Vérifiée à '+new Date().toLocaleTimeString('fr-CA')+'.');
         else status('Préparation de la mise à jour PC… Vous pouvez continuer à travailler.');
       }catch(error){latest=null;installFailed=true;status(error?.message||'Vérification impossible. Réessayez.');}
       finally{checking=null;}

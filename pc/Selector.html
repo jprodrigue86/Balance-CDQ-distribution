@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.46" data-cdq-pc-release="461e1a0ac72387dc0ea16d427c2899c35b19361a660202bede101ee5eca0014d">
+<html data-cdq-pc-version="29.48" data-cdq-pc-release="fd9611e0d25ea55f82cbd9dc1c72e99b48c83c7b6e353a958dd321a06715a70f">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -947,7 +947,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.27-v29.43-themes-echeances-pc">
+<meta name="cdq-package-build" content="2026.11.28-v29.48-certificat-equipe">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1001,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.27-v29.43-themes-echeances-pc'
+    build:'2026.11.28-v29.48-certificat-equipe'
   });
 }
 
@@ -1014,7 +1014,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.27-v29.43-themes-echeances-pc'
+        build:'2026.11.28-v29.48-certificat-equipe'
       });
     }
   } catch(e) {}
@@ -12333,7 +12333,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.27-v29.43-themes-echeances-pc";
+  const CDQ_BUILD = "2026.11.28-v29.48-certificat-equipe";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13782,6 +13782,7 @@ async function cdqFetchNativeUpdateManifestV2547(){
 }
 
 function cdqRefreshUpdateCenterUI(){
+    if(window.cdqRenderPcUpdate){window.cdqRenderPcUpdate();return;}
     const status=document.getElementById("cdqUpdateStatus");
     const installed=document.getElementById("cdqUpdateInstalled");
     const latest=document.getElementById("cdqUpdateLatest");
@@ -14596,7 +14597,7 @@ function cdqOpenDisplaySettings(){
           '<div class="cdq-ui-scale-box">'+
             '<div class="cdq-ui-scale-head"><strong>Interface générale</strong><span id="cdqGeneralScaleValue" class="cdq-ui-scale-value">'+currentGeneral+' / 100</span></div>'+
             '<input id="cdqGeneralScaleRange" class="cdq-ui-scale-range" type="range" min="0" max="100" step="1" value="'+currentGeneral+'">'+
-            '<div class="cdq-ui-scale-ticks"><span>0 · compact</span><span>50 · téléphone</span><span>100 · grand</span></div>'+
+            '<div class="cdq-ui-scale-ticks"><span>0 · compact</span><span>50 · standard</span><span>100 · grand</span></div>'+
             '<div class="cdq-ui-scale-note">Réduit ou agrandit toute l’application. Sous 50, le mode compact est maintenant beaucoup plus fort pour les téléphones à affichage Android grossi. À 50, le format est adapté au téléphone. Les boutons restent accessibles.</div>'+
           '</div>'+
           '<div class="cdq-ui-scale-box" style="margin-top:10px">'+
@@ -14610,16 +14611,16 @@ function cdqOpenDisplaySettings(){
             '<div class="cdq-ui-scale-ticks"><span>Petites</span><span>50 · standard</span><span>Grandes</span></div>'+
             '<div class="cdq-ui-scale-note">Ajuste notamment les icônes de navigation, dossiers, fichiers et raccourcis.</div>'+
           '</div>'+
-          '<button id="cdqUiScaleResetAll" type="button" class="cdq-ui-scale-reset">Remettre les trois réglages à 50</button>'+
+
         '</div>'+
         '<div class="cdq-display-group"><div class="cdq-display-label">Gestes</div>'+
           '<div class="cdq-setting-row"><span>Appui long</span><div class="cdq-setting-buttons"><button data-long="700">0,7 s</button><button data-long="1000">1,0 s</button><button data-long="1300">1,3 s</button></div></div>'+
-          '<div class="cdq-setting-row"><span>Glissement</span><div class="cdq-setting-buttons"><button data-swipe="souple">Souple</button><button data-swipe="normal">Normal</button><button data-swipe="ferme">Ferme</button></div></div>'+
+
         '</div>'+
 
         '<div class="cdq-display-group"><div class="cdq-display-label">Mise à jour</div>'+
           '<div class="cdq-update-center">'+
-            '<div class="cdq-update-line"><strong>Version installée</strong><span id="cdqUpdateInstalled">'+cdqVersionLabelV87(CDQ_BUILD)+'</span></div>'+
+            '<div class="cdq-update-line"><strong>Version installée</strong><span id="cdqUpdateInstalled">'+document.documentElement.dataset.cdqPcVersion+'</span></div>'+
             '<div class="cdq-update-line"><strong>Version disponible</strong><span id="cdqUpdateLatest">—</span></div>'+
             '<div class="cdq-update-line"><strong>État</strong><span id="cdqUpdateStatus" class="cdq-update-state checking">Vérification en cours…</span></div>'+
             '<div class="cdq-update-help">Le bouton Installer applique la dernière version publiée. Un seul redémarrage peut demander la biométrie une fois.</div>'+
@@ -15004,7 +15005,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.27-v29.43-themes-echeances-pc";
+const CDQ_V19_BUILD = "2026.11.28-v29.48-certificat-equipe";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -15855,6 +15856,9 @@ function reportRuntimeV2636(){
       const context=()=>{guard(email,epoch);if(String(compagnieSelectionnee||'')!==String(clientId))throw Error('Le client a changé.');};
       const {resolveWeightDestination}=await import('./weights-creation-v2871.mjs');
       const {calibrationRpc}=await import('./calibration-feedback-v2566.mjs');
+      const {referencesForCreation}=await import('./weight-reference-settings.mjs');
+      options={...options,referenceRows:await referencesForCreation(email,requestId)};
+      context();
       folderId=await resolveWeightDestination({
         clientId:String(clientId),cachedRoot:cacheContenuCompagnies[String(clientId)],online:navigator.onLine!==false,
         readRoot:id=>calibrationRpc('obtenirContenuDossierParesseux',id,id),
@@ -15913,7 +15917,7 @@ function reportRuntimeV2636(){
         try{guard(email,epoch);if(event.data.email&&event.data.email!==email)throw Error('Le compte a changé.');if(!event.data.ok)throw Error(event.data.message||'Création du rapport impossible.');resolve({ok:true,local:true,nom:event.data.name});}catch(error){reject(error);}
       }
       window.addEventListener('message',receive);
-      cdqPostToPwa({type:'CDQ_OFFLINE_CREATE_LOCAL',email,requestId,modeleId:key,weightRowsV2871:options.weightRowsV2871,weightSelectionV2872:options.weightSelectionV2872,clientId,folderId,destinationName,prefill,existingNames,open:true});
+      cdqPostToPwa({type:'CDQ_OFFLINE_CREATE_LOCAL',email,requestId,modeleId:key,weightRowsV2871:options.weightRowsV2871,weightSelectionV2872:options.weightSelectionV2872,referenceRows:options.referenceRows,clientId,folderId,destinationName,prefill,existingNames,open:true});
       warm(clientId).then(async values=>{if(key==='poids')values=(await import('./report-field-aliases-v2819.mjs')).weightsCreationIdentityV2866(values);guard(email,epoch);cdqPostToPwa({type:'CDQ_OFFLINE_PREFILL_V2642',email,requestId,values});}).catch(()=>{});
     });
   };
@@ -19356,7 +19360,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.27-v29.43-themes-echeances-pc";
+const CDQ_V20_BUILD = "2026.11.28-v29.48-certificat-equipe";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20209,7 +20213,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.27-v29.43-themes-echeances-pc";
+const CDQ_V21_BUILD = "2026.11.28-v29.48-certificat-equipe";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -24207,26 +24211,16 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
         if(adminGroup&&!adminGroup.querySelector('button'))adminGroup.remove();
       }
     }
-    const preset = document.createElement('button'); preset.type = 'button'; preset.className = 'cdq-phone-preset';
-    preset.textContent = 'Format PC — 50 / 50 / 50';
-    preset.onclick = () => {
-      [['General', 50], ['Text', 50], ['Icon', 50]].forEach(([name, value]) => {
-        const range = modal.querySelector('#cdq' + name + 'ScaleRange');
-        if (range) { range.value = value; range.dispatchEvent(new Event('input', {bubbles: true})); range.dispatchEvent(new Event('change', {bubbles: true})); }
-      });
-      apply();
-    };
-    panels.sizes.prepend(preset);
     const notes = {
-      General: 'À 50, le format est adapté à la largeur du téléphone. Diminue pour compacter ou augmente pour espacer.',
+      General: 'À 50, le format PC est standard. Diminuez pour compacter ou augmentez pour espacer.',
       Text: 'À 50, les textes sont équilibrés. Les noms longs passent à la ligne.',
-      Icon: 'À 50, les icônes et leurs boutons sont proportionnés au téléphone.'
+      Icon: 'À 50, les icônes et leurs boutons ont la taille standard.'
     };
     Object.entries(notes).forEach(([name, text]) => {
       const note = modal.querySelector('#cdq' + name + 'ScaleRange')?.closest('.cdq-ui-scale-box')?.querySelector('.cdq-ui-scale-note');
       if (note) note.textContent = text;
     });
-    window.cdqPersonalSizing.mount(panels.sizes);
+
     tabs.firstChild.click();
     modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-label', 'Réglages');
     if (!modal.dataset.cdqCategoryNavigation) {
@@ -24710,7 +24704,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.27-v29.43-themes-echeances-pc',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.11.28-v29.48-certificat-equipe',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -26198,8 +26192,8 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  const root=document.documentElement,$=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
  const get=(k,f)=>{try{return localStorage.getItem(k)??f}catch{return f}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const owner=()=>{try{return String(utilisateurCourantEmail||'').toLowerCase()}catch{return ''}};
- const initial=['home','dossier','calibration','calcul','inventory','catalog','invoices','opportunities','settings','trash'];
- const orderKey=()=> 'cdqNavOrderV2708:'+owner();
+ const initial=['home','deadlines','dossier','calibration','calcul','inventory','catalog','invoices','opportunities','settings','trash'];
+ const orderKey=()=> 'cdqPcNavOrder:'+owner();
  function savedOrder(){let a=[];try{a=JSON.parse(get(orderKey(),'[]'))}catch{}if(!Array.isArray(a))a=[];const retired=a.includes('opportunityBoard');a=[...new Set(a.filter(k=>initial.includes(k)))];for(const [key,after]of [['catalog','inventory']])if(!a.includes(key)&&a.includes(after))a.splice(a.indexOf(after)+1,0,key);const order=[...new Set([...a,...initial])];
  if(!a.includes('settings')){
   const current=order.indexOf('settings');if(current>=0)order.splice(current,1);
@@ -26216,18 +26210,10 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
   $('#cdq-settings-tab-sizes',modal).textContent='Affichage';$('#cdq-settings-tab-appearance',modal).textContent='Thèmes';
   $('.cdq-modal-title',modal).textContent='Réglages';
   let close=$('.cdq-settings-close-v2708',modal);if(!close){close=button('×',()=>$('#cdqSettingsCloseV2294',modal).click());close.className='cdq-settings-close-v2708';close.setAttribute('aria-label','Fermer les réglages');$('.modal',modal).prepend(close);}
-  const sizing=$('.cdq-display-group',size);if(sizing)$('.cdq-display-label',sizing).textContent='Taille de l’interface';
-  const comfort=section('Confort de lecture','Réduisez les mouvements et les transitions pour un affichage plus calme.');
-  const reduced=button('Réduire les animations',()=>{put('cdqReducedMotionV2708',String(get('cdqReducedMotionV2708','false')!=='true'));motion();reduced.setAttribute('aria-pressed',root.dataset.cdqReducedMotionV2708)});reduced.setAttribute('aria-pressed',get('cdqReducedMotionV2708','false'));comfort.append(reduced);size.append(comfort);
   const account=$('#cdqDefaultGoogleStatusV2294',files)?.closest('section');if(account){$('h3',account).textContent='Compte Google par défaut';$('p',account).textContent='Choisissez le compte utilisé pour ouvrir les fichiers Google sur cet appareil.';files.prepend(account);}
   const reader=$('.cdq-display-group',files);if(reader){const title=$('.cdq-display-label',reader);if(title)title.textContent='Ouverture des PDF';}
   const group=$('.cdq-display-group',gestures);if(group){const label=$('.cdq-display-label',group);if(label)label.textContent='Sélection et actions des fichiers';const long=$('[data-long="700"]',group);if(long&&!$('[data-long="500"]',group)){const fast=long.cloneNode(true);fast.dataset.long='500';fast.textContent='0,5 s';fast.classList.toggle('active',get('cdqLongPressMs','1000')==='500');fast.onclick=()=>{window.cdqDisplaySetLongPressV2266?.('500');window.cdqDisplaySaveV2266?.();for(const b of all('[data-long]',group))b.classList.toggle('active',b===fast)};long.before(fast);}}
-  const swipe=section('Sensibilité du glissement','Souple : 44 px · Normal : 62 px · Ferme : 82 px. Glissez horizontalement ici pour comparer.');
-  const demo=document.createElement('div');demo.className='cdq-gesture-demo-v2708';demo.textContent='← Glissez pour essayer →';demo.setAttribute('role','status');let point=null;
-  demo.onpointerdown=e=>{point={id:e.pointerId,x:e.clientX,y:e.clientY};demo.setPointerCapture(e.pointerId)};
-  demo.onpointermove=e=>{if(point?.id!==e.pointerId)return;const dx=Math.abs(e.clientX-point.x),dy=Math.abs(e.clientY-point.y),threshold=obtenirSeuilGlissement();demo.textContent=Math.round(dx)+' / '+threshold+' px'+(dx>=threshold&&dx>dy*obtenirRatioGlissement()?' — Action ouverte ✓':'')};
-  demo.onpointerup=demo.onpointercancel=()=>{point=null};swipe.append(demo);gestures.append(swipe);
-  const navigation=section('Ordre des icônes','Sur Android et iPhone, maintenez une icône puis glissez-la à sa nouvelle place. L’ordre est conservé sur cet appareil pour votre compte.');
+  const navigation=section('Ordre des icônes','Maintenez une icône de la barre latérale, puis glissez-la vers le haut ou le bas. L’ordre est conservé sur cet appareil pour votre compte.');
   const choices=document.createElement('div');choices.className='cdq-settings-options-v2708';for(const ms of [500,700,1000]){const b=button((ms/1000).toLocaleString('fr-CA')+' s',()=>{put('cdqNavHoldMsV2708',String(ms));for(const x of choices.children)x.setAttribute('aria-pressed',String(x===b))});b.setAttribute('aria-pressed',String(get('cdqNavHoldMsV2708','700')===String(ms)));choices.append(b)}navigation.append(choices,button('Rétablir l’ordre des icônes',()=>{put(orderKey(),'[]');applyOrder();announce('Ordre des icônes rétabli.')}));gestures.append(navigation);
   for(const node of all(':scope > .cdq-display-group',advanced)){const title=$('.cdq-display-label',node);if(title)title.textContent=title.textContent.replace(/^[^A-Za-zÀ-ÿ]+/,'');}
   actionCard(advanced,$('#cdqInstallShareSettingsButton',advanced),'Installation et partage','Installer Balance CDQ sur un autre appareil ou partager le lien.','M12 3v12M7 8l5-5 5 5M5 13v7h14v-7');
@@ -26242,11 +26228,17 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  const previous=window.cdqOrganizeSettings;window.cdqOrganizeSettings=function(modal){previous(modal);window.cdqDriveEntryV2632?.refreshAdminSettings?.();organize(modal)};
  let dragging=null,statusTimer,applyQueued=false;
  function announce(text){let status=$('.cdq-nav-status-v2708');if(!status){status=document.createElement('div');status.className='cdq-nav-status-v2708';status.setAttribute('role','status');document.body.append(status)}status.textContent=text;clearTimeout(statusTimer);statusTimer=setTimeout(()=>status.remove(),2200);}
+ // Native image dragging cancels pointer capture on the desktop sidebar.
+ document.addEventListener('dragstart', event => {
+   if(event.target.closest?.('.bottom-nav'))event.preventDefault();
+ },true);
+ const navButtons='.bottom-nav-item,#cdqPcSettingsNavV2871';
+ const navKey=b=>b.hasAttribute('data-open-deadlines')?'deadlines':b.id==='cdqPcSettingsNavV2871'?'settings':b.dataset.workspaceRoute;
  const touchGuards=new WeakSet();
- function applyOrder(){if(root.classList.contains('cdq-desktop-v2676')||dragging)return;const order=savedOrder();for(const nav of all('.bottom-nav'))if(!touchGuards.has(nav)){touchGuards.add(nav);nav.addEventListener('touchmove',e=>{if(dragging?.nav===nav&&dragging.active)e.preventDefault()},{passive:false})}for(const b of all('.bottom-nav>.bottom-nav-item')){const i=order.indexOf(b.dataset.workspaceRoute);if(i>=0&&b.style.order!==String(i))b.style.setProperty('order',String(i),'important')}}
- function finish(cancel=false){if(!dragging)return;clearTimeout(dragging.timer);cancelAnimationFrame(dragging.scrollFrame);const {nav,button:b,original,active,pointer,scrolling}=dragging;if(active){if(cancel)put(dragging.key,JSON.stringify(original));else put(dragging.key,JSON.stringify(all('.bottom-nav-item',nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(x=>x.dataset.workspaceRoute)));nav.classList.remove('cdq-nav-dragging-v2708');b.classList.remove('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','false');try{nav.releasePointerCapture(pointer)}catch{};announce(cancel?'Déplacement annulé.':'Ordre des icônes enregistré.')}if(active||scrolling)nav.dataset.suppressClickUntilV2708=String(Date.now()+800);dragging=null;if(active)applyOrder();}
- document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('.bottom-nav>.bottom-nav-item');if(!b||root.classList.contains('cdq-desktop-v2676')||e.button>0)return;const nav=b.parentElement;delete nav.dataset.suppressClickUntilV2708;dragging={button:b,nav,pointer:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,active:false,scroll:nav.scrollLeft,key:orderKey(),original:savedOrder()};const current=dragging;current.timer=setTimeout(()=>{if(dragging!==current)return;current.active=true;nav.classList.add('cdq-nav-dragging-v2708');b.classList.add('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','true');try{nav.setPointerCapture(e.pointerId)}catch{};const scroll=()=>{if(dragging!==current||!current.active)return;const rect=nav.getBoundingClientRect();if(current.lastX<rect.left+24)nav.scrollLeft-=4;else if(current.lastX>rect.right-24)nav.scrollLeft+=4;current.scrollFrame=requestAnimationFrame(scroll)};current.scrollFrame=requestAnimationFrame(scroll);navigator.vibrate?.(30);announce('Glissez l’icône à la place voulue.');},Number(get('cdqNavHoldMsV2708','700')))},true);
- document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastX=e.clientX;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollLeft=d.scroll-(e.clientX-d.x);e.preventDefault()}}return}e.preventDefault();const buttons=all('.bottom-nav-item',d.nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().left+b.getBoundingClientRect().width/2-e.clientX)<Math.abs(a.getBoundingClientRect().left+a.getBoundingClientRect().width/2-e.clientX)?b:a);if(nearest===d.button)return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
+ function applyOrder(){if(dragging)return;const order=savedOrder();for(const nav of all('.bottom-nav'))if(!touchGuards.has(nav)){touchGuards.add(nav);nav.addEventListener('touchmove',e=>{if(dragging?.nav===nav&&dragging.active)e.preventDefault()},{passive:false})}for(const b of all('.bottom-nav>.bottom-nav-item,.bottom-nav>#cdqPcSettingsNavV2871')){const i=order.indexOf(navKey(b));if(i>=0&&b.style.order!==String(i))b.style.setProperty('order',String(i),'important')}}
+ function finish(cancel=false){if(!dragging)return;clearTimeout(dragging.timer);cancelAnimationFrame(dragging.scrollFrame);const {nav,button:b,original,active,pointer,scrolling}=dragging;if(active){if(cancel)put(dragging.key,JSON.stringify(original));else put(dragging.key,JSON.stringify(all(navButtons,nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(navKey)));nav.classList.remove('cdq-nav-dragging-v2708');b.classList.remove('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','false');try{nav.releasePointerCapture(pointer)}catch{};announce(cancel?'Déplacement annulé.':'Ordre des icônes enregistré.')}if(active||scrolling)nav.dataset.suppressClickUntilV2708=String(Date.now()+800);dragging=null;if(active)applyOrder();}
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('.bottom-nav>.bottom-nav-item,.bottom-nav>#cdqPcSettingsNavV2871');if(!b||e.button>0)return;const nav=b.parentElement;delete nav.dataset.suppressClickUntilV2708;dragging={button:b,nav,pointer:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,active:false,scroll:nav.scrollTop,key:orderKey(),original:savedOrder()};const current=dragging;current.timer=setTimeout(()=>{if(dragging!==current)return;current.active=true;nav.classList.add('cdq-nav-dragging-v2708');b.classList.add('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','true');try{nav.setPointerCapture(e.pointerId)}catch{};const scroll=()=>{if(dragging!==current||!current.active)return;const rect=nav.getBoundingClientRect();if(current.lastY<rect.top+24)nav.scrollTop-=4;else if(current.lastY>rect.bottom-24)nav.scrollTop+=4;current.scrollFrame=requestAnimationFrame(scroll)};current.scrollFrame=requestAnimationFrame(scroll);navigator.vibrate?.(30);announce('Glissez l’icône à la place voulue.');},Number(get('cdqNavHoldMsV2708','700')))},true);
+ document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastY=e.clientY;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollTop=d.scroll-(e.clientY-d.y);e.preventDefault()}}return}e.preventDefault();const buttons=all(navButtons,d.nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2-e.clientY)<Math.abs(a.getBoundingClientRect().top+a.getBoundingClientRect().height/2-e.clientY)?b:a);if(nearest===d.button)return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
  document.addEventListener('pointerup',e=>{if(dragging?.pointer===e.pointerId){if(dragging.active||dragging.scrolling){e.preventDefault();e.stopImmediatePropagation();dragging.nav.dataset.suppressClickUntilV2708=String(Date.now()+800)}finish()}},true);
  document.addEventListener('pointercancel',e=>{if(dragging?.pointer===e.pointerId)finish(true)},true);addEventListener('blur',()=>finish(true));
  window.addEventListener('click',e=>{const nav=e.target.closest?.('.bottom-nav');if(nav&&Date.now()<Number(nav.dataset.suppressClickUntilV2708)){e.preventDefault();e.stopImmediatePropagation()}},true);

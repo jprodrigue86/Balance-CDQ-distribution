@@ -1,5 +1,6 @@
 // New certificates choose their visible rows before their durable identity is created.
 // Existing copies retain their own PDF and their saved dates.
+import {referenceValues} from './weight-reference-data.mjs';
 import {weightsToday} from './reader-weights-v2871.mjs';
 import {weightSelectionPrefillV2872} from './weights-catalog-v2872.mjs';
 export {renderWeightsCountV2871} from './weights-creation-ui-v2872.mjs';
@@ -25,7 +26,8 @@ export function weightCreationValuesV2872(values,options={},now=new Date()){
   const identity=weightsInitialValuesV2871(values,now);
   if(!identity)throw Error('Les coordonnées du nouveau certificat sont invalides.');
   const count=weightRowsV2871(options.weightRowsV2871);
-  return {...identity,...weightSelectionPrefillV2872(options.weightSelectionV2872,count)};
+  const references=options.referenceRows?referenceValues(options.referenceRows):{};
+  return {...identity,...references,...weightSelectionPrefillV2872(options.weightSelectionV2872,count)};
 }
 
 // Included in the existing weights-creation module on both clients.

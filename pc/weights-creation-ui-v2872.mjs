@@ -43,6 +43,7 @@ function installStyle(doc){
   const style=doc.createElement('style');style.id='cdq-weights-create-v2872';style.textContent=CSS;doc.head.append(style);
 }
 
+import {installReferenceSettings} from './weight-reference-settings.mjs';
 export function renderWeightsCountV2871({body,create}){
   const doc=body.ownerDocument||document;installStyle(doc);
   const root=doc.createElement('div');root.className='cdq-weight-create-v2872';
@@ -68,7 +69,7 @@ export function renderWeightsCountV2871({body,create}){
       error.textContent='';create(count,normalizeWeightSelectionV2872(selections.slice(0,count),count));
     }catch(problem){error.textContent=problem.message||String(problem);}
   },'wc-create');createButton.dataset.cdqWeightsCreateV2872='';
-  root.append(countSection,help,list,summary,error,createButton);body.replaceChildren(root);
+  root.append(countSection,help,list,summary,error,createButton);body.replaceChildren(root);installReferenceSettings(root);
   function updateSummary(){
     const chosen=selections.slice(0,count).filter(Boolean).length;
     summary.textContent=chosen+' / '+count+' poids choisis';createButton.setAttribute('aria-disabled',String(chosen!==count));

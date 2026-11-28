@@ -58,6 +58,15 @@ export function installWeightsControlsV2871({surface,doc,fields}){
   if(['date_etalonnage','frequence'].includes(event.target.name))calculate();
  },{signal});
  function open(name){
+  if(name==='date_etalonnage'){
+   const today=weightsToday();
+   for(let i=1;i<=5;i++){
+    const prefix='balance_'+String(i).padStart(2,'0')+'_';
+    if(['01','02','03','04','05'].some(column=>read(prefix+column).trim())&&definitions(prefix+'06').length){
+     write(prefix+'06',today);
+    }
+   }
+  }
   if(dialog)dialog.remove();dialog=document.createElement('dialog');dialog.setAttribute('aria-label',name==='date_prochain'?'Prochain étalonnage':name==='date_approbation'?'Date d’approbation':'Date d’étalonnage');
   dialog.style.cssText='max-width:90vw;padding:20px;border:1px solid #6db8c9;border-radius:10px;background:#fff;color:#102951;';
   const label=document.createElement('label');label.textContent=dialog.getAttribute('aria-label');const picker=document.createElement('input');picker.type='date';picker.value=iso(read(name))||weightsToday();picker.style.cssText='display:block;font:inherit;padding:10px;margin:12px 0';label.append(picker);dialog.append(label);

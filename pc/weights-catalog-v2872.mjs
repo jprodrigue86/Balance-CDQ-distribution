@@ -75,8 +75,10 @@ export function weightSelectionPrefillV2872(selection,count){
   rows.forEach((row,index)=>{const value=weightChoiceDetailsV2872(row),prefix='poids_'+String(index+1).padStart(2,'0')+'_';result[prefix+'01']=value.label;result[prefix+'06']=value.toleranceLabel;});
   return result;
 }
+import {referenceField} from './weight-reference-data.mjs';
 export function isWeightCreationFieldV2872(name,value){
   if(typeof value!=='string'||value.length>80)return false;
+  if(referenceField(name,value))return true;
   if(name==='classe')return value==='F';
   if(/^poids_(?:0[1-9]|1[0-4])_01$/.test(name))return /^(?:\d{1,9}(?:[.,]\d{1,8})?|1\/(?:2|4|8|16|32|64)) (?:kg|g|mg|lb|oz)$/.test(value);
   if(/^poids_(?:0[1-9]|1[0-4])_06$/.test(name))return /^± \d{1,9}(?:[.,]\d{1,8})? (?:mg|g)$/.test(value);

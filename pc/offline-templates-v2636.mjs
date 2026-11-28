@@ -1065,7 +1065,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         if(!current.canWrite||!/^[\w-]{8,100}$/.test(id)||!known(data.modeleId))throw new Error('Copie locale non autorisée ou demande invalide.');
         const d={clientId:String(data.clientId||''),folderId:String(data.folderId||''),name:String(data.destinationName||data.name||'Dossier client')};
         if(!validDestination(d))throw new Error('Dossier client invalide.');
-        const weights=data.modeleId==='poids'?{weightRowsV2871:weightRowsV2871(data.weightRowsV2871),weightSelectionV2872:normalizeWeightSelectionV2872(data.weightSelectionV2872,weightRowsV2871(data.weightRowsV2871))}:null;
+        const weights=data.modeleId==='poids'?{referenceRows:data.referenceRows,weightRowsV2871:weightRowsV2871(data.weightRowsV2871),weightSelectionV2872:normalizeWeightSelectionV2872(data.weightSelectionV2872,weightRowsV2871(data.weightRowsV2871))}:null;
         const t=await loadTemplate(current.email,data.modeleId,{weightRowsV2871:data.weightRowsV2871,forNewReport:true});if(!validTemplate(t))throw new Error('Le modèle embarqué est indisponible. Rouvrez CDQ après sa mise à jour.');
         let c=await get('copies',id);
         if(c?.removed)throw Error('Cette création a été annulée. Créez un nouveau rapport.');

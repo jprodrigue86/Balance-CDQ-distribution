@@ -224,9 +224,29 @@ function fitPage(){
 }
 window.addEventListener('resize',()=>{if(panel.open)fitPage();});
 field('unknown').onclick=()=>showBand('verify');
-window.addEventListener('pointerdown',e=>{if(panel.open&&e.target.closest?.('.bottom-nav-item')&&!e.target.closest('[data-open-deadlines]'))close();},true);
+
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.open){e.preventDefault();close();button.focus();}});
-button.addEventListener('click',()=>panel.open?close():open());field('close').onclick=close;panel.addEventListener('cancel',close);
+let requested=false;
+function resumeOpening(){
+ if(requested&&owner()){requested=false;open();}
+}
+button.addEventListener('click',()=>{
+ if(panel.open){requested=false;close();return;}
+ requested=true;
+ if(!owner())button.title='Échéance en attente de la connexion CDQ';
+ resumeOpening();
+});
+for(const event of ['cdq:access-ready','cdq:drive-ready-v2632'])window.addEventListener(event,resumeOpening);
+document.addEventListener('pointerdown',e=>{
+ const item=e.target.closest?.('.bottom-nav-item,#cdqPcSettingsNavV2871');
+ if(item&&item!==button)requested=false;
+},true);
+window.addEventListener('cdq:drive-cleared-v2632',()=>{requested=false;});
+window.addEventListener('cdq:access-state-v2527',e=>{
+ if(e.detail==='ready')resumeOpening();
+ else if(!['pending','checking'].includes(e.detail))requested=false;
+});
+field('close').onclick=close;panel.addEventListener('cancel',close);
 field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
 for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed']){
  window.addEventListener(type,event=>{if(event.detail?.clientId&&available())refresh();});

@@ -187,8 +187,9 @@ function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraf
     const actualName=reportFieldNameV2819(data.objects,name),raw=data.objects?.get?.(actualName)||data.objects?.[actualName],defs=raw?(Array.isArray(raw)?raw:[raw]):[];
     // CREATE historically replaced the approved template's static Qc default.
     // Keep onlyEmpty protection for every private value and untrusted report.
+    const newReference=weightChoice&&/^reference_0[1-3]_0[3-5]$/.test(name)&&!reportSnapshotV2754&&!resumeSavedV2767?.fields;
     const blankProvince=preparedDraft&&name==='client_province'&&defs.length>0&&defs.every(def=>def.value==='Qc'&&def.defaultValue==='Qc');
-    if(!defs.length||defs.every(def=>def.editable===false||def.readOnly)||(!blankProvince&&defs.some(def=>String(def.value??def.defaultValue??'').trim())))continue;
+    if(!defs.length||defs.every(def=>def.editable===false||def.readOnly)||(!newReference&&!blankProvince&&defs.some(def=>String(def.value??def.defaultValue??'').trim())))continue;
     for(const def of defs){
       if(def.editable===false||def.readOnly)continue;
       const state={value};if(Array.isArray(def.items)){const items=def.items.map(item=>({...item}));if(!items.some(item=>item.exportValue===value))items.push({displayValue:value,exportValue:value});def.items=items;state.items=items;}

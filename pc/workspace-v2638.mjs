@@ -108,6 +108,11 @@ function syncHeadings(){
     }
   }
 }
+function activeOverlay(){
+  const settings=document.getElementById('cdqSettingsModalV2294');
+  if(settings?.style.display==='flex')return 'settings';
+  return document.getElementById('deadline-panel')?.open?'deadlines':'';
+}
 function syncNav(){
   syncHeadings();
   const nav=$('.bottom-nav');if(!nav)return;
@@ -119,9 +124,16 @@ function syncNav(){
   for(const b of $$('.bottom-nav-item',nav))if(['drive','favorites','report','opportunityBoard'].includes(b.dataset.workspaceRoute)||['Drive général','Mon Drive','Favoris','Rapport','Gestion des opportunités'].includes($('small',b)?.textContent.trim()))b.remove();
   syncHome();
   const theme=iconTheme();document.documentElement.dataset.cdqIconStyle=theme;for(const [selector,key]of [['[data-drive-root] .cdq-drive-action-icon','root'],['[data-drive-refresh] .cdq-drive-action-icon','refresh']])for(const host of $$(selector))if(host.dataset.theme!==theme){host.dataset.theme=theme;host.innerHTML=workspaceIcon(key,theme);}
+  const overlay=activeOverlay();
+  for(const [button,route] of [[nav.querySelector('[data-open-deadlines]'),'deadlines'],[nav.querySelector('#cdqPcSettingsNavV2871'),'settings']]){
+    if(!button)continue;
+    const selected=overlay===route;
+    if(button.dataset.cdqCurrent!==String(selected))button.dataset.cdqCurrent=String(selected);
+    if(button.getAttribute('aria-current')!==(selected?'page':'false'))button.setAttribute('aria-current',selected?'page':'false');
+  }
   for(const b of $$('.bottom-nav-item',nav)){
     const name=$('small',b)?.textContent.trim(),key=labels[name]||b.dataset.workspaceRoute;if(!key)continue;b.dataset.workspaceRoute=key;
-    const current=(active&&active!=='report'?key===(active==='opportunityBoard'?'opportunities':active):key==='home')?'true':'false';if(b.dataset.cdqCurrent!==current)b.dataset.cdqCurrent=current;
+    const current=(!overlay && (active&&active!=='report'?key===(active==='opportunityBoard'?'opportunities':active):key==='home'))?'true':'false';if(b.dataset.cdqCurrent!==current)b.dataset.cdqCurrent=current;
     if(b.getAttribute('aria-current')!==(current==='true'?'page':'false'))b.setAttribute('aria-current',current==='true'?'page':'false');
     if(['calcul','opportunities','drive','catalog','opportunityBoard'].includes(key)){
       let host=$(':scope > span',b);const business=['catalog','opportunityBoard'].includes(key),drawing=host?.querySelector('svg[data-commercial-icon]');if(host&&(host.dataset.workspaceTheme!==theme||(business&&(!drawing||drawing.dataset.commercialIcon!==key||drawing.dataset.iconTheme!==theme)))){host.className='cdq-workspace-icon';host.innerHTML=workspaceIcon(key,theme);host.dataset.workspaceTheme=theme;}
@@ -378,6 +390,23 @@ function start(){
   observedOwner=ownerKey();syncNav();window.ouvrirCorbeilleDrive=()=>navigate('trash',{userInitiated:true});
   // Capture at window before legacy navigation handlers. The same route closes,
   // another route switches; unsaved invoice inputs remain in their existing DOM.
+  const overlayChanges=new MutationObserver(syncNav);
+  const observeSettings=()=>{
+    const modal=document.getElementById('cdqSettingsModalV2294');
+    if(modal)overlayChanges.observe(modal,{attributes:true,attributeFilter:['style']});
+    syncNav();
+  };
+  const deadlinePanel=document.getElementById('deadline-panel');
+  if(deadlinePanel)overlayChanges.observe(deadlinePanel,{attributes:true,attributeFilter:['open']});
+  window.addEventListener('cdq:settings-opened',observeSettings);
+  observeSettings();
+  window.addEventListener('click',e=>{
+    const b=e.target.closest?.('.bottom-nav-item,#cdqPcSettingsNavV2871');
+    if(!b)return;
+    const overlay=activeOverlay();
+    if(overlay==='settings'&&b.id!=='cdqPcSettingsNavV2871')document.getElementById('cdqSettingsCloseV2294')?.click();
+    if(overlay==='deadlines'&&!b.hasAttribute('data-open-deadlines'))deadlinePanel.querySelector('[data-field=close]')?.click();
+  },true);
   window.addEventListener('click',e=>{const b=e.target.closest?.('.bottom-nav-item');if(!b)return;const route=b.dataset.workspaceRoute||labels[$('small',b)?.textContent.trim()];if(!route)return;e.preventDefault();e.stopImmediatePropagation();if(route==='settings'){window.cdqOpenSettingsV2294?.();return;}if(route==='home'){requestHome();return;}if(document.documentElement.classList.contains('cdq-desktop-v2676')&&active===route)return;navigate(route,{toggle:true,userInitiated:true});},true);
   window.addEventListener('message',e=>{if(!homeReaderSource||e.source!==homeReaderSource)return;if(e.data?.type==='CDQ_READER_CLOSE')readerClosed();if(e.data?.type==='CDQ_READER_CLOSE_CANCELLED_V2640')readerCancelled();});
   const choose=window.choisirCompagnie;if(typeof choose==='function')window.choisirCompagnie=function(...args){const r=choose.apply(this,args);if(canRead()){navigate('');window.cdqFastContextV2642?.warm(companyId());}schedule();return r;};
