@@ -27,7 +27,7 @@ export function shiftedSchedule(item,delta,{endOnly=false}={}){if(!item.dateRece
 export function opportunityRank(item){if(Number.isFinite(item.boardOrder))return item.boardOrder;let hash=0;for(const c of String(item.id||''))hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;const date=Date.parse((item.dateReception||'')+'T12:00:00Z');return (Number.isFinite(date)?date:0)+hash%1000000;}
 export function commercialIcon(key,theme='current'){
  const material=window.cdqMaterialIconV2799?.(key,theme);if(material)return material;
- if(key==='catalog'&&theme==='metal-music')return '<svg data-commercial-icon="catalog" data-icon-theme="metal-music" data-cdq-catalogue-art-v2725="platinum" viewBox="0 0 32 32" aria-hidden="true"><image href="'+esc(catalogueMetalV2725)+'" width="32" height="32"/></svg>';
+ if(key==='catalog')return '<svg data-commercial-icon="catalog" data-icon-theme="'+esc(theme)+'" data-cdq-catalogue-art-v2725="platinum" viewBox="0 0 32 32" aria-hidden="true"><image href="'+esc(catalogueMetalV2725)+'" width="32" height="32"/></svg>';
  const paths={catalog:'<path d="M5 7l11-3 11 3v21l-11-3-11 3zM16 4v21M8 11l5-1m-5 6 5-1m7-3 4 1m-4 4 4 1"/>',opportunityBoard:'<rect x="3" y="4" width="26" height="24" rx="3"/><path d="M11 8v17M21 8v17M6 10h2v5H6zm8 2h4v5h-4zm10 5h2v6h-2z"/>',root:'<path d="M4 14L16 4l12 10M8 12v16h16V12M13 28v-9h6v9"/>',refresh:'<path d="M27 12A12 12 0 006 7L3 11m0-8v8h8M5 20a12 12 0 0021 5l3-4m0 8v-8h-8"/>'};
  if(!paths[key])return '';
  const metal=theme==='metal-music',isometric=theme==='isometric',minimal=theme==='minimal',dark=theme==='dark-pro';

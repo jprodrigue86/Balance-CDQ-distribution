@@ -211,13 +211,15 @@ async function refresh(){
    field('notice').textContent='Actualisation non confirmée. Réessayez dans les filtres.';
  }finally{if(active()){loading=false;render();}}
 }
-async function open(){const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
+async function open(){if(panel.open)return;const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
+ // Leave the active workspace (including Opportunités) before showing the calendar.
+ window.cdqWorkspaceV2638?.navigate('');
  const openedAt=generation;identity=next;mode='red';field('rows').replaceChildren();fitPage();panel.show();button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
  let day=localDay();function tick(){if(!available())return;const now=localDay();if(now!==day){day=now;render();}if(!document.hidden&&!loading&&!panel.querySelector('details[data-plan][open]'))refresh();timer=setTimeout(tick,60000);}timer=setTimeout(tick,60000);
 }
 function fitPage(){
  const bar=nav.getBoundingClientRect(),banner=document.querySelector('#appHeader')?.getBoundingClientRect();
- const side=bar.height>bar.width && bar.height>innerHeight/2;
+ const side=document.documentElement.classList.contains('cdq-desktop-v2676') || (bar.height>bar.width && bar.height>innerHeight/2);
  panel.style.setProperty('--deadline-left',(side?Math.max(0,bar.right):0)+'px');
  if(banner?.height)panel.style.setProperty('--deadline-top',Math.max(0,banner.bottom)+'px');
  panel.style.setProperty('--deadline-bottom',(side?0:Math.max(0,innerHeight-bar.top))+'px');
@@ -246,6 +248,11 @@ window.addEventListener('cdq:access-state-v2527',e=>{
  if(e.detail==='ready')resumeOpening();
  else if(!['pending','checking'].includes(e.detail))requested=false;
 });
+// Keyboard navigation and touch both close the panel through its owner.
+document.addEventListener('click',e=>{
+ const tab=e.target.closest?.('.bottom-nav-item,#cdqPcSettingsNavV2871');
+ if(tab&&tab!==button){requested=false;if(panel.open)close();}
+},true);
 field('close').onclick=close;panel.addEventListener('cancel',close);
 field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
 for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed']){

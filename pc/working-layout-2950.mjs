@@ -1,0 +1,1 @@
+export const LAYOUT2950=Object.freeze({"poids":{"path":"assets/templates/pdf-modeles-2950/poids.pdf","sha256":"10a99ec10ea1cd80cb202e14378813114ca4604c54b6aa1e9668e98201a1ed88","taille":319849,"modeleId":"poids","version":2754}});

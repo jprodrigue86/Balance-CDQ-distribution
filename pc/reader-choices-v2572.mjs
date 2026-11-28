@@ -218,6 +218,7 @@ export function installReaderChoices({surface,onConfirm,onOpen=()=>{},onClose=()
     if(compact){row.dataset.state=state;row.setAttribute('aria-label',label);row.title=label;}
     else{const text=document.createElement('span');text.className='choice-text';text.textContent=label;row.append(text);}
     const check=document.createElement('span');check.className='choice-check';check.setAttribute('aria-hidden','true');row.append(check);
+    if(nameOf(entry)==='reference_01_02')surface.dispatchEvent(new CustomEvent('cdq:weight-kit-option',{detail:{choice:row,serial:option.value}}));
     row.addEventListener('click',()=>{
       if(problemMultiple){
         if(option.value==='aucun'){draft.clear();draft.add('aucun');}

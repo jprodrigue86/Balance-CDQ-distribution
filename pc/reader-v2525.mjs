@@ -1,10 +1,11 @@
+import {LAYOUT2950} from './working-layout-2950.mjs';
 import {LAYOUT2949} from './working-layout-2949.mjs';
 import {LAYOUT2946} from './working-layout-2946.mjs';
 import {showConclusionRows} from './conclusion-detail-2946.mjs';
 import {LAYOUT2940} from './working-layout-2940.mjs';
 import {authoredUniformTrialTextSpecV2935} from './reader-authored-text-v2935.mjs';
 import {LAYOUT2935} from './working-layout-2935.mjs';
-const authoredTemplateSHAsV2935=new Set([...Object.values(LAYOUT2949),...Object.values(LAYOUT2946),...Object.values(LAYOUT2940),...Object.values(LAYOUT2935)].map(meta=>meta.sha256));
+const authoredTemplateSHAsV2935=new Set([...Object.values(LAYOUT2950),...Object.values(LAYOUT2949),...Object.values(LAYOUT2946),...Object.values(LAYOUT2940),...Object.values(LAYOUT2935)].map(meta=>meta.sha256));
 import {measurementDisplayV2871,problemLocksV2871} from './reader-ne-v2871.mjs';
 let fieldFontNamesV2871=new Map();
 import {installWeightsControlsV2871,weightsDateParts} from './reader-weights-v2871.mjs';
@@ -188,7 +189,7 @@ function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraf
     const actualName=reportFieldNameV2819(data.objects,name),raw=data.objects?.get?.(actualName)||data.objects?.[actualName],defs=raw?(Array.isArray(raw)?raw:[raw]):[];
     // CREATE historically replaced the approved template's static Qc default.
     // Keep onlyEmpty protection for every private value and untrusted report.
-    const newReference=weightChoice&&/^reference_0[1-3]_0[3-5]$/.test(name)&&!reportSnapshotV2754&&!resumeSavedV2767?.fields;
+    const newReference=weightChoice&&/^(?:reference_0[1-3]_0[3-5]|valise_[12]_[0-4])$/.test(name)&&!reportSnapshotV2754&&!resumeSavedV2767?.fields;
     const blankProvince=preparedDraft&&name==='client_province'&&defs.length>0&&defs.every(def=>def.value==='Qc'&&def.defaultValue==='Qc');
     if(!defs.length||defs.every(def=>def.editable===false||def.readOnly)||(!newReference&&!blankProvince&&defs.some(def=>String(def.value??def.defaultValue??'').trim())))continue;
     for(const def of defs){
@@ -826,7 +827,15 @@ async function open(data){
         for(const [field,size] of typography)fieldTypography.set(field,size);
         applyFieldTypography();cdqApplyConstraintDefaultsV2583();
         readerCalibration=installReaderCalibration({surface:$('viewer'),doc,fields,tell});
-        cleanupWeightsV2871();cleanupWeightsV2871=installWeightsControlsV2871({surface:$('viewer'),doc,fields});
+        cleanupWeightsV2871();cleanupWeightsV2871=installWeightsControlsV2871({surface:$('viewer'),doc,fields,writeReference:(name,value)=>{
+          for(const definition of cdqFieldDefinitionsV2581(name)){
+            if(!definition.id||readOnly||definition.readOnly)continue;
+            definition.value=value;definition.formattedValue=value;
+            doc.annotationStorage.setValue(definition.id,{value,formattedValue:value});
+            viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail:{id:definition.id,value,formattedValue:value}});
+            viewer.eventBus.dispatch('dispatcheventinsandbox',{source:viewer,detail:{id:definition.id,name:'Keystroke',value,willCommit:true,commitKey:1,selStart:0,selEnd:value.length}});
+          }
+        }});
         nativeInput.configure(fields);$('viewer').classList.toggle('cdq-form',!!(fields?.get?.('client_nom')||fields?.client_nom)&&!!(fields?.get?.('charge_point_1_charge_utilisee')||fields?.charge_point_1_charge_utilisee));
         // Fresh artwork and sandbox startup compete for the same browser
         // thread. Let PDF.js finish its first paint before initializing actions.

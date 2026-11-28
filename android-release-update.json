@@ -1,23 +1,23 @@
 {
-  "scope": "corrections-rapports",
-  "sourceCommit": "45ddd5aed1ce6a319b96b8a8ce0c35da46047ce4",
-  "publicationCommit": "45ddd5aed1ce6a319b96b8a8ce0c35da46047ce4",
-  "buildRunId": "46179007701",
+  "scope": "interface-certificat",
+  "sourceCommit": "1a9f97eebd7b556d4b52740dba08a762a191e114",
+  "publicationCommit": "1a9f97eebd7b556d4b52740dba08a762a191e114",
+  "buildRunId": "46196403078",
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": false,
   "channel": "stable",
-  "versionCode": 2949,
-  "versionName": "29.49",
+  "versionCode": 2950,
+  "versionName": "29.50",
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.49/Balance-CDQ-Android.apk",
-  "sha256": "bf15e01fad3c09fc72edc88f8ed90e81716f537fade8bb64fb55baca985f746e",
-  "bytes": 319737037,
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.50/Balance-CDQ-Android.apk",
+  "sha256": "0d664ef33b965646bc3b0604d8a6c0b7cb6e8b7527a149071ecfe402d70ba249",
+  "bytes": 318197212,
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
   "baseProvenance": {
-    "versionName": "29.48",
-    "versionCode": 2948,
-    "sha256": "9820da2d42d3ac3a157326ac621d8aa85aa6b6e8e38df77161fa54d10b9ed9ef",
-    "sourceCommit": "9b86bba8f8406028cf4b510cb9234a6c135643de"
+    "versionName": "29.49",
+    "versionCode": 2949,
+    "sha256": "bf15e01fad3c09fc72edc88f8ed90e81716f537fade8bb64fb55baca985f746e",
+    "sourceCommit": "45ddd5aed1ce6a319b96b8a8ce0c35da46047ce4"
   }
 }

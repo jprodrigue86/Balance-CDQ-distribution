@@ -23,7 +23,8 @@ export function weightDateSegments(name,value){
 }
 function iso(value){const p=weightsDateParts(value);return p?`${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`:'';}
 export function weightsToday(now=new Date()){return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
-export function installWeightsControlsV2871({surface,doc,fields}){
+import {installKitReader} from './weights-kit-reader.mjs';
+export function installWeightsControlsV2871({surface,doc,fields,writeReference}){
  const definitions=name=>{const f=fields instanceof Map?fields.get(name):fields?.[name];return f?(Array.isArray(f)?f:[f]):[];};
  if(!definitions('poids_01_01').length||!definitions('poids_14_06').length||!definitions('date_prochain').length)return ()=>{};
  const authored=isAuthoredWeightsR9FieldsV2935(fields),boundCalendars=new WeakSet();
@@ -133,6 +134,7 @@ export function installWeightsControlsV2871({surface,doc,fields}){
    b.addEventListener('click',()=>open(name),{signal});hit.append(b);buttons.add(b);
   }
  }
+ installKitReader({surface,definitions,read,write:writeReference,signal});
  const observer=new MutationObserver(refresh);observer.observe(surface,{subtree:true,childList:true});refresh();
  Promise.resolve(doc.getMetadata()).then(metadata=>{if(!authored&&!signal.aborted&&String(metadata?.info?.Custom?.CDQVisualV2872||'')==='2872'){uniformBorders=true;separated=String(metadata?.info?.Custom?.CDQCellsSeparatedV2874||'')==='2874';refresh();}}).catch(()=>{});
  return()=>{controller.abort();observer.disconnect();for(const b of buttons)b.remove();dialog?.remove();};

@@ -1,17 +1,17 @@
 import {calibrationIdentity,calibrationRpc} from './calibration-feedback-v2566.mjs';
-import {masterReferences,referenceLabels,referenceValues} from './weight-reference-data.mjs';
-const cacheKey=email=>'cdq-weight-references-v1:'+email;
+import {masterReferences,referenceLabels,referenceValues,upgradeRows,columnLabels} from './weight-reference-data.mjs';
+const cacheKey=email=>'cdq-weight-references-v2:'+email;
 function accepted(state){
   if(state?.ok!==true||!Number.isSafeInteger(state.revision)||state.revision<0)throw Error('Lecture des références non confirmée.');
   referenceValues(state.rows);
-  return state;
+  return {...state,rows:upgradeRows(state.rows)};
 }
 function remember(email,state){try{localStorage.setItem(cacheKey(email),JSON.stringify(state));}catch{}}
-function cached(email){try{return accepted(JSON.parse(localStorage.getItem(cacheKey(email))));}catch{return null;}}
+function cached(email){try{return accepted(JSON.parse(localStorage.getItem(cacheKey(email))||localStorage.getItem('cdq-weight-references-v1:'+email)));}catch{return null;}}
 export async function currentReferences(email){
   if(!email||calibrationIdentity().email!==email)throw Error('Rouvrez le compte technicien.');
   if(navigator.onLine===false)return cached(email)||{ok:true,rows:masterReferences,revision:0};
-  const state=accepted(await calibrationRpc('cdqLireEtalonsEquipe'));
+  const state=accepted(await calibrationRpc('cdqLireEtalonsEquipeV2'));
   if(calibrationIdentity().email!==email)throw Error('Le compte a changé.');
   remember(email,state);return state;
 }
@@ -32,8 +32,8 @@ export function installReferenceSettings(root){
         legend.textContent=referenceLabels[i].join(' · ');group.append(legend);group.className='wc-custom';body.append(group);
         return row.map((v,col)=>{
           const label=doc.createElement('label'),input=doc.createElement('input');
-          label.textContent=['N° de certificat','Date d’étalonnage','Date de renouvellement'][col];
-          input.type=col?'date':'text';input.maxLength=80;input.required=true;input.value=v;
+          label.textContent=columnLabels[col];
+          input.type=[1,2,4].includes(col)?'date':'text';input.maxLength=80;input.required=true;input.value=v;
           label.append(input);group.append(label);return input;
         });
       });
@@ -48,7 +48,7 @@ export function installReferenceSettings(root){
           referenceValues(rows);
           if(!pending||JSON.stringify(pending.rows)!==JSON.stringify(rows))pending={rows,revision:state.revision,requestId:'wr-'+crypto.randomUUID()};
           saving=true;save.disabled=true;fields.flat().forEach(el=>el.disabled=true);
-          const updated=accepted(await calibrationRpc('cdqEnregistrerEtalonsEquipe',pending));
+          const updated=accepted(await calibrationRpc('cdqEnregistrerEtalonsEquipeV2',pending));
           if(calibrationIdentity().email!==email)return;
           if(updated.revision!==pending.revision+1||JSON.stringify(updated.rows)!==JSON.stringify(rows))throw Error('Sauvegarde non confirmée.');
           remember(email,updated);

@@ -37,3 +37,15 @@ html body .bottom-nav .bottom-nav-item[data-open-deadlines] > small{color:white!
 .equipment-row time{white-space:nowrap}
 
 #deadline-panel #deadline-title{color:white!important;-webkit-text-fill-color:white!important}
+
+html.cdq-desktop-v2676 #deadline-panel[open]{
+ display:flex!important;flex-direction:column;box-sizing:border-box;overflow:hidden!important;
+ top:var(--cdq-pc-shell-top)!important;left:var(--cdq-pc-left)!important;right:10px!important;bottom:10px!important;
+ height:auto!important;width:auto!important;max-height:none!important;container-type:inline-size
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-head{flex:none}
+html.cdq-desktop-v2676 #deadline-panel .deadline-body{
+ flex:1 1 auto;min-height:0;align-self:stretch;max-width:none;margin:0;
+ box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable
+}
+@container (min-width: 720px){.deadline-bands{grid-template-columns:repeat(4,minmax(0,1fr))}}
