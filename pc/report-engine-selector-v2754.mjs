@@ -1,3 +1,4 @@
+import {saveReportSnapshot} from './report-save-retry.mjs';
 // This adapter runs inside the authenticated Selector. Google sessions and
 // server signing keys stay in their existing authority boundaries.
 import {listConsultationDescriptorV2755} from './list-consultation-v2755.mjs';
@@ -163,16 +164,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
         let resultValue;
         if(data.statusOnlyV2757)resultValue=await call('status',{reportId:payload.reportId,clientId:payload.clientId});
         else{
-          try{resultValue=await call('save',payload);}
-          catch(error){
-            // The server explicitly rejected the optional PDF bytes BEFORE
-            // saving any revision. Retry ONCE with the SAME request ID and
-            // exact captured fields, using the server's approved renderer.
-            // Never weaken the prepared-PDF validator or erase local bytes.
-            if(error?.code!=='INVALID_PREPARED_PDF'||!payload.preparedPdfV2759)throw error;
-            const {preparedPdfV2759,...serverRenderedSnapshot}=payload;
-            resultValue=await call('save',serverRenderedSnapshot);
-          }
+          resultValue=await saveReportSnapshot(call,payload);
         }
         let result=receipt(resultValue,true);
         for(let n=0;n<50&&result.pdf?.status!=='confirmed';n++){

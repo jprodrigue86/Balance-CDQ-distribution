@@ -1,22 +1,22 @@
 {
-  "version": "29.48",
-  "scope": "certificat-equipe",
+  "version": "29.49",
+  "scope": "corrections-rapports",
   "candidateOnly": false,
   "published": true,
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": false,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "fd9611e0d25ea55f82cbd9dc1c72e99b48c83c7b6e353a958dd321a06715a70f",
-  "build": "2026.11.28-v29.48-certificat-equipe",
-  "androidSourceBuild": "2026.11.28-v29.48-certificat-equipe",
-  "files": 1238,
+  "release": "f7e21b857cd60a772c2ca28e08b8a9fa25125de3caaf71726f61d892eb4e3ef6",
+  "build": "2026.11.28-v29.49-corrections-rapports",
+  "androidSourceBuild": "2026.11.28-v29.49-corrections-rapports",
+  "files": 1252,
   "derivationBase": {
-    "version": "29.47",
-    "sourceCommit": "8a604ce9c5717e97d745b16f58047be43d0a133e",
-    "release": "f84eabe6927dbc733b1c23d3be64ce53a6815136fe210a66292ae34eac672f09"
+    "version": "29.48",
+    "sourceCommit": "9b86bba8f8406028cf4b510cb9234a6c135643de",
+    "release": "fd9611e0d25ea55f82cbd9dc1c72e99b48c83c7b6e353a958dd321a06715a70f"
   },
-  "sourceCommit": "9b86bba8f8406028cf4b510cb9234a6c135643de",
-  "publicationCommit": "9b86bba8f8406028cf4b510cb9234a6c135643de",
-  "buildRunId": "46175997787"
+  "sourceCommit": "45ddd5aed1ce6a319b96b8a8ce0c35da46047ce4",
+  "publicationCommit": "45ddd5aed1ce6a319b96b8a8ce0c35da46047ce4",
+  "buildRunId": "46179007701"
 }

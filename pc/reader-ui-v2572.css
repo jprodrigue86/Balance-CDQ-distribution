@@ -113,14 +113,17 @@ body.cdq-reader-pc #status[data-active=true]{opacity:1}
 .cdq-result-indicator:not(.row-result) span{text-align:right;white-space:nowrap}
 
 
-/* Keep each field's authored/background state when a saved suggestion is selected. */
-#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):-webkit-autofill,
-#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):-webkit-autofill:hover,
-#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):-webkit-autofill:focus {
- -webkit-box-shadow:0 0 0 1000px var(--cdq-authored-field-background, #fff) inset!important;box-shadow:0 0 0 1000px var(--cdq-authored-field-background, #fff) inset!important;
- -webkit-text-fill-color:#000!important;caret-color:#000!important;background-color:var(--cdq-authored-field-background, #fff)!important;
+/* The PDF page and its annotation supply the actual background and contour. */
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):is(:autofill,:-webkit-autofill) {
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-box-shadow:none!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;
 }
-#viewer .annotationLayer :is(input,textarea,select):autofill{background-color:var(--cdq-authored-field-background, #fff)!important;box-shadow:0 0 0 1000px var(--cdq-authored-field-background, #fff) inset!important;color:#000!important}
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation):has(:is(input,textarea,select):is(:autofill,:-webkit-autofill)) {
+  background-color:var(--cdq-autofill-surface,transparent)!important;
+}
 
 /* V27.38 preview — the existing Suspendue conclusion widget owns its
    original /MK/BG cyan and /MK/BC border; keep them visible in PDF.js.

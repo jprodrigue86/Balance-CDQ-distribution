@@ -160,14 +160,11 @@
 body.cdq-choice-open #formNav {display:none!important;pointer-events:none!important}
 #choiceDialog:not([open]) {display:none!important}
 #choiceDialog.choice-problems {padding-top:env(safe-area-inset-top)!important}
-#choiceDialog.choice-problems #choiceOptions {overflow:hidden!important;touch-action:manipulation!important;scrollbar-gutter:auto}
+#choiceDialog.choice-problems #choiceOptions {overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;scrollbar-gutter:stable}
 #choiceDialog.choice-problems .choice-problem-pair {height:auto!important;min-height:44px!important}
 #choiceDialog.choice-problems .choice-problem-pair[hidden] {display:none!important}
 #choiceDialog.choice-problems .choice-problem-label {font-size:14px!important;line-height:1.15!important}
 #choiceDialog.choice-problems .choice-problem-state {min-height:44px!important;height:100%!important}
-#choiceDialog .choice-pages {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding:2px 8px}
-#choiceDialog .choice-pages[hidden] {display:none!important}
-#choiceDialog .choice-pages button {min-height:36px;font-size:14px;padding:4px 12px}
 #choiceDialog .choice-footer button {flex:1}
 
 /* When the form declares FUniform, the visible caption uses the field font too. */

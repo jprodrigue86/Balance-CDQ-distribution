@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.48" data-cdq-pc-release="fd9611e0d25ea55f82cbd9dc1c72e99b48c83c7b6e353a958dd321a06715a70f">
+<html data-cdq-pc-version="29.49" data-cdq-pc-release="f7e21b857cd60a772c2ca28e08b8a9fa25125de3caaf71726f61d892eb4e3ef6">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -947,7 +947,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.28-v29.48-certificat-equipe">
+<meta name="cdq-package-build" content="2026.11.28-v29.49-corrections-rapports">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1001,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.28-v29.48-certificat-equipe'
+    build:'2026.11.28-v29.49-corrections-rapports'
   });
 }
 
@@ -1014,7 +1014,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.28-v29.48-certificat-equipe'
+        build:'2026.11.28-v29.49-corrections-rapports'
       });
     }
   } catch(e) {}
@@ -12333,7 +12333,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.28-v29.48-certificat-equipe";
+  const CDQ_BUILD = "2026.11.28-v29.49-corrections-rapports";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15005,7 +15005,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.28-v29.48-certificat-equipe";
+const CDQ_V19_BUILD = "2026.11.28-v29.49-corrections-rapports";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17091,6 +17091,28 @@ function createReportOpenPrewarmV2835({request,scope,promote=()=>{},loadTemplate
   }
   return {warm,take,invalidate,reset,state:()=>{sync();return{size:records.size,active:!!batch,generation,ttlMs:ttl,maxReports:limit};}};
 }
+/** The runtime bridge may return a rejected Error or an unsuccessful RPC receipt. */
+function rejectedPreparedPdf(error){
+  const code=error?.code;
+  if(code)return code==='INVALID_PREPARED_PDF';
+  const message=typeof error==='string'?error:error?.message||error?.error;
+  return typeof message==='string' && /^(?:Error:\s*)?INVALID_PREPARED_PDF(?:\s*:.*)?$/s.test(message.trim());
+}
+async function saveReportSnapshot(rpc,payload){
+  let result;
+  try { result=await rpc('save',payload); }
+  catch(error){
+    if(!payload.preparedPdfV2759 || !rejectedPreparedPdf(error))throw error;
+    const {preparedPdfV2759,...snapshot}=payload;
+    return rpc('save',snapshot);
+  }
+  if(result?.ok===false && payload.preparedPdfV2759 && rejectedPreparedPdf(result)){
+    const {preparedPdfV2759,...snapshot}=payload;
+    return rpc('save',snapshot);
+  }
+  return result;
+}
+
 function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,currentClient=()=>'',post,instant,background,loadClient,loadTemplate,readLocal=async()=>null,publish=()=>{},promoteOpenRead=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}){
   let capability=null,capabilityFlight=null,clientFlight=null,lease=0;const pendingReports=new Set(),legacyScopes=new Map(),receiptFlightsV2757=new Map();
   const valid=(email,stamp)=>email===owner()&&stamp===epoch()&&canRead();
@@ -17252,16 +17274,7 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
         let resultValue;
         if(data.statusOnlyV2757)resultValue=await call('status',{reportId:payload.reportId,clientId:payload.clientId});
         else{
-          try{resultValue=await call('save',payload);}
-          catch(error){
-            // The server explicitly rejected the optional PDF bytes BEFORE
-            // saving any revision. Retry ONCE with the SAME request ID and
-            // exact captured fields, using the server's approved renderer.
-            // Never weaken the prepared-PDF validator or erase local bytes.
-            if(error?.code!=='INVALID_PREPARED_PDF'||!payload.preparedPdfV2759)throw error;
-            const {preparedPdfV2759,...serverRenderedSnapshot}=payload;
-            resultValue=await call('save',serverRenderedSnapshot);
-          }
+          resultValue=await saveReportSnapshot(call,payload);
         }
         let result=receipt(resultValue,true);
         for(let n=0;n<50&&result.pdf?.status!=='confirmed';n++){
@@ -19360,7 +19373,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.28-v29.48-certificat-equipe";
+const CDQ_V20_BUILD = "2026.11.28-v29.49-corrections-rapports";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20213,7 +20226,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.28-v29.48-certificat-equipe";
+const CDQ_V21_BUILD = "2026.11.28-v29.49-corrections-rapports";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -24704,7 +24717,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.28-v29.48-certificat-equipe',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.11.28-v29.49-corrections-rapports',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;

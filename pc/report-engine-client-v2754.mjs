@@ -1,3 +1,4 @@
+import {saveReportSnapshot} from './report-save-retry.mjs';
 import {ownReceiptAdvanceV20261103,captureUnresolvedAncestorV20261103,validUnresolvedAncestorV20261103} from './report-receipt-continuity-v20261103.mjs';
 import {createEditJournalV2816,recordTokenV2816,editBasisV2816,conflictV2816,descendantV2816,sameIntentV2816} from './report-edit-guard-v2816.mjs';
 import {createReportEngineStorageV20261028} from './report-engine-storage-20261028.mjs';
@@ -149,9 +150,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
     if(!valid())return null;
     // Replay only the exact immutable request. The server's idempotency record
     // resolves a lost reply without inventing a new revision or Drive file.
-    let result;
-    try{result=await rpc('save',ancestor.payload);}
-    catch(error){if(error?.code!=='INVALID_PREPARED_PDF'||!ancestor.payload.preparedPdfV2759)throw error;const {preparedPdfV2759,...payload}=ancestor.payload;result=await rpc('save',payload);}
+    const result=await saveReportSnapshot(rpc,ancestor.payload);
     if(!valid())return null;
     if(!result?.ok||result.deleted||result.reportId!==ancestor.context.reportId||result.clientId&&result.clientId!==ancestor.context.clientId||result.row?.clientId&&result.row.clientId!==ancestor.context.clientId||!result.dataSaved||result.revision!==ancestor.payload.baseRevision+1||ancestor.context.fileId&&result.pdf?.fileId&&result.pdf.fileId!==ancestor.context.fileId)
       throw Object.assign(Error('La réception de la sauvegarde précédente reste incertaine.'),{code:result?.code||'INVALID_ANCESTOR_RECEIPT'});
@@ -193,12 +192,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
       // revision. Resend the SAME request/fields exactly once, leaving bytes
       // in the durable local recovery record, and let the approved server
       // renderer construct the PDF. Never bypass template/field validation.
-      const eligible=action==='save'&&!!record.payload?.preparedPdfV2759;
-      const fallback=()=>{const {preparedPdfV2759,...snapshot}=record.payload;return rpc('save',snapshot);};
-      let result;
-      try{result=await rpc(action,request);}
-      catch(error){if(!eligible||error?.code!=='INVALID_PREPARED_PDF')throw error;result=await fallback();}
-      if(eligible&&result?.ok===false&&result.code==='INVALID_PREPARED_PDF')result=await fallback();
+      const result=action==='save'?await saveReportSnapshot(rpc,request):await rpc(action,request);
       if(!valid())return;
       if(result?.reportId&&result.reportId!==record.context.reportId||result?.row?.clientId&&result.row.clientId!==record.context.clientId||result?.clientId&&result.clientId!==record.context.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
       if(!deleting&&result?.deleted===true){if(result.reportId!==record.context.reportId)throw Object.assign(Error('Confirmation de suppression invalide.'),{code:'INVALID_REPORT_RECEIPT'});throw Object.assign(Error(DELETED_REPORT_MESSAGE_V2784),{code:'REPORT_DELETED'});}
