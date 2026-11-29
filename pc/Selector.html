@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.50" data-cdq-pc-release="b30ddfa77c4cba2690b938d51ec961efa3f6dc2f29afd46bf29ecf8943bb6bd3">
+<html data-cdq-pc-version="29.51" data-cdq-pc-release="c168dc630a01a56c3eb63e80c86b683a6e3b382cce7fb5a326f7c84d92c205ae">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -947,7 +947,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.28-v29.50-interface-certificat">
+<meta name="cdq-package-build" content="2026.11.28-v29.51-synchro-rapports">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1001,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.28-v29.50-interface-certificat'
+    build:'2026.11.28-v29.51-synchro-rapports'
   });
 }
 
@@ -1014,7 +1014,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.28-v29.50-interface-certificat'
+        build:'2026.11.28-v29.51-synchro-rapports'
       });
     }
   } catch(e) {}
@@ -12333,7 +12333,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.28-v29.50-interface-certificat";
+  const CDQ_BUILD = "2026.11.28-v29.51-synchro-rapports";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15005,7 +15005,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.28-v29.50-interface-certificat";
+const CDQ_V19_BUILD = "2026.11.28-v29.51-synchro-rapports";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17796,7 +17796,7 @@ function cdqSetPdfReaderPreference(){localStorage.setItem('cdqPdfReaderPreferenc
 async function cdqOpenPdf(id,meta){
  if(!/^[A-Za-z0-9_-]{10,200}$/.test(String(id)))throw new Error('Identifiant PDF invalide.');
  cdqReaderOwnerV2520();
- if(!meta?.forceRefresh&&window.cdqBalanceListV2638?.previewForFileV2781){
+ if(window.cdqBalanceListV2638?.previewForFileV2781){
   const stop=window.cdqRowLoading23?.start(id)||(()=>{});
   try{const preview=await window.cdqBalanceListV2638.previewForFileV2781(String(id));if(preview&&await window.cdqOpenBalanceListPreviewV2746?.(preview))return true;}finally{stop();}
  }
@@ -18011,6 +18011,33 @@ const cdqDrivePdfOpenV2713=cdqOpenPdf;cdqOpenPdf=async(id,...args)=>{if(cdqLocal
 }
 window.addEventListener('message',createLocalReaderEquipmentRelayV2746({isTrusted:cdqFromPwa,owner:cdqReaderOwnerV2520,validateOwner:cdqReaderGuardV2520,canEdit:()=>utilisateurCourantRole!=='lecture',publish:(type,detail)=>window.dispatchEvent(new CustomEvent(type,{detail}))}));
 window.cdqOpenPdfV2520=cdqOpenPdf;
+// The generated projection can contain uncommitted changes. Only Drive bytes
+// verified for this client and revision are eligible for the shared list reader.
+window.cdqReadPublishedListV2951=async (fileId,clientId,valid)=>{
+ const owner=cdqReaderOwnerV2520();
+ const check=()=>{valid();cdqReaderGuardV2520(owner);};
+ const cacheId=clientId+'|'+fileId;
+ const cached=await cdqV19GetRecord('published-list-v2951',cacheId);check();
+ const usable=cached?.owner===owner&&cached.clientId===clientId&&cached.sourceListId===fileId&&
+   cached.revision&&cached.blob instanceof Blob&&cached.blob.size>=8;
+ if(navigator.onLine===false){
+  if(usable)return {...cached,name:'Liste de balance — copie hors ligne.pdf'};
+  // Older installations can still have an explicitly downloaded Drive PDF.
+  return null;
+ }
+ for(let attempt=0;attempt<2;attempt++){
+  const meta=await cdqV19Gs('obtenirMetaDocumentPdfCDQ',[fileId]);check();
+  if(meta?.id!==fileId||meta.clientId!==clientId||!meta.revision)throw Error('Le fichier partagé ne correspond plus à ce dossier.');
+  if(usable&&cached.revision===meta.revision&&cached.blob.size===meta.taille)return cached;
+  try{
+   const data=await loadListConsultationV2755({id:fileId,clientId,revision:meta.revision,readOnlyListV2755:true},
+     {rpc:cdqV19Gs,valid:check,decode:cdqV2112Base64ToBytes,maxBytes:CDQ_DOCUMENT_MAX_BYTES});
+   const record={owner,clientId,sourceListId:fileId,revision:data.revision,blob:data.blob,name:'Liste de balance.pdf'};
+   try{await cdqV19PutRecord('published-list-v2951',cacheId,record);}catch{/* Offline cache is optional. */}
+   check();return record;
+  }catch(error){if(attempt||error?.code!=='LIST_CHANGED_DURING_READ')throw error;}
+ }
+};
 window.cdqOpenBalanceListPreviewV2746=async record=>{
   const owner=cdqReaderOwnerV2520(),clientId=String(compagnieSelectionnee||'');
   if(!record||String(record.owner||'')!==owner||String(record.clientId||'')!==clientId||!clientId||!record.sourceListId||!(record.blob instanceof Blob)||record.blob.size<8||record.blob.size>32*1024*1024||!cdqPwaAvailable())return false;
@@ -19373,7 +19400,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.28-v29.50-interface-certificat";
+const CDQ_V20_BUILD = "2026.11.28-v29.51-synchro-rapports";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20226,7 +20253,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.28-v29.50-interface-certificat";
+const CDQ_V21_BUILD = "2026.11.28-v29.51-synchro-rapports";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -24717,7 +24744,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.28-v29.50-interface-certificat',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.11.28-v29.51-synchro-rapports',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -26584,13 +26611,13 @@ function installFileDeletionV2746(){
  const restore=(client,rows)=>{const root=tree(client);if(!root)return;let changed=false;for(const r of rows){const parent=find(root,r.parentId);if(!parent)continue;const list=parent[r.kind==='file'?'fichiers':'dossiers']||=[];if(!list.some(item=>String(item.id)===String(r.item.id))){list.splice(Math.max(0,r.index),0,r.item);changed=true;}}if(changed&&company()===client)window.afficherContenu?.(root);};
  const notify=(type,detail)=>window.dispatchEvent(new CustomEvent(type,{detail}));
  const readable=()=>cdqAccessState==='ready'&&!!owner();
- const fence=createFileDeletionFenceV2746({owner,allowed:readable,scope:company,getTree:tree,restore,notify,durableBegin:(detail,selection,metadata)=>{const saved=queued(detail.owner);if(!saved.some(j=>j.requestId===detail.requestId))saved.push({owner:detail.owner,requestId:detail.requestId,clientId:detail.clientId,selection,method:metadata.method||'supprimerSelectionMultiple',...(['team-drive-v2921','selected-drive-v2752','created-report-v2753'].includes(metadata.transport)?{transport:metadata.transport,googleAccount:metadata.googleAccount,...(metadata.transport==='created-report-v2753'?{creationUploadIds:metadata.creationUploadIds||{}}:{})}:{}),createdAt:Date.now()});commitQueue(detail.owner,saved);}});
+ const fence=createFileDeletionFenceV2746({owner,allowed:readable,scope:company,getTree:tree,restore,notify,durableBegin:(detail,selection,metadata)=>{const saved=queued(detail.owner);if(!saved.some(j=>j.requestId===detail.requestId))saved.push({owner:detail.owner,requestId:detail.requestId,clientId:detail.clientId,selection,method:metadata.method||'supprimerSelectionMultiple',...(['team-drive-v2921','selected-drive-v2752','created-report-v2753'].includes(metadata.transport)?{transport:metadata.transport,googleAccount:metadata.googleAccount,...(metadata.perFile?{perFile:true}:{}),...(metadata.transport==='created-report-v2753'?{creationUploadIds:metadata.creationUploadIds||{}}:{})}:{}),createdAt:Date.now()});commitQueue(detail.owner,saved);}});
  window.cdqFileDeletionV2746=fence;fence.activeForClient=id=>hasQueuedDeletion(id);
  const render=window.afficherContenu;if(typeof render==='function')window.afficherContenu=function(root,...args){const result=render.call(this,fence.filterTree(company(),root,true),...args);fence.scan();return result;};
  const rpc=(method,args)=>typeof window.cdqAppelServeur==='function'?window.cdqAppelServeur(method,args):new Promise((resolve,reject)=>{const run=cdqApiRun().withSuccessHandler(resolve).withFailureHandler(reject);run[method](...args);});
 
  const selectedController=()=>window.cdqSelectedDriveActionsV2752;
- const uncertainCodes=new Set(['CDQ_DELETE_UNCONFIRMED','CDQ_DELETE_AUTH_REQUIRED','CDQ_DELETE_ACCOUNT_CHANGED','CDQ_DELETE_NATIVE_UPDATE_REQUIRED']);
+ const uncertainCodes=new Set(['CREATED_REPORT_WRITE_PENDING','DRIVE_SCOPE_UNAVAILABLE','CDQ_DELETE_CHILD_UNCONFIRMED','CDQ_DELETE_UNCONFIRMED','CDQ_DELETE_AUTH_REQUIRED','CDQ_DELETE_ACCOUNT_CHANGED','CDQ_DELETE_NATIVE_UPDATE_REQUIRED']);
  // A copied receipt identifies a candidate, never permission to delete it.
  // The creator RPC rechecks the private create ledger and actual owner.
  const creationHints=new Map(),creationHintKey=(client,id)=>JSON.stringify([owner(),String(client),String(id)]);
@@ -26620,6 +26647,31 @@ function installFileDeletionV2746(){
   const valid=(values,selected)=>Array.isArray(values)&&new Set(values).size===values.length&&values.every(id=>selected.includes(id));
   if(result?.ok!==true||result.transport!=='team-drive-v2921'||result.actorEmail!==meta.owner||result.googleAccount!==meta.googleAccount||result.clientId!==meta.clientId||result.requestId!==meta.requestId||!valid(result.fichiers,selection.fileIds)||!valid(result.dossiers,selection.folderIds))throw Object.assign(Error('La confirmation Drive de cette sélection est incomplète.'),{code:'CDQ_DELETE_UNCONFIRMED'});
   return result;
+ }
+ // Only newly persisted file-only batches use child intents. Historical
+ // requests and mixed folder selections retain their exact original identity.
+ async function teamFiles(selection,meta,onConfirmed){
+  const ids=selection.fileIds, receipts=new Array(ids.length);
+  let next=0,stopped;
+  async function lane(){
+   while(!stopped&&next<ids.length){
+    const index=next++, fileId=ids[index];
+    try{
+     selectedGuard(meta);
+     const bytes=new TextEncoder().encode(JSON.stringify([meta.requestId,fileId]));
+     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+     const requestId='delete-'+Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('');
+     const receipt=await teamWrite({fileIds:[fileId],folderIds:[]},{...meta,requestId},true);
+     if(receipt.fichiers.includes(fileId))onConfirmed(fileId);
+     else if(!receipt.erreurs?.some(error=>error.id===fileId))throw Object.assign(Error('La confirmation du fichier est en attente.'),{code:'CDQ_DELETE_UNCONFIRMED'});
+     receipts[index]=receipt;
+    }catch(error){stopped=error;}
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(3,ids.length)},lane));
+  if(stopped)throw stopped;
+  const fichiers=receipts.flatMap(receipt=>receipt.fichiers);
+  return {ok:true,fichiers,dossiers:[],erreurs:receipts.flatMap(receipt=>receipt.erreurs||[]),message:fichiers.length+' élément(s) confirmé(s).'};
  }
  async function selectedWrite(selection,meta,trash){
   const controller=selectedGuard(meta);
@@ -26658,7 +26710,13 @@ function installFileDeletionV2746(){
   button.textContent=remaining===0&&running?'Confirmation du lot…':remaining+(running?(remaining===1?' élément en cours de suppression…':' éléments en cours de suppression…'):(remaining===1?' élément en attente — Reprendre':' éléments en attente — Reprendre'));button.disabled=running||navigator.onLine===false;
  }
  function commitQueue(email,jobs){localStorage.setItem(queueKey(email),JSON.stringify(jobs));pendingClients.set(email,new Set(jobs.map(j=>j.clientId)));backgroundPending(email,jobs.length);}
- function finishQueue(email,requestId){commitQueue(email,queued(email).filter(j=>j.requestId!==requestId));pendingTransactions.delete(requestId);}
+ const retries=new Map();
+ function scheduleResume(id,email){
+  const prior=retries.get(id)||{attempt:0};if(prior.timer)return;
+  prior.timer=setTimeout(()=>{prior.timer=null;if(owner()===email&&authorized()&&navigator.onLine!==false&&queued(email).some(job=>job.requestId===id))resume().catch(error=>window.afficherErreur?.(error));},Math.min(120000,5000*2**Math.min(prior.attempt++,5)));
+  retries.set(id,prior);
+ }
+ function finishQueue(email,requestId){clearTimeout(retries.get(requestId)?.timer);retries.delete(requestId);commitQueue(email,queued(email).filter(j=>j.requestId!==requestId));pendingTransactions.delete(requestId);}
  const preparingDeletesV2782=new Map();
  function remove(selection,options={}){
   if(!authorized())return Promise.resolve();
@@ -26704,7 +26762,8 @@ function installFileDeletionV2746(){
   }
   if(!['rpc','team-drive-v2921','selected-drive-v2752','created-report-v2753'].includes(transport)||transport!=='rpc'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(googleAccount)){
 window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas confirmé.'));return;}
-  let transaction;try{transaction=pendingTransactions.get(requestId);if(!transaction?.current())transaction=fence.begin(selection,clientId,requestId,{method,transport,googleAccount,creationUploadIds});pendingTransactions.set(transaction.detail.requestId,transaction);}catch(error){transaction?.rollback();window.afficherErreur?.(error);return;}close?.();window.mettreAJourInterface?.();
+  const perFile=prior?prior.perFile===true:transport==='team-drive-v2921'&&!selection.folderIds.length&&selection.fileIds.length>1;
+  let transaction;try{transaction=pendingTransactions.get(requestId);if(!transaction?.current())transaction=fence.begin(selection,clientId,requestId,{method,transport,googleAccount,creationUploadIds,perFile});pendingTransactions.set(transaction.detail.requestId,transaction);}catch(error){transaction?.rollback();window.afficherErreur?.(error);return;}close?.();window.mettreAJourInterface?.();
   const id=transaction.detail.requestId,activityScopeV2760='deletion:'+id;
   if(window.cdqActivityStatusV2745)window.cdqActivityStatusV2745.start('Vérification de la suppression…',activityScopeV2760);else window.afficherMessage?.('Vérification de la suppression…',false);
   async function settle(result){
@@ -26716,16 +26775,22 @@ window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas conf
    if(receipt.ids.length||receipt.folderIds.length){notify('cdq:deleted',receipt);undo(receipt);window.actualiserCompagnieEnArrierePlan?.(clientId);}
    if(!receipt.ok){const error=Error(deletionFailureMessageV2752(result,selection,selectionNames(clientId,selection)));error.code='CDQ_DELETE_PARTIAL';throw error;}if(company()===String(clientId))window.quitterModeSelection?.();window.afficherMessage?.(result.message||'Éléments envoyés à la corbeille.',true,activityScopeV2760);return receipt;
   }
-  const fail=error=>{if(!transaction.current()||transaction.finished()&&error?.code!=='CDQ_DELETE_PARTIAL')return;const uncertain=transaction.confirmedCount()>0||uncertainCodes.has(error?.code)||/CDQ_DELETE_UNCONFIRMED|timeout|répond pas|d[eé]lai|r[eé]seau|network|connexion|interromp|fetch|unreachable|unavailable/i.test(String(error?.message||error));if(uncertain){notify('cdq:delete-error-v2746',{...transaction.detail,pending:true,message:error.message});}else if(error?.code!=='CDQ_DELETE_PARTIAL'){transaction.rollback();finishQueue(transaction.detail.owner,id);}window.afficherErreur?.(error,activityScopeV2760);};
+  const fail=error=>{if(!transaction.current()||transaction.finished()&&error?.code!=='CDQ_DELETE_PARTIAL')return;const uncertain=transaction.confirmedCount()>0||uncertainCodes.has(error?.code)||/CDQ_DELETE_UNCONFIRMED|timeout|répond pas|d[eé]lai|r[eé]seau|network|connexion|interromp|fetch|unreachable|unavailable/i.test(String(error?.message||error));if(uncertain){if(!transaction.finished()&&navigator.onLine!==false&&error?.code!=='CDQ_DELETE_ACCOUNT_CHANGED'&&error?.code!=='CDQ_DELETE_AUTH_REQUIRED')scheduleResume(id,transaction.detail.owner);notify('cdq:delete-error-v2746',{...transaction.detail,pending:true,message:error.message});}else if(error?.code!=='CDQ_DELETE_PARTIAL'){transaction.rollback();finishQueue(transaction.detail.owner,id);}window.afficherErreur?.(error,activityScopeV2760);};
   const execution=(async()=>{
   try{
    let done=()=>{};try{done=window.cdqDriveBackgroundV2746?.begin('deletion:'+transaction.detail.requestId,transaction.detail.owner)||done;}catch(error){console.warn('CDQ suivi suppression différé',error);}
    const result=await locked(transaction.detail.owner,[...selection.fileIds,...transaction.detail.descendantIds],async()=>{
     if(!transaction.current()||!authorized())throw Error('Le compte a changé.');let timeout;
-    const request=window.cdqReportEngineActionsV2754.deleteSelection(selection,{clientId:String(clientId),descendantIds:transaction.detail.descendantIds,onFileConfirmed:file=>{
+    const onFileConfirmed=file=>{
       if(transaction.acknowledgeFile(file))backgroundPending(transaction.detail.owner,queued(transaction.detail.owner).length);
-    }},selection=>transport==='team-drive-v2921'?teamWrite(selection,{owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,explicit},true):transport==='created-report-v2753'?createdWrite(selection,{owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,creationUploadIds,explicit},true):transport==='selected-drive-v2752'?selectedWrite(selection,{owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,explicit},true):Promise.resolve().then(()=>rpc(method,method==='supprimerDossier'?[selection.folderIds[0],clientId]:method==='supprimerFichiers'?[selection.fileIds,clientId]:[selection.fileIds,selection.folderIds,clientId])));
-    timeout=setTimeout(()=>{if(!transaction.current()||transaction.finished())return;const error=Error('Suppression Drive non confirmée. La demande reste conservée; la réponse actuelle est toujours attendue.');error.code='CDQ_DELETE_UNCONFIRMED';fail(error);},55000);
+    };
+    const teamMeta={owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,explicit};
+    const request=window.cdqReportEngineActionsV2754.deleteSelection(selection,{clientId:String(clientId),descendantIds:transaction.detail.descendantIds,onFileConfirmed},selection=>transport==='team-drive-v2921'?(perFile?teamFiles(selection,teamMeta,onFileConfirmed):teamWrite(selection,teamMeta,true)):transport==='created-report-v2753'?createdWrite(selection,{owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,creationUploadIds,explicit},true):transport==='selected-drive-v2752'?selectedWrite(selection,{owner:transaction.detail.owner,clientId:String(clientId),requestId:id,googleAccount,explicit},true):Promise.resolve().then(()=>rpc(method,method==='supprimerDossier'?[selection.folderIds[0],clientId]:method==='supprimerFichiers'?[selection.fileIds,clientId]:[selection.fileIds,selection.folderIds,clientId])));
+    timeout=setTimeout(()=>{
+     if(!transaction.current()||transaction.finished())return;
+     const count=transaction.confirmedCount(),total=selection.fileIds.length+selection.folderIds.length;
+     window.cdqActivityStatusV2745?.detail?.('Suppression en cours · '+count+' sur '+total+' confirmés',{scope:activityScopeV2760});
+    },15000);
     // A pending notice does not end the real transport flight or its file lock.
     // Online/retry requests reuse activeDeletes until the actual reply arrives.
     return request.finally(()=>clearTimeout(timeout));

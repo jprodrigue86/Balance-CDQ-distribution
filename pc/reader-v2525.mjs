@@ -360,7 +360,7 @@ function cdqRestoreInteractiveFieldsV2581(){
   for(const field of controls){
     const name=String(field.name||'');if(!name)continue;
     const state=cdqStoredFieldStateV2581(name);
-    if(legacyReportFieldNameV2819(name)==='client_technicien'&&techniciansV2767&&field.tagName==='SELECT'&&cdqNewReportIdentityV2779()){
+    if(name===reportFieldNameV2819(fieldDefinitions,'client_technicien')&&techniciansV2767&&field.tagName==='SELECT'&&cdqNewReportIdentityV2779()){
       const next=technicianFieldV2767({},techniciansV2767,{currentValue:state.value});
       state.items=next.items;
       for(const definition of cdqFieldDefinitionsV2581(name)){definition.items=next.items;doc.annotationStorage.setValue(definition.id,{items:next.items});}
@@ -370,7 +370,7 @@ function cdqRestoreInteractiveFieldsV2581(){
     // Existing reports retain their authored PDF choices and selection.
     // Extra directory names are displayed only in the HTML control, not
     // written to PDF /Opt or the persistent report fields until user choice.
-    if(legacyReportFieldNameV2819(name)==='client_technicien'&&techniciansV2767&&field.tagName==='SELECT'&&!cdqNewReportIdentityV2779()){
+    if(name===reportFieldNameV2819(fieldDefinitions,'client_technicien')&&techniciansV2767&&field.tagName==='SELECT'&&!cdqNewReportIdentityV2779()){
       const choices=technicianFieldV2767({},techniciansV2767,{currentValue:state.value})?.items||[];
       for(const item of choices)if(![...field.options].some(option=>option.value===item.exportValue))field.add(new Option(item.displayValue,item.exportValue));
     }
@@ -959,12 +959,15 @@ window.addEventListener('message',async e=>{
     if(d.readerRequestId!==technicianReaderId || closed)return;
     techniciansV2767=normalizeTechniciansV2767(d.context);
     if(doc&&!closed&&!opening&&!readOnly&&cdqNewReportIdentityV2779()){
-      const name='client_technicien';
+      const name=reportFieldNameV2819(fieldDefinitions,'client_technicien');
       const current=cdqStoredFieldStateV2581(name);
-      const allowDefault=!current.readOnly&&!touchedIdentity.has(name)&&pending===null&&savedVersion===0;
+      const allowDefault=!current.readOnly&&!touchedIdentity.has(name)&&!touchedIdentity.has('client_technicien')&&pending===null&&savedVersion===0;
       const state=technicianFieldV2767({},techniciansV2767,{currentValue:current.value,newReport:allowDefault});
       if(state){
         for(const definition of cdqFieldDefinitionsV2581(name)){
+          if(definition.readOnly)continue;
+          const initial=initialUpdatesV2730.find(update=>update.id===definition.id);
+          if(initial)Object.assign(initial,state);
           Object.assign(definition,state);
           viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail:{id:definition.id,items:state.items}});
           viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail:{id:definition.id,value:state.value}});
@@ -1033,7 +1036,7 @@ try{
   nativeInput=installNativeTextInput($('viewer'));
   choices=installReaderChoices({surface:$('viewer'),isReadOnly:()=>readOnly,
     onConfirm:(field,selection)=>{
-      if(legacyReportFieldNameV2819(field.name)==='client_technicien')touchedIdentity.add('client_technicien');
+      if(field.name===reportFieldNameV2819(fieldDefinitions,'client_technicien'))touchedIdentity.add('client_technicien');
       if(!selection?.problem){form.advance(field);return;}
       if(selection.hasProblems){
         const comment=$('viewer').querySelector('[name="essai_cdq_precisions"],[name="precisions"]');

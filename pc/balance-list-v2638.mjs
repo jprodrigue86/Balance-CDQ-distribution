@@ -618,13 +618,17 @@ function queueOwner(){let native=window.BalanceCDQBackgroundV2746;try{if(window.
 // alone never identifies a list; incomplete, replaced or conflicted lists fall
 // back to the authoritative Drive reader without forcing a remote rebuild.
 async function previewForFileV2781(fileId){
- const id=client();if(!id||!canRead())return null;restoreClient(id);
- const version=epoch,account=calibrationIdentity().email,state=states.get(key(id));
- if(String(listFile(id)?.id||'')!==String(fileId)||state?.reconciliationRequired||!projected(id).complete)return null;
- const preview=await localPreview(id);
- if(version!==epoch||account!==calibrationIdentity().email||id!==client()||!canRead()||String(listFile(id)?.id||'')!==String(fileId)||states.get(key(id))?.reconciliationRequired||String(preview?.sourceListId||'')!==String(fileId))return null;
- if(engineV2754())refreshEngineListV2754(id,{hydrate:true}).then(()=>queuePreview(id)).catch(()=>{});
- return preview;
+ const id=client();if(!id||!canRead())return null;
+ restoreClient(id);
+ const folder=listFolder(id),file=listFile(id),known=states.get(key(id));
+ const expected=file?.id||(!root(id)||root(id).charge===false||folder?.charge===false?known?.fileId:'');
+ if(!expected||String(expected)!==String(fileId))return null;
+ const version=epoch,account=calibrationIdentity().email;
+ const valid=()=>{
+  if(version!==epoch||id!==client()||account!==calibrationIdentity().email||!canRead())
+   throw Error('Le dossier ou le compte a changé.');
+ };
+ return window.cdqReadPublishedListV2951(String(fileId),String(id),valid);
 }
 async function requireListEngine({getEngine,identity,allowed}){
  const engine=getEngine(),before=identity();
@@ -655,9 +659,6 @@ async function open(){
 async function openImplV2891(){
   const id=client();if(!id||!canRead())return;restoreClient(id);
   const tree=root(id),file=listFile(id),known=states.get(key(id)),fileId=file?.id||(!tree||tree.charge===false||listFolder(id)?.charge===false?known?.fileId:'');
-  if(!known?.reconciliationRequired&&projected(id).complete){
-    if(engineV2754())refreshEngineListV2754(id,{hydrate:true}).then(()=>queuePreview(id)).catch(()=>{});const preview=await localPreview(id);if(preview&&await window.cdqOpenBalanceListPreviewV2746?.(preview))return true;}
-  // Existing PDF is immediately readable, including during an update.
   if(fileId)return window.cdqOpenPdfV2520?.(fileId,{nom:'Liste de balance.pdf'});
   if(navigator.onLine===false){paint(id,'Aucune liste disponible hors ligne.',true);return;}
   const blocked=failed.get(key(id));if(blocked?.accessNotice&&blocked.stamp===clientFingerprint(id)+'|saved:'+(changes.get(key(id))||0)){paint(id,blocked.accessNotice,true);return;}
@@ -666,7 +667,7 @@ async function openImplV2891(){
      try{const engine=await refreshEngineListV2754(id,{hydrate:true});
        if(id!==client())return;
        if(engine?.reconciliationRequired||engine?.enginePdfV2754?.status==='conflict'){const code=String(engine?.enginePdfV2754?.errorCode||'CONFLICT_EXTERNAL_DRIVE');paint(id,'La liste a une erreur de publication ('+code+'). Choisissez « Actualiser la liste ».',true);return;}
-       if(engine&&projected(id).complete){const preview=await localPreview(id);if(id!==client())return;if(preview&&await window.cdqOpenBalanceListPreviewV2746?.(preview))return true;}
+
        if(engine?.enginePdfV2754?.status==='confirmed'&&engine.enginePdfV2754.fileId)return window.cdqOpenPdfV2520?.(engine.enginePdfV2754.fileId,{nom:'Liste de balance.pdf'});
        if(engine?.enginePdfV2754&&['pending','running'].includes(engine.enginePdfV2754.status)){cdqListProgressStepV2778(id,93,'Publication de la liste en cours…');paint(id,'Première liste en préparation sur Drive.');return;}
      }catch(error){paint(id,'Liste de balance — '+String(error?.message||error),true);return;}
