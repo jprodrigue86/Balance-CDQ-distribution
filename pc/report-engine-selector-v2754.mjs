@@ -148,12 +148,17 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     const flight=(async()=>{
       const reply=(type,value)=>{if(valid(email,stamp))post({...value,type,email,requestId:data.requestId,uploadId:data.uploadId,reportId:payload.reportId,clientId:payload.clientId,saveRequestIdV2757:payload.requestId});};
       let expected=data.statusOnlyV2757?data.acceptedRevisionV2757:null;
+      let lastPublicationState;
       function receipt(result,first=false){
         if(result?.deleted===true&&result.reportId===payload.reportId&&(!result.clientId||result.clientId===payload.clientId))throw Object.assign(Error('Rapport supprimé côté serveur. Copie locale conservée. Récupérez-la dans un nouveau rapport.'),{code:'REPORT_DELETED'});
         if(!Number.isSafeInteger(result?.revision)||result.revision<1||result.deleted||result.reportId&&result.reportId!==payload.reportId||result.row?.clientId&&result.row.clientId!==payload.clientId||result.clientId&&result.clientId!==payload.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
         if(first&&expected===null){if(result.dataSaved!==true)throw Error('Les données ne sont pas encore confirmées sur le serveur.');expected=result.revision;}
         if(result.revision!==expected)throw Object.assign(Error('Une autre révision du rapport a été enregistrée. Les réponses locales restent conservées.'),{code:'revision_conflict'});
         if(result.pdf?.status==='confirmed'&&(result.pdf.revision!==expected||typeof result.pdf.fileId!=='string'||!result.pdf.fileId))throw Object.assign(Error('Confirmation Drive invalide.'),{code:'INVALID_REPORT_RECEIPT'});
+        // Validation above runs for every read. Only a changed receipt needs journaling and display.
+        const publicationState=JSON.stringify([result.pdf?.status,result.pdf?.fileId,result.pdf?.driveRevision,result.pdf?.revision,result.pdf?.errorCode]);
+        if(publicationState===lastPublicationState)return result;
+        lastPublicationState=publicationState;
         reply('CDQ_REPORT_ENGINE_DATA_SAVED_V2754',{...result,reportRevision:expected});
         publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:result.pdf?.fileId||payload.fileId||data.requestId,saveId:payload.requestId,name:payload.name,fields:payload.fields,revision:expected,pdf:result.pdf,dataSaved:true,pending:result.pdf?.status!=='confirmed',row:result.row});
         return result;

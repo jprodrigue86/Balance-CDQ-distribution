@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.52" data-cdq-pc-release="72d289a165415bad0ba567656c83413594ba519f86b2896b1a7c1bbf73b5d46b">
+<html data-cdq-pc-version="29.53" data-cdq-pc-release="31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -947,7 +947,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.29-v29.52-fiabilite-rapports">
+<meta name="cdq-package-build" content="2026.11.29-v29.53-publication-pdf">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1001,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.29-v29.52-fiabilite-rapports'
+    build:'2026.11.29-v29.53-publication-pdf'
   });
 }
 
@@ -1014,7 +1014,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.29-v29.52-fiabilite-rapports'
+        build:'2026.11.29-v29.53-publication-pdf'
       });
     }
   } catch(e) {}
@@ -12333,7 +12333,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
+  const CDQ_BUILD = "2026.11.29-v29.53-publication-pdf";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15005,7 +15005,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
+const CDQ_V19_BUILD = "2026.11.29-v29.53-publication-pdf";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17261,12 +17261,17 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
     const flight=(async()=>{
       const reply=(type,value)=>{if(valid(email,stamp))post({...value,type,email,requestId:data.requestId,uploadId:data.uploadId,reportId:payload.reportId,clientId:payload.clientId,saveRequestIdV2757:payload.requestId});};
       let expected=data.statusOnlyV2757?data.acceptedRevisionV2757:null;
+      let lastPublicationState;
       function receipt(result,first=false){
         if(result?.deleted===true&&result.reportId===payload.reportId&&(!result.clientId||result.clientId===payload.clientId))throw Object.assign(Error('Rapport supprimé côté serveur. Copie locale conservée. Récupérez-la dans un nouveau rapport.'),{code:'REPORT_DELETED'});
         if(!Number.isSafeInteger(result?.revision)||result.revision<1||result.deleted||result.reportId&&result.reportId!==payload.reportId||result.row?.clientId&&result.row.clientId!==payload.clientId||result.clientId&&result.clientId!==payload.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
         if(first&&expected===null){if(result.dataSaved!==true)throw Error('Les données ne sont pas encore confirmées sur le serveur.');expected=result.revision;}
         if(result.revision!==expected)throw Object.assign(Error('Une autre révision du rapport a été enregistrée. Les réponses locales restent conservées.'),{code:'revision_conflict'});
         if(result.pdf?.status==='confirmed'&&(result.pdf.revision!==expected||typeof result.pdf.fileId!=='string'||!result.pdf.fileId))throw Object.assign(Error('Confirmation Drive invalide.'),{code:'INVALID_REPORT_RECEIPT'});
+        // Validation above runs for every read. Only a changed receipt needs journaling and display.
+        const publicationState=JSON.stringify([result.pdf?.status,result.pdf?.fileId,result.pdf?.driveRevision,result.pdf?.revision,result.pdf?.errorCode]);
+        if(publicationState===lastPublicationState)return result;
+        lastPublicationState=publicationState;
         reply('CDQ_REPORT_ENGINE_DATA_SAVED_V2754',{...result,reportRevision:expected});
         publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:result.pdf?.fileId||payload.fileId||data.requestId,saveId:payload.requestId,name:payload.name,fields:payload.fields,revision:expected,pdf:result.pdf,dataSaved:true,pending:result.pdf?.status!=='confirmed',row:result.row});
         return result;
@@ -19411,7 +19416,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
+const CDQ_V20_BUILD = "2026.11.29-v29.53-publication-pdf";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20264,7 +20269,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
+const CDQ_V21_BUILD = "2026.11.29-v29.53-publication-pdf";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -24755,7 +24760,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.29-v29.52-fiabilite-rapports',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.11.29-v29.53-publication-pdf',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -26432,6 +26437,7 @@ function activityMessageV2745(text,success=false){
  if(/erreur|non confirm|impossible|echec|refuse|invalide|interromp|ne repond pas/.test(fold))return {text:value,kind:'error'};
  if(/en attente|conserve sur cet appareil|conserve.*local|hors ligne/.test(fold))return {text:value,kind:'pending'};
  if(success)return {text:value,kind:'success'};
+ if(fold==='donnees synchronisees. mise a jour du pdf dans drive…')return {text:value,kind:'working'};
  if(/^(?:chargement|ouverture|preparation|creation|copie|duplication|synchronisation|telechargement|import|envoi|conversion|transfert|enregistrement|actualisation|verification|lecture|suppression|restauration|ajustement|ajout|retrait)\b/.test(fold)&&!/(?:termine[es]*|cree[es]*|enregistre[es]*|supprime[es]*|renomme[es]*|pret[es]*|avec succes)\b/.test(fold))return {text:value,kind:'working'};
  return {text:value,kind:'notice'};
 }

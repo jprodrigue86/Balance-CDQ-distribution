@@ -113,16 +113,23 @@ const publicationReads=new Map();
 function schedulePublicationRead(id){
  const k=key(id),entry=engineListsV2754.get(k),stamp=epoch,email=calibrationIdentity().email;
  if(publicationReads.has(k)||!listPublicationPendingV2885(entry)||!canRead()||navigator.onLine===false)return;
- if(entry.polls>=12){const label='Publication Drive à vérifier. Utilisez Actualiser pour réessayer.';cdqListProgressStepV2778(id,0,label,'error');paint(id,label,true);return;}
+ const waited=entry.polls?(entry.publicationWaitMs||0):0;
+ // Keep the previous total wait budget. Only the visible company's first minute polls faster.
+ const remaining=256500-waited;
+ const backoff=Math.min(30000,1500*2**Math.min(5,entry.polls||0));
+ const delay=Math.min(remaining,visibleListReadV2872(id)&&waited<60000?Math.min(2500,backoff):backoff);
+ if(remaining<=0){const label='Publication Drive à vérifier. Utilisez Actualiser pour réessayer.';cdqListProgressStepV2778(id,0,label,'error');paint(id,label,true);return;}
  const timer=setTimeout(async()=>{
   publicationReads.delete(k);
   if(stamp!==epoch||calibrationIdentity().email!==email||!canRead()||navigator.onLine===false)return;
   const current=engineListsV2754.get(k);
   if(!listPublicationPendingV2885(current))return;
+  if(current.revision!==entry.revision){schedulePublicationRead(id);return;}
+  current.publicationWaitMs=(current.polls?(current.publicationWaitMs||0):0)+delay;
   current.polls=(current.polls||0)+1;
   try{await refreshEngineListV2754(id);}
   catch(error){if(stamp===epoch&&calibrationIdentity().email===email&&isBusyPublication2919(error)){schedulePublicationRead(id);return;}if(stamp===epoch&&calibrationIdentity().email===email){const label='Publication à vérifier : '+String(error.message||error);cdqListProgressStepV2778(id,0,label,'error');paint(id,label,true);}}
- },Math.min(30000,1500*2**Math.min(5,entry.polls||0)));
+ },delay);
  publicationReads.set(k,timer);
 }
 async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false}={}){

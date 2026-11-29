@@ -1,22 +1,22 @@
 {
-  "version": "29.52",
-  "scope": "fiabilite-rapports",
+  "version": "29.53",
+  "scope": "publication-pdf",
   "candidateOnly": false,
   "published": true,
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": false,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "72d289a165415bad0ba567656c83413594ba519f86b2896b1a7c1bbf73b5d46b",
-  "build": "2026.11.29-v29.52-fiabilite-rapports",
-  "androidSourceBuild": "2026.11.29-v29.52-fiabilite-rapports",
+  "release": "31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582",
+  "build": "2026.11.29-v29.53-publication-pdf",
+  "androidSourceBuild": "2026.11.29-v29.53-publication-pdf",
   "files": 1256,
   "derivationBase": {
-    "version": "29.51",
-    "sourceCommit": "3adae1d5b0cfdf0b524ad49d8722e044444dd6e1",
-    "release": "c168dc630a01a56c3eb63e80c86b683a6e3b382cce7fb5a326f7c84d92c205ae"
+    "version": "29.52",
+    "sourceCommit": "feb723dbc908ffd52b85f70cf2cb59276b58d7e0",
+    "release": "72d289a165415bad0ba567656c83413594ba519f86b2896b1a7c1bbf73b5d46b"
   },
-  "sourceCommit": "feb723dbc908ffd52b85f70cf2cb59276b58d7e0",
-  "publicationCommit": "feb723dbc908ffd52b85f70cf2cb59276b58d7e0",
-  "buildRunId": "46247330612"
+  "sourceCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
+  "publicationCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
+  "buildRunId": "46297775526"
 }
