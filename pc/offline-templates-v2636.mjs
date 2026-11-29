@@ -167,11 +167,15 @@ export function nextSync(copy,protocol=0) {
 // Typed receipts take precedence over translated text. Older endpoints still
 // use the compatibility message classifier. The existing two-retry budget is
 // retained; accepted engine requests reconcile STATUS with their original IDs.
+function engineUnavailable(data){
+  return [data?.code,data?.message].some(v=>/^(?:Error:\s*)?(?:REPORT_)?ENGINE_UNAVAILABLE$/i.test(String(v||'').trim()));
+}
 export function retryableOfflineFailureV2792(data){
   const code=String(data?.code||'');
   if(/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_|^REPORT_DELETED$/i.test(code))return false;
   if(code==='REPORT_PUBLICATION_PENDING'||data?.retryable===true)return true;
   if(data?.retryable===false)return false;
+  if(engineUnavailable(data))return true;
   return /répond pas|temporair|réessay|timeout|réseau|connexion interrompue|indisponible|quota|surcharg/i.test(String(data?.message||''));
 }
 export function applyResult(copy,data) {
@@ -316,16 +320,21 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     retryTimersV2740.clear();retryCountsV2740.clear();reportedFailuresV2740.clear();pausedSyncV2740.clear();
     if(transientOnly){for(const id of blockedSyncV2819)pausedSyncV2740.add(id);}else blockedSyncV2819.clear();
   }
-  function retrySyncV2740(id,stamp,owner,message,uploadId=''){
+  function retrySyncV2740(id,stamp,owner,message,uploadId='',keepTrying=false){
     if(cancelFencesV2933.has(id)||retryTimersV2740.has(id))return;
     const count=(retryCountsV2740.get(id)||0)+1;
     retryCountsV2740.set(id,count);
-    if(count>2){pausedSyncV2740.add(id);status.textContent=message||'Envoi Drive non confirmé. Le PDF reste conservé dans les rapports locaux. Réessayez la synchronisation.';reportSyncFailureV2740(id,status.textContent,uploadId).catch(()=>{});return;}
+    if(keepTrying){
+      const info='Rapport enregistré sur cet appareil. Le service PDF est temporairement indisponible. La synchronisation reprendra automatiquement.';
+      status.textContent=info;
+      if(count===1)reportSyncFailureV2740(id,info,uploadId).catch(()=>{});
+    }
+    if(count>2&&!keepTrying){pausedSyncV2740.add(id);status.textContent=message||'Envoi Drive non confirmé. Le PDF reste conservé dans les rapports locaux. Réessayez la synchronisation.';reportSyncFailureV2740(id,status.textContent,uploadId).catch(()=>{});return;}
     const timer=setTimeout(()=>{
       retryTimersV2740.delete(id);
       if(epoch!==stamp||session?.email!==owner||!session?.canWrite)return;
       sync(false,id).catch(error=>{status.textContent=error?.message||String(error);});
-    },count===1?2000:8000);
+    },keepTrying?Math.min(300000,2000*2**Math.min(count-1,8)):(count===1?2000:8000));
     retryTimersV2740.set(id,timer);
   }
   const localReaderSessionsV2761=createLocalReaderSessionsV2761({open:openPdfDirect,currentOwner:()=>session?.email||localEmail});
@@ -1181,7 +1190,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         const updated={...copy,status:'pending',error:reason};await put('copies',updated);
         if(stamp!==epoch||session!==current)return;
         notifyDocument(updated);
-        if(retryableOfflineFailureV2792(data))retrySyncV2740(copy.id,stamp,current.email,reason,job.uploadId);
+        if(retryableOfflineFailureV2792(data))retrySyncV2740(copy.id,stamp,current.email,reason,job.uploadId,engineUnavailable(data));
         else{pausedSyncV2740.add(copy.id);blockedSyncV2819.add(copy.id);reportSyncFailureV2740(copy.id,reason,job.uploadId).catch(()=>{});}
         return;
       }
@@ -1207,7 +1216,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           // Only transient failures retry automatically. Permission, missing
           // client/folder and invalid PDF errors require user attention.
           if(retryableOfflineFailureV2792(data))
-            retrySyncV2740(data.requestId,stamp,current.email,reason,job.uploadId);
+            retrySyncV2740(data.requestId,stamp,current.email,reason,job.uploadId,engineUnavailable(data));
           else{pausedSyncV2740.add(data.requestId);blockedSyncV2819.add(data.requestId);reportSyncFailureV2740(data.requestId,reason,job.uploadId).catch(()=>{});}
         }
       }

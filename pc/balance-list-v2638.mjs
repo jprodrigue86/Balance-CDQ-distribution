@@ -1,3 +1,4 @@
+import {changedSheets,compareSheets} from './sheet-check.mjs';
 import {reportSourceScopeV2895,loadedReportSourcesV2895,weightCertificateSource} from './report-source-tree-v2895.mjs';
 import {recoverableListReadV2878} from './list-reconciliation-v2878.mjs';
 import {createBalanceSheetReaderV2788} from './balance-sheet-summary-v2788.mjs';
@@ -333,8 +334,8 @@ function listTasks(){
  const keys=new Set([...saveWaits.keys(),...changes.keys(),...reviews.keys(),...jobs.keys(),...refreshFlightsV2792.keys(),...clientTimers.keys(),...engineImportsV2754.keys(),...engineListFlightsV2754.keys(),...engineListsV2754.keys(),...journalErrorsV20261028.keys()]);
  for(const k of keys){
   if(!k.startsWith(prefix)||isPaused(k)&&!needsDriveCheck(engineListsV2754.get(k)))continue;
-  const id=k.slice(prefix.length),entry=engineListsV2754.get(k),publication=needsDriveCheck(entry),running=jobs.has(k)||refreshFlightsV2792.has(k)||engineImportsV2754.has(k)||engineListFlightsV2754.has(k),saving=!!saveWaits.get(k)?.size,issue=journalErrorsV20261028.get(k)||failed.get(k)?.message;
-  if(!running&&!publication&&!saving&&!clientTimers.has(k)&&!needsUpdate(k)&&!issue)continue;
+  const id=k.slice(prefix.length),entry=engineListsV2754.get(k),publication=needsDriveCheck(entry),running=jobs.has(k)||(refreshFlightsV2792.has(k)&&!refreshFlightsV2792.get(k).probing)||engineImportsV2754.has(k)||engineListFlightsV2754.has(k),saving=!!saveWaits.get(k)?.size,issue=journalErrorsV20261028.get(k)||failed.get(k)?.message;
+  if(!running&&!publication&&!saving&&!needsUpdate(k)&&!issue)continue;
   const phase=issue||(publication?'Publication Drive à vérifier':saving?'En attente de la sauvegarde du rapport':running?'Vérification du dossier client':'Vérification en attente');
   items.push({source:'balance-list',jobId:k,clientId:id,owner:account,clientName:root(id)?.nom||root(id)?.name||'',fileName:'Liste de balance.pdf',folderName:'Liste de balance',status:issue?'bloque':'en_cours',phase,canCancel:!publication&&!running,generation:generationOf(k)});
  }
@@ -405,7 +406,7 @@ function scheduleClient(id,delay=150){
   clientTimerDeadlinesV2770.set(k,deadline);
   // Authoritative list writes begin after the source's Drive ACK, even while
   // another report/task is active. The PDF worker already prioritizes input.
-  const version=epoch;clientTimers.set(k,setTimeout(()=>{clientTimers.delete(k);clientTimerDeadlinesV2770.delete(k);if(version!==epoch)return;pausedClients.delete(k);refresh(false,true,id).catch(()=>{});},delay));publishBackground();
+  const version=epoch;clientTimers.set(k,setTimeout(()=>{clientTimers.delete(k);clientTimerDeadlinesV2770.delete(k);if(version!==epoch)return;pausedClients.delete(k);refresh(false,true,id,true).catch(()=>{});},delay));publishBackground();
 }
 function temporaryFailure(error){
  // A timed-out source needs an explicit resume, not another invisible scan.
@@ -590,7 +591,7 @@ export function sourceFingerprint(tree,confirmed=null){
   if(!tree)return '';
   const known=typeof balanceListLocationV2731==='function'?balanceListLocationV2731(tree).file:(tree.fichiers||[]).find(f=>norm(f.nom||f.name)==='liste de balance.pdf');
   const inventory=loadedReportSourcesV2895(tree),rows=[['schema',reportSourceScopeV2895],['client',String(tree.id||''),tree.nom||tree.name||''],['list',String(known?.id||rehydratingListId(tree,confirmed))]];
-  for(const file of inventory.files){const type=file.mimeType||file.type;rows.push([String(file.id),type==='application/pdf'?'PDF':type==='application/vnd.google-apps.spreadsheet'?'GOOGLE_SHEETS':type,String(file.modifiedTime||file.dateModification||file.revision||''),String(file.version||''),String(file.md5Checksum||file.sha256Checksum||'')]);}
+  for(const file of inventory.files){const type=file.mimeType||file.type;rows.push([String(file.id),type==='application/pdf'?'PDF':type==='application/vnd.google-apps.spreadsheet'?'GOOGLE_SHEETS':type,String(file.modifiedTime||file.dateModification||file.revision||''),String(file.version||''),String(file.md5Checksum||file.sha256Checksum||''),String(file.nom||file.name||''),inventory.parents.get(String(file.id))||'']);}
   for(const folder of inventory.folders)rows.push(['folder',String(folder.id)]);
   return JSON.stringify(rows.sort((a,b)=>a[0].localeCompare(b[0])||String(a[1]).localeCompare(String(b[1]))));
 }
@@ -691,6 +692,32 @@ window.addEventListener('cdq:delete-batch-finished',event=>{
  if(pending.force||pending.verify)void refresh(pending.force,pending.verify,id).catch(()=>{});
  else scheduleClient(id,0);
 });
+async function acceptSheetEdit(id,flight){
+ const k=key(id),state=states.get(k),entry=engineListsV2754.get(k),receipt=remembered(id);
+ const valid=()=>{
+  const shared=listFile(id);
+  return flight.epoch===epoch&&id===client()&&owner===calibrationIdentity().email&&canWrite()&&queueOwner()&&navigator.onLine!==false&&
+   !needsPlacement(id)&&!isPaused(k)&&!needsUpdate(k)&&!waiting(id)&&!enginePendingRowsV2754.get(k)?.size&&
+   !failed.has(k)&&!peerScans.has(k)&&!window.cdqFileDeletionV2746?.activeForClient?.(id)&&
+   state===states.get(k)&&entry===engineListsV2754.get(k)&&!!entry?.fingerprint&&
+   shared?.id===state?.fileId&&!!entry.pdf?.driveRevision&&
+   (shared.modifiedTime||shared.dateModification||shared.revision)===entry.pdf.driveRevision&&
+   listConfirmationFresh({receipt,fingerprint:entry.fingerprint,state,engine:entry})&&flight.fingerprint===clientFingerprint(id);
+ };
+ if(!valid())return false;
+ const changes=changedSheets(entry.fingerprint,flight.fingerprint);
+ if(!changes)return false;
+ if(!changes.length)return true;
+ const cache=await compareSheets(changes,entry.sourceReadCacheV2791,String(id),readBalanceSheetV2788,valid);
+ if(!cache||!valid())return false;
+ const updated={...entry,fingerprint:flight.fingerprint,sourceReadCacheV2791:cache};
+ engineListsV2754.set(k,updated);
+ states.set(k,{...state,engineBaselineV2754:updated});
+ if(!persistClient(id))return false;
+ remember(id,flight.fingerprint);
+ return true;
+}
+
 async function refresh(force=false,verify=false,id=client(),automatic=false){
  if(owner!==calibrationIdentity().email)reset();
  if(deferForDeletion(id,force,verify))return {status:"awaiting-deletion"};
@@ -701,8 +728,17 @@ async function refresh(force=false,verify=false,id=client(),automatic=false){
   return active.followup;
  }
  const flight={epoch,force,change:changes.get(k)||0,fingerprint:clientFingerprint(id),followup:null,promise:null};refreshFlightsV2792.set(k,flight);
- const finish=canWrite()&&queueOwner()?window.cdqDriveBackgroundV2746?.begin?.('list-refresh:'+id,calibrationIdentity().email):null;
- flight.promise=Promise.resolve().then(()=>refreshImplV2789(force,verify,id)).finally(()=>{
+ let finish;
+ flight.probing=automatic&&!force;
+ flight.promise=Promise.resolve().then(async()=>{
+  if(flight.probing){
+   try{if(await acceptSheetEdit(id,flight))return {status:'cached'};}catch{/* Incomplete proof takes the reconciliation path. */}
+   finally{flight.probing=false;}
+  }
+  if(flight.epoch!==epoch||k!==key(id))return {status:'unavailable'};
+  finish=canWrite()&&queueOwner()?window.cdqDriveBackgroundV2746?.begin?.('list-refresh:'+id,calibrationIdentity().email):null;
+  return refreshImplV2789(force,verify,id);
+ }).finally(()=>{
   if(refreshFlightsV2792.get(k)===flight)refreshFlightsV2792.delete(k);
   // A completed, authoritative source reconciliation may itself change the
   // loaded fingerprint. Reuse that exact confirmation; a later source or

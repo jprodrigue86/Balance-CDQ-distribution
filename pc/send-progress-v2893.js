@@ -37,26 +37,48 @@
   function createReporter({identity,native,storage,complete}={}){
     const key=owner=>'cdqTaskNotificationReceiptsV2893|'+owner;
     const current=owner=>{const id=identity?.();return id?.authorized&&normalize(id.owner)===owner;};
-    function read(owner){try{const value=JSON.parse(storage?.getItem(key(owner))||'[]');return Array.isArray(value)?value.filter(x=>x?.jobId&&x?.snapshot?.schema===2893&&terminal.has(x.snapshot.outcome)).slice(-50):[];}catch(_){return [];}}
-    function save(owner,values){try{storage?.setItem(key(owner),JSON.stringify(values.slice(-50)));}catch(_){}}
-    function invoke(owner,jobId,value){try{return native()?.reportTaskProgressV2893?.(owner,jobId,JSON.stringify(value))===true;}catch(_){return false;}}
+    function read(owner){
+      try{const saved=JSON.parse(storage?.getItem(key(owner))||'[]');return Array.isArray(saved)?saved.filter(x=>x?.jobId&&x.snapshot?.schema===2893&&terminal.has(x.snapshot.outcome)):[];}catch{return [];}
+    }
+    function save(owner,items){
+      const pending=items.filter(x=>!x.acked),recent=items.filter(x=>x.acked).slice(-100);
+      try{storage.setItem(key(owner),JSON.stringify([...pending,...recent]));return true;}catch{return false;}
+    }
+    function invoke(owner,jobId,value){try{return native()?.reportTaskProgressV2893?.(owner,jobId,JSON.stringify(value))===true;}catch{return false;}}
+    let timer=null,delay=1500;
+    function schedule(){
+      if(timer!==null||typeof host.setTimeout!=='function')return;
+      timer=host.setTimeout(()=>{timer=null;retry();},delay);
+      delay=Math.min(60000,delay*2);
+    }
     function report(owner,job,result){
-      owner=normalize(owner);if(!current(owner)||!job?.id||result?.jobId!==job.id||result.clientId!==job.clientId)return false;
-      const bridge=native?.();if(typeof bridge?.reportTaskProgressV2893!=='function')return false;
+      owner=normalize(owner);
+      if(!current(owner)||!job?.id||result?.jobId!==job.id||result.clientId!==job.clientId)return false;
       const value=snapshot(result,complete);if(!value)return false;
-      const accepted=invoke(owner,job.id,value);
-      if(terminal.has(value.outcome)){
-        const pending=read(owner).filter(x=>x.jobId!==job.id);
-        if(!accepted)pending.push({jobId:job.id,snapshot:value});
-        save(owner,pending);
+      const items=read(owner),prior=items.find(x=>x.jobId===job.id);
+      if(!terminal.has(value.outcome)){
+        if(prior&&prior.snapshot.outcome!=='blocked')return false;
+        if(prior)save(owner,items.filter(x=>x.jobId!==job.id));
+        return invoke(owner,job.id,value);
       }
+      if(prior?.acked&&JSON.stringify(prior.snapshot)===JSON.stringify(value))return true;
+      if(prior?.snapshot.outcome==='completed'&&value.outcome!=='completed')return false;
+      const remaining=items.filter(x=>x.jobId!==job.id),item={jobId:job.id,snapshot:value,acked:false};
+      save(owner,[...remaining,item]);
+      const accepted=invoke(owner,job.id,value);
+      if(accepted){item.acked=true;save(owner,[...remaining,item]);}
+      else schedule();
       return accepted;
     }
     function retry(){
-      const id=identity?.(),owner=normalize(id?.owner);if(!id?.authorized||!owner||typeof native?.()?.reportTaskProgressV2893!=='function')return;
-      const remaining=[];
-      for(const item of read(owner)){if(!current(owner)||!invoke(owner,item.jobId,item.snapshot))remaining.push(item);}
-      if(current(owner))save(owner,remaining);
+      const id=identity?.(),owner=normalize(id?.owner);if(!id?.authorized||!owner)return;
+      const items=read(owner);let updated=false;
+      for(const item of items){
+        if(!current(owner))return;
+        if(!item.acked&&invoke(owner,item.jobId,item.snapshot)){item.acked=true;updated=true;}
+      }
+      if(updated)save(owner,items);
+      if(items.some(x=>!x.acked))schedule();else delay=1500;
     }
     return {report,retry};
   }

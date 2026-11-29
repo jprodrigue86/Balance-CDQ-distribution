@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.51" data-cdq-pc-release="c168dc630a01a56c3eb63e80c86b683a6e3b382cce7fb5a326f7c84d92c205ae">
+<html data-cdq-pc-version="29.52" data-cdq-pc-release="72d289a165415bad0ba567656c83413594ba519f86b2896b1a7c1bbf73b5d46b">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -947,7 +947,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.28-v29.51-synchro-rapports">
+<meta name="cdq-package-build" content="2026.11.29-v29.52-fiabilite-rapports">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1001,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.28-v29.51-synchro-rapports'
+    build:'2026.11.29-v29.52-fiabilite-rapports'
   });
 }
 
@@ -1014,7 +1014,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.28-v29.51-synchro-rapports'
+        build:'2026.11.29-v29.52-fiabilite-rapports'
       });
     }
   } catch(e) {}
@@ -12333,7 +12333,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.28-v29.51-synchro-rapports";
+  const CDQ_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15005,7 +15005,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.28-v29.51-synchro-rapports";
+const CDQ_V19_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -16116,15 +16116,18 @@ async function mutateDurableOutboxV2746({open,key,storeName,modifier,valid=()=>t
   tx.onerror=tx.onabort=()=>finish(problem||tx.error||Error('Le stockage de la sauvegarde a été interrompu.'));
  });
 }
+function enginePausedPdf(action,message){
+ return action?.kind==='pdf-save-v2520'&&/^(?:Error:\s*)?(?:REPORT_)?ENGINE_UNAVAILABLE$/.test(String(message||'').trim());
+}
 function failedOutboxActionV2746(action,error,now=Date.now){
  const message=String(error?.message||error||'Envoi non confirmé.'),tries=Number(action.tries||0)+1;
- const transient=/répond pas|temporair|réessay|timeout|réseau|connexion interrompue|indisponible|quota|surcharg|demande a expiré|failed to fetch|network|connection|too many|service unavailable|continue en arrière-plan|la suppression de ce fichier est en cours/i.test(message);
+ const transient=enginePausedPdf(action,message)||/répond pas|temporair|réessay|timeout|réseau|connexion interrompue|indisponible|quota|surcharg|demande a expiré|failed to fetch|network|connection|too many|service unavailable|continue en arrière-plan|la suppression de ce fichier est en cours/i.test(message);
  return {...action,tries,lastError:message,pausedV2746:!transient,nextRetryAtV2746:transient?now()+Math.min(120000,2000*2**Math.min(6,Math.max(0,tries-1))):0};
 }
 function runnableOutboxV2746(queue,now=Date.now){
  const head=new Map(),target=action=>String(action.targetId||action.articleId||action.id);
  for(const action of queue)if(!head.has(target(action)))head.set(target(action),action);
- const blocked=new Set([...head].filter(([,action])=>action.pausedV2746||Number(action.nextRetryAtV2746||0)>now()).map(([id])=>id));
+ const blocked=new Set([...head].filter(([,action])=>action.pausedV2746&&!enginePausedPdf(action,action.lastError)||Number(action.nextRetryAtV2746||0)>now()).map(([id])=>id));
  return queue.filter(action=>!blocked.has(target(action)));
 }
 function withDriveDeadlineV2741(request,timeoutMs=55000){
@@ -16230,7 +16233,7 @@ window.cdqSendBackgroundV2874=createSendBackgroundV2874({
   if(owner!==String(utilisateurCourantEmail||'').trim().toLowerCase())return;
   const completed=window.cdqDeliveryActionsV2866.complete(result),blocked=result.status==='blocked';
   const cancelled=['cancelled','closed'].includes(result.status)||['CANCELLED_BEFORE_EMAIL_V20261112','CANCEL_REQUESTED_BEFORE_EMAIL_V20261117','MAIL_UNCONFIRMED_MANUALLY_CLOSED_V20261112'].includes(result.error)||['cancelled_before_send','closed_unconfirmed'].includes(result.review);
-  if(typeof window.BalanceCDQBackgroundV2746?.reportTaskProgressV2893==='function')window.cdqSendProgressV2893.report(owner,job,result);
+  if(typeof window.BalanceCDQBackgroundV2746?.reportTaskProgressV2893==='function'||/Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent))window.cdqSendProgressV2893.report(owner,job,result);
   else if((completed||blocked)&&!cancelled)try{window.BalanceCDQBackgroundV2746?.notifyTaskResultV2892?.(owner,job.id,completed?'completed':'blocked',Number(result.total)||0);}catch(_){}
   window.cdqPendingTasksV20261112?.observe?.(result,owner);
   if(window.cdqSendWatchTransportV2874.backgroundResult(job,result))return;
@@ -18025,17 +18028,25 @@ window.cdqReadPublishedListV2951=async (fileId,clientId,valid)=>{
   // Older installations can still have an explicitly downloaded Drive PDF.
   return null;
  }
+ // The PDF metadata and binary reader use independent, authenticated routes.
+ // A transient metadata-service failure can use the revision from the reader.
+ const unavailable=error=>/^(?:Error:\s*)?(?:PDF_UNAVAILABLE|PDF_REVISION_CHANGED|LIST_CHANGED_DURING_READ|ENGINE_UNAVAILABLE)$/.test(String(error?.code||error?.message||''));
+ const metadata=async(id,revision='')=>{
+  try{return await cdqV19Gs('obtenirMetaDocumentPdfCDQ',[id]);}
+  catch(error){check();if(!unavailable(error))throw error;return cdqV19Gs('obtenirPdfLecteurCDQV2520',[id,revision]);}
+ };
  for(let attempt=0;attempt<2;attempt++){
-  const meta=await cdqV19Gs('obtenirMetaDocumentPdfCDQ',[fileId]);check();
-  if(meta?.id!==fileId||meta.clientId!==clientId||!meta.revision)throw Error('Le fichier partagé ne correspond plus à ce dossier.');
-  if(usable&&cached.revision===meta.revision&&cached.blob.size===meta.taille)return cached;
   try{
+   const meta=await metadata(fileId,usable?cached.revision:'');check();
+   if(meta?.id!==fileId||meta.clientId!==clientId||!meta.revision)throw Error('Le fichier partagé ne correspond plus à ce dossier.');
+   if(usable&&cached.revision===meta.revision&&cached.blob.size===meta.taille)return cached;
+   const rpc=(name,args)=>name==='obtenirMetaDocumentPdfCDQ'?metadata(fileId,meta.revision):cdqV19Gs(name,args);
    const data=await loadListConsultationV2755({id:fileId,clientId,revision:meta.revision,readOnlyListV2755:true},
-     {rpc:cdqV19Gs,valid:check,decode:cdqV2112Base64ToBytes,maxBytes:CDQ_DOCUMENT_MAX_BYTES});
+     {rpc,valid:check,decode:cdqV2112Base64ToBytes,maxBytes:CDQ_DOCUMENT_MAX_BYTES});
    const record={owner,clientId,sourceListId:fileId,revision:data.revision,blob:data.blob,name:'Liste de balance.pdf'};
-   try{await cdqV19PutRecord('published-list-v2951',cacheId,record);}catch{/* Offline cache is optional. */}
+   try{await cdqV19PutRecord('published-list-v2951',cacheId,record);}catch{}
    check();return record;
-  }catch(error){if(attempt||error?.code!=='LIST_CHANGED_DURING_READ')throw error;}
+  }catch(error){check();if(attempt||!unavailable(error))throw error;}
  }
 };
 window.cdqOpenBalanceListPreviewV2746=async record=>{
@@ -19400,7 +19411,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.28-v29.51-synchro-rapports";
+const CDQ_V20_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20253,7 +20264,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.28-v29.51-synchro-rapports";
+const CDQ_V21_BUILD = "2026.11.29-v29.52-fiabilite-rapports";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -24744,7 +24755,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.28-v29.51-synchro-rapports',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.11.29-v29.52-fiabilite-rapports',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;

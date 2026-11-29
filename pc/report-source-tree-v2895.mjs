@@ -22,13 +22,13 @@ const fail=message=>{throw Object.assign(Error(message),{code:'LIST_SOURCE_TREE_
 
 // This view never loads a folder and never claims that a lazy tree is exhaustive.
 export function loadedReportSourcesV2895(tree,{includeConfirmedPdf=()=>false,includePending=false}={}){
- const files=new Map(),folders=new Map(),seen=new Set();
+ const files=new Map(),folders=new Map(),parents=new Map(),seen=new Set();
  function visit(node,depth=0,includePdf=true){
   if(!node||typeof node!=='object'||seen.has(node))return;seen.add(node);
-  for(const file of node.fichiers||[])if(id(file)&&(includePending===true||!file._cdqPendingSaveV2660)&&reportSourceCandidateV2895(file,includePdf||includeConfirmedPdf(file)))files.set(id(file),file);
+  for(const file of node.fichiers||[])if(id(file)&&(includePending===true||!file._cdqPendingSaveV2660)&&reportSourceCandidateV2895(file,includePdf||includeConfirmedPdf(file))){files.set(id(file),file);parents.set(id(file),parents.has(id(file))?'':id(node));}
   for(const child of node.dossiers||[]){if(!id(child)||excludedReportSourceV2895(child.nom||child.name))continue;folders.set(id(child),child);visit(child,depth+1,depth===0&&reportFolder(child.nom||child.name));}
  }
- visit(tree);return {files:[...files.values()].sort((a,b)=>id(a).localeCompare(id(b))),folders:[...folders.values()].sort((a,b)=>id(a).localeCompare(id(b)))};
+ visit(tree);return {parents,files:[...files.values()].sort((a,b)=>id(a).localeCompare(id(b))),folders:[...folders.values()].sort((a,b)=>id(a).localeCompare(id(b)))};
 }
 
 // Every source snapshot re-reads each eligible folder with the original client
