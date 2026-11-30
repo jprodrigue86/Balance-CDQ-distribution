@@ -1,40 +1,43 @@
 {
-  "scope": "theme-close-progress",
-  "sourceCommit": "5c8a6f61b86caab0e5b23b2931bf24d1017a65d7",
-  "publicationCommit": "490044e50982b0b36bf812f514a51f4d31e63769",
-  "buildRunId": "46449466660",
+  "scope": "icon-quality-refinement",
+  "sourceCommit": "66c58c9577c0065d9cc2062eddbcf165f8768fb7",
+  "publicationCommit": "4f80ec6cd05ae64af7090ff577767de3331664b3",
+  "buildRunId": "46471236624",
   "runtimeQualificationComplete": false,
-  "authenticatedDriveTested": true,
+  "authenticatedDriveTested": false,
   "channel": "stable",
-  "versionCode": 2963,
-  "versionName": "29.63",
+  "versionCode": 2964,
+  "versionName": "29.64",
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.63/Balance-CDQ-Android.apk",
-  "sha256": "d0613776481c5b16f585dac5df788dacdd6b41451e0975883a1e3fd5e50c078c",
-  "bytes": 408096134,
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.64/Balance-CDQ-Android.apk",
+  "sha256": "59c60ed99d7b7681e9a9a8a56adbedca810b32597e582ca333dd4734a66e779a",
+  "bytes": 406142342,
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
   "baseProvenance": {
-    "versionCode": 2962,
-    "versionName": "29.62",
-    "sha256": "2781cbae9afe4e78d0f7b219308607d66536421423293684ea5b1a0a30f02467",
-    "sourceCommit": "b1a1a1d1cbef755d6f9925e60a9fa789214425da"
+    "versionCode": 2963,
+    "versionName": "29.63",
+    "sha256": "d0613776481c5b16f585dac5df788dacdd6b41451e0975883a1e3fd5e50c078c",
+    "sourceCommit": "5c8a6f61b86caab0e5b23b2931bf24d1017a65d7"
   },
   "releaseValidation": {
-    "status": "targeted-android-drive-qualified",
+    "status": "targeted-android-icons-qualified",
     "scope": [
-      "themed-hd-close-buttons",
-      "navigation-action-icons-hd",
-      "full-blue-moving-highlight",
-      "stable-single-line-status"
+      "icon-contours-and-contrast",
+      "optical-size-consistency",
+      "catalogue-book-calibration-weight",
+      "selection-action-icons"
     ],
     "targetedNativeChecks": "passed",
     "checkedMenus": [
       "Accueil",
       "Catalogue",
-      "Opportunités"
+      "Calibration",
+      "Actions de sélection"
     ],
     "backendChanged": false,
+    "businessAssetsPreserved": true,
+    "driveRuntimeRetested": false,
     "pendingAcceptanceChecks": []
   }
 }
