@@ -1,39 +1,40 @@
 {
-  "scope": "progression-confirmation-drive",
-  "sourceCommit": "b1a1a1d1cbef755d6f9925e60a9fa789214425da",
-  "publicationCommit": "be4f5a076066fb87ea19abaca2a1366eddf9e64e",
-  "buildRunId": "46422145235",
+  "scope": "theme-close-progress",
+  "sourceCommit": "5c8a6f61b86caab0e5b23b2931bf24d1017a65d7",
+  "publicationCommit": "490044e50982b0b36bf812f514a51f4d31e63769",
+  "buildRunId": "46449466660",
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": true,
   "channel": "stable",
-  "versionCode": 2962,
-  "versionName": "29.62",
+  "versionCode": 2963,
+  "versionName": "29.63",
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.62/Balance-CDQ-Android.apk",
-  "sha256": "2781cbae9afe4e78d0f7b219308607d66536421423293684ea5b1a0a30f02467",
-  "bytes": 318115525,
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.63/Balance-CDQ-Android.apk",
+  "sha256": "d0613776481c5b16f585dac5df788dacdd6b41451e0975883a1e3fd5e50c078c",
+  "bytes": 408096134,
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
   "baseProvenance": {
-    "versionCode": 2961,
-    "versionName": "29.61",
-    "sha256": "b96b20864e0e289ecf96e8aee6e09c57fdb08e7b6c41a0c8e822334a52ea7f94",
-    "sourceCommit": "f6f6e9696764f982bcffcd30905bd79b84c692fe"
+    "versionCode": 2962,
+    "versionName": "29.62",
+    "sha256": "2781cbae9afe4e78d0f7b219308607d66536421423293684ea5b1a0a30f02467",
+    "sourceCommit": "b1a1a1d1cbef755d6f9925e60a9fa789214425da"
   },
   "releaseValidation": {
     "status": "targeted-android-drive-qualified",
     "scope": [
-      "blue-save-progress",
-      "stable-single-line-status",
-      "no-stale-pending-regression",
-      "authenticated-floor-table-creation"
+      "themed-hd-close-buttons",
+      "navigation-action-icons-hd",
+      "full-blue-moving-highlight",
+      "stable-single-line-status"
     ],
     "targetedNativeChecks": "passed",
-    "checkedModels": [
-      "plancher",
-      "table"
+    "checkedMenus": [
+      "Accueil",
+      "Catalogue",
+      "Opportunités"
     ],
-    "backendVersionId": "6554ff9a-4829-4c50-a0f2-96c64541fb92",
+    "backendChanged": false,
     "pendingAcceptanceChecks": []
   }
 }
