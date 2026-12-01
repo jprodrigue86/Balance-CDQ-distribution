@@ -1,43 +1,58 @@
 {
-  "scope": "icon-quality-refinement",
-  "sourceCommit": "66c58c9577c0065d9cc2062eddbcf165f8768fb7",
-  "publicationCommit": "4f80ec6cd05ae64af7090ff577767de3331664b3",
-  "buildRunId": "46471236624",
+  "scope": "theme-blue",
+  "sourceCommit": "d549fa7caad0ad6b116bbb33297be856ac24b86e",
+  "publicationCommit": "7ab7bbe3ee214b0790a0af7b5ddb328debd7f85e",
+  "buildRunId": "46558888267",
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": false,
   "channel": "stable",
-  "versionCode": 2964,
-  "versionName": "29.64",
+  "versionCode": 2965,
+  "versionName": "29.65",
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.64/Balance-CDQ-Android.apk",
-  "sha256": "59c60ed99d7b7681e9a9a8a56adbedca810b32597e582ca333dd4734a66e779a",
-  "bytes": 406142342,
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.65/Balance-CDQ-Android.apk",
+  "sha256": "61aead9b2e9f8863e09e83d28081b6ed9587de82e02dcc1363fe184383d9f7b2",
+  "bytes": 481459719,
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
   "baseProvenance": {
-    "versionCode": 2963,
-    "versionName": "29.63",
-    "sha256": "d0613776481c5b16f585dac5df788dacdd6b41451e0975883a1e3fd5e50c078c",
-    "sourceCommit": "5c8a6f61b86caab0e5b23b2931bf24d1017a65d7"
+    "versionCode": 2964,
+    "versionName": "29.64",
+    "sha256": "59c60ed99d7b7681e9a9a8a56adbedca810b32597e582ca333dd4734a66e779a",
+    "sourceCommit": "66c58c9577c0065d9cc2062eddbcf165f8768fb7"
   },
   "releaseValidation": {
-    "status": "targeted-android-icons-qualified",
+    "status": "targeted-android-theme-qualified",
     "scope": [
-      "icon-contours-and-contrast",
-      "optical-size-consistency",
-      "catalogue-book-calibration-weight",
-      "selection-action-icons"
+      "shared-blue-black-theme",
+      "all-navigation-and-action-icons",
+      "settings-panel-header",
+      "close-controls",
+      "native-trash-presentation",
+      "fine-navy-lines"
     ],
     "targetedNativeChecks": "passed",
-    "checkedMenus": [
-      "Accueil",
-      "Catalogue",
-      "Calibration",
-      "Actions de sélection"
+    "checkedScenarios": [
+      "home-complete-theme",
+      "left-right-bars",
+      "sliding-menu",
+      "selection-actions",
+      "settings",
+      "close-controls",
+      "native-trash",
+      "relaunch-reconnect"
     ],
     "backendChanged": false,
     "businessAssetsPreserved": true,
+    "nativePresentationChanged": true,
     "driveRuntimeRetested": false,
     "pendingAcceptanceChecks": []
+  },
+  "nativeWeb": {
+    "role": "distribution-mirror",
+    "runtimeVirtualOriginChanged": false,
+    "path": "native/v29.65/",
+    "manifestSha256": "41bb42ac97761a4284967867b2cb332f3c00073ea77eb688d462ee99a3a9dc80",
+    "files": 1156,
+    "sourceFromSignedApk": true
   }
 }
