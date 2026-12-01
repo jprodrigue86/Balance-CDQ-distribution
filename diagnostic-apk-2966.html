@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Vérifier le fichier APK — Balance CDQ</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #eef5f7; --card: #fff; --ink: #15313d; --muted: #415d68; --border: #b6cbd3; --accent: #005c76; --soft: #e5f3f7; --ok: #075337; --okbg: #e9f6ee; --warn: #714600; --warnbg: #fff3d9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { width: min(100% - 28px, 660px); margin: 26px auto 48px; }
+    .eyebrow { color: var(--muted); font-size: .88rem; margin: 0 0 8px; }
+    h1 { font-size: clamp(1.7rem, 7vw, 2.25rem); line-height: 1.15; margin: 0 0 16px; }
+    h2 { font-size: 1.2rem; line-height: 1.35; margin: 0 0 12px; }
+    p { margin: 0 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px; margin-top: 18px; }
+    .privacy { background: var(--soft); padding: 12px 16px; border-radius: 12px; font-size: .95rem; }
+    label { font-weight: 700; display: block; margin-bottom: 8px; }
+    input[type="file"] { display: block; width: 100%; min-height: 52px; font: inherit; color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 12px; }
+    input[type="file"]::file-selector-button { font: inherit; padding: 10px 12px; margin: 0 10px 0 0; border: 0; border-radius: 7px; background: var(--soft); color: var(--ink); cursor: pointer; }
+    button { font: inherit; font-weight: 700; min-height: 50px; border: 2px solid transparent; border-radius: 10px; padding: 12px 16px; cursor: pointer; background: var(--accent); color: white; width: 100%; }
+    button.secondary { background: transparent; border-color: var(--border); color: var(--ink); }
+    button:disabled { opacity: .55; cursor: default; }
+    button + button { margin-top: 10px; }
+    :focus-visible { outline: 3px solid #bc5900; outline-offset: 4px; }
+    .selected { color: var(--muted); overflow-wrap: anywhere; font-size: .95rem; }
+    #progress-wrap { margin: 18px 0 12px; }
+    progress { display: block; width: 100%; height: 20px; accent-color: var(--accent); }
+    #percentage { display: block; text-align: right; font-variant-numeric: tabular-nums; margin-top: 5px; }
+    #status { min-height: 1.6em; margin: 14px 0 0; }
+    #result.match { border-color: var(--ok); }
+    #result.unknown { border-color: var(--warn); }
+    .match h2 { color: var(--ok); }
+    .unknown h2 { color: var(--warn); }
+    dl { margin: 20px 0; }
+    dt { font-weight: 700; margin-top: 15px; }
+    dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+    code { font: .92rem/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    textarea { width: 100%; min-height: 210px; padding: 12px; font: .95rem/1.5 ui-monospace, monospace; background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 9px; resize: vertical; }
+    #copy-status, .note { color: var(--muted); font-size: .93rem; margin-top: 12px; }
+    [hidden] { display: none !important; }
+    footer { color: var(--muted); font-size: .87rem; margin-top: 22px; }
+    @media (max-width: 390px) { .card { padding: 17px; } }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #101c22; --card: #182a33; --ink: #eff7fa; --muted: #b7cdd6; --border: #546d78; --accent: #006d89; --soft: #233f4c; --ok: #9be4b6; --okbg: #193c2c; --warn: #ffd789; --warnbg: #473415; }
+      :focus-visible { outline-color: #ffcb76; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Balance CDQ · Diagnostic du téléchargement</p>
+  <h1>Vérifier le fichier APK</h1>
+  <p>Choisis le fichier téléchargé sur ton téléphone. Cette page vérifie s’il est identique à une version publiée de CDQ.</p>
+  <p class="privacy"><strong>Le fichier reste sur ton appareil.</strong> Il est lu localement, par petits blocs. Aucun fichier ni résultat n’est envoyé.</p>
+
+  <section class="card" aria-labelledby="choose-heading">
+    <h2 id="choose-heading">Choisir l’APK téléchargée</h2>
+    <label for="apk-file">Fichier APK</label>
+    <input id="apk-file" type="file" accept=".apk,application/vnd.android.package-archive" aria-describedby="file-help selected-file">
+    <p id="file-help" class="note">Dans le sélecteur de fichiers, ouvre <strong>Téléchargements</strong> et choisis le fichier <strong>Balance-CDQ-Android.apk</strong> qui refuse de s’installer.</p>
+    <p id="selected-file" class="selected">Aucun fichier choisi.</p>
+    <button id="start" type="button" disabled>Vérifier ce fichier</button>
+    <button id="cancel" class="secondary" type="button" hidden>Annuler la lecture</button>
+    <div id="progress-wrap" hidden>
+      <progress id="progress" value="0" max="100" aria-label="Progression de la lecture du fichier"></progress>
+      <span id="percentage" aria-hidden="true">0 %</span>
+    </div>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+  <section id="result" class="card" aria-labelledby="result-heading" hidden>
+    <h2 id="result-heading" tabindex="-1"></h2>
+    <p id="explanation"></p>
+    <dl>
+      <dt>Fichier</dt><dd id="result-name"></dd>
+      <dt>Taille exacte</dt><dd id="result-size"></dd>
+      <dt>Empreinte SHA-256</dt><dd><code id="result-sha"></code></dd>
+    </dl>
+    <button id="copy" type="button">Copier le résultat</button>
+    <p id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div id="copy-fallback" hidden>
+      <label for="copy-text">Résultat à copier</label>
+      <textarea id="copy-text" readonly spellcheck="false"></textarea>
+    </div>
+  </section>
+  <noscript><p class="card">JavaScript est nécessaire pour lire le fichier localement et calculer son empreinte.</p></noscript>
+  <footer>Références intégrées : versions 29.66, 29.65 et 29.62. Une correspondance confirme l’identité du fichier publié; elle ne confirme pas que l’installation fonctionne sur ce téléphone.</footer>
+</main>
+
+<script id="hash-worker" type="text/plain">
+"use strict";
+// Independent incremental implementation of SHA-256, FIPS 180-4 sections 4–6.
+// Reference: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+// No external code, dependencies, requests, or whole-file ArrayBuffer.
+class IncrementalSHA256 {
+  constructor() {
+    this.state = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    this.words = new Uint32Array(64);
+    this.buffer = new Uint8Array(64);
+    this.buffered = 0;
+    this.bytes = 0;
+    this.finished = false;
+  }
+  static constants = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  update(data) {
+    if (this.finished) throw new Error("Empreinte déjà terminée.");
+    if (!(data instanceof Uint8Array)) throw new TypeError("Uint8Array required");
+    if (!Number.isSafeInteger(this.bytes + data.length)) throw new Error("Fichier trop grand pour ce lecteur.");
+    this.bytes += data.length;
+    let offset = 0;
+    if (this.buffered) {
+      const take = Math.min(64 - this.buffered, data.length);
+      this.buffer.set(data.subarray(0, take), this.buffered);
+      this.buffered += take;
+      offset += take;
+      if (this.buffered === 64) { this.compress(this.buffer, 0); this.buffered = 0; }
+    }
+    for (; offset + 64 <= data.length; offset += 64) this.compress(data, offset);
+    if (offset < data.length) {
+      this.buffer.set(data.subarray(offset), 0);
+      this.buffered = data.length - offset;
+    }
+    return this;
+  }
+  compress(data, offset) {
+    const w = this.words;
+    for (let i = 0; i < 16; i++) {
+      const j = offset + i * 4;
+      w[i] = ((data[j] << 24) | (data[j+1] << 16) | (data[j+2] << 8) | data[j+3]) >>> 0;
+    }
+    for (let i = 16; i < 64; i++) {
+      const x = w[i-15], y = w[i-2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=this.state[0], b=this.state[1], c=this.state[2], d=this.state[3];
+    let e=this.state[4], f=this.state[5], g=this.state[6], h=this.state[7];
+    const k = IncrementalSHA256.constants;
+    for (let i = 0; i < 64; i++) {
+      const s1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + s1 + ch + k[i] + w[i]) >>> 0;
+      const s0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    const result = [a,b,c,d,e,f,g,h];
+    for (let i=0; i<8; i++) this.state[i] = (this.state[i] + result[i]) >>> 0;
+  }
+  hex() {
+    if (!this.finished) {
+      const used = this.buffered;
+      this.buffer[used] = 0x80;
+      this.buffer.fill(0, used + 1);
+      if (used >= 56) { this.compress(this.buffer, 0); this.buffer.fill(0); }
+      const view = new DataView(this.buffer.buffer);
+      view.setUint32(56, Math.floor(this.bytes / 0x20000000), false);
+      view.setUint32(60, (this.bytes * 8) >>> 0, false);
+      this.compress(this.buffer, 0);
+      this.finished = true;
+    }
+    return Array.from(this.state, x => x.toString(16).padStart(8, "0")).join("");
+  }
+}
+
+function selfTest() {
+  const cases = [
+    ["", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+    ["abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
+    ["abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"]
+  ];
+  for (const [message, expected] of cases) {
+    const data = Uint8Array.from(message, c => c.charCodeAt(0));
+    if (new IncrementalSHA256().update(data).hex() !== expected) throw new Error("Autotest SHA-256 échoué.");
+  }
+}
+
+self.onmessage = async event => {
+  const { id, file } = event.data;
+  try {
+    selfTest();
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.slice !== "function") throw new Error("Fichier illisible.");
+    const hash = new IncrementalSHA256();
+    const chunkSize = 2 * 1024 * 1024;
+    let offset = 0, lastProgress = 0;
+    while (offset < file.size) {
+      const end = Math.min(file.size, offset + chunkSize);
+      const chunk = await file.slice(offset, end).arrayBuffer();
+      if (chunk.byteLength !== end - offset) throw new Error("Lecture du fichier incomplète.");
+      hash.update(new Uint8Array(chunk));
+      offset = end;
+      const now = performance.now();
+      if (now - lastProgress >= 180 || offset === file.size) {
+        self.postMessage({ id, type: "progress", read: offset, total: file.size });
+        lastProgress = now;
+      }
+    }
+    self.postMessage({ id, type: "done", sha256: hash.hex(), bytes: offset });
+  } catch (error) {
+    self.postMessage({ id, type: "error", message: error && error.message ? String(error.message).slice(0, 200) : "Lecture impossible." });
+  }
+};
+</script>
+
+<script>
+"use strict";
+const REFERENCES = Object.freeze([
+  { version: "29.66", bytes: 392310016, sha256: "e0846bae44196fccceeba8b851b693062f7db400388b688d55c12f65ca278418" },
+  { version: "29.65", bytes: 481459719, sha256: "61aead9b2e9f8863e09e83d28081b6ed9587de82e02dcc1363fe184383d9f7b2" },
+  { version: "29.62", bytes: 318115525, sha256: "2781cbae9afe4e78d0f7b219308607d66536421423293684ea5b1a0a30f02467" }
+]);
+const el = id => document.getElementById(id);
+const formatBytes = bytes => new Intl.NumberFormat("fr-CA").format(bytes) + " octets (" + new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 2 }).format(bytes / 1000000) + " Mo)";
+let worker = null, workerUrl = null, currentId = 0, reportText = "";
+
+function closeWorker() {
+  if (worker) worker.terminate();
+  worker = null;
+  if (workerUrl) URL.revokeObjectURL(workerUrl);
+  workerUrl = null;
+}
+function setBusy(busy) {
+  el("apk-file").disabled = busy;
+  el("start").disabled = busy || !el("apk-file").files.length;
+  el("cancel").hidden = !busy;
+  el("start").textContent = busy ? "Vérification en cours…" : "Vérifier ce fichier";
+}
+function clearResult() {
+  el("result").hidden = true;
+  el("copy-fallback").hidden = true;
+  el("copy-status").textContent = "";
+  reportText = "";
+}
+el("apk-file").addEventListener("change", () => {
+  closeWorker();
+  clearResult();
+  const file = el("apk-file").files[0];
+  el("selected-file").textContent = file ? file.name + " · " + formatBytes(file.size) : "Aucun fichier choisi.";
+  el("progress-wrap").hidden = true;
+  el("status").textContent = "";
+  setBusy(false);
+});
+el("cancel").addEventListener("click", () => {
+  currentId++;
+  closeWorker();
+  setBusy(false);
+  el("progress-wrap").hidden = true;
+  el("status").textContent = "Lecture annulée. Le fichier n’a pas été modifié.";
+  el("start").focus();
+});
+el("start").addEventListener("click", () => {
+  const file = el("apk-file").files[0];
+  if (!file) return;
+  closeWorker();
+  clearResult();
+  if (!/\.apk$/i.test(file.name)) {
+    el("status").textContent = "Choisis un fichier dont le nom se termine par .apk.";
+    return;
+  }
+  if (!window.Worker || !window.Blob || !Blob.prototype.arrayBuffer) {
+    el("status").textContent = "Ce navigateur ne permet pas cette vérification locale. Aucun fichier n’a été envoyé.";
+    return;
+  }
+  const id = ++currentId;
+  setBusy(true);
+  el("progress").value = 0;
+  el("percentage").textContent = "0 %";
+  el("progress-wrap").hidden = false;
+  el("status").textContent = "Lecture locale en cours. Garde cette page ouverte jusqu’au résultat.";
+  const fail = message => {
+    if (id !== currentId) return;
+    closeWorker();
+    setBusy(false);
+    el("progress-wrap").hidden = true;
+    el("status").textContent = "Vérification interrompue : " + message + " Le fichier n’a pas pu être comparé.";
+  };
+  try {
+    workerUrl = URL.createObjectURL(new Blob([el("hash-worker").textContent], { type: "text/javascript" }));
+    worker = new Worker(workerUrl);
+    worker.onerror = () => fail("le lecteur local n’a pas pu terminer.");
+    worker.onmessage = event => {
+      const data = event.data;
+      if (data.id !== currentId) return;
+      if (data.type === "progress") {
+        const percent = data.total ? Math.floor(data.read * 100 / data.total) : 100;
+        el("progress").value = percent;
+        el("percentage").textContent = percent + " %";
+      } else if (data.type === "error") {
+        fail(data.message);
+      } else if (data.type === "done") {
+        if (data.bytes !== file.size || !/^[0-9a-f]{64}$/.test(data.sha256)) return fail("résultat de lecture incomplet.");
+        closeWorker();
+        setBusy(false);
+        el("progress").value = 100;
+        el("percentage").textContent = "100 %";
+        el("status").textContent = "Lecture terminée. Résultat disponible ci-dessous.";
+        showResult(file, data.sha256);
+      }
+    };
+    worker.postMessage({ id, file });
+  } catch (error) { fail("le navigateur n’a pas pu démarrer le lecteur local."); }
+});
+
+function showResult(file, sha256) {
+  const match = REFERENCES.find(reference => reference.bytes === file.size && reference.sha256 === sha256);
+  const headline = match ? "Fichier identique à la publication " + match.version : "Fichier différent des références";
+  const explanation = match
+    ? "La taille et l’empreinte correspondent exactement au fichier publié. Ce contrôle ne confirme pas que l’installation fonctionne sur ton téléphone."
+    : "Ce fichier ne correspond à aucune des versions de référence 29.66, 29.65 ou 29.62. Le résultat seul ne permet pas de conclure qu’il est endommagé.";
+  el("result").className = "card " + (match ? "match" : "unknown");
+  el("result-heading").textContent = headline;
+  el("explanation").textContent = explanation;
+  el("result-name").textContent = file.name;
+  el("result-size").textContent = formatBytes(file.size);
+  el("result-sha").textContent = sha256;
+  reportText = ["Diagnostic du fichier APK CDQ", "Fichier : " + file.name,
+    "Taille exacte : " + file.size + " octets", "SHA-256 : " + sha256,
+    "Comparaison : " + headline, "Contrôle effectué localement; aucun fichier envoyé.",
+    "L’installation sur le téléphone n’est pas validée par ce contrôle."].join("\n");
+  el("result").hidden = false;
+  el("result-heading").focus();
+}
+
+el("copy").addEventListener("click", async () => {
+  if (!reportText) return;
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(reportText);
+    el("copy-status").textContent = "Résultat copié. Tu peux le coller dans la conversation.";
+  } catch (error) {
+    el("copy-fallback").hidden = false;
+    const field = el("copy-text");
+    field.value = reportText;
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (ignored) { }
+    el("copy-status").textContent = copied
+      ? "Résultat copié. Tu peux le coller dans la conversation."
+      : "Le résultat est sélectionné ci-dessous. Utilise la commande Copier du téléphone.";
+  }
+});
+window.addEventListener("pagehide", () => {
+  if (worker) {
+    currentId++;
+    closeWorker();
+    setBusy(false);
+    el("progress-wrap").hidden = true;
+    el("status").textContent = "Lecture interrompue en quittant la page. Tu peux relancer la vérification.";
+  }
+});
+</script>
+</body>
+</html>
