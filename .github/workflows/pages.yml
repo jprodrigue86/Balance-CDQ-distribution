@@ -30,11 +30,11 @@ jobs:
       - name: Verify deployment files match Git exactly
         shell: bash
         run: |
+          git ls-files --stage -z > "$RUNNER_TEMP/cdq-pages-index.z"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import crypto from 'node:crypto';
-          import {execFileSync} from 'node:child_process';
-          const entries=execFileSync('git',['ls-files','--stage','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+          const entries=fs.readFileSync(process.env.RUNNER_TEMP+'/cdq-pages-index.z','utf8').split('\0').filter(Boolean);
           let count=0;
           for(const record of entries){
             const tab=record.indexOf('\t');
