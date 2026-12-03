@@ -3,41 +3,40 @@
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "versionName": "29.68",
-  "versionCode": 2968,
-  "scope": "suivi-rapports-2968",
-  "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
-  "publicationCommit": "2af03aa78eb96c09c61fe8fd0fd76236d267a45a",
-  "buildRunId": "47174220898",
+  "versionName": "29.69",
+  "versionCode": 2969,
+  "scope": "annulation-2969",
+  "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
+  "publicationCommit": "642a185ce58b6a60dca578e067875ee6176552ab",
+  "buildRunId": "47186054010",
   "baseProvenance": {
-    "versionName": "29.67",
-    "versionCode": 2967,
-    "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
-    "sha256": "74b85c67b5fa8fae7116b510702943b87777f17f5260a29d2ddf7fc7c8ac9e05"
+    "versionName": "29.68",
+    "versionCode": 2968,
+    "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
+    "sha256": "8d28bd2be1c6107df02bc58b515cc485e147720f4bc20af55e7a58a730fe4ea6"
   },
   "bytes": 141480463,
-  "sha256": "8d28bd2be1c6107df02bc58b515cc485e147720f4bc20af55e7a58a730fe4ea6",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.68/Balance-CDQ-Android.apk",
+  "sha256": "a5da7663c9aa11e32f1ec5da2eebf8185539af9158efca2cdc69365e0d2d884d",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.69/Balance-CDQ-Android.apk",
   "runtimeQualificationComplete": true,
   "authenticatedDriveTested": false,
   "authenticatedDriveCoverage": {
-    "fixture": "one QA floor calibration report",
-    "verification": "edited, saved, downloaded from the same authenticated Google Drive revision and reopened by the candidate reader",
-    "transport": "Google Drive connector",
-    "appNativeDriveTransportReplayed": false
+    "scope": "annulation et nouveau départ sur une sélection identique",
+    "fixture": "lot de test isolé",
+    "realClientMailSent": false
   },
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": false,
-    "path": "native/v29.68/",
-    "manifestSha256": "b8f7df1d9e0175d6c1228a60cd6a1dbfc09f3458a307979efe2ea04ca2522c2a",
+    "path": "native/v29.69/",
+    "manifestSha256": "8c3e5a0c8310d860e101c14ea8a15b8b1457d652e2b1929e668aab005a2d19bb",
     "files": 1044,
     "sourceFromSignedApk": true
   },
   "releaseValidation": {
     "status": "qualified",
-    "scope": "29.68 Android et Windows",
-    "proofCommit": "3cb55f08f28fb966cd73b5ce7179e4b67234bb2d",
+    "scope": "29.69 Android et Windows",
+    "proofCommit": "1d3d62c0e8501e86e7e3322ffb5ea6200d41fdc9",
     "pendingAcceptanceChecks": []
   }
 }

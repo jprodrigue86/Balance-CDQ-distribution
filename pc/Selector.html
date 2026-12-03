@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.68" data-cdq-pc-release="15deb84cadccec344c07798b7a2d8e9e9758e0322c9cff28b8d4ca7f569635fa">
+<html data-cdq-pc-version="29.69" data-cdq-pc-release="1ff7478d463fde9014ae99c1080d82fc966ec200623511f89f41c84367e068f1">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -953,7 +953,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.12.03-v29.68-pc-shared">
+<meta name="cdq-package-build" content="2026.12.03-v29.69-pc-shared">
 
 
 <script id="cdqBridgeV23">
@@ -1007,7 +1007,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.12.03-v29.68-pc-shared'
+    build:'2026.12.03-v29.69-pc-shared'
   });
 }
 
@@ -1020,7 +1020,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.12.03-v29.68-pc-shared'
+        build:'2026.12.03-v29.69-pc-shared'
       });
     }
   } catch(e) {}
@@ -11826,6 +11826,7 @@ function mettreAJourInterface(){
   });
 
   const idsDossiers = new Set(Array.from(dossiersSelectionnes || []).map(String));
+  window.cdqSendCancellation2969?.selectionTick(cases,idsDossiers);
   document.querySelectorAll(".folder-header[data-folder-select-id],.cdq-desktop-folder-row[data-folder-id]").forEach(function(row){
     const id = String(row.dataset.folderSelectId || row.dataset.folderId || "");
     row.classList.toggle("selected", idsDossiers.has(id));
@@ -12358,7 +12359,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.12.03-v29.68-pc-shared";
+  const CDQ_BUILD = "2026.12.03-v29.69-pc-shared";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13346,6 +13347,8 @@ function cdqInstallSwipeGesture(row){
     if(cdqQueuedSendV2828!==job)return;
     cdqSendGuardV2750(job.context);
     if(result.jobId!==job.id||result.status==='none')throw Error('Le résultat de cet envoi ne peut pas encore être vérifié.');
+    if(cdqSendCancellation2969.finish(job.context.owner,result))return;
+    if(cdqSendCancellation2969.known(job.context.owner,job.context.clientId,job.id))return;
     if(!observed)window.cdqSendBackgroundV2874?.observe(job.id,job.context.clientId,result);
     if(['cancelled','closed'].includes(result.status)){cdqTrackingSaveV2828(job.context,null,job.id);cdqTrackingDisposeV2828(job);cdqStopProgress(false);window.cdqPendingTasksV20261112?.observe?.(result,job.context.owner);afficherMessage(result.message||'Cette tâche a été clôturée.',false);return;}
     const completed=window.cdqDeliveryActionsV2866.complete(result);
@@ -13390,6 +13393,8 @@ function cdqInstallSwipeGesture(row){
   function cdqTrackSendV2828(receipt,context,selection){
     cdqSendGuardV2750(context);
     if(!receipt?.jobId)throw Error('Identifiant de suivi manquant. Ne renvoyez pas cette sélection avant vérification.');
+    if(cdqSendCancellation2969.finish(context.owner,receipt)||
+        cdqSendCancellation2969.known(context.owner,context.clientId,receipt.jobId))return;
     if(cdqQueuedSendV2828)cdqTrackingDisposeV2828(cdqQueuedSendV2828);
     cdqStartProgress('track-'+receipt.jobId,receipt.total||1);
     if(cdqProgressTimer){clearInterval(cdqProgressTimer);cdqProgressTimer=null;}
@@ -13471,6 +13476,9 @@ function cdqInstallSwipeGesture(row){
         {jobId:saved.job.id,clientId:context.clientId});
       cdqSendGuardV2750(context);
       if(!result||String(result.jobId||'')!==String(saved.job.id))return;
+      if(cdqSendCancellation2969.finish(context.owner,result)||
+         cdqSendCancellation2969.known(context.owner,context.clientId,result.jobId)||
+         cdqTrackingSavedV2828(context).job?.id!==saved.job.id)return;
       const complete=window.cdqDeliveryActionsV2866.complete(result);
       const blocked=result.status==='blocked';
       if(complete||blocked){
@@ -13653,6 +13661,7 @@ function cdqInstallSwipeGesture(row){
           try{cdqSendGuardV2750(context)}catch(_){cdqStopProgress(false);return}
           if(send)send.disabled=String(utilisateurCourantRole||"")==="lecture";
           if(r?.queued===true){
+            if(cdqSendCancellation2969.known(context.owner,context.clientId,r.jobId))return;
             outboxRow.jobId=r.jobId;sendOutbox2967.write(outboxRow);
             cdqRememberSendStep(intentId,total,'recu');
             try{cdqTrackSendV2828(r,context,{files:files.map(String),folders:folders.map(String)});}catch(error){void cdqUncertainSendV2828(context,session,error);}return;
@@ -13788,15 +13797,28 @@ const sendOutbox2967 = (() => {
       if(!interactive && (!row || row.review))return;
       const ctx=cdqSendContextV2750(command.clientId);
       if(ctx.owner!==command.owner)throw Error('Le compte CDQ a changé. Rouvrez votre envoi.');
-      if (!row) {
+      function create(){
         row={key,intentId:crypto.randomUUID(),createdAt:Date.now(),command};
         write(row,true);
+        if(interactive)cdqSendCancellation2969.bind(row);
+      }
+      const existing=!!row;
+      if(!row){
+        create();
       } else if(interactive && !row.submitted && row.review){
         row.command=command;delete row.review;delete row.source;delete row.repeat;write(row);
       }
-      try {await cdqContinueSubmission2967(row,ctx,interactive);}
+      const freshGesture=existing&&interactive&&!expectedIntent;
+      if(freshGesture)cdqSendCancellation2969.releaseForNewSelection(row);
+      try {
+        const cancelled=await cdqContinueSubmission2967(row,ctx,interactive);
+        if(freshGesture&&cancelled==='cancelled-before-send'){
+          create();await cdqContinueSubmission2967(row,ctx,true);
+        }
+      }
       catch(error) {
         const code=String(error?.code||'');
+        if(read(key)?.intentId!==row.intentId)return;
         const transient=navigator.onLine===false || /NETWORK|TIMEOUT|TIMED_OUT|OFFLINE|FETCH|SERVICE_UNAVAILABLE|RATE_LIMIT|CDQ_SEND_CHECK_TIMEOUT|SEND_TEMPORARILY_UNAVAILABLE|^50[0234]$/.test(code) ||
           /network|réseau|reconnexion|connexion (?:a échoué|interrompue)|fetch|offline|délai|ne répond pas|timed? ?out|temporar|failed to load/i.test(String(error?.message||''));
         if(!transient){
@@ -13807,14 +13829,136 @@ const sendOutbox2967 = (() => {
       }
     });
   }
-  return {execute,entries,write,read,hash,canonical,exclusively,remove:row=>{if(read(row.key)?.intentId===row.intentId)localStorage.removeItem(row.key);}};
+  return {execute,entries,write,read,hash,canonical,exclusively,remove:row=>{cdqSendCancellation2969.releaseForNewSelection(row);
+if(read(row.key)?.intentId===row.intentId)localStorage.removeItem(row.key);}};
 })();
+// One receipt retires the local handles for this account, client and job.
+const cdqSendCancellation2969=window.cdqSendCancellation2969=(()=>{
+  const prefix='cdq.send.cancelled.2969|',owned=new Map(),memory=new Map();
+  const retention=30*86400000;
+  const norm=v=>String(v||'').trim().toLowerCase();
+  const current=owner=>cdqAccessState==='ready'&&norm(owner)===norm(utilisateurCourantEmail);
+  const marker=(owner,client,id)=>prefix+JSON.stringify([norm(owner),client,id]);
+  function known(owner,client,id){
+    if(!id||!client||!owner)return false;
+    const key=marker(owner,client,id);
+    if(Date.now()-(memory.get(key)||0)<retention)return true;
+    try{return Date.now()-Number(localStorage.getItem(key)||0)<retention;}catch{return false;}
+  }
+  function confirmed(r){
+    return r?.mailSent===false&&r.status==='cancelled'&&
+      (r.phase==='annule'||r.review==='cancelled_before_send'||
+       [r.errorCode,r.error].includes('CANCELLED_BEFORE_EMAIL_V20261112'));
+  }
+  function matchesView(c){return current(c.owner)&&c.clientId===String(compagnieSelectionnee||'');}
+  function bind(row){
+    const c=row.command;
+    if(!matchesView(c))return;
+    const files=new Set(c.files),folders=new Set(c.folders);
+    for(const claim of owned.values()){
+      if(!matchesView(claim))continue;
+      for(const id of files)claim.files.delete(id);
+      for(const id of folders)claim.folders.delete(id);
+    }
+    owned.set(row.intentId,{owner:c.owner,clientId:c.clientId,files,folders});
+  }
+  // Once unchecked, an item reselected by the technician belongs to the new selection.
+  function selectionTick(cases,folderIds){
+    if(!owned.size)return;
+    const files=new Set(Array.from(cases).filter(box=>box.checked).map(box=>box.dataset.fileId));
+    for(const [id,claim] of owned){
+      if(!matchesView(claim)){owned.delete(id);continue;}
+      for(const f of claim.files)if(!files.has(f))claim.files.delete(f);
+      for(const f of claim.folders)if(!folderIds.has(f))claim.folders.delete(f);
+    }
+  }
+  function clearClaim(row){
+    const claim=owned.get(row.intentId);
+    owned.delete(row.intentId);
+    if(claim&&matchesView(claim))cdqTrackingClearSelectionV2828({files:[...claim.files],folders:[...claim.folders]});
+  }
+  function finish(owner,r,row){
+    const client=r?.clientId,id=r?.jobId;
+    if(!current(owner)||!client||!id||!confirmed(r))return false;
+    const key=marker(owner,client,id),first=!known(owner,client,id);
+    if(first){
+      const now=Date.now();memory.set(key,now);
+      if(memory.size>512)memory.delete(memory.keys().next().value);
+      try{
+        for(let i=localStorage.length-1;i>=0;i--){
+          const k=localStorage.key(i);
+          if(k?.startsWith(prefix)&&now-Number(localStorage.getItem(k)||0)>=retention)localStorage.removeItem(k);
+        }
+        localStorage.setItem(key,String(now));
+      }catch{/* Server cancellation is definitive even when local storage is full. */}
+    }
+    const context={owner:String(utilisateurCourantEmail),clientId:client};
+    const saved=cdqTrackingSavedV2828(context),job=cdqQueuedSendV2828;
+    const matched=job&&norm(job.context.owner)===norm(owner)&&job.context.clientId===client&&job.id===id;
+    const stored=row||sendOutbox2967.entries(context.owner).find(item=>item.command.clientId===client&&item.jobId===id);
+    if(stored){
+      clearClaim(stored);
+      sendOutbox2967.remove(stored);
+    }
+    if(saved.job?.id===id)cdqTrackingSaveV2828(context,null,id);
+    if(matched)cdqTrackingDisposeV2828(job);
+    const sessions=['track-'+id];
+    if(stored)sessions.push('check-'+stored.intentId,'s'+stored.intentId.replace(/-/g,''));
+    if(matchesView(context)&&sessions.includes(cdqSendProgressV2759.session)){
+      cdqStopProgress(false);
+      const send=document.getElementById('sendButton');
+      if(send)send.disabled=String(utilisateurCourantRole||'')==='lecture';
+    }
+    const watcher=window.cdqSendBackgroundV2874;
+    // The native bridge and reporter deduplicate by owner/job. Retry their receipt on re-observation.
+    if(typeof window.BalanceCDQBackgroundV2746?.reportTaskProgressV2893==='function'||
+        /Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent))
+      window.cdqSendProgressV2893?.report?.(owner,{id,clientId:client},r);
+    watcher?.forget?.(id,client,owner);
+    if(first)cdqStoreSilentReceiptV2860(context,r);
+    window.cdqPendingTasksV20261112?.observe?.(r,owner);
+    window.cdqPendingTasksV20261112?.refreshPresence?.();
+    return true;
+  }
+  async function acknowledge(task,ack){
+    const {owner,clientId,jobId}=task;
+    if(!current(owner)||!clientId||!ack?.ok||ack.jobId!==jobId)return false;
+    let result;
+    if(ack.state==='cancelled_before_send'&&ack.noMailSent===true){
+      result={jobId,clientId,status:'cancelled',phase:'annule',review:ack.state,mailSent:false,
+        total:task.count||0,portalDisposition:ack.portalDisposition};
+      if(Number.isInteger(task.progressV2968?.termine))result.termine=task.progressV2968.termine;
+    }else if(ack.state==='deja_resolu'){
+      result=await cdqReadTrackingV2828('',{jobId,clientId});
+      if(result?.jobId!==jobId||result.clientId!==clientId||!confirmed(result))return false;
+    }else return false;
+    finish(owner,result);
+    // The server may have accepted a request before this device received its queue ID.
+    for(const row of sendOutbox2967.entries(String(utilisateurCourantEmail))){
+      if(row.command.clientId!==clientId||row.jobId||!row.submitted)continue;
+      const expected=(await sendOutbox2967.hash(norm(owner)+'|'+clientId+'|'+row.intentId)).slice(0,32);
+      if(expected===jobId)finish(owner,result,row);
+    }
+    return true;
+  }
+  window.addEventListener('storage',event=>{
+    if(!event.key?.startsWith(prefix)||!event.newValue)return;
+    let parts;try{parts=JSON.parse(event.key.slice(prefix.length));}catch{return;}
+    if(!Array.isArray(parts)||parts.length!==3)return;
+    const [owner,clientId,jobId]=parts;
+    if(current(owner)&&known(owner,clientId,jobId))
+      finish(owner,{jobId,clientId,status:'cancelled',phase:'annule',mailSent:false});
+  });
+  function releaseForNewSelection(row){owned.delete(row.intentId);}
+  return {known,confirmed,bind,selectionTick,clearClaim,finish,acknowledge,releaseForNewSelection};
+})();
+
 function cdqSettledSend2967(result){
-  return window.cdqDeliveryActionsV2866.complete(result) || result.mailSent===false &&
-    (result.review==='cancelled_before_send'||result.error==='CANCELLED_BEFORE_EMAIL_V20261112');
+  return window.cdqDeliveryActionsV2866.complete(result)||cdqSendCancellation2969.confirmed(result);
 }
 function cdqRetireConfirmedSend2967(owner,result){
   if(!result?.sessionId||!result.clientId||!cdqSettledSend2967(result))return;
+  if(cdqSendCancellation2969.confirmed(result))return;
   for(const row of sendOutbox2967.entries(owner)){
     if(row.command.clientId!==result.clientId||result.sessionId!=='s'+row.intentId.replace(/-/g,''))continue;
     void sendOutbox2967.exclusively(row.key,async()=>{
@@ -13847,6 +13991,7 @@ window.cdqCancelPendingSend2968=async function(task){
       const current=sendOutbox2967.read(row.key);
       if(!authorized()||current?.intentId!==row.intentId||current.submitted||current.jobId)
         throw Error('La demande a déjà changé. Consultez le suivi du serveur.');
+      cdqSendCancellation2969.clearClaim(current);
       sendOutbox2967.remove(current);
     });
   }catch(error){afficherErreur(error);}finally{window.cdqPendingTasksV20261112?.localChanged?.();}
@@ -13878,6 +14023,12 @@ async function cdqContinueSubmission2967(row,context,interactive) {
     if(result.status!=='none'){
       const expected=(await sendOutbox2967.hash(c.owner.trim().toLowerCase()+'|'+c.clientId+'|'+id)).slice(0,32);
       if(result.jobId!==expected||result.sessionId!==session)throw Error('La référence du traitement diffère de celle conservée.');
+      if(cdqSendCancellation2969.confirmed(result)){
+        const existing=sendOutbox2967.read(row.key)?.intentId===id;
+        cdqSendCancellation2969.finish(c.owner,result,row);
+        return existing?'cancelled-before-send':undefined;
+      }
+      if(cdqSendCancellation2969.known(c.owner,c.clientId,result.jobId))return;
       if(interactive)cdqTrackSendV2828(result,context);
       else{
         window.cdqSendBackgroundV2874?.watch(result,context);
@@ -13937,13 +14088,14 @@ async function cdqResumeOutbox2967(){
     for(const row of sendOutbox2967.entries(owner)){
       // The read-only server watcher can resume outside the folder. The local
       // freshness gate for a missing job requires its original client.
-      try{if(row.command.clientId!==clientId){
+      try{if(row.command.clientId!==clientId||row.review&&row.submitted){
         if(row.submitted){
           const session='s'+row.intentId.replace(/-/g,'');
           const found=await cdqReadTrackingV2828(session,{sessionId:session,clientId:row.command.clientId});
           const expected=(await sendOutbox2967.hash(owner.trim().toLowerCase()+'|'+row.command.clientId+'|'+row.intentId)).slice(0,32);
           if(owner!==String(utilisateurCourantEmail||'')||cdqAccessState!=='ready')return;
           if(found.clientId===row.command.clientId&&found.sessionId===session&&found.jobId===expected){
+            if(cdqSendCancellation2969.finish(owner,found,row)||cdqSendCancellation2969.known(owner,found.clientId,found.jobId))continue;
             window.cdqSendBackgroundV2874?.watch(found,{owner,clientId:found.clientId});
             window.cdqSendBackgroundV2874?.observe(found.jobId,found.clientId,found);
             await sendOutbox2967.exclusively(row.key,()=>{
@@ -15315,7 +15467,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.12.03-v29.68-pc-shared";
+const CDQ_V19_BUILD = "2026.12.03-v29.69-pc-shared";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -16311,6 +16463,7 @@ function createSendBackgroundV2874({identity,read,complete,publish,storage,foreg
     j.failures=0;j.nextReadAt=now()+interval;return false;
   }
   function watch(receipt,context){
+    if(window.cdqSendCancellation2969?.known(context?.owner,context?.clientId,receipt?.jobId))return false;
     if(!account()||String(context?.owner||'').trim().toLowerCase()!==owner||!validText(receipt?.jobId)||!validText(context?.clientId)||receipt.clientId&&receipt.clientId!==context.clientId)return false;
     const k=context.clientId+'|'+receipt.jobId,prior=jobs.get(k);
     if(prior){if(prior.paused){prior.paused=false;prior.nextReadAt=0;emit();later();}return true;}
@@ -16541,6 +16694,8 @@ window.cdqSendBackgroundV2874=createSendBackgroundV2874({
  publish:(owner,count)=>{if(owner)cdqDriveBackgroundV2746.setPending('server-sends',count,owner);window.cdqPendingTasksV20261112?.refreshPresence?.();},
  onResult:(owner,job,result)=>{
   if(owner!==String(utilisateurCourantEmail||'').trim().toLowerCase())return;
+  if(window.cdqSendCancellation2969?.finish(owner,result))return true;
+  if(window.cdqSendCancellation2969?.known(owner,job.clientId,job.id))return true;
   const completed=window.cdqDeliveryActionsV2866.complete(result),blocked=result.status==='blocked';
   const cancelled=['cancelled','closed'].includes(result.status)||['CANCELLED_BEFORE_EMAIL_V20261112','CANCEL_REQUESTED_BEFORE_EMAIL_V20261117','MAIL_UNCONFIRMED_MANUALLY_CLOSED_V20261112'].includes(result.error)||['cancelled_before_send','closed_unconfirmed'].includes(result.review);
   if(typeof window.BalanceCDQBackgroundV2746?.reportTaskProgressV2893==='function'||/Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent))window.cdqSendProgressV2893.report(owner,job,result);
@@ -19732,7 +19887,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.12.03-v29.68-pc-shared";
+const CDQ_V20_BUILD = "2026.12.03-v29.69-pc-shared";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20585,7 +20740,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.12.03-v29.68-pc-shared";
+const CDQ_V21_BUILD = "2026.12.03-v29.69-pc-shared";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -25091,7 +25246,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.12.03-v29.68-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.12.03-v29.69-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -27375,6 +27530,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     renderLocalTasks();
   }
   function observe(result,owner){
+   if(window.cdqSendCancellation2969?.known(owner,result?.clientId,result?.jobId)&&
+      !window.cdqSendCancellation2969.confirmed(result))return;
     if(normalized(owner)!==normalized(utilisateurCourantEmail)||cdqAccessState!=='ready'||!result?.clientId||!result.jobId)return;
     const k=normalized(owner)+'|'+result.clientId,tasks=[...(listed.get(k)||[])],i=tasks.findIndex(task=>task.jobId===result.jobId);
     const cancelled=['cancelled','closed'].includes(result.status)||['CANCELLED_BEFORE_EMAIL_V20261112','CANCEL_REQUESTED_BEFORE_EMAIL_V20261117','MAIL_UNCONFIRMED_MANUALLY_CLOSED_V20261112'].includes(result.error)||['cancelled_before_send','closed_unconfirmed'].includes(result.review);
@@ -27408,7 +27565,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const pending=rpc('cdqEnvoisEnAttenteV20261112',[context.clientId]).then(result=>{
       guardOwner(context);
       if(!result?.ok||result.clientId!==context.clientId||!Array.isArray(result.tasks)||result.tasks.some(task=>!task?.jobId||task.clientId!==context.clientId))throw Error('Liste des tâches non confirmée par le serveur.');
-      const tasks=result.tasks.filter(task=>normalized(task.owner)===normalized(context.owner)||context.role==='admin');
+      const tasks=result.tasks.filter(task=>(normalized(task.owner)===normalized(context.owner)||context.role==='admin')&&
+        (terminal(task)||!window.cdqSendCancellation2969?.known(task.owner,task.clientId,task.jobId)));
       const latest=listed.get(k)||[];
       for(const [index,task] of tasks.entries()){
         const live=latest.find(t=>t.jobId===task.jobId);
@@ -27506,6 +27664,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     try{
       const x=await rpc('cdqGererEnvoiEnAttenteV20261112',[clientId,task.jobId,action,confirmation]);
       if(!x?.ok||x.jobId!==task.jobId)throw Error(x?.message||x?.state||'Le serveur a refusé cette action.');
+      if(action==='annuler')await window.cdqSendCancellation2969.acknowledge(task,x);
       outcome=x.message||(action==='clore_apres_verification'?'Tâche clôturée après votre vérification. Un nouvel envoi devra être lancé manuellement.':
            action==='verifier'?(x.evidenceFound?'Une preuve d’envoi exacte a été confirmée. Aucun nouvel email envoyé.':'Aucun reçu d’envoi confirmé. La tâche demeure à vérifier.'):
            action==='annuler'?'Préparation annulée sans email.':'Reprise demandée. Cette tâche continue automatiquement en arrière-plan.');

@@ -1,35 +1,34 @@
 {
-  "version": "29.68",
-  "scope": "suivi-rapports-2968",
+  "version": "29.69",
+  "scope": "annulation-2969",
   "candidateOnly": false,
   "published": true,
   "runtimeQualificationComplete": true,
   "authenticatedDriveTested": false,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "15deb84cadccec344c07798b7a2d8e9e9758e0322c9cff28b8d4ca7f569635fa",
-  "build": "2026.12.03-v29.68-pc-shared",
+  "release": "1ff7478d463fde9014ae99c1080d82fc966ec200623511f89f41c84367e068f1",
+  "build": "2026.12.03-v29.69-pc-shared",
   "androidSourceBuild": "2026.11.29-v29.53-publication-pdf",
   "files": 1060,
   "derivationBase": {
-    "version": "29.67",
-    "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
-    "sha256": "dc980ea024fd45ec670e597c30fe65d0a3038bb8f1cb182805e3cec81cff2751",
-    "release": "04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202"
+    "version": "29.68",
+    "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
+    "sha256": "66b1c858dccbcc433469a85b14385eaa15057ae8f012821b2207f52909532863",
+    "release": "15deb84cadccec344c07798b7a2d8e9e9758e0322c9cff28b8d4ca7f569635fa"
   },
-  "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
-  "publicationCommit": "2af03aa78eb96c09c61fe8fd0fd76236d267a45a",
-  "buildRunId": "47174220898",
+  "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
+  "publicationCommit": "642a185ce58b6a60dca578e067875ee6176552ab",
+  "buildRunId": "47186054010",
   "sharedWebReferenceSource": {
     "sourceCommit": "f32d8cd5b93c012ff5ea56860b03aa339ee56453",
     "kind": "shared-web-port-with-PC-adaptations",
     "nativeAndroidPorted": false
   },
   "authenticatedDriveCoverage": {
-    "fixture": "one QA floor calibration report",
-    "verification": "edited, saved, downloaded from the same authenticated Google Drive revision and reopened by the candidate reader",
-    "transport": "Google Drive connector",
-    "appNativeDriveTransportReplayed": false
+    "scope": "annulation et nouveau départ sur une sélection identique",
+    "fixture": "lot de test isolé",
+    "realClientMailSent": false
   },
   "pendingAcceptanceChecks": []
 }
