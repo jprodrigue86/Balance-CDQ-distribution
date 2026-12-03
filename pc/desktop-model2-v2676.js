@@ -65,7 +65,7 @@
       set(b,{'display':'flex','flex-direction':'row','justify-content':narrow?'center':'flex-start','align-items':'center','width':'100%','min-width':'0','height':rowSize+'px','min-height':rowSize+'px','max-height':'none','padding':narrow?'6px':'6px 9px','gap':'11px','flex-shrink':'0','border-radius':'8px','overflow':'hidden','box-sizing':'border-box'});
       const selected=b.dataset.cdqCurrent==='true';
       if(selected && (b.id==='cdqPcSettingsNavV2871'||b.hasAttribute('data-open-deadlines'))) {
-        const accent=b.id==='cdqPcSettingsNavV2871'?'#c574f5':'#dfbd56';
+        const accent=window.cdqThemeBlueV2965.accent(b.id==='cdqPcSettingsNavV2871'?'#c574f5':'#dfbd56');
         set(b,{'--cdq-selected':'color-mix(in srgb, '+accent+' 30%, var(--cdq-surface))','--cdq-nav-accent':accent});
       }
       set(b,{'background':selected?'var(--cdq-selected)':'transparent','border-color':selected?'var(--cdq-line)':'transparent','box-shadow':selected?'inset 3px 0 var(--cdq-nav-accent)':'none'});

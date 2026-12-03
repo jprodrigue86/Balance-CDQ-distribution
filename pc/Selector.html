@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.53" data-cdq-pc-release="31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582">
+<html data-cdq-pc-version="29.67" data-cdq-pc-release="04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -162,6 +162,8 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
   };
 })();
 </script>
+<link rel="stylesheet" href="./theme-blue-v2965.css">
+<script src="./theme-blue-v2965.js"></script>
 <script id="cdqFileActionsV2655">(function(){
   'use strict';
   const colors={move:'#5ccfa2',copy:'#54b8ec',duplicate:'#eb648a',favorite:'#efb937',send:'#449cef',note:'#f4c448',photo:'#48d6ef',rename:'#e7a349',delete:'#db4656',protect:'#a18ae4',unlock:'#a18ae4',finish:'#b9c4cf'};
@@ -214,6 +216,9 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
   const columns=[18,267,516,765],rows=[100,361,624,896,1168];
   const cache=new Map();
   window.cdqActionArtworkV2657=function(key,id='current',palette='dark'){
+    const hd=window.cdqHdArtworkV2963(key,id);if(hd)return hd;
+    if(key==='finish'&&id==='metal-music')return window.cdqCloseArtworkV2963(window.cdqCloseToneV2963());
+    const minor=window.cdqThemeBlueV2965.minor(key,glyphs[key],id);if(minor)return minor;
     const material=window.cdqMaterialIconV2799?.(key,id);if(material)return material;
     if(id==='metal-music' && ['select-all','copy','duplicate','move'].includes(key)){
       const crop={'select-all':[306,92,175,214],copy:[786,90,206,215],duplicate:[278,364,212,206],move:[25,370,235,196]}[key];
@@ -330,6 +335,7 @@ try{var root=document.documentElement,p=root.dataset.cdqPalette||localStorage.ge
 <script id="cdqMaterialArtworkV2799">// 27.99: the selected icon family owns its images, independently of palette
 // and background. All consumers receive the same alpha PNG and crop geometry.
 window.cdqMaterialIconV2799=function(key,theme='current'){
+ const hd=window.cdqHdArtworkV2963(key,theme);if(hd)return hd;
  if(theme!=='metal-music')return '';
  // Restore the approved calibration weight from the previous local atlas.
  if(key==='calibration'){
@@ -947,7 +953,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.11.29-v29.53-publication-pdf">
+<meta name="cdq-package-build" content="2026.12.01-v29.67-pc-shared">
 
 
 <script id="cdqBridgeV23">
@@ -1001,7 +1007,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.11.29-v29.53-publication-pdf'
+    build:'2026.12.01-v29.67-pc-shared'
   });
 }
 
@@ -1014,7 +1020,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.11.29-v29.53-publication-pdf'
+        build:'2026.12.01-v29.67-pc-shared'
       });
     }
   } catch(e) {}
@@ -5885,14 +5891,12 @@ html.cdq-mobile-layout body #selectionBar > #duplicateSelectionButtonV2655[hidde
 </style>
 <style id="cdqSelectionDockCssV2656">/* The original send control stays available while browsing selected files. */
 html.cdq-mobile-layout body > #sendArea{position:fixed!important;left:max(6px,env(safe-area-inset-left,0px))!important;right:max(6px,env(safe-area-inset-right,0px))!important;bottom:var(--cdq-nav-height,70px)!important;margin:0!important;padding:5px 0!important;z-index:1001;background:var(--cdq-surface)!important}
-html.cdq-mobile-layout body > #sendArea #sendButton{width:100%!important;min-height:46px!important;height:auto!important;margin:0!important;padding:10px 8px!important;font:700 clamp(13px,3.6vw,18px)/1.2 Arial,Helvetica,sans-serif!important;border-radius:12px!important;background:linear-gradient(180deg,#2695ed,#0c65ce)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #238add!important;box-shadow:none!important}
+html.cdq-mobile-layout body > #sendArea #sendButton{width:100%!important;min-height:46px!important;height:auto!important;margin:0!important;padding:10px 8px!important;font:700 calc(clamp(13px,3.6vw,18px) * var(--cdq-delivery-text-factor,1))/1.2 Arial,Helvetica,sans-serif!important;border-radius:12px!important;background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;-webkit-text-fill-color:currentColor!important;border:1px solid var(--cdq-accent)!important;box-shadow:none!important}
 html.cdq-mobile-layout body.selection-active #filesContainer{margin-bottom:calc(var(--cdq-send-dock-height-v2656,56px) + 8px)!important}
 html.cdq-mobile-layout[data-cdq-keyboard="1"] body > #sendArea,html.cdq-mobile-layout.cdq-workspace-reader-open body > #sendArea{visibility:hidden!important;pointer-events:none!important}
 html.cdq-mobile-layout body :is(.cdq-swipe-action,.cdq-action-art-v2655,.cdq-action-art-v2655 svg){transition:none!important;animation:none!important}
 
 html.cdq-mobile-layout.cdq-workspace-open body > #sendArea{visibility:hidden!important;pointer-events:none!important}
-html.cdq-mobile-layout #modalOverlay .modal{overflow:auto;max-height:calc(100dvh - 24px)}
-html.cdq-mobile-layout #modalOverlay .modal-buttons{position:sticky;bottom:0;z-index:2;background:var(--cdq-surface);padding:10px 0;margin-bottom:0}
 </style>
 <style id="cdqApplicationV2658">/* Compact selection controls keep the file list visible. */
 html.cdq-mobile-layout body #selectionBar{padding:6px 8px!important;min-height:48px!important;gap:6px!important;border-radius:14px!important}
@@ -5977,8 +5981,8 @@ html.cdq-workspace-reader-open #appHeader{background:var(--cdq-bg,#000)!importan
 <style id="cdqInterfaceCssV2708">html body #cdqSettingsModalV2294#cdqSettingsModalV2294{position:fixed!important;top:var(--cdq-workspace-top,0px)!important;bottom:var(--cdq-workspace-bottom,0px)!important;left:0!important;right:0!important;width:100%!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--cdq-surface)!important;box-sizing:border-box!important;zoom:1!important;transform:none!important}
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294#cdqSettingsModalV2294{left:var(--cdq-pc-left)!important;right:10px!important;bottom:10px!important;width:auto!important;border:1px solid var(--cdq-line)!important;border-radius:10px!important}
 html body #cdqSettingsModalV2294#cdqSettingsModalV2294>.modal{width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;background:var(--cdq-surface)!important;color:var(--cdq-ink)!important;box-sizing:border-box!important;overflow:hidden!important;transform:none!important}
-html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-modal-title{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;min-height:58px!important;padding:10px 54px!important;margin:0!important;border-bottom:1px solid var(--cdq-line)!important;font-size:22px!important;line-height:1.25!important;color:var(--cdq-ink)!important}
-.cdq-settings-close-v2708{position:absolute;top:10px;right:12px;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--cdq-line);background:var(--cdq-raised);border-radius:9px;color:var(--cdq-ink);font-size:24px;cursor:pointer}
+html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-modal-title{display:block!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;font:950 22px/1.2 Arial,Helvetica,sans-serif!important;letter-spacing:.01em!important;color:var(--cdq-ink)!important}
+.cdq-settings-close-v2708{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:0;color:var(--cdq-ink);font-size:24px;cursor:pointer}
 html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-modal-body{flex:1!important;min-height:0!important;display:flex!important;overflow:hidden!important;padding:14px!important;box-sizing:border-box!important}
 html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-settings-v2294{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:12px!important}
 html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-settings-tabs{display:flex!important;flex:none!important;gap:8px!important;padding:0 0 8px!important;margin:0!important;border-bottom:1px solid var(--cdq-line)!important;overflow-x:auto!important}
@@ -6026,9 +6030,9 @@ html.cdq-mobile-layout.cdq-mobile-layout[data-cdq-palette=electric]{--cdq-line:#
 html.cdq-mobile-layout.cdq-mobile-layout[data-cdq-palette=steel]{--cdq-line:#354958;--cdq-selected:#101a22}
 html.cdq-mobile-layout body .container{background:var(--cdq-surface)!important}
 html.cdq-mobile-layout body :is(.cdq-workspace-page,#cdqInvoicePageV2590,#cdqInventoryModernV2592,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578){background:var(--cdq-surface)!important;box-shadow:inset 0 2px 0 var(--cdq-page-accent,var(--cdq-accent))!important}
-#cdqDrivePageV2638{--cdq-page-accent:#ef5a9c}#cdqCalculPageV2638{--cdq-page-accent:#f4a552}#cdqOpportunitiesPageV2638{--cdq-page-accent:#4bdd85}#cdqInventoryModernV2592{--cdq-page-accent:#b878ec}#cdqInvoicePageV2590{--cdq-page-accent:#e9c55d}#cdqCalibrationDialogV2565,#cdqReportOverlayV2578{--cdq-page-accent:#55dbea}
+#cdqDrivePageV2638{--cdq-page-accent:var(--cdq-section-accent,#ef5a9c)}#cdqCalculPageV2638{--cdq-page-accent:var(--cdq-section-accent,#f4a552)}#cdqOpportunitiesPageV2638{--cdq-page-accent:var(--cdq-section-accent,#4bdd85)}#cdqInventoryModernV2592{--cdq-page-accent:var(--cdq-section-accent,#b878ec)}#cdqInvoicePageV2590{--cdq-page-accent:var(--cdq-section-accent,#e9c55d)}#cdqCalibrationDialogV2565,#cdqReportOverlayV2578{--cdq-page-accent:var(--cdq-section-accent,#55dbea)}
 html.cdq-mobile-layout body [data-cdq-heading-layout-v2675]{background:var(--cdq-surface)!important;border-bottom:1px solid var(--cdq-page-accent,var(--cdq-line))!important}
-html.cdq-mobile-layout body #cdqCalibrationDialogV2565 .cdq-cal-head[data-cdq-heading-layout-v2675]{border-bottom:1px solid #00deee!important}
+html.cdq-mobile-layout body #cdqCalibrationDialogV2565 .cdq-cal-head[data-cdq-heading-layout-v2675]{border-bottom:1px solid var(--cdq-section-accent,#00deee)!important}
 html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav .bottom-nav-item[data-cdq-current=true]{background:var(--cdq-page)!important;box-shadow:inset 3px 0 var(--cdq-nav-accent)!important;border-color:var(--cdq-line)!important}
 html.cdq-desktop-v2676 body #cdqPcHomeHeading{background:var(--cdq-surface)!important;border-bottom-color:#55caff}
 /* Equal tool slots make the button text and page title share one center. */
@@ -6083,16 +6087,16 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 </style>
 <script type="module" src="./field-work-v2729.mjs"></script>
 <style id="cdq-workflow-feedback-css-v2745">
- #cdqGlobalProgressV2293{display:none;box-sizing:border-box;color:var(--cdq-ink,#e8eef4);background:transparent;padding:8px 5px;white-space:normal;overflow-wrap:anywhere;font:14px/1.4 Arial,sans-serif}
+ #cdqGlobalProgressV2293{display:none;box-sizing:border-box;min-width:0;max-width:100%;height:calc(1.4em + 20px);color:var(--cdq-ink,#e8eef4);background:transparent;padding:6px 5px;white-space:nowrap;overflow:hidden;font:14px/1.4 Arial,sans-serif}
  #cdqGlobalProgressV2293.show{display:block;opacity:1;transform:none}
- #cdqGlobalProgressV2293 .cdq-progress-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;color:inherit!important}
- #cdqGlobalProgressV2293 .cdq-progress-track{display:block;height:5px;margin-top:7px;overflow:hidden;border-radius:999px;background:rgba(38,157,255,.18)}
- #cdqGlobalProgressV2293 .cdq-progress-fill{display:block;width:var(--cdq-progress-width,0%);height:100%;border-radius:inherit;background:#269dff;position:relative;overflow:hidden;transition:width .2s ease}
- #cdqGlobalProgressV2293[data-activity-kind="working"] .cdq-progress-fill::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:30%;background:linear-gradient(90deg,transparent,rgba(222,246,255,.15),rgba(255,255,255,.93),rgba(222,246,255,.15),transparent);animation:cdq-shimmer-v2778 1.6s linear infinite}
+ #cdqGlobalProgressV2293 .cdq-progress-label{display:block;min-width:0;max-width:100%;height:1.4em;line-height:1.4;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:inherit!important}
+ #cdqGlobalProgressV2293 .cdq-progress-track{display:block;height:5px;margin-top:3px;overflow:hidden;border-radius:999px;background:rgba(38,157,255,.18)}
+ #cdqGlobalProgressV2293 .cdq-progress-fill{display:block;width:100%;height:100%;border-radius:inherit;background:#269dff;position:relative;overflow:hidden;transition:none}
+ #cdqGlobalProgressV2293.show:not([hidden])[data-activity-kind="working"] .cdq-progress-fill::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:30%;background:linear-gradient(90deg,transparent,rgba(222,246,255,.15),rgba(255,255,255,.93),rgba(222,246,255,.15),transparent);animation:cdq-shimmer-v2778 1.6s linear infinite}
  #cdqGlobalProgressV2293[data-activity-kind="pending"] .cdq-progress-fill,#cdqGlobalProgressV2293[data-activity-kind="error"] .cdq-progress-fill{opacity:.45}
  #cdqGlobalProgressV2293[data-activity-kind="notice"] .cdq-progress-track,#cdqGlobalProgressV2293[data-activity-kind="idle"] .cdq-progress-track{display:none}
  @keyframes cdq-shimmer-v2778{from{left:-30%}to{left:100%}}
- @media(prefers-reduced-motion:reduce){#cdqGlobalProgressV2293[data-activity-kind="working"] .cdq-progress-fill::after{animation:none;opacity:0}}
+ @media(prefers-reduced-motion:reduce){#cdqGlobalProgressV2293.show:not([hidden])[data-activity-kind="working"] .cdq-progress-fill::after{animation:none;opacity:0}}
  #cdqGlobalProgressV2293.failed{color:var(--cdq-danger,#ff7373)}
  #message{display:none!important}
  .cdq-folder-loading .folder-name::after{content:""!important}
@@ -6796,7 +6800,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
     class="send-button"
     onclick="ouvrirConfirmation()">
 
-    Convertir et publier
+    Convertir et envoyer
 
   </button>
 
@@ -6813,124 +6817,80 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 </div>
 
 <nav class="bottom-nav" data-cdq-sliding-nav="true" aria-label="Navigation principale">
-<button type="button" class="bottom-nav-item" data-open-deadlines aria-haspopup="dialog" aria-expanded="false" aria-controls="deadline-panel" aria-label="Échéance"><span><img src="./calendrier-forge.webp" alt=""></span><small>Échéance</small></button>
+<button type="button" class="bottom-nav-item" data-open-deadlines aria-haspopup="dialog" aria-expanded="false" aria-controls="deadline-panel" aria-label="Échéance"><span><img src="./assets/theme-blue-2965/deadline.webp" alt=""></span><small>Échéance</small></button>
 
   <button type="button" class="bottom-nav-item active home-nav-button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><span class="home-nav-icon">⌂</span><small>Accueil</small></button>
   <button id="favoriteNavButton" type="button" class="bottom-nav-item" onclick="actionFavoris()" title="Ajouter aux favoris ou afficher les favoris"><span>★</span><small>Favoris</small></button>
   <button id="folderActionButton" type="button" class="bottom-nav-item" onclick="cdqToggleDossierV2206()" title="Ouvrir / fermer Dossier"><span id="folderActionIcon">📁+</span><small id="folderActionLabel">Dossier</small></button>
   <button type="button" class="bottom-nav-item" onclick="ouvrirCorbeilleDrive()" title="Corbeille Google Drive" aria-label="Corbeille Google Drive"><span>🗑</span><small>Corbeille</small></button>
 </nav>
-<div class="brand-footer"><span></span><em>La cible de vos solution</em><span></span></div>
+<div class="brand-footer"><span></span><em>La cible de vos solutions</em><span></span></div>
 
 </div>
 
 
 
 
-<div
-  id="modalOverlay"
-  class="modal-overlay">
-
-
-  <div class="modal">
-
-
-    <h2>
-      Confirmer les actions
-    </h2>
-
-    <div id="sendSummary" class="send-summary"></div>
-    <fieldset id="cdqDeliveryActionsV2866" class="modal-section">
-      <legend>Actions à effectuer</legend>
-      <label><input id="cdqPublishV2866" type="checkbox" checked> Publier dans « Dernière visite »</label>
-      <label><input id="cdqEmailV2866" type="checkbox"> Envoyer par courriel</label>
-    </fieldset>
-    <fieldset id="cdqVisitChoiceV2866" class="modal-section">
-      <legend>Visite à publier</legend>
-      <label><input id="cdqRepairV2874" type="checkbox" disabled> Réparation</label>
-      <small id="cdqRepairHelpV2874">Met à jour les balances sélectionnées dans Toutes les balances et Dernière visite. Les autres rapports sont conservés.</small>
-      <label for="cdqVisitModeV2866">Visite</label><select id="cdqVisitModeV2866" disabled></select>
-      <label for="cdqVisitDateV2866">Date de la visite</label><input id="cdqVisitDateV2866" type="date" disabled>
-      <p id="cdqVisitInfoV2866" role="status"></p>
-    </fieldset>
-
-    <div class="modal-section send-mode-section">
-      <label>Mode d’envoi</label>
-      <label class="send-mode-option">
-        <input type="radio" name="sendMode" value="convertir" checked disabled>
-        <span><strong>PDF non modifiables dans un ZIP</strong><small>Les PDF individuels sont aussi archivés et publiés sur la page client.</small></span>
-      </label>
-      <!-- V28.23: editable report delivery removed. -->
-      <div id="sendModeHelp" class="send-mode-help"></div>
+<div id="modalOverlay" class="modal-overlay">
+  <section class="modal delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="deliveryTitle">
+    <div class="delivery-scroll">
+      <header class="delivery-heading">
+        <h2 id="deliveryTitle" tabindex="-1">Convertir et envoyer</h2>
+        <div id="sendSummary" class="delivery-summary"></div>
+      </header>
+      <fieldset id="cdqDeliveryActionsV2866" class="modal-section delivery-actions">
+        <legend>Actions</legend>
+        <div class="delivery-choices">
+          <label><input id="cdqPublishV2866" type="checkbox" checked><span>Publier dans « Dernière visite »</span></label>
+          <label><input id="cdqEmailV2866" type="checkbox"><span>Envoyer par courriel</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="cdqVisitChoiceV2866" class="modal-section delivery-visit">
+        <legend>Publication sur la page client</legend>
+        <div class="delivery-fields">
+          <label id="deliveryVisitModeField" for="cdqVisitModeV2866">Visite<select id="cdqVisitModeV2866" disabled></select></label>
+          <label for="cdqVisitDateV2866">Date de la visite<input id="cdqVisitDateV2866" type="date" disabled></label>
+        </div>
+        <p id="cdqVisitInfoV2866" role="status"></p>
+        <div id="deliveryRepairOption" hidden>
+          <label class="delivery-repair"><input id="cdqRepairV2874" type="checkbox" aria-describedby="cdqRepairHelpV2874" disabled>Réparation</label>
+          <small id="cdqRepairHelpV2874"></small>
+        </div>
+      </fieldset>
+      <div class="modal-section delivery-recipient" hidden>
+        <label for="emailDestinataire">Destinataire</label>
+        <input id="emailDestinataire" type="email" maxlength="254" pattern=".+@.+\..+" autocomplete="email" inputmode="email">
+        <button type="button" id="cdqSendSaveRecipientV2553">Utiliser cette adresse par défaut pour tous les clients</button>
+        <small id="cdqSendRecipientStatusV2553" role="status"></small>
+      </div>
+      <div class="modal-section delivery-message" hidden>
+        <label for="messageEmail">Message <span>(facultatif)</span></label>
+        <textarea id="messageEmail" rows="2"></textarea>
+      </div>
+      <p id="cdqSendFailureV2759" role="alert" hidden></p>
+      <p id="sendModeHelp" class="delivery-format"></p>
+      <input type="radio" name="sendMode" value="convertir" checked disabled hidden>
+      <input id="cdqSendFlattenV2553" type="checkbox" hidden>
     </div>
-
-    <div class="modal-section">
-
-      <label>
-        Adresse courriel
-      </label>
-
-      <input
-        id="emailDestinataire"
-        type="email">
-
-    </div>
-
-
-    <div class="modal-section">
-
-      <label>
-        Message
-      </label>
-
-      <textarea
-        id="messageEmail"
-        placeholder="Message à ajouter au courriel..."></textarea>
-
-    </div>
-
-
     <div class="modal-buttons">
-
-      <button
-        class="modal-button cancel-button"
-        onclick="fermerConfirmation()">
-
-        Annuler
-
-      </button>
-
-
-      <button
-        class="modal-button confirm-button"
-        onclick="confirmerEnvoi()">
-
-        Envoyer
-
-      </button>
-
+      <button type="button" class="modal-button cancel-button" onclick="fermerConfirmation()">Annuler</button>
+      <button type="button" class="modal-button confirm-button" onclick="confirmerEnvoi()" disabled>Convertir et publier</button>
     </div>
-
-
-  </div>
-
+  </section>
 </div>
-
-
-
 
 <div
   id="createFolderModalOverlay"
   class="modal-overlay">
 
-  <div class="rename-modal">
+  <div class="rename-modal" role="dialog" aria-modal="true" aria-labelledby="createFolderTitle">
 
     <h2 id="createFolderTitle">
       Nouveau nom du dossier :
     </h2>
 
     <input
-      id="createFolderInput"
+      aria-label="Nom du dossier" id="createFolderInput"
       class="rename-input"
       type="text"
       autocomplete="off"
@@ -7009,16 +6969,16 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
   class="modal-overlay">
 
 
-  <div class="rename-modal">
+  <div class="rename-modal" role="dialog" aria-modal="true" aria-labelledby="renameFileTitle">
 
 
-    <h2>
-      Nouveau nom du fichier :
+    <h2 id="renameFileTitle">
+      Renommer le fichier
     </h2>
 
 
     <input
-      id="renameInput"
+      aria-label="Nouveau nom du fichier" id="renameInput"
       class="rename-input"
       type="text">
 
@@ -7040,7 +7000,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
         class="rename-confirm"
         onclick="confirmerRenommage()">
 
-        OK
+        Renommer
 
       </button>
 
@@ -9299,7 +9259,13 @@ function planifierActualisationCompagnie(idCompagnie,verifiedAt){
   const age = Date.now() - (Number(verifiedAt) || 0);
   if(age >= 0 && age < CACHE_REFRESH_MIN_MS) return;
 
+  const owner=String(utilisateurCourantEmail||'');
+  const epoch=cdqDriveAccessEpochV2745;
   planifierTravailSilencieux(function(){
+    if(!owner||owner!==String(utilisateurCourantEmail||'')||epoch!==cdqDriveAccessEpochV2745||cdqAccessState!=='ready')return;
+    const latest=Number(cacheDerniereVerificationCompagnies[idCompagnie]||0);
+    const latestAge=Date.now()-latest;
+    if(latest>Number(verifiedAt||0)&&latestAge>=0&&latestAge<CACHE_REFRESH_MIN_MS)return;
     actualiserCompagnieEnArrierePlan(idCompagnie);
   });
 }
@@ -9310,17 +9276,23 @@ function actualiserCompagnieEnArrierePlan(idCompagnie){
   if(!idCompagnie || rafraichissementsEnCours[idCompagnie]) return;
 
   const owner=String(utilisateurCourantEmail||'');
-  rafraichissementsEnCours[idCompagnie] = true;
+  if(!owner||cdqAccessState!=='ready')return;
+  const epoch=cdqDriveAccessEpochV2745, jobs=rafraichissementsEnCours;
+  const job={};
+  jobs[idCompagnie]=job;
 
   cdqApiRun()
     .withSuccessHandler(function(resultat){
-      delete rafraichissementsEnCours[idCompagnie];
+      if(jobs[idCompagnie]!==job)return;
+      delete jobs[idCompagnie];
+      if(jobs!==rafraichissementsEnCours||epoch!==cdqDriveAccessEpochV2745)return;
       if(cdqAccessState!=='ready'||owner!==String(utilisateurCourantEmail||''))return;
       if(generationV20261115!==(cdqFolderGenerationV20261115.get(idCompagnie)||0))return;
 
       let contenu = resultat && resultat.contenu ? resultat.contenu : resultat;
       const verifiedAt = resultat && resultat.genereLe ? Number(resultat.genereLe) : Date.now();
       if(!contenu) return;
+      if(resultat?.genereLe && Number(cacheDerniereVerificationCompagnies[idCompagnie]||0)>verifiedAt)return;
       contenu=window.cdqInstantFiles2530.overlay(idCompagnie,contenu);
 
       const ancien = cacheContenuCompagnies[idCompagnie];
@@ -9337,7 +9309,9 @@ function actualiserCompagnieEnArrierePlan(idCompagnie){
       }
     })
     .withFailureHandler(function(erreur){
-      delete rafraichissementsEnCours[idCompagnie];
+      if(jobs[idCompagnie]!==job)return;
+      delete jobs[idCompagnie];
+      if(jobs!==rafraichissementsEnCours||epoch!==cdqDriveAccessEpochV2745)return;
       console.log("Actualisation arrière-plan :",erreur);
     })
     .actualiserContenuClient(idCompagnie);
@@ -11501,7 +11475,7 @@ function confirmerSuppression(){
 
 
 
-let cdqSendViewV2750=0,cdqSendOpenV2750=0;
+
 function cdqSendContextV2750(clientId){
   const context=Object.freeze({owner:String(typeof utilisateurCourantEmail!=='undefined'&&utilisateurCourantEmail||''),clientId:String(clientId||''),role:String(utilisateurCourantRole||''),token:String(typeof cdqSessionRpcV58!=='undefined'&&cdqSessionRpcV58||''),appSession:String(window.cdqAppSessionV2661?.id||'')});
   cdqSendGuardV2750(context);return context;
@@ -11572,102 +11546,151 @@ async function cdqPrepareSendFilesV2553(ids,metas,clientId,session,progress,cont
     throw e;
   }
 }
-function cdqPrepareSendOptionsV2553(files,clientId,folders,recipientReady){
-  const email=document.getElementById('emailDestinataire'),modal=email?.closest('.modal');if(!modal)return;
-  const context=cdqSendContextV2750(clientId),view=++cdqSendViewV2750;
-  let host=document.getElementById('cdqSendOptionsV2553');
-  if(!host){
-    host=document.createElement('div');host.id='cdqSendOptionsV2553';host.className='modal-section';
-    host.innerHTML='<label id="cdqSendPdfLabelV2750" for="cdqSendPdfModeV2750">PDF sélectionnés</label><select id="cdqSendPdfModeV2750" disabled aria-label="Préparation automatique des PDF"><option value="flatten">PDF non modifiable pour le client</option></select><small id="cdqSendPdfHelpV2750" class="send-mode-help">Copies PDF non modifiables dans le ZIP, les archives et la page client. Les fichiers sources restent modifiables.</small><input id="cdqSendFlattenV2553" type="checkbox" hidden><button type="button" id="cdqSendSaveRecipientV2553" class="modal-button">Définir cette adresse par défaut</button><small id="cdqSendRecipientStatusV2553" class="send-mode-help">Le compte Google utilisé pour ouvrir les documents ne change pas.</small>';
-    const message=document.getElementById('messageEmail')?.closest('.modal-section');
-    if(message)modal.insertBefore(host,message);else modal.querySelector('.modal-buttons')?.before(host);
+let activeDeliveryDialog = null;
+let suspendedDeliveryDialog = null;
+
+function ouvrirConfirmation() {
+  const files = obtenirFichiersSelectionnes();
+  const folders = obtenirDossiersSelectionnes();
+  if (!files.length && !folders.length) {
+    alert('Veuillez sélectionner au moins un fichier ou un dossier.');
+    return;
   }
-  const profile=cdqSendProfileV2750(files||[],null,folders||0),flatten=document.getElementById('cdqSendFlattenV2553'),pdfMode=document.getElementById('cdqSendPdfModeV2750'),saveRecipient=document.getElementById('cdqSendSaveRecipientV2553');
-  for(const id of ['cdqSendPdfLabelV2750','cdqSendPdfModeV2750','cdqSendPdfHelpV2750']){const el=document.getElementById(id);if(el)el.hidden=!profile.pdf;}
-  if(flatten)flatten.checked=!!profile.pdf;
-  if(pdfMode){pdfMode.value='flatten';pdfMode.disabled=true;}
-  const convert=document.querySelector('input[name="sendMode"][value="convertir"]'),original=document.querySelector('input[name="sendMode"][value="original"]'),section=convert?.closest('.send-mode-section'),convertible=!!(profile.sheets||profile.folders);
-  if(section){section.hidden=false;section.style.display='';const label=section.querySelector(':scope > label');if(label)label.textContent=profile.folders?'Google Sheets et dossiers':'Google Sheets sélectionnés';}
-  if(convert){convert.checked=true;const label=convert.closest('label');if(label?.querySelector('strong'))label.querySelector('strong').textContent='Convertir et envoyer en ZIP';if(label?.querySelector('small'))label.querySelector('small').textContent='Un ZIP regroupe tous les PDF non modifiables. Les PDF individuels sont archivés et publiés sur la page client.';}
-  if(original){original.checked=false;original.disabled=true;const label=original.closest('label');if(label)label.hidden=true;}
-  if(convert)convert.disabled=true;
-  const syncMode=()=>{const convertSelected=!!convert?.checked;if(flatten)flatten.checked=convertSelected&&!!profile.pdf;for(const id of ['cdqSendPdfLabelV2750','cdqSendPdfModeV2750','cdqSendPdfHelpV2750']){const el=document.getElementById(id);if(el)el.hidden=!profile.pdf||!convertSelected;}};if(convert)convert.onchange=syncMode;if(original)original.onchange=syncMode;syncMode();
-  const help=document.getElementById('sendModeHelp');if(help)help.textContent='Un seul ZIP, limite de 18 Mio (16 Mio par PDF pour la page client). Si un document échoue, aucun courriel n’est envoyé.';
-  const initial=email.value;
-  if(!recipientReady)cdqRpcV2553('obtenirDestinataireClientV2553',[String(clientId||'')]).then(value=>{try{cdqSendGuardV2750(context);if(view===cdqSendViewV2750&&email.value===initial&&String(value||'').trim())email.value=String(value).trim()}catch(_){}}).catch(()=>{});
-  if(saveRecipient)saveRecipient.disabled=false;
-  if(saveRecipient)saveRecipient.onclick=async()=>{
-    const status=document.getElementById('cdqSendRecipientStatusV2553'),value=String(email?.value||'').trim();
-    if(!value){if(status)status.textContent='Entrez d’abord une adresse courriel.';return}
-    saveRecipient.disabled=true;
-    try{cdqSendGuardV2750(context);await cdqRpcV2553('enregistrerDestinataireClientV2553',[String(clientId||''),value]);cdqSendGuardV2750(context);if(view===cdqSendViewV2750&&status)status.textContent='Adresse enregistrée par défaut pour tous les clients.';}
-    catch(e){if(view===cdqSendViewV2750&&status)status.textContent=e?.message||String(e);}
-    finally{if(view===cdqSendViewV2750)saveRecipient.disabled=false}
+  let context;
+  try {
+    context = cdqSendContextV2750(String(compagnieSelectionnee || ''));
+  } catch (error) {
+    afficherErreur(error);
+    return;
+  }
+  const byId = id => document.getElementById(id);
+  const dialog = byId('modalOverlay');
+  const emailAction = byId('cdqEmailV2866');
+  const recipient = byId('emailDestinataire');
+  const status = byId('cdqSendRecipientStatusV2553');
+  const save = byId('cdqSendSaveRecipientV2553');
+  const state = { trigger: activeDeliveryDialog?.trigger || document.activeElement };
+  suspendedDeliveryDialog = null;
+  activeDeliveryDialog = state;
+  function isCurrent() {
+    if (activeDeliveryDialog !== state || dialog.style.display === 'none') return false;
+    try { cdqSendGuardV2750(context); return true; } catch { return false; }
+  }
+
+  function sameIds(opened, current) {
+    const ids = new Set(opened);
+    return new Set(current).size === ids.size && current.every(id => ids.has(id));
+  }
+  state.matchesSelection = () => isCurrent()
+    && sameIds(files, obtenirFichiersSelectionnes())
+    && sameIds(folders, obtenirDossiersSelectionnes());
+
+  const client = document.createElement('strong');
+  client.textContent = nomCompagnieSelectionnee || 'Client';
+  const selection = document.createElement('span');
+  const count = (n, noun) => n + ' ' + noun + (n > 1 ? 's' : '');
+  selection.textContent = [files.length && count(files.length, 'fichier'), folders.length && count(folders.length, 'dossier')].filter(Boolean).join(' et ');
+  const sender = document.createElement('small');
+  sender.textContent = 'Compte d’envoi : ' + context.owner;
+  byId('sendSummary').replaceChildren(client, selection, sender);
+
+  recipient.value = '';
+  byId('messageEmail').value = '';
+  status.textContent = '';
+  byId('cdqSendFailureV2759').hidden = true;
+  save.disabled = false;
+  byId('cdqSendFlattenV2553').checked = !!cdqSendProfileV2750(files, null, folders.length).pdf;
+  let requested = false;
+  let edited = false;
+  recipient.oninput = () => { edited = true; status.textContent = ''; };
+  emailAction.onchange = async () => {
+    if (!emailAction.checked || requested || !isCurrent()) return;
+    requested = true;
+    if (!edited) status.textContent = 'Lecture de l’adresse par défaut…';
+    try {
+      const value = await cdqRpcV2553('obtenirDestinataireClientV2553', [context.clientId]);
+      if (!isCurrent() || edited) return;
+      recipient.value = String(value || '').trim();
+      status.textContent = '';
+    } catch {
+      if (isCurrent() && !edited) status.textContent = 'Saisissez l’adresse du destinataire.';
+    }
   };
-}
-
-let cdqSendDialogGenerationV2708=0;
-function ouvrirConfirmation(){
- const files=obtenirFichiersSelectionnes(),folders=obtenirDossiersSelectionnes();if(!files.length&&!folders.length){alert('Veuillez sélectionner au moins un fichier ou un dossier.');return;}
- let context;try{context=cdqSendContextV2750(String(compagnieSelectionnee||''))}catch(e){afficherErreur(e);return;}
- const generation=++cdqSendDialogGenerationV2708,modal=document.getElementById('modalOverlay'),input=document.getElementById('emailDestinataire');
- input.value='';document.getElementById('messageEmail').value='';
- const summary=document.getElementById('sendSummary');if(summary){summary.replaceChildren();const title=document.createElement('strong');title.textContent=nomCompagnieSelectionnee||'Client';const detail=document.createElement('div');detail.textContent=files.length+' fichier(s)'+(folders.length?' + '+folders.length+' dossier(s)':'')+' sélectionné(s)';const sender=document.createElement('div');sender.textContent='De : '+context.owner;summary.append(title,detail,sender);}
- modal.style.display='flex';cdqPrepareSendOptionsV2553(files,context.clientId,folders.length,true);window.cdqDeliveryActionsV2866.reset();void window.cdqDeliveryVisitsV2866.open(context.clientId,()=>{try{cdqSendGuardV2750(context);return generation===cdqSendDialogGenerationV2708&&modal.style.display!=='none';}catch(_){return false;}});
- const status=document.getElementById('cdqSendRecipientStatusV2553');if(status)status.textContent='Chargement de l’adresse par défaut… Vous pouvez déjà la saisir.';
- cdqRpcV2553('obtenirDestinataireClientV2553',[context.clientId]).then(value=>{
-  cdqSendGuardV2750(context);if(generation!==cdqSendDialogGenerationV2708||modal.style.display==='none')return;
-  if(!input.value.trim())input.value=String(value||'').trim();if(status)status.textContent='Adresse de destination prête.';
- }).catch(()=>{try{cdqSendGuardV2750(context);if(generation===cdqSendDialogGenerationV2708&&status)status.textContent='Saisissez l’adresse du destinataire.'}catch(_){}});
-}
-
-function fermerConfirmation(){
-  cdqSendDialogGenerationV2708++;
-
-  document.getElementById(
-    "modalOverlay"
-  ).style.display =
-    "none";
-
-}
-
-
-
-function confirmerEnvoi(){
-    const email=(document.getElementById("emailDestinataire")||{}).value||"";
-    const message=(document.getElementById("messageEmail")||{}).value||"";
-    const files=obtenirFichiersSelectionnes();
-    const folders=obtenirDossiersSelectionnes();
-    const mode=obtenirModeEnvoiSelectionne();
-    const flatten=!!document.getElementById("cdqSendFlattenV2553")?.checked;
-    const total=files.length+folders.length;
-
-    if(String(utilisateurCourantRole||"")==="lecture"){
-      alert("Le rôle Lecture seule ne peut pas envoyer de fichiers.");
+  save.onclick = async () => {
+    if (!isCurrent() || !emailAction.checked || save.disabled) return;
+    const address = recipient.value.trim();
+    if (!address || !recipient.checkValidity()) {
+      status.textContent = 'Entrez une adresse courriel valide.';
+      recipient.focus();
       return;
     }
-    if(!String(email).trim()){alert("Veuillez entrer une adresse courriel.");return;}
-    if(!total){alert("Aucun fichier ou dossier sélectionné.");return;}
+    edited = true;
+    save.disabled = true;
+    try {
+      await cdqRpcV2553('enregistrerDestinataireClientV2553', [context.clientId, address]);
+      if (isCurrent() && address === recipient.value.trim()) status.textContent = 'Adresse par défaut enregistrée.';
+    } catch (error) {
+      if (isCurrent()) status.textContent = error.message || String(error);
+    } finally {
+      if (isCurrent()) save.disabled = false;
+    }
+  };
+  dialog.onkeydown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      fermerConfirmation();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const enabled = Array.from(dialog.querySelectorAll('button, input, select, textarea'))
+      .filter(el => !el.disabled && el.getClientRects().length);
+    const first = enabled[0], last = enabled[enabled.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === byId('deliveryTitle'))) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
+  dialog.style.display = 'flex';
+  window.cdqDeliveryActionsV2866.reset();
+  void window.cdqDeliveryVisitsV2866.open(context.clientId, isCurrent);
+  dialog.querySelector('.delivery-scroll').scrollTop = 0;
+  byId('deliveryTitle').focus({ preventScroll: true });
+}
 
-    const company=compagnieSelectionnee?String(compagnieSelectionnee):"";
-    cdqApiRun()
-      .withSuccessHandler(function(check){
-        let force=false;
-        if(check&&check.doublon){
-          const d=new Date(Number(check.timestamp||0));
-          force=confirm("Cette même sélection a déjà été envoyée le "+d.toLocaleString("fr-CA")+".\n\nVoulez-vous l’envoyer de nouveau ?");
-          if(!force)return;
-        }
-        fermerConfirmation();
-        cdqRunSendSelection(files,folders,mode,String(email).trim(),message,company,force,flatten);
-      })
-      .withFailureHandler(afficherErreur)
-      .verifierEnvoiSelectionRecentV2553(files,folders,mode,String(email).trim(),company,24);
+function fermerConfirmation() {
+  const trigger = activeDeliveryDialog?.trigger;
+  activeDeliveryDialog = null;
+  document.getElementById('modalOverlay').style.display = 'none';
+  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+}
+
+function suspendDeliveryDialog(context) {
+  suspendedDeliveryDialog = { context, state: activeDeliveryDialog };
+  activeDeliveryDialog = null;
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+function restoreDeliveryDialog(context, error) {
+  const pending = suspendedDeliveryDialog;
+  if (!pending || pending.context !== context || activeDeliveryDialog) return;
+  try { cdqSendGuardV2750(context); } catch { return; }
+  suspendedDeliveryDialog = null;
+  const dialog = document.getElementById('modalOverlay');
+  dialog.style.display = 'flex';
+  activeDeliveryDialog = pending.state;
+  if (!pending.state.matchesSelection()) {
+    fermerConfirmation();
+    return;
   }
-
-
-
-
+  const failure = document.getElementById('cdqSendFailureV2759');
+  failure.textContent = error ? String(error.message || error) : '';
+  failure.hidden = !error;
+  dialog.querySelector('#deliveryTitle').focus({ preventScroll: true });
+}
 
 function obtenirFichiersSelectionnes(){
 
@@ -11840,8 +11863,10 @@ function mettreAJourInterface(){
 
   const sendButton = document.getElementById("sendButton");
   if(sendButton){
-    const idsV2750=obtenirFichiersSelectionnes(),profileV2750=cdqSendProfileV2750(idsV2750,null,dossiersChoisis);
-    sendButton.textContent=totalSelection>0?'Convertir et publier · '+totalSelection+' sélectionné(s)':'Convertir et publier';
+    const label = totalSelection
+      ? 'Convertir et envoyer · ' + totalSelection + (totalSelection === 1 ? ' élément' : ' éléments')
+      : 'Convertir et envoyer';
+    if (sendButton.textContent !== label) sendButton.textContent = label;
   }
 
   const deleteButton = document.getElementById("deleteButton");
@@ -12333,7 +12358,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.11.29-v29.53-publication-pdf";
+  const CDQ_BUILD = "2026.12.01-v29.67-pc-shared";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13194,16 +13219,11 @@ function cdqInstallSwipeGesture(row){
     }
     return modal;
   }
-  function cdqRestoreSendOptionsV2759(context,error){
-    try{cdqSendGuardV2750(context);}catch(_){return;}
-    const modal=document.getElementById('modalOverlay');
-    if(modal){
-      let status=document.getElementById('cdqSendFailureV2759');
-      if(!status&&error){status=document.createElement('p');status.id='cdqSendFailureV2759';status.setAttribute('role','alert');const buttons=modal.querySelector('.modal-buttons');if(buttons)buttons.before(status);else modal.querySelector('.modal')?.append(status);}
-      if(status){status.textContent=error?String(error.message||error):'';status.hidden=!error;}
-      modal.style.display='flex';modal.removeAttribute('aria-hidden');document.getElementById('emailDestinataire')?.focus();
-    }
+
+  function cdqRestoreSendOptionsV2759(context, error) {
+    restoreDeliveryDialog(context, error);
   }
+
   // A bounded local trace survives an app restart. Only the random request
   // reference, count, timestamp and fixed stage names are recorded.
   function cdqRememberSendStep(id,total,phase){
@@ -13252,6 +13272,7 @@ function cdqInstallSwipeGesture(row){
       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Le suivi ne répond pas encore.')),15000);})
     ]).then(result=>{
       if(result?.trackingVersion!==2828)throw Error('Le serveur de suivi doit être mis à jour. Aucun nouvel envoi lancé.');
+      cdqRetireConfirmedSend2967(String(utilisateurCourantEmail||''),result);
       return result;
     }).finally(()=>clearTimeout(timeout));
   }
@@ -13482,7 +13503,7 @@ function cdqInstallSwipeGesture(row){
     try{cdqSendGuardV2750(context);}catch(_){cdqStopProgress(false);return;}
     cdqStopProgress(false);
     const send=document.getElementById('sendButton');if(send)send.disabled=String(utilisateurCourantRole||'')==='lecture';
-    const detail=Error('Résultat de l’envoi non confirmé. Vérifiez les messages envoyés avant de réessayer. Aucun renvoi automatique. '+String(error?.message||error));
+    const detail=Error('La confirmation du serveur est en attente. CDQ conserve cet envoi pour en reprendre le suivi. '+String(error?.message||error));
     cdqRestoreSendOptionsV2759(context,detail);afficherErreur(detail);
   }
   window.addEventListener('cdq:client-content-ready-v2745',()=>{void cdqRecoverSendV2828();});
@@ -13556,7 +13577,7 @@ function cdqInstallSwipeGesture(row){
     m.style.display="flex";
   }
 
-  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID()){
+  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID(),submitContext,outboxRow){
     mode='convertir'; // V28.23: no editable original delivery path.
     const profileV2751=cdqSendProfileV2750(files,null,folders.length);
     // Large selections are converted by the durable server queue, once.
@@ -13577,7 +13598,8 @@ function cdqInstallSwipeGesture(row){
     };
     let tempIds=[],context;
     try{
-      context=cdqSendContextV2750(company);
+      context=submitContext || cdqSendContextV2750(company);
+      cdqSendGuardV2750(context);
       if(!sendTicketV20261103)throw Object.assign(Error('Le serveur d’envoi doit être actualisé. Rouvrez la confirmation après sa mise à jour.'),{code:'SEND_PROTOCOL_UNAVAILABLE'});
       const archiveV2754=null;cdqSendGuardV2750(context);
       let sendFiles=files.map(String),sendIntentV20261103=null;
@@ -13620,15 +13642,18 @@ function cdqInstallSwipeGesture(row){
       }
       if(archiveV2754)await cdqReportEngineArchiveV2754.prepare(folders,context,archiveV2754);
       cdqSendGuardV2750(context);
+      if(!outboxRow||outboxRow.intentId!==intentId)throw Error('Référence durable de l’envoi absente.');
+      outboxRow.submitted=true;sendOutbox2967.write(outboxRow);
       cdqRememberSendStep(intentId,total,'soumission');
       cdqSendProgressV2759.localChecks=false;
       cdqSetProgress({message:'Transmission de la demande au serveur…'});
-      cdqApiRun()
-        .withSuccessHandler(function(r){
+      const submit=cdqRpcV2553('envoyerSelectionSuiviV2553',[files,sendFiles,folders,mode,email,message,outboxRow.command.companyName,company,session,!!force,tempIds,sendIntentV20261103]);
+      await submit.then(function(r){
           if(cdqSendProgressV2759.session!==session||!cdqSendProgressV2759.active)return;
           try{cdqSendGuardV2750(context)}catch(_){cdqStopProgress(false);return}
           if(send)send.disabled=String(utilisateurCourantRole||"")==="lecture";
           if(r?.queued===true){
+            outboxRow.jobId=r.jobId;sendOutbox2967.write(outboxRow);
             cdqRememberSendStep(intentId,total,'recu');
             try{cdqTrackSendV2828(r,context,{files:files.map(String),folders:folders.map(String)});}catch(error){void cdqUncertainSendV2828(context,session,error);}return;
           }
@@ -13647,20 +13672,22 @@ function cdqInstallSwipeGesture(row){
           if(hasFailures){
             setTimeout(function(){cdqOpenRetryFailures(r,contexte);},700);
           }
-        })
-        .withFailureHandler(function(e){
+        },function(e){
           if(cdqSendProgressV2759.session!==session||!cdqSendProgressV2759.active)return;
+          if(/^(?:IDEMPOTENCY_CONFLICT|CONFLICT_|INVALID_|CDQ_REPEAT_)/.test(String(e?.code||e?.message||''))){
+            outboxRow.review=true;sendOutbox2967.write(outboxRow);
+          }
           const refused=window.cdqSendProgressV2893.repeatRejection(e);
           if(refused){cdqStopProgress(false);if(send)send.disabled=String(utilisateurCourantRole||'')==='lecture';const detail=Error(refused);cdqRestoreSendOptionsV2759(context,detail);afficherErreur(detail);return;}
           // A lost response is not proof of failure. Discover; never resend.
-          void cdqUncertainSendV2828(context,session,e);
-        })
-        .envoyerSelectionSuiviV2553(files,sendFiles,folders,mode,email,message,nomCompagnieSelectionnee,company,session,!!force,tempIds,sendIntentV20261103);
+          return cdqUncertainSendV2828(context,session,e);
+        });
     }catch(e){
       if(send)send.disabled=String(utilisateurCourantRole||"")==="lecture";
       cdqStopProgress(false);
       cdqRestoreSendOptionsV2759(context,e);
       try{cdqSendGuardV2750(context);if(tempIds.length)cdqRpcV2553('nettoyerCopiesAplatiesV2553',[tempIds]).catch(()=>{})}catch(_){}
+      if(outboxRow)throw e;
       afficherErreur(e);
     }
   }
@@ -13677,9 +13704,265 @@ function cdqSendPreflightV2780(args,timeoutMs=CDQ_SEND_PREFLIGHT_TIMEOUT_MS_V278
   });
   return Promise.race([remote,deadline]).finally(()=>clearTimeout(timer));
 }
+// Only a technician's explicit confirmation creates a row. The actor and client
+// are bound before any network access. The same intent survives lost replies.
+const sendOutbox2967 = (() => {
+  const prefix = 'cdq.send.outbox.2967|';
+  const canonical = value => Array.isArray(value) ? value.map(canonical) :
+    value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k,canonical(value[k])])) : value;
+  async function hash(value) {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('');
+  }
+  async function keyFor(command) {
+    // Reopening the dialog creates another provisional visitId. It must still
+    // find the original send; its actual visit, message and actions are immutable.
+    const {owner,clientId,email,files,folders,actions} = command;
+    return prefix + await hash(JSON.stringify([owner,clientId,email.trim().toLowerCase(),
+      [...files].sort(),[...folders].sort(),actions.email,actions.publish]));
+  }
+  function read(key) {
+    const raw=localStorage.getItem(key);
+    if (raw===null) return null;
+    const row=JSON.parse(raw);
+    if (row.key!==key || !row.command || !/^[a-f0-9-]{36}$/.test(row.intentId)) throw Error('Suivi local de l’envoi illisible.');
+    return row;
+  }
+  function write(row,create=false) {
+    const current=read(row.key);
+    if(current?current.intentId!==row.intentId:!create)throw Error('Cette demande a déjà changé dans une autre fenêtre.');
+    if(current?.submitted)row.submitted=true;
+    if(current?.jobId)row.jobId=current.jobId;
+    const raw=JSON.stringify(row);
+    localStorage.setItem(row.key,raw);
+    if (localStorage.getItem(row.key)!==raw) throw Error('Impossible de conserver la référence de cet envoi.');
+  }
+  function entries(owner) {
+    const rows=[];
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key?.startsWith(prefix)){
+        // A damaged row remains protected at its own key and cannot stop other sends.
+        try{const row=read(key);if(row?.command.owner===owner)rows.push(row);}catch(_){}
+      }
+    }
+    return rows;
+  }
+  // IndexedDB supplies the same cross-window exclusion on WebViews without Web Locks.
+  // An abandoned document leaves an expiring lease. The server still enforces the same intent ID.
+  let leaseDb;
+  function openLeases(){
+    if(!leaseDb)leaseDb=new Promise((resolve,reject)=>{
+      const request=indexedDB.open('cdq.send.leases.2967',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('leases');
+      request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+    }).catch(error=>{leaseDb=null;throw error;});
+    return leaseDb;
+  }
+  async function lease(key,holder,release=false){
+    const db=await openLeases();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('leases','readwrite'),store=tx.objectStore('leases'),req=store.get(key);
+      let acquired=false;
+      req.onsuccess=()=>{
+        const current=req.result;
+        if(release){if(current?.holder===holder)store.delete(key);return;}
+        if(current&&current.holder!==holder&&current.expires>Date.now())return;
+        store.put({holder,expires:Date.now()+120000},key);acquired=true;
+      };
+      tx.oncomplete=()=>resolve(acquired);tx.onabort=()=>reject(tx.error||Error('Réservation locale interrompue.'));
+    });
+  }
+  async function exclusively(key,callback) {
+    if(navigator.locks?.request)return navigator.locks.request(key,callback);
+    const holder=crypto.randomUUID();
+    if(!await lease(key,holder))throw Object.assign(Error('Une autre fenêtre traite déjà cet envoi.'),{code:'SEND_TEMPORARILY_UNAVAILABLE'});
+    const timer=setInterval(()=>{void lease(key,holder).catch(()=>{});},30000);
+    try{return await callback();}finally{clearInterval(timer);await lease(key,holder,true);}
+  }
+  async function execute(command, interactive, expectedIntent) {
+    const key=await keyFor(command);
+    return exclusively(key, async () => {
+      let row=read(key);
+      if(expectedIntent && row?.intentId!==expectedIntent)return;
+      if(!interactive && (!row || row.review))return;
+      const ctx=cdqSendContextV2750(command.clientId);
+      if(ctx.owner!==command.owner)throw Error('Le compte CDQ a changé. Rouvrez votre envoi.');
+      if (!row) {
+        row={key,intentId:crypto.randomUUID(),createdAt:Date.now(),command};
+        write(row,true);
+      } else if(interactive && !row.submitted && row.review){
+        row.command=command;delete row.review;delete row.source;delete row.repeat;write(row);
+      }
+      try {await cdqContinueSubmission2967(row,ctx,interactive);}
+      catch(error) {
+        const code=String(error?.code||'');
+        const transient=navigator.onLine===false || /NETWORK|TIMEOUT|TIMED_OUT|OFFLINE|FETCH|SERVICE_UNAVAILABLE|RATE_LIMIT|CDQ_SEND_CHECK_TIMEOUT|SEND_TEMPORARILY_UNAVAILABLE|^50[0234]$/.test(code) ||
+          /network|réseau|reconnexion|connexion (?:a échoué|interrompue)|fetch|offline|délai|ne répond pas|timed? ?out|temporar|failed to load/i.test(String(error?.message||''));
+        if(!transient){
+          if(!row.submitted && code==='MICROSOFT_AUTH_CANCELLED')localStorage.removeItem(key);
+          else {row.review=true;row.reason=String(error?.message||'Vérification requise.').slice(0,180);write(row);}
+        }
+        throw error;
+      }
+    });
+  }
+  return {execute,entries,write,read,hash,canonical,exclusively,remove:row=>{if(read(row.key)?.intentId===row.intentId)localStorage.removeItem(row.key);}};
+})();
+function cdqSettledSend2967(result){
+  return window.cdqDeliveryActionsV2866.complete(result) || result.mailSent===false &&
+    (result.review==='cancelled_before_send'||result.error==='CANCELLED_BEFORE_EMAIL_V20261112');
+}
+function cdqRetireConfirmedSend2967(owner,result){
+  if(!result?.sessionId||!result.clientId||!cdqSettledSend2967(result))return;
+  for(const row of sendOutbox2967.entries(owner)){
+    if(row.command.clientId!==result.clientId||result.sessionId!=='s'+row.intentId.replace(/-/g,''))continue;
+    void sendOutbox2967.exclusively(row.key,async()=>{
+      const stored=sendOutbox2967.read(row.key);
+      if(stored?.intentId!==row.intentId||owner!==String(utilisateurCourantEmail||''))return;
+      const expected=(await sendOutbox2967.hash(owner.trim().toLowerCase()+'|'+result.clientId+'|'+row.intentId)).slice(0,32);
+      if(result.jobId===expected)sendOutbox2967.remove(stored);
+    }).catch(()=>{});
+  }
+}
+window.cdqPendingSendRows2967=()=>{
+  const owner=String(utilisateurCourantEmail||'');
+  if(!owner||cdqAccessState!=='ready')return [];
+  return sendOutbox2967.entries(owner).filter(row=>!row.jobId).map(row=>{
+    const c=row.command;
+    const phase=row.review?(row.reason||'Vérification requise dans le dossier du client.'):navigator.onLine===false?'En pause jusqu’au retour du réseau.':
+      c.clientId!==String(compagnieSelectionnee||'')?'Ouvrez le dossier du client pour reprendre la préparation.':'En attente de confirmation du serveur.';
+    return {owner:owner.trim().toLowerCase(),source:'send-request',jobId:row.intentId,clientId:c.clientId,clientName:c.companyName,
+      fileName:'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
+  });
+};
+window.cdqOpenPendingSend2967=async function(task){
+  try{
+    const owner=String(utilisateurCourantEmail||'');
+    if(cdqAccessState!=='ready'||owner.trim().toLowerCase()!==task.owner||cdqSendCheckingV2708||cdqSendProgressV2759.active)return;
+    const row=sendOutbox2967.entries(owner).find(item=>item.intentId===task.jobId && item.command.clientId===task.clientId);
+    if(!row)return;
+    const session=window.cdqDeadlineSession?.(),company=session?.clients.find(c=>c.id===row.command.clientId);
+    if(!company||session.owner!==owner.trim().toLowerCase())throw Error('Le dossier de cet envoi n’est pas disponible pour le compte actuel.');
+    if(String(compagnieSelectionnee||'')!==company.id)window.choisirCompagnie(company);
+    cdqSendContextV2750(company.id);
+    cdqSendCheckingV2708=true;
+    try{await sendOutbox2967.execute(row.command,true,row.intentId);}
+    finally{cdqSendCheckingV2708=false;}
+  }catch(error){cdqStopProgress(false);afficherErreur(error);}
+};
+function cdqHoldSend2967(message){return Object.assign(Error(message),{code:'CDQ_SEND_REVIEW'});}
+async function cdqContinueSubmission2967(row,context,interactive) {
+  const c=row.command, id=row.intentId, session='s'+id.replace(/-/g,''), total=c.files.length+c.folders.length;
+  if(interactive){cdqStartProgress('check-'+id,total,true);cdqSetProgress({total,message:'Vérification de la demande d’envoi…'});}
+  if(row.submitted){
+    // A missing network response never authorizes a fresh intent or a forced resend.
+    const result=await cdqReadTrackingV2828(session,{sessionId:session,clientId:c.clientId});
+    cdqSendGuardV2750(context);
+    if(result.clientId!==c.clientId)throw Error('Le suivi reçu appartient à un autre client.');
+    if(result.status!=='none'){
+      const expected=(await sendOutbox2967.hash(c.owner.trim().toLowerCase()+'|'+c.clientId+'|'+id)).slice(0,32);
+      if(result.jobId!==expected||result.sessionId!==session)throw Error('La référence du traitement diffère de celle conservée.');
+      if(interactive)cdqTrackSendV2828(result,context);
+      else{
+        window.cdqSendBackgroundV2874?.watch(result,context);
+        window.cdqSendBackgroundV2874?.observe(result.jobId,c.clientId,result);
+        window.cdqPendingTasksV20261112?.observe?.(result,c.owner);
+      }
+      if(cdqSettledSend2967(result))sendOutbox2967.remove(row);
+      else {row.jobId=result.jobId;sendOutbox2967.write(row);}
+      return;
+    }
+    if(row.jobId)throw cdqHoldSend2967('Le serveur ne retrouve plus le traitement confirmé. Vérifiez son suivi avant un nouvel envoi.');
+  }
+  if(navigator.onLine===false)throw Error('Envoi en pause. Reprise à la reconnexion.');
+  const auth=window.cdqMailTechnicienV20261117;
+  let mailMode=null;
+  if(c.actions.email) {
+    if(interactive)mailMode=await auth.ensure(context);
+    else {
+      const microsoft=auth.providerForActor(c.owner)==='microsoft';
+      const state=await cdqRpcV2553(microsoft?'cdqMicrosoftAuthorizationV20261117':'cdqGmailAuthorizationV2874',[c.clientId,'status',{}]);
+      if(state?.ok!==true||state.actor!==c.owner||state.connected!==true||microsoft&&state.provider!=='microsoft')throw cdqHoldSend2967('Ouvrez l’envoi pour confirmer votre compte de courriel.');
+      mailMode=auth.mailModeForActor(c.owner);
+    }
+  }
+  cdqSendGuardV2750(context);
+  const check=await cdqSendPreflightV2780([c.files,c.folders,c.email,c.clientId,24,c.actions,c.visit,mailMode,id]);
+  cdqSendGuardV2750(context);
+  const ticket=check?.sendV20261103;
+  window.cdqDeliveryActionsV2866.assertTicket(ticket,c.actions,c.visit);
+  const source=await sendOutbox2967.hash(JSON.stringify(sendOutbox2967.canonical(ticket.plan.sources)));
+  cdqSendGuardV2750(context);
+  if(row.source && source!==row.source){
+    if(!interactive || !row.review || !confirm('Les rapports de cet envoi ont changé. Reprendre avec leurs révisions actuelles et la même référence ?'))
+      throw cdqHoldSend2967('Les rapports ont changé. Rouvrez la confirmation dans le dossier du client pour vérifier les révisions.');
+  }
+  let force=false;
+  if(check.doublon===true){
+    const claim=ticket.plan.repeatV2893;
+    if(row.repeat && claim && row.repeat.sendKey===claim.sendKey && row.repeat.confirmedAt===claim.confirmedAt)force=true;
+    else if(row.submitted || !interactive)throw cdqHoldSend2967('Un envoi identique existe. Vérifiez le suivi de la demande initiale.');
+    else{
+      const answer=window.cdqSendProgressV2893.confirmRepeat(check,text=>confirm(text));
+      if(!answer.accepted){sendOutbox2967.remove(row);cdqStopProgress(false);cdqRestoreSendOptionsV2759(context);return;}
+      force=answer.force;row.repeat={sendKey:claim.sendKey,confirmedAt:claim.confirmedAt};
+    }
+  }
+  row.source=source;delete row.review;delete row.reason;sendOutbox2967.write(row);
+  await cdqRunSendSelection(c.files,c.folders,c.mode,c.email,c.message,c.clientId,force,c.flatten,ticket,id,context,row);
+}
+let cdqOutboxTimer2967=null,cdqOutboxDelay2967=5000,cdqOutboxBusy2967=false;
+async function cdqResumeOutbox2967(){
+  if(cdqOutboxBusy2967 || cdqSendCheckingV2708 || navigator.onLine===false || cdqAccessState!=='ready')return;
+  const owner=String(utilisateurCourantEmail||''),clientId=String(compagnieSelectionnee||'');
+  if(!owner)return;
+  cdqOutboxBusy2967=true;
+  try{
+    for(const row of sendOutbox2967.entries(owner)){
+      // The read-only server watcher can resume outside the folder. The local
+      // freshness gate for a missing job requires its original client.
+      try{if(row.command.clientId!==clientId){
+        if(row.submitted){
+          const session='s'+row.intentId.replace(/-/g,'');
+          const found=await cdqReadTrackingV2828(session,{sessionId:session,clientId:row.command.clientId});
+          const expected=(await sendOutbox2967.hash(owner.trim().toLowerCase()+'|'+row.command.clientId+'|'+row.intentId)).slice(0,32);
+          if(owner!==String(utilisateurCourantEmail||'')||cdqAccessState!=='ready')return;
+          if(found.clientId===row.command.clientId&&found.sessionId===session&&found.jobId===expected){
+            window.cdqSendBackgroundV2874?.watch(found,{owner,clientId:found.clientId});
+            window.cdqSendBackgroundV2874?.observe(found.jobId,found.clientId,found);
+            await sendOutbox2967.exclusively(row.key,()=>{
+              const current=sendOutbox2967.read(row.key);
+              if(current?.intentId!==row.intentId)return;
+              if(cdqSettledSend2967(found))sendOutbox2967.remove(current);
+              else {current.jobId=found.jobId;sendOutbox2967.write(current);}
+            });
+          }
+        }
+      }else if(!row.review&&!cdqSendProgressV2759.active){
+        await sendOutbox2967.execute(row.command,false,row.intentId);
+      }}catch(_){/* Keep this send available and consider the next client. */}
+    }
+  }catch(_){/* The original request remains on this installation. */}
+  finally{cdqOutboxBusy2967=false;
+    if(navigator.onLine!==false&&owner===String(utilisateurCourantEmail||'')&&sendOutbox2967.entries(owner).some(r=>r.command.clientId===clientId&&!r.jobId&&!r.review)){
+      clearTimeout(cdqOutboxTimer2967);cdqOutboxTimer2967=setTimeout(cdqResumeOutbox2967,cdqOutboxDelay2967);
+      cdqOutboxDelay2967=Math.min(120000,cdqOutboxDelay2967*2);
+    }
+  }
+}
+for(const event of ['online','cdq:access-ready','cdq:client-content-ready-v2745']){
+  window.addEventListener(event,()=>{clearTimeout(cdqOutboxTimer2967);cdqOutboxDelay2967=5000;cdqOutboxTimer2967=setTimeout(cdqResumeOutbox2967,0);});
+}
+
   let cdqSendCheckingV2708=false;
   window.confirmerEnvoi=async function(){
    if(cdqSendCheckingV2708)return;
+   if (!activeDeliveryDialog?.matchesSelection()) {
+     fermerConfirmation();
+     afficherErreur(new Error('Le compte, le client ou la sélection a changé. Vérifiez les fichiers et rouvrez le menu.'));
+     return;
+   }
    // A new confirmation uses the current selection. Server deduplication owns
    // identical requests; a previous client's tracking must not intercept it.
    if(cdqQueuedSendV2828){cdqTrackingDisposeV2828(cdqQueuedSendV2828);cdqStopProgress(false);}
@@ -13687,19 +13970,24 @@ function cdqSendPreflightV2780(args,timeoutMs=CDQ_SEND_PREFLIGHT_TIMEOUT_MS_V278
    let actions,visit;try{actions=window.cdqDeliveryActionsV2866.read();if(actions.publish)visit=window.cdqDeliveryVisitsV2866.read();}catch(error){afficherErreur(error);return;}
    const email=String(document.getElementById('emailDestinataire').value||'').trim(),message=document.getElementById('messageEmail').value,files=obtenirFichiersSelectionnes(),folders=obtenirDossiersSelectionnes(),profileV2751=cdqSendProfileV2750(files,null,folders.length),mode=obtenirModeEnvoiSelectionne(),flatten=mode==='convertir'&&!!profileV2751.pdf;
    if(String(utilisateurCourantRole||'')==='lecture'){alert('Le rôle Lecture seule ne peut pas envoyer de fichiers.');return;}
-   if(actions.email&&!email){alert('Veuillez entrer une adresse courriel.');return}if(!files.length&&!folders.length)return;
+   if (actions.email) {
+     const address = document.getElementById('emailDestinataire');
+     if (!email || !address.checkValidity()) {
+       const status = document.getElementById('cdqSendRecipientStatusV2553');
+       status.textContent = 'Entrez une adresse courriel valide.';
+       address.focus();
+       return;
+     }
+   }
+   if(!files.length&&!folders.length)return;
    let context;try{context=cdqSendContextV2750(String(compagnieSelectionnee||''))}catch(e){afficherErreur(e);return;}
-   const intentId=crypto.randomUUID();
-   cdqSendCheckingV2708=true;const total=files.length+folders.length;
-   cdqRememberSendStep(intentId,total,'clic');
-   fermerConfirmation();
-   cdqStartProgress('check-'+intentId,total);cdqSetProgress({total,message:actions.email?'Vérification du compte de courriel…':'Vérification de la sélection…'});
-   try{
-    const check=await (async()=>{const mailMode=actions.email?await window.cdqMailTechnicienV20261117.ensure(context):null;cdqSendGuardV2750(context);cdqRememberSendStep(intentId,total,'preflight');cdqSetProgress({message:'Vérification des fichiers sélectionnés et des envois récents…'});return cdqSendPreflightV2780([files,folders,actions.email?email:'',context.clientId,24,actions,visit,mailMode,intentId]);})();cdqSendGuardV2750(context);
-    window.cdqDeliveryActionsV2866.assertTicket(check?.sendV20261103,actions,visit);
-    const decision=window.cdqSendProgressV2893.confirmRepeat(check,message=>confirm(message));if(!decision.accepted){cdqRememberSendStep(intentId,total,'renvoi-annule');cdqStopProgress(false);cdqRestoreSendOptionsV2759(context);return}const force=decision.force;
-    await cdqRunSendSelection(files,folders,mode,actions.email?email:'',actions.email?message:'',context.clientId,force,flatten,check?.sendV20261103,intentId);
-    }catch(error){cdqRememberSendStep(intentId,total,'preflight-interrompu');cdqStopProgress(false);cdqRestoreSendOptionsV2759(context,error);afficherErreur(error)}finally{cdqSendCheckingV2708=false}
+   cdqSendCheckingV2708=true;
+   const command={owner:context.owner,clientId:context.clientId,files:files.map(String),folders:folders.map(String),
+     actions:{...actions},visit,mode,flatten,email:actions.email?email:'',message:actions.email?message:'',companyName:nomCompagnieSelectionnee};
+   suspendDeliveryDialog(context);
+   try{await sendOutbox2967.execute(command,true);}
+   catch(error){cdqStopProgress(false);cdqRestoreSendOptionsV2759(context,error);afficherErreur(error);}
+   finally{cdqSendCheckingV2708=false;clearTimeout(cdqOutboxTimer2967);cdqOutboxTimer2967=setTimeout(cdqResumeOutbox2967,cdqOutboxDelay2967);}
   };
 
 function cdqApplyDensity(value,noSync){
@@ -13899,7 +14187,8 @@ function cdqGeneralZoomBaseV2533(v){
   return 1.40 + (1.55-1.40)*((v-75)/25);
 }
 function cdqGeneralZoomV89(v){return window.cdqPersonalSizing.factor('General',v,cdqGeneralZoomBaseV2533);}
-function cdqTextZoomV89(v){return window.cdqPersonalSizing.factor('Text',v,x=>cdqScaleAround50V89(x,0.48,1.50));}
+function cdqTextCurveV89(v){return cdqScaleAround50V89(v,0.48,1.50);}
+function cdqTextZoomV89(v){return window.cdqPersonalSizing.factor('Text',v,cdqTextCurveV89);}
 function cdqIconZoomV89(v){return window.cdqPersonalSizing.factor('Icon',v,x=>cdqScaleAround50V89(x,0.45,1.55));}
 
 function cdqGeneralValueV89(){
@@ -14133,8 +14422,14 @@ if(window.visualViewport){
 function cdqApplyTextScaleV89(value,noSync){
   value=cdqClampScaleV89(value);
   localStorage.setItem("cdqUiTextScaleV89",String(value));
+  const s=cdqTextZoomV89(value);
+  const normal=cdqTextCurveV89(window.cdqPersonalSizing.standardAnchor.Text);
+  const factor=s/normal;
+  const root=document.documentElement;
+  root.style.setProperty('--cdq-delivery-text-factor',String(factor));
+  root.toggleAttribute('data-cdq-delivery-text-scaled',Math.abs(factor-1)>.001);
   if(cdqIsMobileUiV89()){
-    const s=cdqTextZoomV89(value), px=n=>(Math.round(n*s*10)/10)+"px";
+    const px=n=>(Math.round(n*s*10)/10)+"px";
     cdqEnsureRuntimeStyleV89("cdqUserTextScaleV89").textContent=`
        
       html:is(.android,.ios,.mobile-device) .company-button{
@@ -15005,7 +15300,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.11.29-v29.53-publication-pdf";
+const CDQ_V19_BUILD = "2026.12.01-v29.67-pc-shared";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17128,7 +17423,7 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
     if(available?.ready!==true||available.googleReadManyProtocol!==1||available.readManyProtocol!==1)return {count:0,unsupported:true};
     return openPrewarmV2835.warm(items);
   }
-  async function capabilities(){if(capability)return capability;if(capabilityFlight)return capabilityFlight;const email=owner(),stamp=epoch();capabilityFlight=call('capabilities').then(result=>{if(valid(email,stamp))capability=result;return result;}).catch(()=>null).finally(()=>{capabilityFlight=null;});return capabilityFlight;}
+  async function capabilities(){if(capability)return capability;if(capabilityFlight)return capabilityFlight;const email=owner(),stamp=epoch();const flight=call('capabilities').then(result=>{if(valid(email,stamp))capability=result;return result;}).catch(()=>null).finally(()=>{if(capabilityFlight===flight)capabilityFlight=null;});capabilityFlight=flight;return flight;}
   function changed(record){
     if(record.account!==owner()||!canRead())return;
     if(record.observationOnlyV2784!==true||record.deleted||record.remoteDeletedV2784)openPrewarmV2835.invalidate({reportId:record.context?.reportId});
@@ -17191,6 +17486,12 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
       const context=contextOf(report),fields=report.fields||report.snapshot?.fields||report.payload?.fields;
       if(!context||!fields)throw Object.assign(Error('Les réponses serveur de ce rapport sont incomplètes.'),{code:'INVALID_REPORT_RESPONSE'});
       if(expectedClient&&context.clientId!==expectedClient)throw Object.assign(Error('Le rapport appartient à un autre client.'),{code:'SCOPE_MISMATCH'});
+      if(context.fileId && String(context.fileId)!==String(fileId)){
+        throw Object.assign(Error('Le serveur a renvoyé un autre fichier. Rouvrez le rapport depuis la liste.'),{code:'SCOPE_MISMATCH'});
+      }
+      if(record && (!freshRead || record.pending || record.blocked) && record.context.clientId===expectedClient && record.context.reportId!==context.reportId){
+        throw Object.assign(Error('Le rapport reçu ne correspond plus à celui qui était ouvert.'),{code:'SCOPE_MISMATCH'});
+      }
       phase('snapshot-start');const remembered=await engine.remember({context,fields,name:report.name||legacyRecord?.nom,pdf:report.pdf,serverRevision:report.revision});phase('snapshot-ready');return remembered;
     }
     if(record){
@@ -19416,7 +19717,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.11.29-v29.53-publication-pdf";
+const CDQ_V20_BUILD = "2026.12.01-v29.67-pc-shared";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20269,7 +20570,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.11.29-v29.53-publication-pdf";
+const CDQ_V21_BUILD = "2026.12.01-v29.67-pc-shared";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -23206,6 +23507,10 @@ if(typeof cdqPdfDriveIntentV2275==='function'){
   window.cdqPdfDriveIntentV2275=cdqPdfDriveIntentV2275;
 }
 
+function closeSettingsV2967(modal){
+  modal.hidden=true;modal.style.display='none';
+  window.cdqWorkspaceV2638?.navigate('',{userInitiated:true});
+}
 function ensureModal(){
   let o=document.getElementById('cdqSettingsModalV2294');
   if(o)return o;
@@ -23238,8 +23543,8 @@ function ensureModal(){
       '<div class="modal-buttons"><button type="button" class="modal-button cancel-button" id="cdqSettingsCloseV2294">Fermer</button></div>'+
     '</div>';
   document.body.appendChild(o);
-  o.querySelector('#cdqSettingsCloseV2294').onclick=function(){o.style.display='none';};
-  o.addEventListener('click',function(e){if(e.target===o)o.style.display='none';});
+  o.querySelector('#cdqSettingsCloseV2294').onclick=function(){closeSettingsV2967(o);};
+  o.addEventListener('click',function(e){if(e.target===o)closeSettingsV2967(o);});
   o.querySelector('#cdqSaveGoogleDefaultV2294').onclick=function(){
     try{setDefault(o.querySelector('#cdqDefaultGoogleEmailV2294').value);}
     catch(e){if(typeof afficherErreur==='function')afficherErreur(e);else alert(e.message||e);}
@@ -23285,7 +23590,7 @@ function openSettings(){
   const modal=ensureModal();
   if(window.cdqOrganizeSettings)window.cdqOrganizeSettings(modal);
   window.cdqSaveRetirementV2707?.ensureSettings(modal);
-  modal.style.display='flex';
+  modal.hidden=false;modal.style.display='flex';
   window.dispatchEvent(new CustomEvent('cdq:settings-opened'));
 }
 window.cdqOpenSettingsV2294=openSettings;
@@ -24285,7 +24590,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
         if (e.target.closest('#cdqAdminSettingsButton,#cdqDiagnosticSettingsButton,#cdqInstallShareSettingsButton')) modal.style.display = 'none';
       }, true);
       modal.querySelector('#cdqSettingsCloseV2294').onclick = () => {
-        modal.style.display = 'none'; document.getElementById('cdqTopDisplayButtonV2204')?.focus();
+        modal.hidden=true;modal.style.display='none';window.cdqWorkspaceV2638?.navigate('',{userInitiated:true});document.getElementById('cdqTopDisplayButtonV2204')?.focus();
       };
     }
     modal.onkeydown = e => {
@@ -24394,6 +24699,17 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     catch (error) { syncState = 'Le choix sera conservé après sa synchronisation avec ton compte.'; }
   }
   function sprite(element, styleId, index) {
+    const hdKey=['home','favorite','folder','inventory','invoices','trash'][index];
+    const hd=window.cdqHdAssetV2963(hdKey,styleId);
+    if(hd){
+      element.dataset.artSource='hd-v2963';
+      delete element.dataset.cdqPhotoIconV2690;
+      element.style.setProperty('--cdq-icon-art-v2514','url("'+hd+'")');
+      element.style.setProperty('--cdq-art-size','100% 100%');
+      element.style.setProperty('--cdq-art-position','50% 50%');
+      element.style.setProperty('--cdq-art-clip','none');
+      return;
+    }
     if(window.cdqSpecialIconsV2658?.paint(element,styleId,['home','favorite','folder','inventory','invoices','trash'][index]))return;
     const style = styles.find(s => s.id === styleId) || styles[0];
     const tile = navigationAtlasV2685.styles[style.id][index];
@@ -24760,7 +25076,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.11.29-v29.53-publication-pdf',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.12.01-v29.67-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -25191,7 +25507,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
       const b=document.createElement('button');b.type='button';b.textContent=label;
       b.onclick=()=>{closeMenuV2660();if(client!==companyId())return;show();if(key==='balance')renderIntermediate();else if(key==='poids')showWeights();else renderContacts();};menu.append(b);
     }
-    actions.append(menu);actions.querySelector('[data-client-report]')?.setAttribute('aria-expanded','true');
+    actions.insertBefore(menu, actions.querySelector(':scope > #cdqSendPendingRowV2892'));actions.querySelector('[data-client-report]')?.setAttribute('aria-expanded','true');
   }
   document.addEventListener('click',e=>{if(e.target.closest?.('.company-item,.bottom-nav-item,.folder-header,[data-client-list]'))closeMenuV2660();},true);
   window.addEventListener('cdq:drive-cleared-v2632',closeMenuV2660);
@@ -25409,157 +25725,7 @@ html:is(.android,.ios,.mobile-device).cdq-empty-home-v2862 body .container{
  schedule();
 })();
 </script>
-<style id="cdq-mobile-workflow-v2605">
-html:is(.android,.ios,.mobile-device) #modalOverlay{
-  box-sizing:border-box!important;
-  inset:auto!important;
-  top:var(--cdq-send-vv-top,0px)!important;
-  left:0!important;
-  width:100%!important;
-  height:var(--cdq-send-vv-height,100dvh)!important;
-  padding:8px 10px!important;
-  align-items:flex-start!important;
-  justify-content:center!important;
-  overflow:hidden!important;
-  overscroll-behavior:none!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay>.modal{
-  box-sizing:border-box!important;
-  width:min(100%,560px)!important;
-  max-width:560px!important;
-  max-height:calc(var(--cdq-send-vv-height,100dvh) - 16px)!important;
-  height:auto!important;
-  margin:0 auto!important;
-  padding:14px 14px 0!important;
-  border-radius:15px!important;
-  overflow-y:auto!important;
-  overflow-x:hidden!important;
-  -webkit-overflow-scrolling:touch!important;
-  overscroll-behavior:contain!important;
-  scroll-padding-bottom:82px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay>.modal>h2{
-  margin:0 0 10px!important;
-  font-size:20px!important;
-  line-height:1.15!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #sendSummary{
-  box-sizing:border-box!important;
-  max-height:96px!important;
-  overflow:auto!important;
-  margin:0 0 10px!important;
-  padding:9px 11px!important;
-  border-radius:11px!important;
-  -webkit-overflow-scrolling:touch!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #sendSummary ul{
-  max-height:48px!important;
-  margin:4px 0 0 18px!important;
-  overflow:auto!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .modal-section{
-  margin-bottom:10px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .modal-section>label:first-child:not(.send-mode-option){
-  margin:0 0 5px!important;
-  font-size:14px!important;
-  font-weight:750!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-section{
-  gap:6px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-option{
-  box-sizing:border-box!important;
-  gap:9px!important;
-  min-height:0!important;
-  padding:9px 10px!important;
-  margin:0!important;
-  border-radius:11px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-option input{
-  width:20px!important;
-  height:20px!important;
-  min-width:20px!important;
-  flex:0 0 20px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-option strong{
-  font-size:14px!important;
-  line-height:1.2!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-option small,
-html:is(.android,.ios,.mobile-device) #modalOverlay .send-mode-help{
-  font-size:11.5px!important;
-  line-height:1.3!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #emailDestinataire{
-  min-height:46px!important;
-  height:46px!important;
-  padding:8px 11px!important;
-  font-size:16px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #messageEmail{
-  box-sizing:border-box!important;
-  min-height:82px!important;
-  max-height:132px!important;
-  padding:9px 11px!important;
-  font-size:15px!important;
-  line-height:1.3!important;
-  resize:vertical!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #cdqSendOptionsV2553{
-  display:grid!important;
-  gap:7px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #cdqSendSaveRecipientV2553{
-  width:100%!important;
-  min-height:42px!important;
-  height:auto!important;
-  padding:8px 10px!important;
-  border-radius:10px!important;
-  white-space:normal!important;
-  overflow-wrap:anywhere!important;
-  font-size:13px!important;
-  line-height:1.2!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay #cdqSendRecipientStatusV2553{
-  display:block!important;
-  margin:0!important;
-  padding:0 3px!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .modal-buttons{
-  position:sticky!important;
-  bottom:-1px!important;
-  z-index:20!important;
-  display:grid!important;
-  grid-template-columns:1fr 1fr!important;
-  gap:8px!important;
-  margin:10px -14px 0!important;
-  padding:10px 14px calc(10px + max(0px,var(--cdq-content-safe-bottom,env(safe-area-inset-bottom))))!important;
-  background:linear-gradient(180deg,rgba(36,39,43,.88),#24272b 24%)!important;
-  backdrop-filter:blur(9px)!important;
-  -webkit-backdrop-filter:blur(9px)!important;
-}
-html:is(.android,.ios,.mobile-device) body.light #modalOverlay .modal-buttons{
-  background:linear-gradient(180deg,rgba(255,255,255,.90),#fff 24%)!important;
-}
-html:is(.android,.ios,.mobile-device) #modalOverlay .modal-button{
-  width:100%!important;
-  min-width:0!important;
-  min-height:48px!important;
-  height:auto!important;
-  padding:9px 8px!important;
-  font-size:15px!important;
-  line-height:1.15!important;
-}
-@supports not (height:100dvh){
-  html:is(.android,.ios,.mobile-device) #modalOverlay{
-    height:var(--cdq-send-vv-height,100vh)!important;
-  }
-  html:is(.android,.ios,.mobile-device) #modalOverlay>.modal{
-    max-height:calc(var(--cdq-send-vv-height,100vh) - 16px)!important;
-  }
-}
-</style>
+
 <script id="cdq-mobile-workflow-v2605">
 (function(){
   'use strict';
@@ -25573,7 +25739,7 @@ html:is(.android,.ios,.mobile-device) #modalOverlay .modal-button{
     scheduled=false;
     const vv=window.visualViewport;
     const top=Math.max(0,Math.round(vv?vv.offsetTop:0));
-    const height=Math.max(280,Math.round((vv&&vv.height)||window.innerHeight||document.documentElement.clientHeight||0));
+    const height=Math.max(1,Math.round((vv&&vv.height)||window.innerHeight||document.documentElement.clientHeight||0));
     root.style.setProperty('--cdq-send-vv-top',top+'px');
     root.style.setProperty('--cdq-send-vv-height',height+'px');
   }
@@ -26059,7 +26225,7 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
 <script type="module" src="./workspace-v2638.mjs"></script>
 <dialog id="deadline-panel" class="cdq-workspace-page" aria-labelledby="deadline-title">
  <header class="deadline-head">
-  <img src="./calendrier-forge.webp" alt="" width="44" height="44">
+  <img src="./assets/theme-blue-2965/deadline.webp" alt="" width="44" height="44">
   <div><h2 id="deadline-title">Échéance</h2><small>Suivi des étalonnages</small></div>
   <button type="button" data-field="close" aria-label="Fermer Échéance">×</button>
  </header>
@@ -26080,7 +26246,7 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
 
 <style id="cdq-nav-current-v2647">
 html.cdq-mobile-layout body .bottom-nav > .bottom-nav-item[data-workspace-route][data-cdq-current]::after{content:''!important;display:block!important;position:absolute!important;bottom:0!important;left:20%!important;right:20%!important;height:3px!important;border-radius:3px!important;background:transparent!important;box-shadow:none!important}
-html.cdq-mobile-layout body .bottom-nav > .bottom-nav-item[data-workspace-route][data-cdq-current="true"]::after{background:var(--cdq-nav-accent,var(--cdq-accent))!important;box-shadow:0 0 5px var(--cdq-nav-accent,var(--cdq-accent))!important}
+html.cdq-mobile-layout body .bottom-nav > .bottom-nav-item[data-workspace-route][data-cdq-current="true"]::after{background:var(--cdq-nav-accent,var(--cdq-accent))!important;box-shadow:var(--cdq-nav-indicator-shadow,0 0 5px var(--cdq-nav-accent,var(--cdq-accent)))!important}
 </style><script id="cdq-account-home-v2647">/* Forget only this application's connection; retain documents and drafts. */
 (() => {
   'use strict';
@@ -26264,8 +26430,10 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  function organize(modal){
   const size=$('#cdq-settings-panel-sizes',modal),files=$('#cdq-settings-panel-files',modal),gestures=$('#cdq-settings-panel-gestures',modal),advanced=$('#cdq-settings-panel-advanced',modal);
   $('#cdq-settings-tab-sizes',modal).textContent='Affichage';$('#cdq-settings-tab-appearance',modal).textContent='Thèmes';
-  $('.cdq-modal-title',modal).textContent='Réglages';
+  const heading=$('.cdq-modal-title',modal);heading.textContent='Réglages';
+  const subtitle=document.createElement('small');subtitle.setAttribute('aria-hidden','true');heading.append(subtitle);
   let close=$('.cdq-settings-close-v2708',modal);if(!close){close=button('×',()=>$('#cdqSettingsCloseV2294',modal).click());close.className='cdq-settings-close-v2708';close.setAttribute('aria-label','Fermer les réglages');$('.modal',modal).prepend(close);}
+  let head=$('.cdq-settings-head-v2967',modal);if(!head){head=document.createElement('header');head.className='cdq-settings-head-v2967';$('.modal',modal).prepend(head);}head.append(heading,close);
   const account=$('#cdqDefaultGoogleStatusV2294',files)?.closest('section');if(account){$('h3',account).textContent='Compte Google par défaut';$('p',account).textContent='Choisissez le compte utilisé pour ouvrir les fichiers Google sur cet appareil.';files.prepend(account);}
   const reader=$('.cdq-display-group',files);if(reader){const title=$('.cdq-display-label',reader);if(title)title.textContent='Ouverture des PDF';}
   const group=$('.cdq-display-group',gestures);if(group){const label=$('.cdq-display-label',group);if(label)label.textContent='Sélection et actions des fichiers';const long=$('[data-long="700"]',group);if(long&&!$('[data-long="500"]',group)){const fast=long.cloneNode(true);fast.dataset.long='500';fast.textContent='0,5 s';fast.classList.toggle('active',get('cdqLongPressMs','1000')==='500');fast.onclick=()=>{window.cdqDisplaySetLongPressV2266?.('500');window.cdqDisplaySaveV2266?.();for(const b of all('[data-long]',group))b.classList.toggle('active',b===fast)};long.before(fast);}}
@@ -26361,6 +26529,8 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  }
  function palette(){return root.dataset.cdqPalette||root.dataset.readerTheme||'dark'}
  function action(button){
+  const distinctHd={cdqDiagnosticSettingsButton:'diagnostic',cdqAdminSettingsButton:'users',plus:'zoom-in'}[button.id];
+  if(distinctHd&&theme()==='metal-music')return distinctHd;
   if(button.id==='cdqCreateClientV2640')return button.dataset.companyAction==='rename'?'rename':'add';
   if(ids[button.id])return ids[button.id];
   if(button.matches('.cdq-im-tile,.cdq-im-scanmini')){const key={list:'inventory',price:'price',scanner:'scanner',history:'history'}[button.dataset.view];if(key)return key;}
@@ -26372,9 +26542,11 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
   return '';
  }
  function paintIcon(icon,key){
-  const signature=theme()+'|'+key+'|'+palette();
-  if(icon.dataset.secondaryDrawing===signature&&icon.querySelector('image'))return;
-  const source=window.cdqActionArtworkV2657?.(key,theme(),palette());if(!source)return;
+  const family=theme(),tone=key==='finish'?window.cdqCloseToneV2963(icon):'';
+  const signature=family+'|'+key+'|'+palette()+'|'+tone;
+  if(icon.dataset.secondaryDrawing===signature&&(icon.querySelector('image,[data-cdq-minor-v2965]')||icon.hasAttribute('data-cdq-minor-v2965')))return;
+  const source=key==='finish'&&family==='metal-music'?window.cdqCloseArtworkV2963(tone):window.cdqActionArtworkV2657?.(key,family,palette());if(!source)return;
+  icon.removeAttribute('data-close-artwork-v2963');icon.removeAttribute('data-close-tone-v2963');icon.removeAttribute('data-hd-artwork-v2963');icon.removeAttribute('data-cdq-minor-v2965');
   if(icon.tagName.toLowerCase()==='svg'){
    const host=document.createElement('div');host.innerHTML=source;const svg=host.firstElementChild;
    icon.setAttribute('viewBox',svg.getAttribute('viewBox'));icon.innerHTML=svg.innerHTML;
@@ -26384,24 +26556,32 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  }
  function paint(){
   if(!window.cdqActionArtworkV2657)return;
+  window.cdqThemeBlueV2965.decorateSettingsTitle(document.querySelector('#cdqSettingsModalV2294 .cdq-modal-title'));
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;
    if(button.matches('[data-cdq-heading-close-v2671],.cdq-settings-close-v2708,#deadline-panel [data-field="close"]')){
-     if(!button.querySelector(':scope > svg[data-page-cross]')){
-       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-       svg.setAttribute('data-page-cross','');svg.setAttribute('aria-hidden','true');
-       svg.setAttribute('viewBox','0 0 24 24');
-       const cross=document.createElementNS(svg.namespaceURI,'path');
-       cross.setAttribute('d','M6 6L18 18M18 6L6 18');
-       svg.append(cross);button.replaceChildren(svg);
+     const family=theme(),tone=window.cdqCloseToneV2963(button),signature=family+'|'+tone;
+     if(button.dataset.closeDrawingV2963!==signature||!button.querySelector(':scope > svg[data-page-cross]')){
+       let svg;
+       if(family==='metal-music'){
+         const host=document.createElement('span');host.innerHTML=window.cdqCloseArtworkV2963(tone);svg=host.firstElementChild;
+       }else{
+         svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+         svg.setAttribute('viewBox','0 0 24 24');
+         const cross=document.createElementNS(svg.namespaceURI,'path');cross.setAttribute('d','M6 6L18 18M18 6L6 18');svg.append(cross);
+       }
+       svg.setAttribute('data-page-cross','');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+       button.replaceChildren(svg);button.dataset.closeDrawingV2963=signature;
      }
      continue;
    }
    const key=action(button);if(!key)continue;
-   let icon=button.querySelector(':scope > svg:not([data-file-artwork]),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
+   let icon=button.querySelector(':scope > svg:not([data-file-artwork]),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710,:scope > .cdq-settings-action-art-v2708');
    if(!icon&&/^[×✕Xx+−–✎⚙★☆↻←]+$/.test(button.textContent.trim())){icon=document.createElement('span');button.replaceChildren(icon);}
    if(!icon&&button.firstChild?.nodeType===Node.TEXT_NODE&&/^\s*[←↻★☆⚙×✕+−–]\s+/.test(button.firstChild.nodeValue)){const label=button.firstChild;label.nodeValue=' '+label.nodeValue.replace(/^\s*[←↻★☆⚙×✕+−–]\s+/,'');icon=document.createElement('span');button.insertBefore(icon,label);}
    if(!icon&&['photo','import','scanner','history','inventory','price'].includes(key)){icon=document.createElement('span');if(button.firstChild?.nodeType===Node.TEXT_NODE)button.firstChild.nodeValue=button.firstChild.nodeValue.replace(/^\s*[📷▧▥◇◷]\s*/u,'');button.prepend(icon);}
+   if(key==='finish'&&theme()==='metal-music'&&!button.textContent.trim())button.setAttribute('data-cdq-close-only-v2963','');
+   else button.removeAttribute('data-cdq-close-only-v2963');
    if(icon)paintIcon(icon,key);
   }
   for(const icon of document.querySelectorAll('.cdq-pc-file-search > svg'))paintIcon(icon,'search');
@@ -26442,24 +26622,48 @@ function activityMessageV2745(text,success=false){
  return {text:value,kind:'notice'};
 }
 
+function captureActivityOwnerV2967(state){
+ try{
+  state.owner=String(typeof utilisateurCourantEmail==='undefined'?'':utilisateurCourantEmail||'').trim().toLowerCase();
+  state.clientId=String(typeof compagnieSelectionnee==='undefined'?'':compagnieSelectionnee||'');
+ }catch{state.owner='';state.clientId='';}
+}
+function activityViewV2967(state){
+ const confirmed=state.kind==='success'&&state.confirmedReceipt===true;
+ return {text:String(state.label||''),confirmed,showTrack:state.active===true||confirmed,indeterminate:state.active===true};
+}
+
 function installActivityStatusV2745({host=window,doc=document,clock=host,confirmationAfter=45000,noticeAfter=8000}={}){
- const P={seq:0,active:false,value:0,label:'',failed:false,kind:'idle',waiting:false,scope:null,visible:false};let hide=null,watch=null;
- function box(){let node=doc.getElementById('cdqGlobalProgressV2293');if(!node){node=doc.createElement('div');node.id='cdqGlobalProgressV2293';const files=doc.getElementById('filesContainer');if(files?.parentNode)files.parentNode.insertBefore(node,files);else doc.body.append(node);}node.setAttribute('role','status');node.setAttribute('aria-live','polite');if(!node.querySelector('.cdq-progress-label'))node.innerHTML='<span class="cdq-progress-label"></span>';if(!node.querySelector('.cdq-progress-track')){const track=doc.createElement('span');track.className='cdq-progress-track';track.setAttribute('aria-hidden','true');track.innerHTML='<span class="cdq-progress-fill"></span>';node.append(track);}return node;}
- function paint(){const node=box();node.querySelector('.cdq-progress-label').textContent=P.label+(P.active||P.waiting?' · '+Math.round(P.value)+' %':'');node.style.setProperty('--cdq-progress-width',Math.max(0,Math.min(100,P.value))+'%');node.querySelector('.cdq-progress-track')?.setAttribute('aria-label',Math.round(P.value)+' % — '+P.label);node.querySelector('.cdq-progress-track')?.setAttribute('aria-valuenow',String(Math.round(P.value)));node.classList.toggle('show',P.visible&&!!P.label);node.classList.toggle('failed',P.failed);node.dataset.activityKind=P.kind;node.setAttribute('aria-busy',String(P.active));}
+ const P={seq:0,active:false,value:0,label:'',failed:false,kind:'idle',waiting:false,scope:null,visible:false,confirmedReceipt:false,owner:'',clientId:''};let hide=null,watch=null;
+ function box(){let node=doc.getElementById('cdqGlobalProgressV2293');if(!node){node=doc.createElement('span');node.id='cdqGlobalProgressV2293';const files=doc.getElementById('filesContainer');if(files?.parentNode)files.parentNode.insertBefore(node,files);else doc.body.append(node);}node.setAttribute('role','status');node.setAttribute('aria-live','polite');if(!node.querySelector('.cdq-progress-label'))node.innerHTML='<span class="cdq-progress-label"></span>';if(!node.querySelector('.cdq-progress-track')){const track=doc.createElement('span');track.className='cdq-progress-track';track.setAttribute('aria-hidden','true');track.innerHTML='<span class="cdq-progress-fill"></span>';node.append(track);}return node;}
+ function paint(){
+   const node=box(),view=activityViewV2967(P),shown=P.visible&&!!P.label;
+   const caption=node.querySelector('.cdq-progress-label');
+   if(caption.textContent!==view.text)caption.textContent=view.text;
+   caption.title=view.text;node.setAttribute('aria-label',view.text);
+   let value=node.querySelector('.cdq-progress-value-v2967');
+   if(!value){value=doc.createElement('span');value.className='cdq-progress-value-v2967';value.setAttribute('aria-hidden','true');node.append(value);}
+   value.hidden=!view.confirmed;value.textContent=view.confirmed?'100 %':'';
+   const track=node.querySelector('.cdq-progress-track');
+   track.hidden=!view.showTrack;track.setAttribute('aria-label',view.text);track.removeAttribute('aria-valuenow');
+   node.dataset.indeterminate=String(view.indeterminate);node.dataset.activityOwner=P.owner||'';node.dataset.activityClient=P.clientId||'';
+   node.classList.toggle('show',shown);node.hidden=!shown;node.classList.toggle('failed',P.failed);node.dataset.activityKind=P.kind;node.setAttribute('aria-busy',String(P.active));
+   host.cdqPendingTasksV20261112?.refreshPresence?.();
+ }
  function clearHide(){if(hide!==null)clock.clearTimeout(hide);hide=null;if(watch!==null)clock.clearTimeout(watch);watch=null;}
  const scoped=scope=>scope!==undefined&&scope!==null&&scope!=='';
  const matches=scope=>scoped(scope)&&scope===P.scope;
  const current=reference=>!scoped(reference)||(typeof reference==='number'?reference===P.seq:matches(reference));
  function hideMessage(retain){const seq=P.seq;hide=clock.setTimeout(()=>{hide=null;if(seq!==P.seq)return;P.visible=false;if(!retain){P.label='';P.kind='idle';}paint();},retain?noticeAfter:2500);}
- function message(text,kind){clearHide();P.label=String(text||'');P.kind=kind;P.active=kind==='working';P.waiting=kind==='pending';P.failed=kind==='error';P.visible=!!P.label;paint();if(['success','notice'].includes(kind))hideMessage(false);if(['error','pending'].includes(kind))hideMessage(true);if(P.active){const seq=P.seq;watch=clock.setTimeout(()=>{watch=null;if(seq!==P.seq||!P.active)return;message(P.label+' — confirmation en attente.','pending');},confirmationAfter);}}
- function start(label,scope){P.seq++;P.scope=scoped(scope)?scope:null;P.value=0;message(label||'Chargement…','working');return P.seq;}
- function set(value,label,reference){if(!current(reference)||P.failed)return false;const v=Number(value);if(Number.isFinite(v)&&v>=0)P.value=Math.max(P.value,Math.min(99,Math.floor(v)));if(label)message(label,P.active||P.waiting?'working':P.kind);else paint();return P.seq;}
- function done(label,reference,{confirmed=false}={}){if(!current(reference)||!confirmed&&(P.failed||!P.active&&!P.waiting))return false;P.value=100;message(label||'Terminé','success');return true;}
+ function message(text,kind){clearHide();if(kind!=='success')P.confirmedReceipt=false;P.label=String(text||'');P.kind=kind;P.active=kind==='working';P.waiting=kind==='pending';P.failed=kind==='error';P.visible=!!P.label;paint();if(['success','notice'].includes(kind))hideMessage(false);if(['error','pending'].includes(kind))hideMessage(true);if(P.active){const seq=P.seq;watch=clock.setTimeout(()=>{watch=null;if(seq!==P.seq||!P.active)return;message(P.label+' — confirmation en attente.','pending');},confirmationAfter);}}
+ function start(label,scope){captureActivityOwnerV2967(P);P.confirmedReceipt=false;P.seq++;P.scope=scoped(scope)?scope:null;P.value=0;message(label||'Chargement…','working');return P.seq;}
+ function set(value,label,reference){if(!current(reference)||P.failed)return false;P.confirmedReceipt=false;const v=Number(value);if(Number.isFinite(v)&&v>=0)P.value=Math.max(P.value,Math.min(99,Math.floor(v)));if(label)message(label,P.active||P.waiting?'working':P.kind);else paint();return P.seq;}
+ function done(label,reference,{confirmed=false}={}){if(!current(reference)||!confirmed&&(P.failed||!P.active&&!P.waiting))return false;P.confirmedReceipt=confirmed&&scoped(P.scope);P.value=100;message(label||'Terminé','success');return true;}
  function fail(label,reference){if(!current(reference))return false;message(label||'Erreur','error');return true;}
- function announce(text,success=false,scope){if(scoped(scope)&&!matches(scope))return false;const entry=activityMessageV2745(text,success);if(!scoped(scope)){if(entry.kind==='working')return start(entry.text);P.seq++;P.scope=null;}message(entry.text,entry.kind);return P.seq;}
- function detail(label,{scope,error=false}={}){if(scoped(scope)&&!matches(scope)){P.seq++;P.scope=scope;P.value=0;P.active=P.waiting=P.failed=false;}const kind=error?'error':P.active||P.waiting?'working':activityMessageV2745(String(label||'').replace(/^Liste de balance — /,'')).kind;message(label,kind);return P.seq;}
+ function announce(text,success=false,scope){if(scoped(scope)&&!matches(scope))return false;P.confirmedReceipt=false;if(!scoped(scope))captureActivityOwnerV2967(P);const entry=activityMessageV2745(text,success);if(!scoped(scope)){if(entry.kind==='working')return start(entry.text);P.seq++;P.scope=null;}message(entry.text,entry.kind);return P.seq;}
+ function detail(label,{scope,error=false}={}){if(scoped(scope)&&!matches(scope)){captureActivityOwnerV2967(P);P.seq++;P.scope=scope;P.value=0;P.active=P.waiting=P.failed=false;}const kind=error?'error':P.active||P.waiting?'working':activityMessageV2745(String(label||'').replace(/^Liste de balance — /,'')).kind;message(label,kind);return P.seq;}
  function completeScope(scope,label){if(!matches(scope))return false;return done(label,P.seq,{confirmed:true});}
- function reset(){clearHide();P.seq++;P.scope=null;P.value=0;P.label='';P.kind='idle';P.active=P.failed=P.waiting=P.visible=false;paint();}
+ function reset(){clearHide();P.confirmedReceipt=false;P.owner=P.clientId='';P.seq++;P.scope=null;P.value=0;P.label='';P.kind='idle';P.active=P.failed=P.waiting=P.visible=false;paint();}
  Object.assign(host,{cdqProgressStartV2293:start,cdqProgressSetV2293:set,cdqProgressDoneV2293:done,cdqProgressFailV2293:fail,cdqProgressStateV2293:P});
  const api={start,set,done,fail,announce,detail,matches,completeScope,reset,state:P};host.cdqActivityStatusV2745=api;return api;
 }
@@ -26894,11 +27098,25 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 
 <!-- CDQ - Menu Tâches en attente v20261112 : injection autonome dans Selector -->
 <style id="cdqSendPendingStyleV20261112">
+/* V3-25: one global, account-bound task center; no blue cards or history clutter. */
 #cdqClientActionsV2640 > .cdq-pending-client-row-v2892{grid-column:1/-1;flex:1 0 100%;min-width:0}
 #cdqClientActionsV2640 > .cdq-pending-client-row-v2892[hidden]{display:none!important}
-#cdqClientActionsV2640 .cdq-pending-client-row-v2892 > #cdqSendPendingOpenV20261112{display:flex;width:100%;box-sizing:border-box;position:static;min-height:42px}
-
-#cdqSendPendingOpenV20261112{display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;min-height:42px;margin:0;border:1px solid #448fba;border-radius:10px;background:#142a3b;color:#eff8ff;font:700 14px system-ui;cursor:pointer}
+/* Compact task strip: identical three rows in every state; no extra panel. */
+#cdqClientActionsV2640 .cdq-pending-client-row-v2892 > #cdqSendPendingOpenV20261112{box-sizing:border-box;width:100%;min-width:0;min-height:54px;padding:6px 10px;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:1.285714em 1.142857em 2px;gap:2px 8px;align-items:center;text-align:left;font:700 14px/1.285714 system-ui;border:1px solid #315b85!important;border-radius:10px;background:#020608!important;background-image:none!important;box-shadow:none!important;color:var(--cdq-text,#f7f7f7);cursor:pointer}
+#cdqSendPendingOpenV20261112:focus-visible{outline:2px solid #269dff;outline-offset:2px}
+#cdqGlobalProgressV2293[hidden],#cdqGlobalProgressV2293 .cdq-progress-track[hidden]{display:none!important}
+#cdqGlobalProgressV2293 .cdq-progress-value-v2967{display:none}
+#cdqSendPendingOpenV20261112 .cdq-task-caption{grid-column:1;grid-row:1;display:block;min-width:0;font-size:1em;font-weight:700;line-height:1.285714;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293{grid-column:1/-1;grid-row:1/4;display:grid;width:100%;height:auto;min-width:0;padding:0;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:1.285714em 1.142857em 2px;gap:2px 8px;font:inherit;visibility:hidden;pointer-events:none}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293.show{visibility:visible}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-label{grid-column:1/-1;grid-row:2;display:block;height:1.333333em;font-size:.857143em;font-weight:400;line-height:1.333333;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:left}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-value-v2967{grid-column:2;grid-row:1;display:block;font-size:.857143em;font-weight:600;line-height:1.5;text-align:right;font-variant-numeric:tabular-nums;color:#69b6ff;white-space:nowrap}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-value-v2967[hidden]{display:none!important}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-track{grid-column:1/-1;grid-row:3;height:2px;margin:0}
+#cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-track[hidden]{display:block!important;visibility:hidden}
+#cdqSendPendingOpenV20261112 .cdq-task-idle-v2967{grid-column:1/-1;grid-row:2;display:block;min-width:0;height:1.333333em;font-size:.857143em;font-weight:400;line-height:1.333333;color:var(--cdq-muted,#bac3cc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cdqSendPendingOpenV20261112 .cdq-task-idle-v2967[data-activity-kind="error"]{color:var(--cdq-danger,#ff7373)}
+#cdqSendPendingOpenV20261112 .cdq-task-idle-v2967[hidden]{display:none!important}
 #cdqSendPendingOverlayV20261112{position:fixed;inset:0;z-index:2147482800;background:rgba(0,0,0,.83);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 #cdqSendPendingOverlayV20261112 .cdq-pending-card{width:min(640px,100%);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden;color:#f6f8fd;background:#101216;border:1px solid #536074;border-radius:20px;box-shadow:0 20px 70px rgba(0,0,0,.8);font:14px/1.5 system-ui}
 #cdqSendPendingOverlayV20261112 .cdq-pending-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid #36404d;font-size:18px;font-weight:800}
@@ -27028,7 +27246,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   function localTasks(){
     const background=window.cdqDriveBackgroundV2746,state=background?.status?.();
     if(!state?.authorized||normalized(state.owner)!==normalized(utilisateurCourantEmail))return [];
-    const details=detailTasksV2933(),items=details.map(task=>({task,scope:task.source==='offline'?'copies':'balance-list',count:1,text:[task.fileName,task.phase||task.description].filter(Boolean).join(' · ')})),labels={'balance-list':'Liste de balance','deletion':'Suppressions demandées','copies':'Copies demandées','outbox':'Sauvegardes demandées'};
+    const details=[...detailTasksV2933(),...(window.cdqPendingSendRows2967?.()||[])],items=details.map(task=>({task,scope:task.source==='offline'?'copies':'balance-list',count:1,text:[task.fileName,task.phase||task.description].filter(Boolean).join(' · ')})),labels={'balance-list':'Liste de balance','deletion':'Suppressions demandées','copies':'Copies demandées','outbox':'Sauvegardes demandées'};
     for(const [scope,label]of Object.entries(labels)){const count=Number(background.pendingFor?.(scope)||0);if(count>0&&!details.some(task=>scope==='balance-list'&&task.source==='balance-list'||scope==='copies'&&task.source==='offline'))items.push({scope,count,text:label+' — '+count+' traitement(s) en attente.'});}
     if(state.nativeQueuedCount>0){const detail={authorization:'Connexion Drive à reprendre.',conflict:'La version Drive a changé; une vérification est nécessaire.',denied:'Drive a refusé cet envoi.',network:'Drive est momentanément indisponible.',interrupted:'Reprise automatique à la prochaine ouverture.',local_read:'La file locale doit être vérifiée.'};items.push({scope:'native',count:state.nativeQueuedCount,text:state.nativeQueuedCount+' sauvegarde(s) PDF en attente sur cet appareil. '+(detail[state.nativeError]||(state.nativeActiveCount?'Envoi Drive en cours.':'Confirmation Drive en attente.'))});}
     return items;
@@ -27042,7 +27260,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(!section){section=document.createElement('div');section.className='cdq-pending-task';body.prepend(section);}section.dataset.localPendingV2892=stamp;section.replaceChildren();
     const title=document.createElement('strong');title.textContent='Opérations déjà demandées sur cet appareil';section.append(title);
     for(const item of items){const group=document.createElement('div'),line=document.createElement('div');line.className='cdq-pending-meta';line.textContent=item.text;group.append(line);
-      if(item.task){const actions=document.createElement('div');actions.className='cdq-pending-actions';if(item.task.source==='offline')actions.append(button('Voir les copies',()=>{cdqPostToPwa({type:'CDQ_OFFLINE_SHOW_LOCAL'});close();}));if(item.task.canCancel)actions.append(button('Annuler la tâche',()=>cancelDetailV2933(item.task),'caution'));group.append(actions);}
+      if(item.task){const actions=document.createElement('div');actions.className='cdq-pending-actions';if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.source==='offline')actions.append(button('Voir les copies',()=>{cdqPostToPwa({type:'CDQ_OFFLINE_SHOW_LOCAL'});close();}));if(item.task.canCancel)actions.append(button('Annuler la tâche',()=>cancelDetailV2933(item.task),'caution'));group.append(actions);}
       section.append(group);}
   }
   function pendingCount(){
@@ -27051,10 +27269,29 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     for(const job of window.cdqSendBackgroundV2874?.entries?.(context.clientId)||[])if(!closed.has(job.id))ids.add(job.id);
     return ids.size;
   }
+  function ensureTaskStripV2967(trigger){
+    if(trigger.querySelector('.cdq-task-caption'))return;
+    const caption=document.createElement('span');caption.className='cdq-task-caption';caption.textContent='Tâches en cours';
+    const idle=document.createElement('span');idle.className='cdq-task-idle-v2967';idle.textContent='Aucune tâche en cours';
+    trigger.replaceChildren(caption,idle);
+  }
   function refreshPresence(){
     const row=document.getElementById('cdqSendPendingRowV2892'),trigger=document.getElementById(buttonId);if(!row||!trigger)return;
-    const count=pendingCount(),local=localTasks(),total=count+local.reduce((sum,item)=>sum+(item.count||1),0),hidden=total===0,label='Tâches en attente'+(total?' ('+total+')':'');
-    if(row.hidden!==hidden)row.hidden=hidden;if(trigger.textContent!==label)trigger.textContent=label;
+    let context;try{context=current();guardOwner(context);}catch{row.hidden=true;row.dataset.authorized='false';return;}
+    ensureTaskStripV2967(trigger);
+    const count=pendingCount(),local=localTasks(),total=count+local.reduce((sum,item)=>sum+(item.count||1),0);
+    const tasks=(listed.get(contextKey(context))||[]).filter(task=>!terminal(task));
+    const attention=local.find(item=>item.task?.error||['sauvegarde_a_verifier','a_verifier','bloque','error'].includes(item.task?.status))||tasks.find(task=>['a_verifier','bloque'].includes(task.status));
+    const next=attention||local[0]||tasks[0];
+    const detail=next?String(next.text||next.phaseLabel||labels[next.status]||'Consulter le détail des tâches'):total?'Consulter le détail des tâches':'Aucune tâche en cours';
+    const label='Tâches en cours'+(total?' ('+total+')':''),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
+    if(caption.textContent!==label)caption.textContent=label;
+    const short=detail.length>80?detail.slice(0,79)+'…':detail;if(idle.textContent!==short)idle.textContent=short;
+    idle.title=detail;idle.setAttribute('aria-label',detail);idle.dataset.activityKind=attention?'error':'idle';
+    const node=document.getElementById('cdqGlobalProgressV2293');
+    const visible=!!node&&node.classList.contains('show')&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
+    if(node){if(node.parentElement!==trigger)trigger.append(node);node.hidden=!visible;}
+    idle.hidden=visible;row.dataset.authorized='true';row.hidden=false;
     renderLocalTasks();
   }
   function observe(result,owner){
@@ -27211,7 +27448,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   function attach(){
     const actions=document.getElementById('cdqClientActionsV2640');if(!actions)return;
     let row=document.getElementById('cdqSendPendingRowV2892');if(!row){row=document.createElement('div');row.id='cdqSendPendingRowV2892';row.className='cdq-pending-client-row-v2892';row.hidden=true;actions.append(row);}else if(row.parentElement!==actions)actions.append(row);
-    let trigger=document.getElementById(buttonId);if(!trigger){trigger=button('Tâches en attente',open,'refresh');trigger.id=buttonId;}if(trigger.parentElement!==row)row.append(trigger);
+    let trigger=document.getElementById(buttonId);if(!trigger){trigger=button('Tâches en attente',open,'refresh');trigger.id=buttonId;}ensureTaskStripV2967(trigger);if(trigger.parentElement!==row)row.append(trigger);
     syncPresence();
   }
   window.cdqPendingTasksV20261112={version:2933,open,refresh:load,refreshPresence,localChanged:refreshPresence,observe};
@@ -27339,5 +27576,224 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 .cdq-client-contacts-v2866{display:grid;gap:12px;color:inherit}.cdq-contact-fields-v2866{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cdq-client-contacts-v2866 label{display:grid;gap:5px;min-width:0}.cdq-client-contacts-v2866 input,.cdq-client-contacts-v2866 select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid #557388;border-radius:8px;background:#122332;color:#fff;font:inherit}.cdq-client-contacts-v2866 button{min-height:44px;padding:10px;border:1px solid #557388;border-radius:8px;background:#173a53;color:#fff;font:inherit}.cdq-client-contacts-v2866 button:disabled{opacity:.55}@media(max-width:440px){.cdq-contact-fields-v2866{grid-template-columns:minmax(0,1fr)}}
 </style>
 
-<style>#modalOverlay .modal-section[hidden],#modalOverlay #cdqSendSaveRecipientV2553[hidden],#modalOverlay #cdqSendRecipientStatusV2553[hidden]{display:none!important}#cdqDeliveryActionsV2866 label{display:flex;gap:10px;align-items:center;min-height:44px}#cdqDeliveryActionsV2866 input{width:auto;min-width:20px;min-height:20px}</style>
+
+<style id="delivery-dialog-style">
+#modalOverlay {
+  position: fixed;
+  inset: 0;
+  top: var(--cdq-send-vv-top, 0px);
+  height: var(--cdq-send-vv-height, 100dvh);
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+#modalOverlay .delivery-dialog,
+:is(#createFolderModalOverlay, #renameModalOverlay) .rename-modal {
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--cdq-surface, #171b20);
+  color: var(--cdq-ink, #f1f4f7);
+  border: 1px solid var(--cdq-line, #52616e);
+  border-radius: 14px;
+  font-family: inherit;
+}
+#modalOverlay .delivery-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-width: 620px;
+  max-height: 100%;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 50px #0005;
+}
+#modalOverlay .delivery-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px clamp(14px, 3.5vw, 24px) 12px;
+}
+#modalOverlay .delivery-heading h2 {
+  text-align: left;
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+#modalOverlay .delivery-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0 0 18px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--cdq-line, #52616e);
+  overflow-wrap: anywhere;
+}
+#modalOverlay .delivery-summary small { flex-basis: 100%; }
+#modalOverlay .delivery-dialog :is(small, p, .delivery-message label span) {
+  color: var(--cdq-muted, #acbac6);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+#modalOverlay .delivery-dialog .modal-section { min-width: 0; margin: 0 0 14px; }
+#modalOverlay .delivery-dialog fieldset { border: 0; padding: 0; }
+#modalOverlay .delivery-dialog legend,
+#modalOverlay .delivery-dialog .delivery-recipient > label,
+#modalOverlay .delivery-dialog .delivery-message > label { margin: 0 0 6px; padding: 0; font-weight: 650; }
+#modalOverlay .delivery-choices, #modalOverlay .delivery-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#modalOverlay .delivery-dialog label { margin: 0; }
+#modalOverlay .delivery-dialog input[type=checkbox] {
+  appearance: auto;
+  accent-color: var(--cdq-accent, #83cce7);
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+#modalOverlay .delivery-choices label, #modalOverlay .delivery-repair {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+#modalOverlay .delivery-choices label {
+  padding: 8px 11px;
+  border: 1px solid var(--cdq-line, #52616e);
+  border-radius: 8px;
+  background: var(--cdq-page, #101419);
+}
+#modalOverlay .delivery-choices label:has(:checked) { border-color: var(--cdq-accent, #83cce7); }
+#modalOverlay .delivery-fields label { display: grid; align-content: start; gap: 4px; font-size: .9rem; }
+#modalOverlay .delivery-dialog :is(select, input[type=date], input[type=email], textarea),
+:is(#createFolderModalOverlay, #renameModalOverlay) .rename-input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--cdq-line, #52616e);
+  border-radius: 7px;
+  color: var(--cdq-ink, #f1f4f7);
+  background: var(--cdq-page, #101419);
+  font: inherit;
+  font-size: 1rem;
+}
+#modalOverlay .delivery-dialog textarea { min-height: 66px; resize: vertical; }
+#modalOverlay #cdqVisitInfoV2866 { margin: 6px 0 0; }
+#modalOverlay .delivery-repair { width: fit-content; }
+#modalOverlay .delivery-repair:has(:disabled) { cursor: default; }
+#modalOverlay #cdqRepairHelpV2874, #modalOverlay #cdqSendRecipientStatusV2553 { display: block; }
+#modalOverlay #cdqSendSaveRecipientV2553 {
+  height: auto;
+  min-height: 44px;
+  padding: 5px 0;
+  border: 0;
+  color: var(--cdq-accent, #83cce7);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#modalOverlay .delivery-format { margin: 0; }
+#modalOverlay .modal-buttons {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 10px clamp(14px, 3.5vw, 24px);
+  border-top: 1px solid var(--cdq-line, #52616e);
+}
+#modalOverlay .modal-button,
+:is(#createFolderModalOverlay, #renameModalOverlay) :is(.rename-cancel, .rename-confirm) {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--cdq-line, #52616e);
+  background: var(--cdq-raised, #272d32);
+  color: var(--cdq-ink, #f1f4f7);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#modalOverlay .confirm-button, :is(#createFolderModalOverlay, #renameModalOverlay) .rename-confirm {
+  color: var(--cdq-page, #101419);
+  background: var(--cdq-accent, #83cce7);
+  border-color: transparent;
+}
+#modalOverlay button:disabled { opacity: .55; cursor: default; }
+#modalOverlay :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--cdq-accent, #83cce7); outline-offset: 2px; }
+#modalOverlay [hidden] { display: none !important; }
+@media (max-width: 440px) {
+  #modalOverlay .delivery-choices, #modalOverlay .delivery-fields { grid-template-columns: 1fr; }
+}
+@media (max-height: 370px) {
+  #modalOverlay .delivery-scroll { padding-top: 10px; }
+  #modalOverlay .modal-buttons { padding-block: 4px; }
+}
+
+/* The workspace also reserves space for its navigation bars. This dialog
+   owns the visual viewport while open, including when the keyboard appears. */
+html.cdq-mobile-layout #modalOverlay {
+  inset: var(--cdq-send-vv-top, 0px) 0 auto !important;
+  width: 100% !important;
+  height: var(--cdq-send-vv-height, 100dvh) !important;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+  background: rgb(4 8 12 / 76%) !important;
+}
+html.cdq-mobile-layout #modalOverlay > .delivery-dialog {
+  max-width: 620px !important;
+  overflow: hidden !important;
+}
+#modalOverlay .delivery-heading h2:focus { outline: none; }
+#modalOverlay .delivery-fields:has(#deliveryVisitModeField[hidden]) { grid-template-columns: 1fr; }
+body:not(.light) #modalOverlay :is(input, select) { color-scheme: dark; }
+body.light #modalOverlay :is(input, select) { color-scheme: light; }
+
+/* Keep the standard menu sizes. For a personal text setting, scale each
+   typographic role once; the independently scrolling content keeps both
+   footer actions reachable at narrow widths and with the keyboard open. */
+html[data-cdq-delivery-text-scaled] #modalOverlay .delivery-dialog {
+  --delivery-body: calc(1.0625rem * var(--cdq-delivery-text-factor));
+  font-size: var(--delivery-body);
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay .delivery-heading h2 {
+  font-size: calc(1.375rem * var(--cdq-delivery-text-factor)) !important;
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay :is(.delivery-summary, .delivery-choices label, legend,
+    .delivery-recipient > label, .delivery-message > label, .delivery-repair, .modal-buttons, .modal-button,
+    #cdqSendSaveRecipientV2553) {
+  font-size: var(--delivery-body);
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay .delivery-fields label {
+  font-size: calc(.9rem * var(--cdq-delivery-text-factor));
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay .delivery-dialog :is(select, input[type=date], input[type=email], textarea) {
+  font-size: calc(1rem * var(--cdq-delivery-text-factor));
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay .delivery-dialog :is(small, p, .delivery-message label span) {
+  font-size: calc(.875rem * var(--cdq-delivery-text-factor));
+}
+html[data-cdq-delivery-text-scaled] #modalOverlay .modal-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#modalOverlay .modal-buttons .cancel-button { flex-shrink: 0; }
+#modalOverlay .modal-buttons .confirm-button { white-space: normal; overflow-wrap: anywhere; }
+</style>
 <script type="module" src="./delivery-actions-v2866.mjs"></script>

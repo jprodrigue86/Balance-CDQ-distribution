@@ -6,6 +6,11 @@ export function installDeliveryVisits(doc=document,{readState=id=>calibrationRpc
  let generation=0,head=null,client='',newId='',ready=false,isCurrent=()=>false;
  const notify=()=>{doc.defaultView?.cdqDeliveryActionsV2866?.render();};
  function render(){
+  const modeField = doc.getElementById('deliveryVisitModeField');
+  if (modeField) modeField.hidden = ready && !head;
+  const repairOption = doc.getElementById('deliveryRepairOption');
+  if (repairOption) repairOption.hidden = !ready || !head;
+
   if(repair.checked&&head){date.value=head.date;date.disabled=true;info.textContent='Réparation : seuls les rapports sélectionnés seront actualisés dans la visite du '+head.date+'. Les autres rapports sont conservés.';}
   else if(select.value==='continue'&&head){date.value=head.date;date.disabled=true;info.textContent='Ajouter les rapports sélectionnés à la visite du '+head.date+' ('+head.count+' déjà publiés).';}
   else{date.disabled=!ready;if(ready)info.textContent='Créer une nouvelle visite avec les seuls rapports sélectionnés. Les visites précédentes seront conservées.';}

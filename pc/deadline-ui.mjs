@@ -18,7 +18,7 @@ let database,hydrated='',syncToken=0,scan=null;
 let syncFailed=false;
 function openCache(){
  if(!database)database=new Promise((resolve,reject)=>{
-   const request=indexedDB.open('cdq-deadlines-v2',1);
+   const request=indexedDB.open('cdq-deadlines-active-reports-v3',1);
    request.onupgradeneeded=()=>{const store=request.result.createObjectStore('clients',{keyPath:['owner','id']});store.createIndex('owner','owner');};
    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
  }).catch(error=>{database=null;throw error;});
@@ -104,15 +104,6 @@ function render(){
    if(!group.has(row.clientId))group.set(row.clientId,[]);
    group.get(row.clientId).push(row);
  }
- const emptyCompanies = new Map();
- if(hydrated===identity && scan?.initial===false && !syncFailed && !follow){
-   for(const company of scoped){
-     const record=records.get(company.id);
-     if(record && !record.rows.length && norm([company.nom,company.ville,company.region].join(' ')).includes(term)){
-       emptyCompanies.set(company.id,company);
-     }
-   }
- }
  const toolbar=field('bands');
  if(!toolbar.childElementCount){
   for(const [key,label] of bands){
@@ -126,7 +117,7 @@ function render(){
    b.querySelector('strong').textContent=hydrated===identity ? String(n) : '—';b.querySelector('small').textContent=n>1?'compagnies':'compagnie';
  }
  field('heading').textContent=bands.find(([key])=>key===mode)?.[2]||'Dates à vérifier';
- const unknown=field('unknown'),verifyCount=groups.get('verify').size+emptyCompanies.size;
+ const unknown=field('unknown'),verifyCount=groups.get('verify').size;
  unknown.hidden=!verifyCount;
  unknown.textContent='Dates à vérifier ('+verifyCount+')';
  const area=field('rows'),open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
@@ -153,12 +144,6 @@ function render(){
      if(field('management').checked)planning(r,items);
    }
    box.append(items);area.append(box);
- }
- if(mode==='verify' && emptyCompanies.size){
-   area.append(text('h4','Sans rapport ni certificat indexé'));
-   for(const company of [...emptyCompanies.values()].sort((a,b)=>a.nom.localeCompare(b.nom,'fr'))){
-     area.append(text('p',company.nom));
-   }
  }
  if(!area.childElementCount && hydrated===identity && !scan?.initial)area.append(text('p','Aucune compagnie dans cette période.'));
  const represented = scoped.filter(company => records.get(company.id)?.rows.length > 0).length;

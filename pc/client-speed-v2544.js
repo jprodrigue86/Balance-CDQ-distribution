@@ -121,6 +121,12 @@
       const verifiedAt=result&&result.genereLe?Number(result.genereLe):Date.now();
       const source=result&&result.source?String(result.source):'drive';
       if(!content)return null;
+      const cached=cacheContenuCompagnies[id], latest=Number(cacheDerniereVerificationCompagnies[id]||0);
+      if(cached && result?.genereLe && latest>verifiedAt){
+        if(current(id,email,generation)){afficherContenu(cached);clearMessage();}
+        if(source==='cache' && typeof planifierActualisationCompagnie==='function')planifierActualisationCompagnie(id,latest);
+        return cached;
+      }
 
       if(window.cdqInstantFiles2530?.overlay){
         content=window.cdqInstantFiles2530.overlay(id,content);
@@ -222,6 +228,7 @@
     const box=document.getElementById('cdqGlobalProgressV2293');
     const files=document.getElementById('filesContainer');
     if(!box||!files||!files.parentNode)return;
+    if(box.closest('#cdqSendPendingRowV2892')?.dataset.authorized==='true'){delete box.dataset.cdqIntegratedV2544;return;}
     box.dataset.cdqIntegratedV2544='1';
     if(box.parentNode!==files.parentNode||box.nextSibling!==files){
       files.parentNode.insertBefore(box,files);

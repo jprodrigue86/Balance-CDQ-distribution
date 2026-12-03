@@ -119,10 +119,47 @@ html.cdq-desktop-v2676 body #companyMenu .cdq-company-drive svg{width:24px!impor
 html.cdq-desktop-v2676 body .cdq-invoice-shell{overflow:auto!important;gap:12px!important;padding:0 16px 16px!important;box-sizing:border-box!important}
 html.cdq-desktop-v2676 body .cdq-invoice-shell>.cdq-invoice-title{position:sticky!important;top:0!important;margin:0 -16px!important;background:var(--cdq-surface)!important;z-index:10!important}
 html.cdq-desktop-v2676 body .cdq-invoice-shell>.cdq-invoice-panel{flex:0 0 auto!important}
-#cdqPcFileMenu{position:fixed;z-index:100200;display:flex;flex-direction:column;gap:4px;width:270px;max-height:calc(100dvh - 24px);overflow:auto;padding:8px;border:1px solid var(--cdq-line);border-radius:10px;background:var(--cdq-surface);box-shadow:0 12px 40px #0008;color:var(--cdq-ink);box-sizing:border-box}
-html.cdq-desktop-v2676 #cdqPcFileMenu>.cdq-swipe-action{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;width:100%!important;max-width:none!important;min-height:38px!important;padding:7px 10px!important;border-radius:7px!important;border:1px solid var(--cdq-line)!important;background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;font:14px Arial,sans-serif!important;cursor:pointer}
+#cdqPcFileMenu{position:fixed;z-index:100200;display:flex;flex-direction:column;gap:4px;width:min(270px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto;padding:8px;border:1px solid var(--cdq-line);border-radius:10px;background:var(--cdq-surface);box-shadow:0 12px 40px #0008;color:var(--cdq-ink);box-sizing:border-box}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"] {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 7px 10px !important;
+  border: 1px solid var(--cdq-line) !important;
+  border-radius: 7px !important;
+  background: var(--cdq-raised) !important;
+  color: var(--cdq-ink) !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-family: inherit !important;
+  font-size: calc(15px * var(--cdq-delivery-text-factor, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:enabled:is(:hover, :focus-visible) {
+  background: var(--cdq-selected) !important;
+  border-color: var(--cdq-ink) !important;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:focus-visible {
+  outline: 2px solid var(--cdq-ink) !important;
+  outline-offset: -2px;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:disabled {
+  color: var(--cdq-muted) !important;
+  cursor: default;
+}
 #cdqPcFileMenu .cdq-action-art-v2655{width:23px!important;height:23px!important;min-width:23px!important}
-#cdqPcFileMenu .cdq-action-label-v2655{font-size:14px!important}
+#cdqPcFileMenu .cdq-action-label-v2655{font-size:inherit!important}
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294>.modal{width:100%!important;max-width:900px!important;max-height:100%!important;margin:auto!important}
 @media(max-width:1300px){#cdqPcHomeControls{grid-template-columns:minmax(180px,230px) minmax(180px,1fr)}html.cdq-desktop-v2676 #cdqPcHomeControls #cdqTopActionsV2204{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:1100px){#cdqPcFileColumns{grid-template-columns:minmax(0,1fr) 110px 80px 30px}html.cdq-desktop-v2676 body #filesContainer .file-row{grid-template-columns:28px minmax(0,1fr) 110px 80px 30px!important}}
@@ -172,7 +209,7 @@ html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-
    One icon scale and label scale. No Android/global Selector selectors. */
 html.cdq-desktop-v2676 {--cdq-pc-art-v2871:36px;--cdq-pc-label-v2871:15px;--cdq-pc-action-height-v2874:52px}
 html.cdq-desktop-v2676 body #cdqTopActionsV2204 > #cdqTopDisplayButtonV2204[data-cdq-pc-settings-redirect-v2871="true"] {display:none!important}
-html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 {order:8;display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;cursor:pointer;--cdq-nav-accent:#c574f5}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 {order:8;display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;cursor:pointer;--cdq-nav-accent:var(--cdq-section-accent,#c574f5)}
 html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 .cdq-pc-settings-art-v2871 {width:var(--cdq-pc-art-v2871)!important;height:var(--cdq-pc-art-v2871)!important;min-width:var(--cdq-pc-art-v2871)!important;min-height:var(--cdq-pc-art-v2871)!important;display:grid!important;place-items:center!important;flex-shrink:0!important}
 html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 .cdq-pc-settings-art-v2871 > :is(svg,img,span) {width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;display:grid!important;place-items:center!important;font-size:calc(var(--cdq-pc-art-v2871)*.82)!important;line-height:1!important}
 html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 small {font-family:Arial,Helvetica,sans-serif!important;font-size:var(--cdq-pc-label-v2871)!important;line-height:1.2!important;font-weight:600!important}

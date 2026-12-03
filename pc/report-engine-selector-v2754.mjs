@@ -15,7 +15,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     if(available?.ready!==true||available.googleReadManyProtocol!==1||available.readManyProtocol!==1)return {count:0,unsupported:true};
     return openPrewarmV2835.warm(items);
   }
-  async function capabilities(){if(capability)return capability;if(capabilityFlight)return capabilityFlight;const email=owner(),stamp=epoch();capabilityFlight=call('capabilities').then(result=>{if(valid(email,stamp))capability=result;return result;}).catch(()=>null).finally(()=>{capabilityFlight=null;});return capabilityFlight;}
+  async function capabilities(){if(capability)return capability;if(capabilityFlight)return capabilityFlight;const email=owner(),stamp=epoch();const flight=call('capabilities').then(result=>{if(valid(email,stamp))capability=result;return result;}).catch(()=>null).finally(()=>{if(capabilityFlight===flight)capabilityFlight=null;});capabilityFlight=flight;return flight;}
   function changed(record){
     if(record.account!==owner()||!canRead())return;
     if(record.observationOnlyV2784!==true||record.deleted||record.remoteDeletedV2784)openPrewarmV2835.invalidate({reportId:record.context?.reportId});
@@ -78,6 +78,12 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
       const context=contextOf(report),fields=report.fields||report.snapshot?.fields||report.payload?.fields;
       if(!context||!fields)throw Object.assign(Error('Les réponses serveur de ce rapport sont incomplètes.'),{code:'INVALID_REPORT_RESPONSE'});
       if(expectedClient&&context.clientId!==expectedClient)throw Object.assign(Error('Le rapport appartient à un autre client.'),{code:'SCOPE_MISMATCH'});
+      if(context.fileId && String(context.fileId)!==String(fileId)){
+        throw Object.assign(Error('Le serveur a renvoyé un autre fichier. Rouvrez le rapport depuis la liste.'),{code:'SCOPE_MISMATCH'});
+      }
+      if(record && (!freshRead || record.pending || record.blocked) && record.context.clientId===expectedClient && record.context.reportId!==context.reportId){
+        throw Object.assign(Error('Le rapport reçu ne correspond plus à celui qui était ouvert.'),{code:'SCOPE_MISMATCH'});
+      }
       phase('snapshot-start');const remembered=await engine.remember({context,fields,name:report.name||legacyRecord?.nom,pdf:report.pdf,serverRevision:report.revision});phase('snapshot-ready');return remembered;
     }
     if(record){

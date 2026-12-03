@@ -17,7 +17,7 @@ html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body #
  content:"";position:absolute;z-index:1;inset:4% 22% 6%;background:url('./assets/material-v2799/logo.png') center/contain no-repeat;pointer-events:none;
 }
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body #appHeader::after{
- content:"";position:absolute;left:2%;right:2%;top:53%;height:2px;background:linear-gradient(90deg,transparent,#ff1534 8%,#fff 12%,#f0102a 17%,transparent 29%,transparent 71%,#f0102a 83%,#fff 88%,#ff1534 92%,transparent);box-shadow:0 0 7px #f10022;pointer-events:none;
+ content:"";position:absolute;left:2%;right:2%;top:53%;height:1px;background:linear-gradient(90deg,#315B85 0 24%,transparent 24% 76%,#315B85 76% 100%);box-shadow:none;pointer-events:none;
 }
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body .company-wrapper{gap:7px!important;margin:7px 0!important;align-items:stretch!important}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body #companyButton{
@@ -45,7 +45,7 @@ html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body #
 }
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body #filesContainer .file-row.selected{background-color:#162733a8!important}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body .brand-footer{margin:11px 0 8px!important;gap:7px!important;background:transparent!important}
-html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body .brand-footer span{max-width:none!important;height:2px!important;background:linear-gradient(90deg,#e81029,#fff 48%,#ff1735 56%,#e81029)!important;box-shadow:0 0 6px #fc1726ac!important}
+html[data-cdq-icon-style="metal-music"] body .brand-footer span{max-width:none!important;height:1px!important;background:#315B85!important;box-shadow:none!important}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body .brand-footer em{font-size:clamp(14px,4.8vw,22px)!important;color:var(--cdq-ink)!important;white-space:nowrap!important}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-background-v2793] body .bottom-nav{
  border:1px solid var(--cdq-line)!important;border-radius:13px!important;background:var(--cdq-material-panel)!important;background-size:100vw auto!important;background-position:center 85%!important;box-shadow:none!important;
@@ -96,16 +96,6 @@ html[data-cdq-background-v2793="current"] body{background:#000!important}
 html[data-cdq-background-v2793="current"] body :is(.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578){background:#000!important}
 html #cdqSettingsModalV2294 [data-cdq-background-option-v2793="current"] .cdq-bg-thumb-v2793{background:#000!important}
 
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="home"] > span:first-child{transform-origin:50% 100%;transform:translateY(4.24%) scale(1.1143)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="dossier"] > span:first-child{transform-origin:50% 100%;transform:translateY(10.64%) scale(1.2581)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="calibration"] > span:first-child{transform-origin:50% 100%;transform:translateY(-1.16%) scale(0.9070)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="calcul"] > span:first-child{transform-origin:50% 100%;transform:translateY(8.95%) scale(1.1143)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="inventory"] > span:first-child{transform-origin:50% 100%;transform:translateY(13.65%) scale(1.1143)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="catalog"] > span:first-child{transform-origin:50% 100%;transform:translateY(10.86%) scale(1.0833)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="invoices"] > span:first-child{transform-origin:50% 100%;transform:translateY(1.00%) scale(0.9512)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="opportunities"] > span:first-child{transform-origin:50% 100%;transform:translateY(-1.08%) scale(0.9286)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="settings"] > span:first-child{transform-origin:50% 100%;transform:translateY(-4.97%) scale(0.8864)}
-html[data-cdq-icon-style="metal-music"] body .bottom-nav > [data-workspace-route="trash"] > span:first-child{transform-origin:50% 100%;transform:translateY(1.13%) scale(0.9750)}
 
 /* Approved October leather. The hide, pressed panel and sewn rim are independent materials.
    The eight-slice rim contains only the photographed edge; the center stays transparent. */

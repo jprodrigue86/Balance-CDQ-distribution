@@ -48,8 +48,12 @@ export function capacityErrorV2874(value,capacity,unit=''){
 export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=''}={}){
   const fields=new Set(names.map(rangeFieldNameV2819)),loads=[...fields].filter(n=>/^charge_point_\d+_charge_utilisee(?:_2)?$/.test(n));
   const precision=family==='precision'||fields.has('type_plateau')||fields.has('_cdq_precision12_last_focus');
-  const count=precision?7:6;
-  if(loads.length!==count||!Array.from({length:count},(_,i)=>`charge_point_${i+1}_charge_utilisee`).every(n=>fields.has(n)))return null;
+  // Truck and rail have one additional manual row. Multi-head pairs belong
+  // to individual heads and are not a series of increasing test loads.
+  const rows=loads.length;
+  const extraRow=rows===7 && (family==='camion'||family==='train'||fields.has('B4_Aller_P1_AvantCorrection'));
+  if(precision ? rows!==7 : rows!==6 && !extraRow)return null;
+  if(!Array.from({length:rows},(_,i)=>`charge_point_${i+1}_charge_utilisee`).every(n=>fields.has(n)))return null;
   const match=String(value??'').trim().match(/^([\d\s\u00a0\u202f.,]+?)\s*([a-zé]+)?$/i);
   if(!match)return null;
   let range=decimal(match[1]);if(!range)return null;
@@ -75,10 +79,18 @@ export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=
     start=Math.min(start,candidates.length-3);
     points=[...candidates.slice(start,start+3).map(c=>c.p),...Array.from({length:4},(_,i)=>mul(quarter,ratio(BigInt(i+1))))];
   }else{
-    const step=div(range,ratio(6n));
-    if((step.n*10n)%step.d===0n)points=Array.from({length:6},(_,i)=>mul(step,ratio(BigInt(i+1))));
-    else if(reportUnit?.n===1000n&&reportUnit.d===1n&&range.n===200n&&range.d===1n)points=[20n,40n,80n,120n,160n,200n].map(n=>ratio(n));
-    else return null;
+    for(const count of [6,5,4]){
+      const step=div(range,ratio(BigInt(count)));
+      if((step.n*10n)%step.d===0n && aligned(step,e)){
+        points=Array.from({length:count},(_,i)=>mul(step,ratio(BigInt(i+1))));
+        break;
+      }
+      if(count===6 && reportUnit?.n===1000n && reportUnit.d===1n && range.n===200n && range.d===1n){
+        const approved=[20n,40n,80n,120n,160n,200n].map(n=>ratio(n));
+        if(approved.every(p=>aligned(p,e))){points=approved;break;}
+      }
+    }
+    if(!points)return null;
   }
   if(points.some(p=>!aligned(p,e)))return null;
   const values=points.map(textNumber);return values.includes(null)?null:values;
@@ -129,7 +141,7 @@ export function installVerifiedRangeV2756({surface,names,enabled,read,write,chan
       const stem=field.replace('charge_utilisee','');
       if(['avant_correction','apres_correction'].some(s=>nonempty(read(stem+s)))){owned.delete(field);manual.add(field);continue;}
       const value=points?.[Number(field.match(/^charge_point_(\d+)/)[1])-1]??'';
-      if(!points&&!owned.has(field))continue;
+      if(!value&&!owned.has(field))continue;
       owned.set(field,value);
       if(previous!==value){write(field,value);mutated=true;}
     }}finally{writing=false;}

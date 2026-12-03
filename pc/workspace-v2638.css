@@ -9,8 +9,8 @@ html.cdq-mobile-layout .company-button{flex:1 1 0!important;min-width:0!importan
 html.cdq-mobile-layout body .bottom-nav{z-index:2147483500!important;border-top:1px solid var(--cdq-line)!important;background:var(--cdq-page)!important}
 html.cdq-mobile-layout body .bottom-nav .bottom-nav-item{position:relative!important;flex-shrink:0!important;--cdq-accent:var(--cdq-nav-accent)}
 html.cdq-mobile-layout body .bottom-nav .bottom-nav-item::after{display:block!important;content:''!important;position:absolute!important;bottom:0!important;left:20%!important;right:20%!important;height:3px!important;border-radius:3px!important;background:transparent!important}
-html.cdq-mobile-layout body .bottom-nav .bottom-nav-item[data-cdq-current="true"]::after{background:var(--cdq-nav-accent,var(--cdq-accent))!important;box-shadow:0 0 5px var(--cdq-nav-accent,var(--cdq-accent))!important}
-html.cdq-mobile-layout body .bottom-nav .bottom-nav-item small{color:var(--cdq-nav-accent,var(--cdq-accent))!important;-webkit-text-fill-color:var(--cdq-nav-accent,var(--cdq-accent))!important;text-shadow:0 0 7px var(--cdq-nav-accent)!important}
+html.cdq-mobile-layout body .bottom-nav .bottom-nav-item[data-cdq-current="true"]::after{background:var(--cdq-nav-accent,var(--cdq-accent))!important;box-shadow:var(--cdq-nav-indicator-shadow,0 0 5px var(--cdq-nav-accent,var(--cdq-accent)))!important}
+html.cdq-mobile-layout body .bottom-nav .bottom-nav-item small{color:var(--cdq-nav-label,var(--cdq-nav-accent,var(--cdq-accent)))!important;-webkit-text-fill-color:var(--cdq-nav-label,var(--cdq-nav-accent,var(--cdq-accent)))!important;text-shadow:var(--cdq-nav-text-shadow,0 0 7px var(--cdq-nav-accent))!important}
 html.cdq-mobile-layout body .bottom-nav .cdq-workspace-icon{color:var(--cdq-nav-accent,var(--cdq-accent));background:none!important;display:grid!important;place-items:center!important;filter:none!important}
 html.cdq-mobile-layout body .bottom-nav .cdq-workspace-icon::after{display:none!important}
 html.cdq-mobile-layout body .bottom-nav .cdq-workspace-icon :is(svg,img){display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:contain;stroke:currentColor;filter:none!important}
@@ -105,19 +105,18 @@ html.cdq-mobile-layout #cdqCreateClientV2640[hidden],html.cdq-mobile-layout .cdq
 #cdqClientActionsV2640 [data-balance-list-status]{flex:1 0 100%;margin:0;font-size:13px;color:var(--cdq-muted)}
 
 /* V26.71: use the approved Inventaire heading on every workspace page. */
-body [data-cdq-heading-v2671]{display:flex!important;align-items:center!important;gap:10px!important;position:sticky!important;top:0!important;padding:9px 12px 8px!important;margin-top:0!important;margin-bottom:0!important;border-bottom:1px solid var(--cdq-line,#0f5374)!important;background:var(--cdq-surface,#101820)!important;font-family:Arial,Helvetica,sans-serif!important}
+body [data-cdq-heading-v2671]{display:block!important;position:sticky!important;top:0!important;padding:0!important;margin-top:0!important;margin-bottom:0!important;border-bottom:1px solid var(--cdq-section-accent,#2D68AF)!important;background:var(--cdq-surface,#101820)!important;font-family:Arial,Helvetica,sans-serif!important}
 body [data-cdq-heading-v2671] .cdq-im-head{width:100%}
 body [data-cdq-heading-v2671]>img{width:44px!important;height:44px!important;object-fit:contain}
-body [data-cdq-heading-title-v2671]{display:block!important;flex:1;min-width:0;margin:0!important;font:950 25px/normal Arial,Helvetica,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important;text-transform:none!important;color:var(--cdq-ink,#eef8ff)!important}
-body [data-cdq-heading-subtitle-v2671]{display:block!important;margin:1px 0 0!important;padding:0!important;font:400 13px/normal Arial,Helvetica,sans-serif!important;letter-spacing:normal!important;color:var(--cdq-muted,#2fe9ff)!important}
+body [data-cdq-heading-title-v2671]{display:block!important;flex:1;min-width:0;margin:0!important;font:950 22px/1.2 Arial,Helvetica,sans-serif!important;letter-spacing:.01em!important;text-shadow:none!important;text-transform:none!important;color:var(--cdq-ink,#eef8ff)!important}
+body [data-cdq-heading-subtitle-v2671]{display:block!important;min-height:1.25em;margin:1px 0 0!important;padding:0!important;font:400 13px/1.25 Arial,Helvetica,sans-serif!important;letter-spacing:normal!important;color:var(--cdq-muted,#2fe9ff)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body [data-cdq-heading-v2671]>:is(div,h2){flex:1;min-width:0}
-body :is([data-cdq-heading-close-v2671],[data-cdq-heading-back-v2671]){flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--cdq-line,#2f6c88)!important;border-radius:12px!important;background:var(--cdq-raised,#0a1821)!important;color:var(--cdq-ink,#fff)!important;line-height:0!important;transform:none!important;align-self:center!important}
+body :is([data-cdq-heading-close-v2671],[data-cdq-heading-back-v2671]){flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--cdq-ink,#fff)!important;line-height:0!important;transform:none!important;align-self:center!important}
 body :is([data-cdq-heading-close-v2671],[data-cdq-heading-back-v2671])>svg{display:block!important;flex:0 0 24px!important;width:24px!important;height:24px!important;margin:0!important;padding:0!important;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 body [data-cdq-heading-back-v2671][hidden]{display:none!important}
 body :is([data-cdq-heading-close-v2671],[data-cdq-heading-back-v2671]):focus-visible{outline:2px solid var(--cdq-accent,#49d5ef);outline-offset:2px}
 html.cdq-mobile-layout #cdqReportOverlayV2578 .cdq-report-sheet-v2578{padding-top:0!important}
 #cdqReportOverlayV2578 [data-cdq-heading-v2671]{margin-left:-12px;margin-right:-12px}
-@media(max-width:460px){body [data-cdq-heading-v2671]{padding-left:9px!important;padding-right:9px!important}body [data-cdq-heading-title-v2671]{font-size:22px!important}}
 
 /* The dialog must stay inside the viewport; the method body owns scrolling. */
 html.cdq-mobile-layout #cdqCalibrationDialogV2565{position:fixed!important;box-sizing:border-box!important;height:calc(100dvh - var(--cdq-workspace-top) - var(--cdq-workspace-bottom))!important;min-height:0!important;overflow:hidden!important}
@@ -152,7 +151,7 @@ html.cdq-mobile-layout body.cdq-role-lecture .bottom-nav > #folderActionButton{d
 @media(min-width:760px){.cdq-calcul-tabs-v2668{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* V26.75: symmetric columns center the title on the page, with one close action. */
-body [data-cdq-heading-layout-v2675]{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;column-gap:10px!important}
+body [data-cdq-heading-layout-v2675]{box-sizing:border-box!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;column-gap:10px!important;min-height:64px!important;padding:9px 12px 8px!important}
 body [data-cdq-heading-center-v2675]{grid-column:2!important;grid-row:1!important;text-align:center!important;min-width:0!important}
 body [data-cdq-heading-center-v2675] :is([data-cdq-heading-title-v2671],[data-cdq-heading-subtitle-v2671]){text-align:center!important}
 body [data-cdq-heading-icon-v2675]{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center;justify-content:center;width:44px!important;height:44px!important}
@@ -163,8 +162,8 @@ body #cdqInventoryModernV2592 #cdqImBack,body #cdqReportOverlayV2578 [data-cdq-h
 body #cdqInvoicePageV2590 .cdq-invoice-tech{margin-top:12px!important}
 .cdq-corners-v2677{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.cdq-corner-v2677{border:1px solid var(--cdq-line,#586875);border-radius:12px;background:var(--cdq-raised,#17222c);padding:16px;display:grid;gap:9px;min-width:0}.cdq-corner-v2677 input{width:100%;box-sizing:border-box}.cdq-corner-v2677 small{min-height:1.3em}.cdq-corner-v2677[data-corner=rearLeft]{grid-row:1}.cdq-corner-v2677[data-corner=rearRight]{grid-row:1;grid-column:2}
 
-#cdqTrashPageV2713{--cdq-accent:#ff3544}
-#cdqTrashPageV2713 .cdq-workspace-head{border-bottom-color:#ff3544!important}
+#cdqTrashPageV2713{--cdq-accent:var(--cdq-section-accent,#ff3544)}
+#cdqTrashPageV2713 .cdq-workspace-head{border-bottom-color:var(--cdq-section-accent,#ff3544)!important}
 .cdq-trash-row-v2713 .open{min-width:0;flex:1;display:flex;align-items:center;gap:12px}
 .cdq-trash-row-v2713 .open span{min-width:0;overflow-wrap:anywhere}
 .cdq-trash-row-v2713 [data-trash-restore]{flex:0 0 auto}
@@ -204,7 +203,7 @@ body #cdqInvoicePageV2590 .cdq-invoice-tech{margin-top:12px!important}
 
 /* Center the cross within each page's existing hit area. */
 #deadline-panel [data-field="close"] { --cdq-close-ink:var(--deadline-gold); }
-#cdqSettingsModalV2294 .cdq-settings-close-v2708 { --cdq-close-ink:#af8bdc; }
+#cdqSettingsModalV2294 .cdq-settings-close-v2708 { --cdq-close-ink:var(--cdq-section-accent,#af8bdc); }
 html body :is([data-cdq-heading-close-v2671],#cdqSettingsModalV2294 .cdq-settings-close-v2708,#deadline-panel [data-field="close"]) {
   display:grid!important; place-items:center!important; padding:0!important; line-height:1!important;
 }
@@ -214,3 +213,14 @@ html body button > svg[data-page-cross] {
   fill:none!important; stroke:currentColor!important; stroke-width:2.25; stroke-linecap:round;
   pointer-events:none;
 }
+
+/* V29.67: one outer rule and one 44 px icon/title/close grid on every menu.
+   Inventory is the only header whose grid is nested; it must not add a second rule. */
+html.cdq-mobile-layout body [data-cdq-heading-v2671]{border-bottom:1px solid var(--cdq-section-accent,#2D68AF)!important}
+html.cdq-mobile-layout body [data-cdq-heading-v2671] [data-cdq-heading-layout-v2675]{min-height:63px!important;border-bottom:0!important}
+html body :is(.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqSettingsModalV2294) [data-cdq-heading-close-v2671]{border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-settings-head-v2967{flex:0 0 auto!important}
+html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-settings-close-v2708,
+html body #deadline-panel [data-field="close"]{position:static!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body #cdqSettingsModalV2294#cdqSettingsModalV2294 [data-cdq-heading-subtitle-v2671]{font:400 13px/1.25 Arial,Helvetica,sans-serif!important}
+html body #cdqInventoryModernV2592 [data-cdq-heading-close-v2671]>svg[data-close-artwork-v2963]{width:88%!important;height:88%!important;flex:0 0 auto!important}

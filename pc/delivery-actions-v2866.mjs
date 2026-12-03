@@ -18,16 +18,26 @@ export function installDeliveryActions(doc=document){
  if(!publish||!email||!modal)throw Error('Les options de livraison ne sont pas disponibles.');
  const button=modal.querySelector('.confirm-button');
  function read(){const a={publish:publish.checked===true,email:email.checked===true};if(!validActions(a))throw Error('Choisissez publier, envoyer par courriel, ou les deux.');return a;}
- function render(){
-  const p=publish.checked===true,e=email.checked===true;
-  const visits=doc.defaultView?.cdqDeliveryVisitsV2866;visits?.show(p);button.disabled=!p&&!e||p&&!visits?.ready;button.textContent=p?(e?'Convertir, publier et envoyer':'Convertir et publier'):'Convertir et envoyer';
-  for(const id of ['emailDestinataire','messageEmail']){const field=doc.getElementById(id);if(field){field.disabled=!e;field.closest('.modal-section').hidden=!e;}}
-  for(const id of ['cdqSendSaveRecipientV2553','cdqSendRecipientStatusV2553']){const field=doc.getElementById(id);if(field)field.hidden=!e;}
-  const help=doc.getElementById('sendModeHelp');if(help)help.textContent=e?'Les PDF non modifiables sélectionnés seront archivés et joints en ZIP au courriel (18 Mio maximum).'+(p?' Ils seront aussi publiés.':' Aucune publication.'):'Les PDF non modifiables sélectionnés seront archivés et publiés. Aucun courriel.';
-  const extra=doc.getElementById('cdqSendPdfHelpV2750');if(extra)extra.textContent='Les sources restent modifiables. Les mêmes copies finales sont utilisées pour les actions choisies.';
-  const section=modal.querySelector('.send-mode-section');
-  if(section){const label=section.querySelector(':scope > label');if(label)label.textContent='Copies finales';const strong=section.querySelector('strong'),small=section.querySelector('small');if(strong)strong.textContent='PDF non modifiables';if(small)small.textContent='Seulement les documents de votre sélection.';}
+function render() {
+  const publication = publish.checked === true;
+  const mail = email.checked === true;
+  const visits = doc.defaultView?.cdqDeliveryVisitsV2866;
+  visits?.show(publication);
+  button.disabled = (!publication && !mail) || (publication && !visits?.ready);
+  button.textContent = publication
+    ? (mail ? 'Convertir, publier et envoyer' : 'Convertir et publier')
+    : (mail ? 'Convertir et envoyer' : 'Convertir');
+  for (const id of ['emailDestinataire', 'messageEmail']) {
+    const field = doc.getElementById(id);
+    field.disabled = !mail;
+    field.closest('.modal-section').hidden = !mail;
+  }
+  const format = doc.getElementById('sendModeHelp');
+  format.textContent = mail
+    ? 'Les PDF seront archivés et joints au courriel dans un ZIP de 18 Mio maximum.'
+    : (publication ? 'Une copie PDF non modifiable de chaque rapport sera archivée et publiée.' : 'Sélectionnez au moins une action.');
  }
+
  function reset(){publish.checked=true;email.checked=false;render();}
  publish.addEventListener('change',render);email.addEventListener('change',render);
  reset();return {read,render,reset,assertTicket,complete,validActions};

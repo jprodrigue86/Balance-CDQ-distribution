@@ -13,9 +13,9 @@ export function describeDue(due,today) {
   return {...info,label:french(info.date,false)+' · '+(days<0?'En retard de '+(-days)+' j':days===0?'Aujourd’hui':'Dans '+days+' j')};
 }
 export function indexedRows(company,result) {
-  if(result?.clientId!==company.id || result.deadlineIndex!==1 || !Array.isArray(result.items)) throw Error('Index d’échéances indisponible');
+  if(result?.clientId!==company.id || result.deadlineIndex!==1 || result.sourcePolicy!==3 || !Array.isArray(result.items)) throw Error('Index d’échéances indisponible');
   const seen=new Set();
-  return result.items.map(row=>{
+  return result.items.filter(row=>['google-sheet','editable-pdf'].includes(row.sourceKind)).map(row=>{
     if(!/^(native|legacy):[\w-]+$/.test(row.identity) || seen.has(row.identity)) throw Error('Identité de balance incohérente');
     seen.add(row.identity);
     return {...row,clientId:company.id,client:company.nom,city:company.ville||'',region:company.region||'',

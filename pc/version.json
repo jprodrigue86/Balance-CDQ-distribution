@@ -1,22 +1,37 @@
 {
-  "version": "29.53",
-  "scope": "publication-pdf",
+  "version": "29.67",
+  "scope": "current-report-templates-2967",
   "candidateOnly": false,
   "published": true,
   "runtimeQualificationComplete": false,
   "authenticatedDriveTested": false,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582",
-  "build": "2026.11.29-v29.53-publication-pdf",
+  "release": "04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202",
+  "build": "2026.12.01-v29.67-pc-shared",
   "androidSourceBuild": "2026.11.29-v29.53-publication-pdf",
-  "files": 1256,
+  "files": 1059,
   "derivationBase": {
-    "version": "29.52",
-    "sourceCommit": "feb723dbc908ffd52b85f70cf2cb59276b58d7e0",
-    "release": "72d289a165415bad0ba567656c83413594ba519f86b2896b1a7c1bbf73b5d46b"
+    "version": "29.53",
+    "sourceCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
+    "release": "31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582",
+    "distributionCommit": "8a954831c5965e801ac7dfd7568affd4acbbf33b"
   },
-  "sourceCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
-  "publicationCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
-  "buildRunId": "46297775526"
+  "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
+  "publicationCommit": "1644d17e99a691356d247d73a059c7f16db51412",
+  "buildRunId": "47150845237",
+  "sharedWebReferenceSource": {
+    "sourceCommit": "f32d8cd5b93c012ff5ea56860b03aa339ee56453",
+    "kind": "shared-web-port-with-PC-adaptations",
+    "nativeAndroidPorted": false
+  },
+  "platformRuntimeVerified": true,
+  "pendingAcceptanceChecks": [
+    "field-background-notification",
+    "field-notification-acknowledgement"
+  ],
+  "authenticatedDriveCoverage": {
+    "testedSource": "28b30c0c41ae78df3a3147b92406dc17181aed66",
+    "basis": "signed-component-equivalence"
+  }
 }

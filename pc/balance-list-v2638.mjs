@@ -132,6 +132,14 @@ function schedulePublicationRead(id){
  },delay);
  publicationReads.set(k,timer);
 }
+function verifyListReceipt(result,id,current){
+ if(result.clientId!=null&&String(result.clientId)!==String(id)||!Number.isSafeInteger(result.revision)||result.revision<1){
+  throw Object.assign(Error('Les données reçues ne correspondent pas à cette liste de balances.'),{code:'INVALID_LIST_RESPONSE'});
+ }
+ if(current?.revision>result.revision&&(!current.reportId||!result.reportId||current.reportId===result.reportId)){
+  throw Object.assign(Error('Une version plus récente de la liste est déjà disponible. Actualisez la liste.'),{code:'STALE_LIST_RESPONSE'});
+ }
+}
 async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false}={}){
  const api=engineV2754(),k=key(id),stamp=epoch,account=calibrationIdentity().email;
  if(!api||!engineListsV2754.has(k)&&!hydrate)return null;
@@ -167,6 +175,7 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
    if(!unmanaged||entry)throw Object.assign(Error('La vérification de la liste est incomplète. La copie existante reste consultable.'),{code:'ENGINE_LIST_INCOMPLETE'});
    return null;
   }
+  verifyListReceipt(result,id,engineListsV2754.get(k));
   const old=states.get(k)||{},rows=engineMergedRowsV2754(id,result.items),entry=engineListsV2754.get(k)||{fingerprint:clientFingerprint(id)},publishing=['pending','running'].includes(result.pdf?.status),externalImportPendingV2885=(entry.externalImportPendingV2885===true||entry.reconciliationRequired&&publishing)&&!confirmedListFormatV2885(result),reconciliationRequired=(typeof result.reconciliationRequired==='boolean'?result.reconciliationRequired:!repair&&!!entry.reconciliationRequired&&!confirmedListFormatV2885(result))||externalImportPendingV2885,pdf=reconciliationRequired?{...result.pdf,status:'conflict',errorCode:'CONFLICT_EXTERNAL_DRIVE'}:result.pdf,managed=new Map(entry.managed||[]),externalRevision=preparedExternalRevisionV2885(result,id,old.fileId||entry.pdf?.fileId||result.pdf?.fileId);
   for(const row of result.items)if(row.reportId&&row.pdf?.fileId&&row.pdf?.driveRevision)managed.set(String(row.pdf.fileId),String(row.pdf.driveRevision));
   const baseline={...entry,clientId:String(id),revision:result.revision,indexFormatVersion:result.indexFormatVersion,sourceReadCacheV2791:balanceEngineReadCacheV2791(result,id),reportId:result.reportId||entry.reportId,managed:[...managed],pdf,reconciliationRequired,externalImportPrepared:!!externalRevision,externalRevision,externalImportPendingV2885,publicationStatusV2885:result.pdf?.status||'',polls:publishing&&entry.revision===result.revision?entry.polls||0:0};engineListsV2754.set(k,baseline);
@@ -206,10 +215,12 @@ async function importEngineIndexV2754(id,state,{externalRevision=null,bootstrapC
  const promise=api.call('importIndex',{clientId:String(id),listFileId:state.fileId,listRevision:state.updatedAt,listDestinationId:state.folderId,clientName,sources,rows,listFormatVersion:listFormatVersionV2885,...(externalRevision?{reconcileExternal:true,externalRevision}:{})}).then(result=>{
   if(stamp!==epoch||account!==calibrationIdentity().email||!canWrite()||!result?.baselineComplete)return null;
   const current=states.get(k);if(!current||JSON.stringify([current.fileId,current.folderId,current.updatedAt])!==listIdentity||(bootstrapCurrent?!bootstrapCurrent():clientFingerprint(id)!==fingerprint))return null;
+  const latest=engineListsV2754.get(k);
+  verifyListReceipt(result,id,latest);
   // Activation follows a complete index whose source revisions GAS verified
   // against Drive. Until this acknowledgement the legacy list remains active.
   const externalImportPendingV2885=!!externalRevision&&!confirmedListFormatV2885(result),reconciliationRequired=result.reconciliationRequired===true||externalImportPendingV2885,pdf=reconciliationRequired?{...result.pdf,status:'conflict',errorCode:'CONFLICT_EXTERNAL_DRIVE'}:result.pdf;
-  engineListsV2754.set(k,{...prior,clientId:String(id),clientName,hash,fingerprint,invalidated:false,polls:0,revision:result.revision,indexFormatVersion:result.indexFormatVersion,managed:prior?.managed||[],pdf,reconciliationRequired,externalImportPrepared:false,externalRevision:null,externalImportPendingV2885,publicationStatusV2885:result.pdf?.status||''});
+  engineListsV2754.set(k,{...latest,clientId:String(id),clientName,hash,fingerprint,invalidated:false,polls:0,revision:result.revision,indexFormatVersion:result.indexFormatVersion,managed:latest?.managed||[],pdf,reconciliationRequired,externalImportPrepared:false,externalRevision:null,externalImportPendingV2885,publicationStatusV2885:result.pdf?.status||''});
   states.set(k,{...current,reconciliationRequired,enginePdfV2754:pdf,engineBaselineV2754:engineListsV2754.get(k)});persistClient(id);
   return refreshEngineListV2754(id);
  }).finally(()=>{if(engineImportsV2754.get(k)===promise)engineImportsV2754.delete(k);publishBackground();});

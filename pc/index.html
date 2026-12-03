@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="29.53" data-cdq-pc-release="31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="29.67" data-cdq-pc-release="04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -481,7 +481,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '2026.11.29-v29.53-publication-pdf';
+const CDQ_PWA_BUILD = '2026.12.01-v29.67-pc-shared';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -611,6 +611,7 @@ let selectorReady = false;
 let iframeLoaded = false;
 let selectorAwaitingAccess = false;
 let accessWaitTimer = null;
+let cdqAccessWaitPhaseV2967 = 'server';
 let selectorWindow = null;
 let selectorOrigin = '';
 let backendBuild = '';
@@ -755,6 +756,10 @@ function envoyerCredentialGoogleV42(reponse){
   if(!defi || !selectorWindow || !selectorOrigin || !reponse || !reponse.credential)return;
   const credential=String(reponse.credential||'');
   if(!credential || credential.length>6000)return;
+  if(defi.expiresAt && defi.expiresAt<=Date.now()){
+    replyToSelector(selectorWindow,{type:'CDQ_GOOGLE_AUTH_RETRY',authProtocol:42});
+    return;
+  }
   document.getElementById('load-title').textContent='Vérification du compte Google';
   document.getElementById('load-message').textContent='Un instant…';
   document.getElementById('google-button-container').innerHTML='';
@@ -776,6 +781,8 @@ async function afficherConnexionGoogleV42(data){
     clientId:String(data.clientId || (globalThis.CDQ_GOOGLE_AUTH_CONFIG||{}).clientId || ''),
     expiresAt:Number(data.expiresAt)||0
   };
+  if(cdqAccessWaitPhaseV2967==='google-user')cdqAccessWaitPhaseV2967='server';
+  cdqArmAccessWaitV2967();
   clearTimeout(loadingTimer);clearTimeout(slowLoadingTimer);clearTimeout(hideLoadingTimer);
   loading.style.display='none';
   app.style.visibility='hidden';
@@ -796,6 +803,10 @@ async function afficherConnexionGoogleV42(data){
   if(!cdqGoogleChallengeV42.clientId){
     document.getElementById('load-message').textContent='La configuration Google de Balance CDQ est incomplète.';
     fallback.hidden=false;return;
+  }
+  if(!cdqGoogleChallengeV42.expiresAt || cdqGoogleChallengeV42.expiresAt>Date.now()){
+    cdqAccessWaitPhaseV2967='google-user';
+    cdqStopAccessWaitV2967();
   }
   if(window.BalanceCDQNative){
     touchHelp.textContent='Connexion Google sécurisée. Retour automatique dans Balance CDQ.';
@@ -838,6 +849,8 @@ async function afficherConnexionGoogleV42(data){
 
 function masquerConnexionGoogleV42(){
   cdqGoogleChallengeV42=null;
+  if(cdqAccessWaitPhaseV2967==='google-user')cdqAccessWaitPhaseV2967='server';
+  cdqArmAccessWaitV2967();
   const container=document.getElementById('google-button-container');
   if(container)container.innerHTML='';
   document.getElementById('google-connect').hidden=true;
@@ -890,6 +903,10 @@ function isSelectorMessage(event) {
 
 function replyToSelector(source, payload) {
 if (source !== selectorWindow || !selectorOrigin) return;
+if(payload && (payload.type==='CDQ_GOOGLE_AUTH_RETRY' || payload.type==='CDQ_GOOGLE_CREDENTIAL')){
+cdqAccessWaitPhaseV2967='server';
+cdqArmAccessWaitV2967();
+}
 try { source.postMessage(payload, selectorOrigin); } catch(e) {}
 }
 
@@ -923,27 +940,19 @@ function armLoadingTimeout() {
   },45000);
 }
 
-function recevoirEtatAcces(state) {
-if (!['pending','input','ready'].includes(state)) return;
-if(state!==cdqFrameAccessV2751){
-  cdqAfterReadyWorkV20261114.reset();
-  cdqFrameAccessV2751=state;cdqFirstFrameStableV2543=false;cdqFirstFrameStableSourceV2543='';
-  clearTimeout(hideLoadingTimer);
-  if(state==='ready'){loading.style.display='grid';app.style.visibility='hidden';}
+function cdqStopAccessWaitV2967(){
+clearTimeout(accessWaitTimer);
+accessWaitTimer=null;
 }
-const authMask=document.getElementById('cdq-auth-bottom-mask-v2507');
-if(authMask)authMask.classList.toggle('cdq-auth-ready-v2507',state==='ready');
-const wasPending = selectorAwaitingAccess;
-selectorAwaitingAccess = state === 'pending';
-if (selectorAwaitingAccess) {
-// Authorization can change within the same already prepared local frame.
-clearTimeout(cdqFirstFrameFallbackV2543);
-clearTimeout(hideLoadingTimer);
-loading.style.display='grid';app.style.visibility='hidden';
-// Dernier secours si le Selector cesse complètement de répondre.
-if (!wasPending) accessWaitTimer = setTimeout(() => {
-if (!selectorAwaitingAccess) return;
 
+function cdqArmAccessWaitV2967(){
+if(accessWaitTimer!==null || !selectorAwaitingAccess || cdqAccessWaitPhaseV2967!=='server')return;
+const generation=loadGeneration;
+const timer=setTimeout(()=>{
+if(accessWaitTimer!==timer)return;
+accessWaitTimer=null;
+if(generation!==loadGeneration || !selectorAwaitingAccess || cdqAccessWaitPhaseV2967!=='server')return;
+cdqAccessWaitPhaseV2967='expired';
 loading.style.display='none';
 loadHelp.style.display='flex';
 document.getElementById('load-title').textContent='Connexion Balance CDQ';
@@ -954,9 +963,32 @@ const touch=document.getElementById('google-touch-fallback');if(touch)touch.hidd
 const help=document.getElementById('google-touch-help');if(help)help.hidden=true;
 document.getElementById('load-retry').hidden=false;
 document.getElementById('open-direct').hidden=true;
-}, 90000);
+},90000);
+accessWaitTimer=timer;
+}
+
+function recevoirEtatAcces(state) {
+if (!['pending','input','ready'].includes(state)) return;
+if(state!==cdqFrameAccessV2751){
+  cdqAfterReadyWorkV20261114.reset();
+  cdqFrameAccessV2751=state;cdqFirstFrameStableV2543=false;cdqFirstFrameStableSourceV2543='';
+  clearTimeout(hideLoadingTimer);
+  if(state==='ready'){loading.style.display='grid';app.style.visibility='hidden';}
+}
+const authMask=document.getElementById('cdq-auth-bottom-mask-v2507');
+if(authMask)authMask.classList.toggle('cdq-auth-ready-v2507',state==='ready');
+selectorAwaitingAccess = state === 'pending';
+if (selectorAwaitingAccess) {
+// Authorization can change within the same already prepared local frame.
+clearTimeout(cdqFirstFrameFallbackV2543);
+clearTimeout(hideLoadingTimer);
+if(cdqAccessWaitPhaseV2967!=='server')return;
+loading.style.display='grid';app.style.visibility='hidden';
+// Dernier secours si le Selector cesse complètement de répondre.
+cdqArmAccessWaitV2967();
 } else {
-clearTimeout(accessWaitTimer);
+cdqAccessWaitPhaseV2967='server';
+cdqStopAccessWaitV2967();
 loadHelp.style.display = 'none';
 masquerMurApresDelaiMinimum();
 }
@@ -1022,7 +1054,9 @@ selectorAwaitingAccess = false;
 cdqFirstFrameStableV2543=false;
 cdqFirstFrameStableSourceV2543='';
 clearTimeout(cdqFirstFrameFallbackV2543);
-clearTimeout(accessWaitTimer);
+cdqAccessWaitPhaseV2967='server';
+cdqGoogleChallengeV42=null;
+cdqStopAccessWaitV2967();
 
 selectorWindow = null;
 selectorOrigin = '';
@@ -1328,7 +1362,14 @@ if(data.type==='CDQ_PREWARM_READER_V2554'){
   return;
 }
 
-if(data.type==='CDQ_INTERFACE_FAILED_V2652'){loadHelp.style.display='flex';document.getElementById('load-title').textContent='Préparation de l’interface';document.getElementById('load-message').textContent='Une image ou un module n’a pas pu être chargé. Réessayez le chargement.';return;}
+if(data.type==='CDQ_INTERFACE_FAILED_V2652'){
+  const googleAction=document.getElementById('google-touch-fallback');
+  if(cdqGoogleChallengeV42 && googleAction?.hidden===false)return;
+  loadHelp.style.display='flex';
+  document.getElementById('load-title').textContent='Préparation de l’interface';
+  document.getElementById('load-message').textContent='Une image ou un module n’a pas pu être chargé. Réessayez le chargement.';
+  return;
+}
 if(data.type==='CDQ_SELECTOR_READY' || (data.type==='CDQ_ACCESS_STATE' && data.state!=='pending'))replyToSelector(event.source,{type:'CDQ_FIRST_FRAME_ARM_V2543',generation:loadGeneration});
 if(data.type==='CDQ_FIRST_FRAME_STABLE_V2543'){
   if(Number(data.generation)!==loadGeneration||data.state!==cdqFrameAccessV2751||data.state==='pending')return;
