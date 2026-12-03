@@ -27,7 +27,8 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
  }
  async function mark(key,state,message=''){
   if(!key)return;
-  return tx(['drafts'],'readwrite',(t,done)=>{const store=t.objectStore('drafts'),r=store.get(key);r.onsuccess=()=>{if(!r.result)return;const next={...r.result,state,message};
+  return tx(['drafts'],'readwrite',(t,done)=>{const store=t.objectStore('drafts'),r=store.get(key);r.onsuccess=()=>{if(!r.result||r.result.state==='confirmed')return;
+   const next={...r.result,state,message};
    // Only an exact confirmed receipt permits removing the duplicate artifact.
    // Unconfirmed and conflicting answers/PDFs remain complete and recoverable.
    if(state==='confirmed'){delete next.record;}

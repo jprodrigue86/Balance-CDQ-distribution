@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.67" data-cdq-pc-release="04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202">
+<html data-cdq-pc-version="29.68" data-cdq-pc-release="15deb84cadccec344c07798b7a2d8e9e9758e0322c9cff28b8d4ca7f569635fa">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -953,7 +953,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.12.01-v29.67-pc-shared">
+<meta name="cdq-package-build" content="2026.12.03-v29.68-pc-shared">
 
 
 <script id="cdqBridgeV23">
@@ -1007,7 +1007,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.12.01-v29.67-pc-shared'
+    build:'2026.12.03-v29.68-pc-shared'
   });
 }
 
@@ -1020,7 +1020,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.12.01-v29.67-pc-shared'
+        build:'2026.12.03-v29.68-pc-shared'
       });
     }
   } catch(e) {}
@@ -12358,7 +12358,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.12.01-v29.67-pc-shared";
+  const CDQ_BUILD = "2026.12.03-v29.68-pc-shared";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13832,9 +13832,24 @@ window.cdqPendingSendRows2967=()=>{
     const c=row.command;
     const phase=row.review?(row.reason||'Vérification requise dans le dossier du client.'):navigator.onLine===false?'En pause jusqu’au retour du réseau.':
       c.clientId!==String(compagnieSelectionnee||'')?'Ouvrez le dossier du client pour reprendre la préparation.':'En attente de confirmation du serveur.';
-    return {owner:owner.trim().toLowerCase(),source:'send-request',jobId:row.intentId,clientId:c.clientId,clientName:c.companyName,
+    return {owner:owner.trim().toLowerCase(),source:'send-request',jobId:row.intentId,clientId:c.clientId,clientName:c.companyName,canCancel:!row.submitted&&!row.jobId,
       fileName:'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
   });
+};
+window.cdqCancelPendingSend2968=async function(task){
+  const owner=String(utilisateurCourantEmail||'');
+  const authorized=()=>cdqAccessState==='ready'&&owner===String(utilisateurCourantEmail||'')&&task.owner===owner.trim().toLowerCase();
+  if(!authorized()||!confirm('Annuler la préparation de cet envoi ? Les documents seront conservés.'))return;
+  try{
+    const row=sendOutbox2967.entries(owner).find(r=>r.intentId===task.jobId&&r.command.clientId===task.clientId);
+    if(!row)return;
+    await sendOutbox2967.exclusively(row.key,()=>{
+      const current=sendOutbox2967.read(row.key);
+      if(!authorized()||current?.intentId!==row.intentId||current.submitted||current.jobId)
+        throw Error('La demande a déjà changé. Consultez le suivi du serveur.');
+      sendOutbox2967.remove(current);
+    });
+  }catch(error){afficherErreur(error);}finally{window.cdqPendingTasksV20261112?.localChanged?.();}
 };
 window.cdqOpenPendingSend2967=async function(task){
   try{
@@ -15300,7 +15315,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.12.01-v29.67-pc-shared";
+const CDQ_V19_BUILD = "2026.12.03-v29.68-pc-shared";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17988,7 +18003,7 @@ async function cdqOpenPdfInternal(id,preparedRecord){
     const ready=new Promise(resolve=>{openedV2757=resolve;});
     window.addEventListener('message',receive);window.addEventListener('cdq:pdf-save-retired-v2707',retiredV2707);
     if(inPwa){if(!cdqPostToPwa({...openDataV2757(),replacePreviewV2757:replacePreview,priorPhaseV2757:priorPhase}))throw Error('Le lecteur PDF ne répond pas.');}
-    else{frame?.remove();frame=document.createElement('iframe');frame.id='cdqReaderFrame';frame.title=rec.nom;frame.referrerPolicy='origin';frame.src=CDQ_PWA_ORIGIN+'/Balance-CDQ-distribution/reader-v2525.html';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000';window.cdqDesktopModel2?.positionReader(frame);document.body.append(frame);}
+    else{frame?.remove();frame=document.createElement('iframe');frame.id='cdqReaderFrame';frame.title=rec.nom;frame.referrerPolicy='origin';frame.src=location.origin===CDQ_PWA_ORIGIN?new URL('./reader-v2525.html',location.href).href:CDQ_PWA_ORIGIN+'/Balance-CDQ-distribution/pc/reader-v2525.html';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000';window.cdqDesktopModel2?.positionReader(frame);document.body.append(frame);}
     shownV2757=true;await openingAttemptV2757.wait(()=>ready);valid();openingAttemptV2757.phase(preview?'consultation-visible':'editable-visible');
   }
 
@@ -19717,7 +19732,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.12.01-v29.67-pc-shared";
+const CDQ_V20_BUILD = "2026.12.03-v29.68-pc-shared";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20570,7 +20585,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.12.01-v29.67-pc-shared";
+const CDQ_V21_BUILD = "2026.12.03-v29.68-pc-shared";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -25076,7 +25091,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.12.01-v29.67-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.12.03-v29.68-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -27098,6 +27113,19 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 
 <!-- CDQ - Menu Tâches en attente v20261112 : injection autonome dans Selector -->
 <style id="cdqSendPendingStyleV20261112">
+/* The same blue frame as the task strip, limited to the seven client actions. */
+:root body :is(#cdqTopActionsV2204, #cdqClientActionsV2640) > :is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]){
+  border-color:#315b85!important;outline:1px solid #315b85;outline-offset:-1px;
+}
+:root body :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > :is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):focus-visible{outline:2px solid #69b6ff;outline-offset:2px}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968{display:grid;gap:4px;margin:8px 0 9px}
+#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968{display:flex;gap:8px;justify-content:space-between;align-items:baseline;color:var(--cdq-text,#f7f7f7)}
+#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968 > span:last-child{white-space:nowrap;color:#69b6ff;font-variant-numeric:tabular-nums}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress{display:block;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;accent-color:#269dff;background:#263748}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress::-webkit-progress-bar{background:#263748;border-radius:4px}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress::-webkit-progress-value{background:#269dff;border-radius:4px}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 small{color:var(--cdq-muted,#bac3cc);font-variant-numeric:tabular-nums}
+
 /* V3-25: one global, account-bound task center; no blue cards or history clutter. */
 #cdqClientActionsV2640 > .cdq-pending-client-row-v2892{grid-column:1/-1;flex:1 0 100%;min-width:0}
 #cdqClientActionsV2640 > .cdq-pending-client-row-v2892[hidden]{display:none!important}
@@ -27137,7 +27165,59 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 (function(){
   'use strict';
   if(window.cdqPendingTasksV20261112)return;
-  const V='V20261112',overlayId='cdqSendPendingOverlay'+V,buttonId='cdqSendPendingOpen'+V;
+  // Single progress model for the tile, its card, and the Android notification.
+  function taskView2968(t){
+    const raw=t.progressV2968;
+    const progress=raw&&window.cdqSendProgressV2893?.snapshot(raw);
+    if(progress){
+      const counted=Number.isSafeInteger(raw.termine)&&raw.termine>=0&&progress.total>0;
+      return {text:progress.detail, count:counted?progress.prepared+'/'+progress.total+' PDF préparés':'',
+        percent:progress.globalPercent, running:progress.outcome==='running'};
+    }
+    const phases={initializing:'Vérification des rapports',prepare:'Préparation des PDF',
+      preparation:'Préparation des PDF',package:'Assemblage et archivage des PDF',assemblage:'Assemblage et archivage des PDF',
+      activate:'Publication sur la page client',publication:'Publication sur la page client',mail:'Envoi du courriel',envoi:'Envoi du courriel',
+      verification:'Vérification du résultat du courriel'};
+    const defaults={outbox:'Sauvegarde du rapport dans Drive',offline:'Synchronisation de la copie locale',
+      'balance-list':'Mise à jour de la liste de balances',deletion:'Suppression des fichiers',
+      'send-request':'Préparation de la demande d’envoi',runtime:'Récupération de la progression',
+      legacy:'Vérification de l’envoi précédent',native:'Sauvegarde des rapports'};
+    const attention=['bloque','a_verifier','sauvegarde_a_verifier'].includes(t.status);
+    const text=t.phaseLabel||(attention?(t.description||labels[t.status]):'')||phases[t.phase]||t.phase||t.description||defaults[t.source]||t.fileName||'En attente de confirmation';
+    const counted=Number.isSafeInteger(t.prepared)&&t.prepared>=0&&Number.isSafeInteger(t.count)&&t.count>0&&t.prepared<=t.count;
+    return {text,count:counted?t.prepared+'/'+t.count+' PDF préparés':'',percent:null,running:!attention};
+  }
+  function taskSummary2968(t){const p=taskView2968(t);return [p.text,p.count].filter(Boolean).join(' · ');}
+  function taskMeter2968(t){
+    const p=taskView2968(t),wrap=document.createElement('div');
+    wrap.className='cdq-task-meter-v2968';wrap.dataset.taskMeter=t.jobId||'';
+    const line=document.createElement('div');line.className='cdq-meter-line-v2968';
+    const phase=document.createElement('span');phase.textContent=p.text;
+    const percent=document.createElement('span');
+    if(Number.isInteger(p.percent))percent.textContent=p.percent+' %';
+    line.append(phase,percent);wrap.append(line);
+    const bar=document.createElement('progress');bar.max=100;
+    if(Number.isInteger(p.percent))bar.value=p.percent;
+    bar.setAttribute('aria-label',p.text);
+    const description=[p.text,p.count,percent.textContent].filter(Boolean).join(' · ');
+    bar.setAttribute('aria-valuetext',description);bar.title=description;
+    if(p.running||Number.isInteger(p.percent))wrap.append(bar);
+    if(p.count){const count=document.createElement('small');count.textContent=p.count;wrap.append(count);}
+    return wrap;
+  }
+  function cancelReason2968(t){
+    if(t.canCancel||!['runtime','legacy'].includes(t.source)&&!t.protocol)return '';
+    if(t.mailAttempted||t.mailSent||t.progressV2968?.phase==='verification'&&t.progressV2968?.actionsV2866?.email===true)return 'L’envoi au service de courriel est déjà engagé.';
+    if(t.publishRequested&&!t.emailRequested&&['activate','mail'].includes(t.phase)||t.progressV2968?.actionsV2866?.email===false&&['activate','mail','publication','envoi'].includes(t.phase))return 'La publication est déjà engagée.';
+    return 'Disponibilité de l’annulation en attente de confirmation du serveur.';
+  }
+  function cancelPrompt2968(t){
+    const email=t.progressV2968?.actionsV2866?.email??t.emailRequested;
+    const question=email===true?'Arrêter cette tâche avant l’envoi du courriel ?':email===false?'Arrêter cette publication ?':'Arrêter cette tâche ?';
+    return question+' Les fichiers déjà archivés ou publiés seront conservés. Une opération déjà commencée dans Drive peut se terminer.';
+  }
+
+ const V='V20261112',overlayId='cdqSendPendingOverlay'+V,buttonId='cdqSendPendingOpen'+V;
   const labels={a_verifier:'À vérifier — résultat du courriel incertain',bloque:'Bloquée avant la fin',
     en_cours:'En cours',annule:'Annulée avant l’email',clos_apres_verification:'Clôturée après vérification',
     envoye_confirme:'Courriel confirmé',termine:'Terminée'};
@@ -27259,8 +27339,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const stamp=JSON.stringify(items);if(section?.dataset.localPendingV2892===stamp)return;
     if(!section){section=document.createElement('div');section.className='cdq-pending-task';body.prepend(section);}section.dataset.localPendingV2892=stamp;section.replaceChildren();
     const title=document.createElement('strong');title.textContent='Opérations déjà demandées sur cet appareil';section.append(title);
-    for(const item of items){const group=document.createElement('div'),line=document.createElement('div');line.className='cdq-pending-meta';line.textContent=item.text;group.append(line);
-      if(item.task){const actions=document.createElement('div');actions.className='cdq-pending-actions';if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.source==='offline')actions.append(button('Voir les copies',()=>{cdqPostToPwa({type:'CDQ_OFFLINE_SHOW_LOCAL'});close();}));if(item.task.canCancel)actions.append(button('Annuler la tâche',()=>cancelDetailV2933(item.task),'caution'));group.append(actions);}
+    for(const item of items){const group=document.createElement('div'),line=document.createElement('div');line.className='cdq-pending-meta';line.textContent=item.text;group.append(line);if(item.task)group.append(taskMeter2968(item.task));
+      if(item.task){const actions=document.createElement('div');actions.className='cdq-pending-actions';if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.source==='offline')actions.append(button('Voir les copies',()=>{cdqPostToPwa({type:'CDQ_OFFLINE_SHOW_LOCAL'});close();}));if(item.task.canCancel)actions.append(button('Annuler la tâche',()=>item.task.source==='send-request'?window.cdqCancelPendingSend2968(item.task):cancelDetailV2933(item.task),'caution'));group.append(actions);}
       section.append(group);}
   }
   function pendingCount(){
@@ -27282,14 +27362,14 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const count=pendingCount(),local=localTasks(),total=count+local.reduce((sum,item)=>sum+(item.count||1),0);
     const tasks=(listed.get(contextKey(context))||[]).filter(task=>!terminal(task));
     const attention=local.find(item=>item.task?.error||['sauvegarde_a_verifier','a_verifier','bloque','error'].includes(item.task?.status))||tasks.find(task=>['a_verifier','bloque'].includes(task.status));
-    const next=attention||local[0]||tasks[0];
-    const detail=next?String(next.text||next.phaseLabel||labels[next.status]||'Consulter le détail des tâches'):total?'Consulter le détail des tâches':'Aucune tâche en cours';
+    const next=attention||tasks[0]||local[0];
+    const detail=next?String(next.task?taskSummary2968(next.task):next.text||taskSummary2968(next)):total?'Consulter le détail des tâches':'Aucune tâche en cours';
     const label='Tâches en cours'+(total?' ('+total+')':''),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
     if(caption.textContent!==label)caption.textContent=label;
     const short=detail.length>80?detail.slice(0,79)+'…':detail;if(idle.textContent!==short)idle.textContent=short;
     idle.title=detail;idle.setAttribute('aria-label',detail);idle.dataset.activityKind=attention?'error':'idle';
     const node=document.getElementById('cdqGlobalProgressV2293');
-    const visible=!!node&&node.classList.contains('show')&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
+    const visible=!next?.progressV2968&&!!node&&node.classList.contains('show')&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
     if(node){if(node.parentElement!==trigger)trigger.append(node);node.hidden=!visible;}
     idle.hidden=visible;row.dataset.authorized='true';row.hidden=false;
     renderLocalTasks();
@@ -27301,10 +27381,12 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const done=window.cdqDeliveryActionsV2866.complete(result)||result.status==='none'||result.error==='NOT_FOUND'||cancelled;
     if(done){if(i>=0)tasks.splice(i,1);}
     else if(i<0||!terminal(tasks[i])){
-      const task={...(i>=0?tasks[i]:{}),jobId:result.jobId,clientId:result.clientId,owner:normalized(owner),count:result.total,phase:result.phase,status:result.status==='blocked'?'bloque':'en_cours'};
+      const task={...(i>=0?tasks[i]:{}),jobId:result.jobId,clientId:result.clientId,owner:normalized(owner),count:result.total,phase:result.phase,progressV2968:result,observedAt:Date.now(),...((result.phase==='verification'||result.mailSent)?{canCancel:false,mailAttempted:true}:{}),status:result.status==='blocked'?'bloque':'en_cours'};
       if(i>=0)tasks[i]=task;else tasks.push(task);
     }
     rememberTasks(k,tasks);refreshPresence();
+    let ctx;try{ctx=current();guardOwner(ctx);}catch{return;}
+    if(ctx.clientId===result.clientId&&clientId===ctx.clientId)paintServerCards2968(ctx,tasks);
   }
   function reconcile(tasks,context){
     const watcher=window.cdqSendBackgroundV2874;if(!watcher)return;
@@ -27322,10 +27404,16 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   async function fetchTasks(context){
     const k=contextKey(context),requestKey=discoveryKey(context);if(reads.has(requestKey))return reads.get(requestKey);
     const finish=window.cdqDriveBackgroundV2746?.begin?.('pending-send-discovery:'+context.clientId,context.owner)||(()=>{});
+    const started=Date.now();
     const pending=rpc('cdqEnvoisEnAttenteV20261112',[context.clientId]).then(result=>{
       guardOwner(context);
       if(!result?.ok||result.clientId!==context.clientId||!Array.isArray(result.tasks)||result.tasks.some(task=>!task?.jobId||task.clientId!==context.clientId))throw Error('Liste des tâches non confirmée par le serveur.');
       const tasks=result.tasks.filter(task=>normalized(task.owner)===normalized(context.owner)||context.role==='admin');
+      const latest=listed.get(k)||[];
+      for(const [index,task] of tasks.entries()){
+        const live=latest.find(t=>t.jobId===task.jobId);
+        if(live?.observedAt>=started&&!terminal(task))tasks[index]={...task,...live};
+      }
       rememberTasks(k,tasks);reconcile(tasks,context);refreshPresence();return {...result,tasks};
     }).finally(()=>{reads.delete(requestKey);finish();});
     reads.set(requestKey,pending);return pending;
@@ -27347,23 +27435,15 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     }).finally(()=>{if(presenceFlight===attempt)presenceFlight=null;});
   }
 
-  async function load(){
-    try{requestOfflineV2933(current());}catch{}
-    if(busy)return;busy=true;note('Vérification des tâches enregistrées…');
-    try{
-      const context=current();if(context.clientId!==clientId)throw Error('Le client a changé. Rouvrez les tâches.');
-      const result=await fetchTasks(context);
-      cdqSendGuardV2750(context);
-      if(!result?.ok||result.clientId!==clientId||!Array.isArray(result.tasks))
-        throw Error('Liste des tâches non confirmée par le serveur.');
+  function paintServerCards2968(context,tasks){
       const body=document.querySelector('#'+overlayId+' .cdq-pending-tasks');
       if(!body)return;body.replaceChildren();
       renderLocalTasks();
-      if(!result.tasks.length&&!localTasks().length){const p=document.createElement('p');p.dataset.pendingEmptyV2892='';p.textContent='Aucune tâche enregistrée pour ce client.';body.append(p);}
-      for(const task of result.tasks){
+      if(!tasks.length&&!localTasks().length){const p=document.createElement('p');p.dataset.pendingEmptyV2892='';p.textContent='Aucune tâche enregistrée pour ce client.';body.append(p);}
+      for(const task of tasks){
         if(!task?.jobId||task.clientId!==clientId)continue;
         const item=document.createElement('div');item.className='cdq-pending-task';
-        const name=document.createElement('strong');name.textContent=stateName(task.status);
+        const name=document.createElement('strong');name.textContent=task.clientName||context.companyName||(typeof toutesLesCompagnies!=='undefined'?toutesLesCompagnies.find(c=>String(c.id)===task.clientId)?.nom:'')||stateName(task.status);
         const meta=document.createElement('div');meta.className='cdq-pending-meta';
         meta.textContent=dateOf(task.createdAt)+' · '+(task.count||0)+' document(s) · Destinataire : '+(task.recipient||'non identifiable')+
           ' · '+(task.protocol===20261103?'Nouvelle tâche':'Tâche historique');
@@ -27376,9 +27456,21 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         }
         if(task.canResume)acts.append(button('Reprendre',()=>manage(task,'reprendre')));
         if(task.canCancel)acts.append(button('Annuler la tâche',()=>manage(task,'annuler'),'caution'));
+        if(!task.canCancel&&!terminal(task)&&cancelReason2968(task)){const why=document.createElement('span');why.className='cdq-pending-meta';why.textContent=cancelReason2968(task);acts.append(why);}
         if(task.needsConfirmation)acts.append(button('Clore après vérification',()=>manage(task,'clore_apres_verification'),'caution'));
-        item.append(name,meta,acts);body.append(item);
+        item.dataset.jobId=task.jobId;item.append(name,meta);if(!terminal(task))item.append(taskMeter2968(task));item.append(acts);body.append(item);
       }
+  }
+  async function load(){
+    try{requestOfflineV2933(current());}catch{}
+    if(busy)return;busy=true;note('Vérification des tâches enregistrées…');
+    try{
+      const context=current();if(context.clientId!==clientId)throw Error('Le client a changé. Rouvrez les tâches.');
+      const result=await fetchTasks(context);
+      cdqSendGuardV2750(context);
+      if(!result?.ok||result.clientId!==clientId||!Array.isArray(result.tasks))
+        throw Error('Liste des tâches non confirmée par le serveur.');
+      paintServerCards2968(context,result.tasks);
       note('Le bouton « Annuler » de ce menu traite une tâche enregistrée. Il ne renvoie jamais d’email.');
     }catch(e){note('Impossible de récupérer les tâches : '+String(e?.message||e));}
     finally{busy=false;}
@@ -27400,7 +27492,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(busy)return;
     let confirmation='';
     if(action==='annuler'){
-      if(!window.confirm('Annuler cette préparation ? Aucun email ne doit avoir été tenté. Les fichiers seront conservés.'))return;
+      if(!window.confirm(cancelPrompt2968(task)))return;
     }else if(action==='reprendre'){
       if(!window.confirm('Reprendre cette tâche seulement si aucun courriel n’a été tenté ? Le traitement pourra poursuivre son envoi.'))return;
     }else if(action==='clore_apres_verification'){

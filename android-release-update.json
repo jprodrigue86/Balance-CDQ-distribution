@@ -1,53 +1,43 @@
 {
-  "scope": "current-report-templates-2967",
-  "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
-  "publicationCommit": "1644d17e99a691356d247d73a059c7f16db51412",
-  "buildRunId": "47150845237",
-  "runtimeQualificationComplete": false,
-  "authenticatedDriveTested": false,
   "channel": "stable",
-  "versionCode": 2967,
-  "versionName": "29.67",
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.67/Balance-CDQ-Android.apk",
-  "sha256": "74b85c67b5fa8fae7116b510702943b87777f17f5260a29d2ddf7fc7c8ac9e05",
-  "bytes": 141402488,
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
+  "versionName": "29.68",
+  "versionCode": 2968,
+  "scope": "suivi-rapports-2968",
+  "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
+  "publicationCommit": "2af03aa78eb96c09c61fe8fd0fd76236d267a45a",
+  "buildRunId": "47174220898",
   "baseProvenance": {
-    "versionName": "29.66",
-    "versionCode": 2966,
-    "sourceCommit": "118ba4c6d52df1b11ea7330706057bd21213ec39",
-    "sha256": "e0846bae44196fccceeba8b851b693062f7db400388b688d55c12f65ca278418"
+    "versionName": "29.67",
+    "versionCode": 2967,
+    "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
+    "sha256": "74b85c67b5fa8fae7116b510702943b87777f17f5260a29d2ddf7fc7c8ac9e05"
   },
-  "releaseValidation": {
-    "status": "released-with-incomplete-field-checks",
-    "scope": "29.67 Android et Windows",
-    "proofCommit": "f640f8963851a646967ef68d33f92976364221ea",
-    "pendingAcceptanceChecks": [
-      "field-background-notification",
-      "field-notification-acknowledgement"
-    ]
+  "bytes": 141480463,
+  "sha256": "8d28bd2be1c6107df02bc58b515cc485e147720f4bc20af55e7a58a730fe4ea6",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.68/Balance-CDQ-Android.apk",
+  "runtimeQualificationComplete": true,
+  "authenticatedDriveTested": false,
+  "authenticatedDriveCoverage": {
+    "fixture": "one QA floor calibration report",
+    "verification": "edited, saved, downloaded from the same authenticated Google Drive revision and reopened by the candidate reader",
+    "transport": "Google Drive connector",
+    "appNativeDriveTransportReplayed": false
   },
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": false,
-    "path": "native/v29.67/",
-    "manifestSha256": "9b8699c1f656aa7ffcc720b9b257d308f5e26e77fde566d8c7e3f9d16ca50ebb",
-    "files": 1043,
+    "path": "native/v29.68/",
+    "manifestSha256": "b8f7df1d9e0175d6c1228a60cd6a1dbfc09f3458a307979efe2ea04ca2522c2a",
+    "files": 1044,
     "sourceFromSignedApk": true
   },
-  "platformRuntimeVerified": true,
-  "notificationFaultTests": {
-    "runtime": "Android 33",
-    "notificationPostsPerFaultCase": [
-      1,
-      1
-    ],
-    "fieldScenarios": "incomplete"
-  },
-  "authenticatedDriveCoverage": {
-    "testedSource": "28b30c0c41ae78df3a3147b92406dc17181aed66",
-    "basis": "signed-component-equivalence"
+  "releaseValidation": {
+    "status": "qualified",
+    "scope": "29.68 Android et Windows",
+    "proofCommit": "3cb55f08f28fb966cd73b5ce7179e4b67234bb2d",
+    "pendingAcceptanceChecks": []
   }
 }

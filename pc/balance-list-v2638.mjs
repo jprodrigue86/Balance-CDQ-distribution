@@ -275,20 +275,22 @@ function engineDataSavedV2754(event){
  restoreClient(id);const k=key(id),state=states.get(k);if(d.saveId&&engineRetiredRequestsV2754.get(k)?.has(String(d.saveId)))return;
  const pendingBefore=enginePendingRowsV2754.get(k)?.get(d.reportId),acceptedBefore=engineDataAcksV2754.get(k)?.get(d.reportId);
  if(d.dataSaved&&d.saveId&&(pendingBefore&&pendingBefore.saveId!==d.saveId||!pendingBefore&&acceptedBefore&&acceptedBefore!==d.saveId))return;
+ const seen=d.pdf?.fileId&&confirmedReportRevisionsV2767.get(JSON.stringify([d.owner,id,d.pdf.fileId]));
+ if(d.dataSaved&&!pendingBefore&&Number.isSafeInteger(seen)&&Number.isSafeInteger(d.revision)&&seen>=d.revision)return;
  if(d.reportId&&d.saveId){let acks=engineDataAcksV2754.get(k);if(!acks)engineDataAcksV2754.set(k,acks=new Map());const prior=enginePendingRowsV2754.get(k)?.get(d.reportId);if(!d.dataSaved)acks.delete(d.reportId);else if(!prior||prior.saveId===d.saveId)acks.set(d.reportId,String(d.saveId));}
  if(d.fields){
-  const value=name=>String(d.fields[name]?.value??''),source=String(d.sourceId||d.reportId),row={id:source,reportId:d.reportId,source:d.name||'',revision:d.pdf?.driveRevision||'',fabricant:value('base_balance_fabricant'),modele:value('base_balance_modele'),capacite:value('capacite_maximale'),echelon:value('echelon'),identification:value('identification_balance'),conformity:(()=>{try{return JSON.parse(equipmentEditSignatureV2746(Object.fromEntries(Object.entries(d.fields).map(([n,s])=>[n,s?.value]))))?.[5]||'unknown';}catch{return 'unknown';}})(),local:d.pdf?.status!=='confirmed',saveId:d.saveId};
+  const value=name=>String(d.fields[name]?.value??''),source=String(d.sourceId||d.reportId),row={id:source,reportId:d.reportId,source:d.name||'',revision:d.pdf?.driveRevision||'',fabricant:value('base_balance_fabricant'),modele:value('base_balance_modele'),capacite:value('capacite_maximale'),echelon:value('echelon'),identification:value('identification_balance'),conformity:(()=>{try{return JSON.parse(equipmentEditSignatureV2746(Object.fromEntries(Object.entries(d.fields).map(([n,s])=>[n,s?.value]))))?.[5]||'unknown';}catch{return 'unknown';}})(),local:true,saveId:d.saveId};
   let pending=enginePendingRowsV2754.get(k);if(!pending)enginePendingRowsV2754.set(k,pending=new Map());
   // An earlier ACK must never remove a newer local response snapshot.
   const prior=pending.get(d.reportId);if(!d.dataSaved||!prior||prior.saveId===d.saveId)pending.set(d.reportId,row);
-  if(d.dataSaved&&d.pdf?.status==='confirmed'&&(!prior||prior.saveId===d.saveId))pending.delete(d.reportId);
   if(state){const rows=balanceDisplayRowsV2751((state.rows||[]).filter(item=>item.id!==source&&item.reportId!==d.reportId).concat(pending.get(d.reportId)||row));states.set(k,{...state,sourceIndexV2751:engineListsV2754.has(k)?null:state.sourceIndexV2751,rows,count:rows.length,enginePendingRowsV2754:[...pending.values()]});}persistClient(id);paintRows();
   window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,engine:2754,local:true}}));
  }
- // Refresh once when the data is durably accepted; no need to wait for
- // rendering the report PDF to display the server's latest list rows.
+ // The local projected row is already painted. The PDF acknowledgement
+ // starts the authoritative update immediately. A delayed fallback also
+ // survives a missing publication event via the existing dirty journal.
  if(d.dataSaved&&d.saveId&&acceptedBefore!==String(d.saveId)){
-  clearFailure(k);changes.set(k,(changes.get(k)||0)+1);persistClient(id);scheduleClient(id,0);
+  clearFailure(k);changes.set(k,(changes.get(k)||0)+1);persistClient(id);scheduleClient(id,15000);
  }
  publishBackground();
 }
@@ -297,6 +299,7 @@ const confirmedReportRevisionsV2767=new Map();
 window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
  if(weightCertificateSource(event.detail))return;
  const d=event.detail||{},id=String(d.clientId||'');if(d.owner!==calibrationIdentity().email||!id||!canRead())return;
+ restoreClient(id);
  const pdf=d.pdf,reportKey=key(id),pending=enginePendingRowsV2754.get(reportKey)?.get(d.reportId),accepted=engineDataAcksV2754.get(reportKey)?.get(d.reportId),receiptSave=String(d.saveId||'');
  // A late ACK for A cannot replace pending or already-acknowledged B. Require
  // matching saveId when an engine report has a newer known local generation.
@@ -304,7 +307,16 @@ window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
  // Drive acknowledgement is required before an authoritative list update.
  if(pdf?.status!=='confirmed'||!pdf.fileId||!pdf.driveRevision||!Number.isSafeInteger(pdf.revision)||pdf.revision!==d.revision)return;
  const receiptKey=JSON.stringify([d.owner,id,pdf.fileId]),priorReceipt=confirmedReportRevisionsV2767.get(receiptKey);
- if(priorReceipt!==undefined&&priorReceipt>=pdf.revision)return;
+ if(priorReceipt!==undefined&&(priorReceipt>pdf.revision||priorReceipt===pdf.revision&&!pending))return;
+ if(pending&&receiptSave){
+  const rows=enginePendingRowsV2754.get(reportKey);
+  rows.delete(d.reportId);
+  const state=states.get(reportKey);
+  if(state)states.set(reportKey,{...state,rows:(state.rows||[]).map(row=>row.reportId===d.reportId&&row.saveId===receiptSave
+   ? {...row,id:pdf.fileId,revision:pdf.driveRevision,local:false}:row),enginePendingRowsV2754:[...rows.values()]});
+  persistClient(id);
+ }
+ if(priorReceipt===pdf.revision){paintRows();return;}
  confirmedReportRevisionsV2767.set(receiptKey,pdf.revision);
  while(confirmedReportRevisionsV2767.size>256)confirmedReportRevisionsV2767.delete(confirmedReportRevisionsV2767.keys().next().value);
  const values=Object.fromEntries(Object.entries(d.fields||{}).map(([name,state])=>[name,state?.value]));

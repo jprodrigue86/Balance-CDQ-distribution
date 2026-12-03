@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title>
+<html lang="fr" data-reader-tools="blue"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title>
 <script src="./runtime-compat-v2658.js"></script>
 <link rel="stylesheet" href="./vendor/pdfjs-6.3.289/web/pdf_viewer.css">
 <style>
@@ -406,7 +406,9 @@ body #savingMask[hidden]{display:none!important}
   icon.classList.add('cdq-secondary-icon-v2710');icon.setAttribute('aria-hidden','true');icon.dataset.secondaryDrawing=signature;
  }
  function paint(){
-  if(!window.cdqActionArtworkV2657)return;
+  const useBlue=['current','metal-music'].includes(theme());
+  root.dataset.readerTools=useBlue?'blue':'alternate';
+  if(useBlue||!window.cdqActionArtworkV2657)return;
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;

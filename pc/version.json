@@ -1,37 +1,35 @@
 {
-  "version": "29.67",
-  "scope": "current-report-templates-2967",
+  "version": "29.68",
+  "scope": "suivi-rapports-2968",
   "candidateOnly": false,
   "published": true,
-  "runtimeQualificationComplete": false,
+  "runtimeQualificationComplete": true,
   "authenticatedDriveTested": false,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202",
-  "build": "2026.12.01-v29.67-pc-shared",
+  "release": "15deb84cadccec344c07798b7a2d8e9e9758e0322c9cff28b8d4ca7f569635fa",
+  "build": "2026.12.03-v29.68-pc-shared",
   "androidSourceBuild": "2026.11.29-v29.53-publication-pdf",
-  "files": 1059,
+  "files": 1060,
   "derivationBase": {
-    "version": "29.53",
-    "sourceCommit": "be6f1af8fc713e657dd2bf9e995c539237a621d1",
-    "release": "31e5d1031ca74ef29b0bbc768388df4f86069632595dbbd8ccc7e02d2f87d582",
-    "distributionCommit": "8a954831c5965e801ac7dfd7568affd4acbbf33b"
+    "version": "29.67",
+    "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
+    "sha256": "dc980ea024fd45ec670e597c30fe65d0a3038bb8f1cb182805e3cec81cff2751",
+    "release": "04b4282e4666c63ebf8953ce0b3ed09874aa860d369566745d366d5abf441202"
   },
-  "sourceCommit": "f772598e9900c506607a86ad72893fe0ad0df71a",
-  "publicationCommit": "1644d17e99a691356d247d73a059c7f16db51412",
-  "buildRunId": "47150845237",
+  "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
+  "publicationCommit": "2af03aa78eb96c09c61fe8fd0fd76236d267a45a",
+  "buildRunId": "47174220898",
   "sharedWebReferenceSource": {
     "sourceCommit": "f32d8cd5b93c012ff5ea56860b03aa339ee56453",
     "kind": "shared-web-port-with-PC-adaptations",
     "nativeAndroidPorted": false
   },
-  "platformRuntimeVerified": true,
-  "pendingAcceptanceChecks": [
-    "field-background-notification",
-    "field-notification-acknowledgement"
-  ],
   "authenticatedDriveCoverage": {
-    "testedSource": "28b30c0c41ae78df3a3147b92406dc17181aed66",
-    "basis": "signed-component-equivalence"
-  }
+    "fixture": "one QA floor calibration report",
+    "verification": "edited, saved, downloaded from the same authenticated Google Drive revision and reopened by the candidate reader",
+    "transport": "Google Drive connector",
+    "appNativeDriveTransportReplayed": false
+  },
+  "pendingAcceptanceChecks": []
 }

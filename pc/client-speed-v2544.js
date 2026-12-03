@@ -46,7 +46,8 @@
     return sameAccess(email,generation)&&client()===String(id);
   }
 
-  function serverKey(id,email){return email+'|'+String(id);}
+  function folderGeneration(id){return cdqFolderGenerationV20261115.get(String(id))||0;}
+  function serverKey(id,email){return JSON.stringify([email,String(id),folderGeneration(id)]);}
 
   function clearMessage(){
     const message=document.getElementById('message');
@@ -88,7 +89,7 @@
     const job=Promise.resolve()
       .then(()=>lireCachePersistantClient(id))
       .then(record=>{
-        if(!sameAccess(email,generation))return null;
+        if(!sameAccess(email,generation)||key!==serverKey(id,email))return null;
         if(record?.contenu&&cacheContenuCompagnies[id]&&Number(cacheDerniereVerificationCompagnies[id]||0)>=Number(record.verifiedAt||0))return {contenu:cacheContenuCompagnies[id],verifiedAt:cacheDerniereVerificationCompagnies[id]};
         if(record?.contenu){
           cacheContenuCompagnies[id]=record.contenu;
@@ -116,7 +117,7 @@
           .obtenirContenuClientOptimise(id,false);
       }catch(error){reject(error);}
     }).then(result=>{
-      if(!sameAccess(email,generation))return null;
+      if(!sameAccess(email,generation)||key!==serverKey(id,email))return null;
       let content=result&&result.contenu?result.contenu:result;
       const verifiedAt=result&&result.genereLe?Number(result.genereLe):Date.now();
       const source=result&&result.source?String(result.source):'drive';
@@ -153,7 +154,7 @@
       }
       return content;
     }).catch(error=>{
-      if(!sameAccess(email,generation))return null;
+      if(!sameAccess(email,generation)||key!==serverKey(id,email))return null;
       if(current(id,email,generation)&&!(typeof cacheContenuCompagnies!=='undefined'&&cacheContenuCompagnies[id])){
         afficherErreur(error);
       }else{
@@ -197,11 +198,15 @@
       clearTimeout(timer);displayCached(id,email);return;
     }
     if(typeof afficherMessage==='function')afficherMessage('Chargement des fichiers...',false);
-    if(serverStarted){clearTimeout(timer);return;}
+    // The network fallback may have started while IndexedDB opened its cache window.
+    // A slow connection must not hide an authorized copy already on this device.
     warm(id,email).then(record=>{
       clearTimeout(timer);
       if(!current(id,email,generation))return;
-      if(record?.contenu||cacheContenuCompagnies[id]){displayCached(id,email);return;}
+      if(record?.contenu||cacheContenuCompagnies[id]){
+        if(!serverContent||serverContent!==cacheContenuCompagnies[id])displayCached(id,email);
+        return;
+      }
       startServer();
     }).catch(()=>{clearTimeout(timer);startServer();});
   }

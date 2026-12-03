@@ -567,3 +567,81 @@ body.cdq-reader-pc #readerTop #menu{grid-area:menu}
  pointer-events:none!important;
 }
 /* END_CDQ_R9_PASSIVE_DECORATIONS_V2935 */
+
+/* CDQ reader controls. Positions correspond to the blue artwork sheet. */
+html[data-reader-tools=blue] {
+  --reader-tool-surface: #0b1622;
+  --reader-tool-edge: #335d81;
+  --reader-tool-text: #edf6ff;
+}
+html[data-reader-tools=blue][data-reader-theme=light] {
+  --reader-tool-surface: #f0f6fb;
+  --reader-tool-edge: #457093;
+  --reader-tool-text: #132c43;
+}
+html[data-reader-tools=blue] :is(#readerTop,#more,#closeDialog) button {
+  --reader-tool-x: 0%;
+  --reader-tool-y: 0%;
+}
+html[data-reader-tools=blue] #readerTop #minus { --reader-tool-x: 25%; }
+html[data-reader-tools=blue] #readerTop #plus { --reader-tool-x: 50%; }
+html[data-reader-tools=blue] #readerTop #menu { --reader-tool-x: 75%; }
+html[data-reader-tools=blue] #more #fit { --reader-tool-x: 100%; }
+html[data-reader-tools=blue] :is(#download,#save,#cancelMenu,#quitMenu,#calibrationHelp,#saveClose,#discard,#keepEditing) {
+  --reader-tool-y: 100% !important;
+}
+html[data-reader-tools=blue] :is(#more #save,#closeDialog #saveClose) { --reader-tool-x: 25%; }
+html[data-reader-tools=blue] :is(#more #cancelMenu,#closeDialog #keepEditing) { --reader-tool-x: 50%; }
+html[data-reader-tools=blue] :is(#more #quitMenu,#closeDialog #discard) { --reader-tool-x: 75%; }
+html[data-reader-tools=blue] #more #calibrationHelp { --reader-tool-x: 100%; }
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button:is(#back,#minus,#plus,#menu,#fit,#download,#save,#cancelMenu,#quitMenu,#calibrationHelp,#saveClose,#discard,#keepEditing)::before {
+  content: '' !important;
+  display: inline-block !important;
+  width: var(--reader-tool-size, 34px);
+  height: var(--reader-tool-size, 34px);
+  flex: 0 0 var(--reader-tool-size, 34px);
+  background: url('./assets/reader-controls-2968.webp') var(--reader-tool-x) var(--reader-tool-y) / 500% 200% no-repeat;
+  pointer-events: none;
+}
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button > :is(svg,.cdq-secondary-icon-v2710) {
+  display: none !important;
+}
+html[data-reader-tools=blue] body #readerTop button {
+  --reader-tool-size: 38px;
+  min-height: 44px !important;
+  min-width: 44px !important;
+  border: 1px solid var(--reader-tool-edge) !important;
+  border-radius: 9px !important;
+  background: var(--reader-tool-surface) !important;
+  color: var(--reader-tool-text) !important;
+  padding: 2px !important;
+}
+html[data-reader-tools=blue] body #readerTop #back { gap: 5px; }
+html[data-reader-tools=blue] body.cdq-reader-pc #readerTop #back { padding-right: 9px !important; }
+html[data-reader-tools=blue] body.cdq-reader-mobile:not(.cdq-keyboard-field) #readerTop {
+  grid-template-columns: 44px 44px minmax(0,1fr) 44px 44px !important;
+}
+html[data-reader-tools=blue] body.cdq-reader-mobile #readerTop :is(#back,#minus,#plus,#menu) {
+  width: 44px !important; max-width: 44px !important; min-width: 44px !important;
+}
+html[data-reader-tools=blue] body.cdq-keyboard-field #readerTop #back {
+  --reader-tool-size: 32px;
+  min-height: 36px !important;
+  min-width: 40px !important; width: 40px !important;
+}
+html[data-reader-tools=blue] body :is(#more,#closeDialog) button:not([hidden]) {
+  display: flex !important; align-items: center; justify-content: flex-start;
+  gap: 10px; min-height: 46px; padding: 4px 10px;
+  border: 1px solid var(--reader-tool-edge) !important;
+  border-radius: 8px;
+  color: var(--reader-tool-text) !important;
+  background: var(--reader-tool-surface) !important;
+  text-align: left;
+}
+html[data-reader-tools=blue] body #more button[hidden] { display: none !important; }
+html[data-reader-tools=blue] body #more { max-height: calc(100% - 65px); overflow-y: auto; }
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button:focus-visible {
+  outline: 2px solid #5acaff !important;
+  outline-offset: -2px;
+}
+html[data-reader-tools=blue] body #more #save:not([hidden]) { display: flex !important; }
