@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.69" data-cdq-pc-release="1ff7478d463fde9014ae99c1080d82fc966ec200623511f89f41c84367e068f1">
+<html data-cdq-pc-version="29.70" data-cdq-pc-release="e5dd6b66375c4433037dac21013769ec8cfba5649b430dcba5b33b56849c040b">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -953,7 +953,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.12.03-v29.69-pc-shared">
+<meta name="cdq-package-build" content="2026.12.03-v29.70-pc-shared">
 
 
 <script id="cdqBridgeV23">
@@ -1007,7 +1007,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.12.03-v29.69-pc-shared'
+    build:'2026.12.03-v29.70-pc-shared'
   });
 }
 
@@ -1020,7 +1020,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.12.03-v29.69-pc-shared'
+        build:'2026.12.03-v29.70-pc-shared'
       });
     }
   } catch(e) {}
@@ -12359,7 +12359,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.12.03-v29.69-pc-shared";
+  const CDQ_BUILD = "2026.12.03-v29.70-pc-shared";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15467,7 +15467,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.12.03-v29.69-pc-shared";
+const CDQ_V19_BUILD = "2026.12.03-v29.70-pc-shared";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17104,10 +17104,10 @@ function cdqDocumentButton(body,label,action){
 }
 function cdqDocumentText(body,text){const p=document.createElement('p');p.textContent=text;p.style.cssText='line-height:1.5;margin:12px 0';body.appendChild(p);return p;}
 function cdqDocumentLink(body,label,url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=label;a.className='modal-button';a.style.cssText='display:block;margin:12px 0;padding:14px;text-align:center;text-decoration:none';body.appendChild(a);return a;}
-function cdqLaunchSheetV2756(id){
+function cdqLaunchSheetV2756(id,deadlineClient){
   id=String(id||'');if(!/^[A-Za-z0-9_-]{1,200}$/.test(id))throw Error('Identifiant Google Sheets invalide.');
   const email=cdqReaderOwnerV2520().trim().toLowerCase(),readOnly=String(utilisateurCourantRole||'')==='lecture';
-  cdqMarkOpenedV2299(id);
+  if(!deadlineClient||deadlineClient===String(compagnieSelectionnee||''))cdqMarkOpenedV2299(id);
   if(cdqPostToPwa({type:'CDQ_OPEN_SHEET',id,email,readOnly}))return true;
   const url='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(id)+(readOnly?'/preview':'/edit')+'?usp=drivesdk'+(email?'&authuser='+encodeURIComponent(email):'');
   const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=url;
@@ -17801,20 +17801,31 @@ window.cdqDeadlineSession = () => {
   const owner = String(utilisateurCourantEmail || '');
   if (!owner || cdqAccessState !== 'ready' || !window.cdqDriveEntryV2632?.canRead()) return null;
   const clients = document.documentElement.dataset.cdqClientsOwnerV2658 === owner ? toutesLesCompagnies : [];
-  return {owner,canWrite:['admin','technicien'].includes(utilisateurCourantRole),clients:clients.filter(c=>c?.id && c.nom).map(c=>({...c,id:String(c.id)}))};
+  return {owner,sessionId:String(window.cdqAppSessionV2661?.id||''),folderId:String(compagnieSelectionnee||''),canWrite:['admin','technicien'].includes(utilisateurCourantRole),clients:clients.filter(c=>c?.id && c.nom).map(c=>({...c,id:String(c.id)}))};
 };
-window.cdqDeadlineSource = async (companyId,fileId,stillOpen) => {
+window.cdqDeadlineSource = async (companyId,fileId,stillOpen,sourceKind,onSheet) => {
   const before=window.cdqDeadlineSession(),company=before?.clients.find(c=>c.id===companyId);
   if(!company||!stillOpen())throw Error('Le dossier client a changé.');
+  const current=()=>{const s=window.cdqDeadlineSession();return stillOpen()&&s?.owner===before.owner&&
+    s.sessionId===before.sessionId&&s.folderId===before.folderId&&s.clients.some(c=>c.id===companyId);};
+  if(navigator.onLine===false&&sourceKind==='google-sheet'){
+    const reader=window.cdqOffline24?.openSheetSnapshotV2863;
+    if(!reader)throw Error('La consultation locale de cette feuille n’est pas prête.');
+    onSheet?.();await reader(fileId,{clientId:companyId,current});return 'sheet';
+  }
   const meta=await cdqV19Gs('obtenirMetaFichier',[fileId,companyId]);
-  if(!stillOpen()||window.cdqDeadlineSession()?.owner!==before.owner||
-     !window.cdqDeadlineSession()?.clients.some(c=>c.id===companyId))return false;
+  if(!current())return false;
   if(meta?.id!==fileId||!['GOOGLE_SHEETS','PDF'].includes(meta.type))
     throw Error('Ce rapport source ne peut pas être ouvert.');
+  if(meta.type==='GOOGLE_SHEETS'){
+    onSheet?.();
+    if(navigator.onLine===false)await window.cdqOffline24.openSheetSnapshotV2863(fileId,{clientId:companyId,current});
+    else cdqLaunchSheetV2756(fileId,companyId);
+    return 'sheet';
+  }
   if(String(compagnieSelectionnee||'')!==companyId)window.choisirCompagnie(company);
   if(String(compagnieSelectionnee||'')!==companyId)throw Error('Le dossier client a changé.');
-  if(meta.type==='GOOGLE_SHEETS')await window.cdqOpenSheetV2526(fileId);
-  else await window.cdqOpenPdfV2520(fileId,meta);
+  await window.cdqOpenPdfV2520(fileId,meta);
   return true;
 };
 window.cdqDeadlineOpen = id => {
@@ -18895,13 +18906,13 @@ const cdqOffline24 = (() => {
   // NOT a claim that Google's separate Sheets app is offline-enabled.
   const sheetKeyV2863='offline-sheet-snapshot-v2863';
   const sheetMaxBytesV2863=12*1024*1024;
-  async function localSheetV2863(fileId,expectedEmail,allowHistorical=false){
+  async function localSheetV2863(fileId,expectedEmail,allowHistorical=false,deadlineClient){
     const email=expectedEmail||account(),id=String(fileId||'');
     if(!/^[A-Za-z0-9_-]{10,200}$/.test(id))return null;
     valid(email);
     const rec=await cdqV19GetRecord(sheetKeyV2863,id);valid(email);
     if(!rec||rec.schema!==2863||rec.owner!==email||rec.fileId!==id||
-       !rec.clientId||rec.clientId!==String(company()?.id||'')||
+       !rec.clientId||rec.clientId!==String(deadlineClient||company()?.id||'')||
        (!allowHistorical&&rec.verifiedCompleteV2914!==true)||!Array.isArray(rec.tabs)||!rec.tabs.length||rec.tabs.length>20||rec.incomplete===true)return null;
     if(rec.tabs.some(t=>!t||typeof t.name!=='string'||!Array.isArray(t.rows)))return null;
     return rec;
@@ -18944,8 +18955,12 @@ const cdqOffline24 = (() => {
     await refreshSheets();checkJob(j);
     if(!sheets.some(x=>x.fileId===id&&x.snapshotReady))throw Error('La liste locale n’a pas confirmé cette copie.');
   }
-  async function openSheetSnapshotV2863(id){
-    const email=account(),snapshot=await localSheetV2863(id,email,true);valid(email);
+  async function openSheetSnapshotV2863(id,deadline){
+    const email=account();
+    const authorized=()=>!deadline||deadline.current()&&window.cdqDeadlineSession()?.clients.some(c=>c.id===deadline.clientId);
+    if(!authorized())throw Error('Le dossier client a changé.');
+    const snapshot=await localSheetV2863(id,email,true,deadline?.clientId);valid(email);
+    if(!authorized())throw Error('Le dossier client a changé.');
     if(!snapshot)throw Error('Cette feuille n’a pas de copie CDQ complète hors ligne. Reconnectez Internet, puis Préparer hors ligne de nouveau.');
     document.getElementById('cdqOfflineSheetViewerV2863')?.remove();
     const panel=el('div','','cdq-offline-sheet-overlay-v2863');panel.id='cdqOfflineSheetViewerV2863';
@@ -18953,7 +18968,9 @@ const cdqOffline24 = (() => {
     const box=el('section','','cdq-offline-sheet-panel-v2863');panel.append(box);
     const heading=el('header','','cdq-offline-sheet-header-v2863');box.append(heading);
     const title=el('div',snapshot.name,'cdq-offline-sheet-title-v2863');heading.append(title);
-    const close=button(heading,'Fermer',()=>panel.remove());close.setAttribute('aria-label','Fermer le document hors ligne');
+    if(deadline)panel.style.zIndex='2147483191';
+    const dismiss=()=>{panel.remove();if(deadline)window.dispatchEvent(new Event('cdq:deadline-sheet-closed'));};
+    const close=button(heading,'Fermer',dismiss);close.setAttribute('aria-label','Fermer le document hors ligne');
     box.append(el('p','Copie conservée sur ce téléphone · lecture seule · '+new Date(snapshot.savedAt).toLocaleString('fr-CA'), 'cdq-offline-sheet-notice-v2863'));
     const tabs=el('nav','','cdq-offline-sheet-tabs-v2863');box.append(tabs);
     const area=el('div','','cdq-offline-sheet-content-v2863');box.append(area);
@@ -18981,7 +18998,7 @@ const cdqOffline24 = (() => {
       const b=button(tabs,tab.name,()=>{tabIndex=index;page=0;draw();tabs.querySelectorAll('button').forEach((node,i)=>node.setAttribute('aria-selected',String(i===index)));});
       b.setAttribute('aria-selected',String(index===0));
     });
-    panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();panel.remove();}});
+    panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss();}});
     document.body.append(panel);draw();close.focus();return true;
   }
   async function refreshSheets(){
@@ -19887,7 +19904,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.12.03-v29.69-pc-shared";
+const CDQ_V20_BUILD = "2026.12.03-v29.70-pc-shared";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20740,7 +20757,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.12.03-v29.69-pc-shared";
+const CDQ_V21_BUILD = "2026.12.03-v29.70-pc-shared";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -25246,7 +25263,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.12.03-v29.69-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.12.03-v29.70-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;

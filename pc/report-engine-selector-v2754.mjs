@@ -1,3 +1,4 @@
+import {unchangedListBasis2970} from './list-save-impact-v2970.mjs';
 import {saveReportSnapshot} from './report-save-retry.mjs';
 // This adapter runs inside the authenticated Selector. Google sessions and
 // server signing keys stay in their existing authority boundaries.
@@ -24,7 +25,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     background?.setPending?.('report-engine',pendingReports.size,record.account);
     if(record.remoteDeletedV2784){publish('cdq:report-recovery-needed-v2784',{owner:record.account,clientId:record.context.clientId,reportId:record.context.reportId,name:record.name,error:record.error});return;}
     if(record.deleted){publish('cdq:report-deleted-v2754',{owner:record.account,clientId:record.context.clientId,reportId:record.context.reportId,fileId:record.pdf?.fileId||record.context.fileId||'',pending:!!record.pending,confirmed:!!record.deleteAck&&!record.pending});return;}
-    const context=record.context,pdf=record.pdf,confirmed=record.dataSaved===true&&!record.pending&&pdf?.status==='confirmed'&&Number(pdf.revision)===Number(record.serverRevision),detail={owner:record.account,clientId:context.clientId,reportId:context.reportId,sourceId:pdf?.fileId||context.fileId||context.reportId,saveId:record.payload?.requestId,name:record.name,fields:record.fields,revision:record.serverRevision,pdf,dataSaved:!!record.dataSaved,pending:!!record.pending,localDurable:true,savedAt:record.savedAt};
+    const context=record.context,pdf=record.pdf,confirmed=record.dataSaved===true&&!record.pending&&pdf?.status==='confirmed'&&Number(pdf.revision)===Number(record.serverRevision),detail={owner:record.account,clientId:context.clientId,reportId:context.reportId,sourceId:pdf?.fileId||context.fileId||context.reportId,saveId:record.payload?.requestId,name:record.name,fields:record.fields,revision:record.serverRevision,pdf,dataSaved:!!record.dataSaved,pending:!!record.pending,localDurable:true,savedAt:record.savedAt,listBasis2970:record.listBasis2970,listImpactV2970:record.listImpactV2970};
     if(record.observationOnlyV2784!==true&&record.pending&&context.fileId&&Number.isFinite(record.savedAt))instant?.confirm?.({id:context.fileId,nom:record.name,type:'PDF',_cdqPendingSaveV2660:record.payload.requestId,_cdqLocalSavedAtV2772:record.savedAt},context.clientId,context.destinationId,{type:'PDF'});
     if(record.observationOnlyV2784!==true)publish('cdq:report-data-saved-v2754',detail);
     if(record.observationOnlyV2784!==true&&confirmed){const file={id:pdf.fileId,fileId:pdf.fileId,nom:record.name,name:record.name,revision:pdf.driveRevision,modifiedTime:pdf.driveRevision,clientId:context.clientId,destinationId:context.destinationId,type:'PDF',reportIdV2754:context.reportId,reportRevisionV2754:record.serverRevision,_cdqCommittedUploadV2660:record.payload.requestId,_cdqLocalSavedAtV2772:0};instant?.confirm?.(file,context.clientId,context.destinationId,{type:'PDF'});publish('cdq:report-pdf-confirmed-v2754',{...detail,...file,revision:record.serverRevision});}
@@ -154,7 +155,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     const flight=(async()=>{
       const reply=(type,value)=>{if(valid(email,stamp))post({...value,type,email,requestId:data.requestId,uploadId:data.uploadId,reportId:payload.reportId,clientId:payload.clientId,saveRequestIdV2757:payload.requestId});};
       let expected=data.statusOnlyV2757?data.acceptedRevisionV2757:null;
-      let lastPublicationState;
+      let lastPublicationState,listBasis2970;
       function receipt(result,first=false){
         if(result?.deleted===true&&result.reportId===payload.reportId&&(!result.clientId||result.clientId===payload.clientId))throw Object.assign(Error('Rapport supprimé côté serveur. Copie locale conservée. Récupérez-la dans un nouveau rapport.'),{code:'REPORT_DELETED'});
         if(!Number.isSafeInteger(result?.revision)||result.revision<1||result.deleted||result.reportId&&result.reportId!==payload.reportId||result.row?.clientId&&result.row.clientId!==payload.clientId||result.clientId&&result.clientId!==payload.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
@@ -166,12 +167,17 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
         if(publicationState===lastPublicationState)return result;
         lastPublicationState=publicationState;
         reply('CDQ_REPORT_ENGINE_DATA_SAVED_V2754',{...result,reportRevision:expected});
-        publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:result.pdf?.fileId||payload.fileId||data.requestId,saveId:payload.requestId,name:payload.name,fields:payload.fields,revision:expected,pdf:result.pdf,dataSaved:true,pending:result.pdf?.status!=='confirmed',row:result.row});
+        publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:result.pdf?.fileId||payload.fileId||data.requestId,saveId:payload.requestId,name:payload.name,fields:payload.fields,listBasis2970,listImpactV2970:result.listImpactV2970,revision:expected,pdf:result.pdf,dataSaved:true,pending:result.pdf?.status!=='confirmed',row:result.row});
         return result;
       }
       try{
         if(data.statusOnlyV2757&&(!Number.isSafeInteger(expected)||expected<1))throw Object.assign(Error('Reçu de données local invalide.'),{code:'INVALID_REPORT_RECEIPT'});
-        if(!data.statusOnlyV2757)publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:payload.fileId||payload.reportId,saveId:payload.requestId,name:payload.name,fields:payload.fields,dataSaved:false,pending:true});
+        if(payload.fileId && payload.baseRevision>0){
+          // One indexed, device-local lookup. A missing previous revision uses normal reconciliation.
+          try{listBasis2970=unchangedListBasis2970(await (await client()).get(payload.reportId),payload);}catch{}
+          if(!valid(email,stamp))return true;
+        }
+        if(!data.statusOnlyV2757)publish('cdq:report-data-saved-v2754',{owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:payload.fileId||payload.reportId,saveId:payload.requestId,name:payload.name,fields:payload.fields,listBasis2970,dataSaved:false,pending:true});
         let resultValue;
         if(data.statusOnlyV2757)resultValue=await call('status',{reportId:payload.reportId,clientId:payload.clientId});
         else{
@@ -185,7 +191,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
         }
         if(result.pdf?.status!=='confirmed')throw Object.assign(Error('Données synchronisées. La mise à jour du PDF dans Drive reste en cours.'),{code:'REPORT_PUBLICATION_PENDING',retryable:true});
         const file={id:result.pdf.fileId,revision:result.pdf.driveRevision,name:payload.name,nom:payload.name,reportRevision:expected,reportIdV2754:payload.reportId,reportRevisionV2754:expected,_cdqCommittedUploadV2660:data.uploadId};
-        instant?.confirm?.(file,payload.clientId,payload.destinationId,{type:'PDF'});reply('CDQ_REPORT_ENGINE_SAVE_V2754_RESULT',{ok:true,...file,pdf:result.pdf});publish('cdq:report-pdf-confirmed-v2754',{...file,owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:payload.fileId||result.pdf.fileId,saveId:payload.requestId,fields:payload.fields,pdf:result.pdf,revision:expected});
+        instant?.confirm?.(file,payload.clientId,payload.destinationId,{type:'PDF'});reply('CDQ_REPORT_ENGINE_SAVE_V2754_RESULT',{ok:true,...file,pdf:result.pdf});publish('cdq:report-pdf-confirmed-v2754',{...file,owner:email,clientId:payload.clientId,reportId:payload.reportId,sourceId:payload.fileId||result.pdf.fileId,saveId:payload.requestId,fields:payload.fields,listBasis2970,listImpactV2970:result.listImpactV2970,pdf:result.pdf,revision:expected});
       }catch(error){reply('CDQ_REPORT_ENGINE_SAVE_V2754_RESULT',{ok:false,message:error.message,code:error.code||'',...(typeof error.retryable==='boolean'?{retryable:error.retryable}:{})});}
       return attempt>0;
     })();

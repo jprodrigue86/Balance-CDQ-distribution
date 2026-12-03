@@ -1,3 +1,4 @@
+import {listContainsBasis2970,listDisplayFields2970} from './list-save-impact-v2970.mjs';
 import {changedSheets,compareSheets} from './sheet-check.mjs';
 import {reportSourceScopeV2895,loadedReportSourcesV2895,weightCertificateSource} from './report-source-tree-v2895.mjs';
 import {recoverableListReadV2878} from './list-reconciliation-v2878.mjs';
@@ -273,6 +274,7 @@ function engineDataSavedV2754(event){
  if(weightCertificateSource(event.detail))return;
  const d=event.detail||{},id=String(d.clientId||'');if(!id||d.owner!==calibrationIdentity().email||!canRead())return;
  restoreClient(id);const k=key(id),state=states.get(k);if(d.saveId&&engineRetiredRequestsV2754.get(k)?.has(String(d.saveId)))return;
+ const listedBasis=listContainsBasis2970(d,engineListsV2754.get(k),confirmedListFormatV2885);
  const pendingBefore=enginePendingRowsV2754.get(k)?.get(d.reportId),acceptedBefore=engineDataAcksV2754.get(k)?.get(d.reportId);
  if(d.dataSaved&&d.saveId&&(pendingBefore&&pendingBefore.saveId!==d.saveId||!pendingBefore&&acceptedBefore&&acceptedBefore!==d.saveId))return;
  const seen=d.pdf?.fileId&&confirmedReportRevisionsV2767.get(JSON.stringify([d.owner,id,d.pdf.fileId]));
@@ -280,17 +282,30 @@ function engineDataSavedV2754(event){
  if(d.reportId&&d.saveId){let acks=engineDataAcksV2754.get(k);if(!acks)engineDataAcksV2754.set(k,acks=new Map());const prior=enginePendingRowsV2754.get(k)?.get(d.reportId);if(!d.dataSaved)acks.delete(d.reportId);else if(!prior||prior.saveId===d.saveId)acks.set(d.reportId,String(d.saveId));}
  if(d.fields){
   const value=name=>String(d.fields[name]?.value??''),source=String(d.sourceId||d.reportId),row={id:source,reportId:d.reportId,source:d.name||'',revision:d.pdf?.driveRevision||'',fabricant:value('base_balance_fabricant'),modele:value('base_balance_modele'),capacite:value('capacite_maximale'),echelon:value('echelon'),identification:value('identification_balance'),conformity:(()=>{try{return JSON.parse(equipmentEditSignatureV2746(Object.fromEntries(Object.entries(d.fields).map(([n,s])=>[n,s?.value]))))?.[5]||'unknown';}catch{return 'unknown';}})(),local:true,saveId:d.saveId};
+  const display=listDisplayFields2970(d.fields);
+  if(display)Object.assign(row,display);
+  if(listedBasis){
+   const priorRow=state?.rows?.find(item=>item.id===listedBasis.fileId);
+   if(priorRow&&!priorRow.local)Object.assign(row,priorRow,{id:listedBasis.fileId,saveId:d.saveId,local:true});
+  }
+  if(pendingBefore?.saveId===d.saveId&&pendingBefore.listFallback2970!==undefined){
+   row.listFallback2970=pendingBefore.listFallback2970;row.listDeadline2970=pendingBefore.listDeadline2970;
+  }
   let pending=enginePendingRowsV2754.get(k);if(!pending)enginePendingRowsV2754.set(k,pending=new Map());
   // An earlier ACK must never remove a newer local response snapshot.
   const prior=pending.get(d.reportId);if(!d.dataSaved||!prior||prior.saveId===d.saveId)pending.set(d.reportId,row);
-  if(state){const rows=balanceDisplayRowsV2751((state.rows||[]).filter(item=>item.id!==source&&item.reportId!==d.reportId).concat(pending.get(d.reportId)||row));states.set(k,{...state,sourceIndexV2751:engineListsV2754.has(k)?null:state.sourceIndexV2751,rows,count:rows.length,enginePendingRowsV2754:[...pending.values()]});}persistClient(id);paintRows();
+  if(state){const rows=balanceDisplayRowsV2751((state.rows||[]).filter(item=>item.id!==source&&item.reportId!==d.reportId).concat(pending.get(d.reportId)||row));states.set(k,{...state,sourceIndexV2751:!listedBasis&&engineListsV2754.has(k)?null:state.sourceIndexV2751,rows,count:rows.length,enginePendingRowsV2754:[...pending.values()]});}persistClient(id);paintRows();
   window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,engine:2754,local:true}}));
  }
  // The local projected row is already painted. The PDF acknowledgement
  // starts the authoritative update immediately. A delayed fallback also
  // survives a missing publication event via the existing dirty journal.
- if(d.dataSaved&&d.saveId&&acceptedBefore!==String(d.saveId)){
-  clearFailure(k);changes.set(k,(changes.get(k)||0)+1);persistClient(id);scheduleClient(id,15000);
+ if(!listedBasis&&d.dataSaved&&d.saveId&&acceptedBefore!==String(d.saveId)){
+  const before=changes.get(k)||0,queued=enginePendingRowsV2754.get(k)?.get(d.reportId);
+  if(queued?.saveId===d.saveId&&!needsUpdate(k)&&!clientTimers.has(k))queued.listFallback2970=before;
+  clearFailure(k);changes.set(k,before+1);scheduleClient(id,15000);
+  if(queued?.listFallback2970===before)queued.listDeadline2970=clientTimerDeadlinesV2770.get(k);
+  persistClient(id);
  }
  publishBackground();
 }
@@ -306,8 +321,21 @@ window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
  if(pending&&String(pending.saveId)!==receiptSave||accepted&&String(accepted)!==receiptSave||receiptSave&&engineRetiredRequestsV2754.get(reportKey)?.has(receiptSave))return;
  // Drive acknowledgement is required before an authoritative list update.
  if(pdf?.status!=='confirmed'||!pdf.fileId||!pdf.driveRevision||!Number.isSafeInteger(pdf.revision)||pdf.revision!==d.revision)return;
+ const priorBasis=listContainsBasis2970(d,engineListsV2754.get(reportKey),confirmedListFormatV2885);
+ const listedBasis=priorBasis&&priorBasis.fileId===pdf.fileId&&priorBasis.reportRevision+1===pdf.revision;
  const receiptKey=JSON.stringify([d.owner,id,pdf.fileId]),priorReceipt=confirmedReportRevisionsV2767.get(receiptKey);
  if(priorReceipt!==undefined&&(priorReceipt>pdf.revision||priorReceipt===pdf.revision&&!pending))return;
+ if(listedBasis&&pending&&Number.isSafeInteger(pending.listFallback2970)&&
+    changes.get(reportKey)===pending.listFallback2970+1&&(satisfied.get(reportKey)||0)===pending.listFallback2970&&
+    !reviews.get(reportKey)?.size&&!failed.has(reportKey)){
+  // This report alone scheduled the delayed check. Other change generations survive.
+  satisfied.set(reportKey,changes.get(reportKey));
+  if(enginePendingRowsV2754.get(reportKey)?.size===1&&pending.listDeadline2970>0&&
+     clientTimerDeadlinesV2770.get(reportKey)===pending.listDeadline2970){
+   const timer=clientTimers.get(reportKey);
+   if(timer){clearTimeout(timer);clientTimers.delete(reportKey);clientTimerDeadlinesV2770.delete(reportKey);}
+  }
+ }
  if(pending&&receiptSave){
   const rows=enginePendingRowsV2754.get(reportKey);
   rows.delete(d.reportId);
@@ -322,10 +350,11 @@ window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
  const values=Object.fromEntries(Object.entries(d.fields||{}).map(([name,state])=>[name,state?.value]));
  const signature=equipmentEditSignatureV2746(values),sourceId=String(d.sourceId||d.id||pdf.fileId);
  if(signature){
-   updateConfirmedRows(id,{...d,id:pdf.fileId,fileId:pdf.fileId,revision:pdf.driveRevision,modifiedTime:pdf.driveRevision,equipmentSignature:signature},sourceId);
+   if(!listedBasis)updateConfirmedRows(id,{...d,id:pdf.fileId,fileId:pdf.fileId,revision:pdf.driveRevision,modifiedTime:pdf.driveRevision,equipmentSignature:signature},sourceId);
    projection.acknowledge({...d,sourceId,id:pdf.fileId,modifiedTime:pdf.driveRevision});
  }
- if(firstListReceipt(reportKey,pdf.fileId,receiptSave,pdf.driveRevision,d.name||d.nom)){const k=key(id);changes.set(k,(changes.get(k)||0)+1);clearFailure(k);persistClient(id);scheduleClient(id,0);}
+ if(!listedBasis&&firstListReceipt(reportKey,pdf.fileId,receiptSave,pdf.driveRevision,d.name||d.nom)){const k=key(id);changes.set(k,(changes.get(k)||0)+1);clearFailure(k);persistClient(id);scheduleClient(id,0);}
+ if(listedBasis&&needsUpdate(reportKey)&&!enginePendingRowsV2754.get(reportKey)?.size)scheduleClient(id,0);
  const entry=engineListsV2754.get(key(id));if(entry&&d.pdf?.fileId&&d.pdf?.driveRevision){const managed=new Map(entry.managed||[]);managed.set(String(d.pdf.fileId),String(d.pdf.driveRevision));entry.managed=[...managed];const state=states.get(key(id));if(state)states.set(key(id),{...state,engineBaselineV2754:entry});persistClient(id);}
 });
 const projection=createBalanceListProjectionV2746({identity:calibrationIdentity,onChange:id=>{paintRows();if(!engineListsV2754.has(key(id)))queuePreview(id);window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,local:true}}));}});

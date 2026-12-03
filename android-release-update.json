@@ -3,40 +3,46 @@
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "versionName": "29.69",
-  "versionCode": 2969,
-  "scope": "annulation-2969",
-  "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
-  "publicationCommit": "642a185ce58b6a60dca578e067875ee6176552ab",
-  "buildRunId": "47186054010",
+  "versionName": "29.70",
+  "versionCode": 2970,
+  "scope": "reprise-2970",
+  "sourceCommit": "abb0728139d71b95cf6d201c097445907474ea12",
+  "publicationCommit": "f4a34d1872fc1c6ee67cd3b440a1b18202a34f03",
+  "buildRunId": "47189672339",
   "baseProvenance": {
-    "versionName": "29.68",
-    "versionCode": 2968,
-    "sourceCommit": "8bc1cdc1ac6fbde6a566b74b32ca79832b05b2b9",
-    "sha256": "8d28bd2be1c6107df02bc58b515cc485e147720f4bc20af55e7a58a730fe4ea6"
+    "versionName": "29.69",
+    "versionCode": 2969,
+    "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
+    "sha256": "a5da7663c9aa11e32f1ec5da2eebf8185539af9158efca2cdc69365e0d2d884d"
   },
-  "bytes": 141480463,
-  "sha256": "a5da7663c9aa11e32f1ec5da2eebf8185539af9158efca2cdc69365e0d2d884d",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.69/Balance-CDQ-Android.apk",
+  "bytes": 141488742,
+  "sha256": "8e49d5a660ac5963cdabe4ac36cee53053a03a5a428b4afa1878ab23f29b8b25",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.70/Balance-CDQ-Android.apk",
   "runtimeQualificationComplete": true,
   "authenticatedDriveTested": false,
   "authenticatedDriveCoverage": {
-    "scope": "annulation et nouveau départ sur une sélection identique",
-    "fixture": "lot de test isolé",
-    "realClientMailSent": false
+    "scope": "29.70 : retour Échéance, écran et notification sur le paquet signé. Le cycle d’édition Drive sur ce paquet était encore en cours à la promotion.",
+    "previousRealDrive": {
+      "version": "29.69",
+      "case": "Création et sauvegarde d’un rapport de test sur Android, relecture Drive et une seule entrée dans la liste.",
+      "rowsBefore": 31,
+      "rowsAfter": 32,
+      "addedListRevisions": 1,
+      "elapsedSeconds": 15.251
+    }
   },
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": false,
-    "path": "native/v29.69/",
-    "manifestSha256": "8c3e5a0c8310d860e101c14ea8a15b8b1457d652e2b1929e668aab005a2d19bb",
-    "files": 1044,
+    "path": "native/v29.70/",
+    "manifestSha256": "82b4663cc0dedeb2eef5d6715ccbe49f343431f47125687b2b06ac5cc0c2f538",
+    "files": 1045,
     "sourceFromSignedApk": true
   },
   "releaseValidation": {
     "status": "qualified",
-    "scope": "29.69 Android et Windows",
-    "proofCommit": "1d3d62c0e8501e86e7e3322ffb5ea6200d41fdc9",
+    "scope": "29.70 Android et Windows",
+    "proofCommit": "40ec3cc6101c34f8c724271bc2abab2c5df212e1",
     "pendingAcceptanceChecks": []
   }
 }

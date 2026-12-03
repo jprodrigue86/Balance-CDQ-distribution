@@ -42,8 +42,53 @@ async function saveCache(account,changed,removed){
  });
 }
 const planStates=['À contacter','Contacté / à planifier','Rendez-vous fixé'];
-function close(){generation++;syncToken++;loading=false;clearTimeout(timer);cancelAnimationFrame(paint);paint=0;if(panel.open)panel.close();button.setAttribute('aria-expanded','false');}
-function reset(){close();scan=null;syncFailed=false;records.clear();companies=[];identity='';hydrated='';field('rows').replaceChildren();field('notice').textContent='';}
+// Keep a return point for the Sheet activity in this tab and app session.
+const sheetReturnKey='cdq.deadline.sheet-return.2970';
+let sheetReturn=null,restorePosition=false,sourceIntent=0;
+function forgetSheet(){
+  sheetReturn=null;restorePosition=false;
+  try{sessionStorage.removeItem(sheetReturnKey);}catch{}
+}
+function rememberSheet(clientId,fileId){
+  const s=window.cdqDeadlineSession?.();
+  if(!s||s.owner!==identity||!s.clients.some(c=>c.id===clientId))return;
+  sheetReturn={owner:s.owner,sessionId:s.sessionId,folderId:s.folderId,clientId,fileId,
+    band:mode,search:field('search').value,follow:field('follow').value,
+    archives:field('archives').checked,management:field('management').checked,
+    groups:[...field('rows').querySelectorAll(':scope > details[open]')].map(d=>d.dataset.client),top:panel.scrollTop};
+  restorePosition=true;
+  if(s.sessionId)try{sessionStorage.setItem(sheetReturnKey,JSON.stringify(sheetReturn));}catch{}
+}
+function returnIsCurrent(r,s){
+  return !!r&&!!s&&r.owner===s.owner&&r.sessionId===s.sessionId&&r.folderId===s.folderId&&
+    s.clients.some(c=>c.id===r.clientId);
+}
+function positionSheet(){
+  if(!restorePosition||!panel.open||document.hidden||document.getElementById('cdqOfflineSheetViewerV2863'))return;
+  if(!returnIsCurrent(sheetReturn,window.cdqDeadlineSession?.())){forgetSheet();return;}
+  const group=[...field('rows').children].find(d=>d.dataset.client===sheetReturn.clientId);
+  const row=group&&[...group.querySelectorAll('[data-deadline-file]')].find(b=>b.dataset.deadlineFile===sheetReturn.fileId);
+  if(!row)return;
+  group.open=true;
+  row.focus({preventScroll:true});
+  panel.scrollTop=sheetReturn.top;
+  restorePosition=false;
+}
+function resumeSheet(){
+  if(document.hidden)return;
+  if(panel.open){
+    if(sheetReturn){restorePosition=true;positionSheet();}
+    return;
+  }
+  let saved;try{saved=JSON.parse(sessionStorage.getItem(sheetReturnKey)||'null');}catch{return;}
+  const s=window.cdqDeadlineSession?.();
+  if(!saved||!s||!s.clients.length)return;
+  if(!s.sessionId||!returnIsCurrent(saved,s)||!Array.isArray(saved.groups)){forgetSheet();return;}
+  void open(saved);
+}
+
+function close(preserve=false){if(preserve!==true)forgetSheet();generation++;syncToken++;loading=false;clearTimeout(timer);cancelAnimationFrame(paint);paint=0;if(panel.open)panel.close();button.setAttribute('aria-expanded','false');}
+function reset(preserve=false){close(preserve===true);scan=null;syncFailed=false;records.clear();companies=[];identity='';hydrated='';field('rows').replaceChildren();field('notice').textContent='';}
 function available(){return !!identity && owner()===identity && panel.open;}
 function hasClient(id){return window.cdqDeadlineSession?.()?.clients.some(c=>String(c.id)===id);}
 function planning(row,parent){
@@ -120,7 +165,9 @@ function render(){
  const unknown=field('unknown'),verifyCount=groups.get('verify').size;
  unknown.hidden=!verifyCount;
  unknown.textContent='Dates à vérifier ('+verifyCount+')';
- const area=field('rows'),open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
+ const area=field('rows'),focus=area.contains(document.activeElement)?document.activeElement.dataset.deadlineFile:'';
+ const top=panel.scrollTop,open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
+ if(restorePosition&&sheetReturn)for(const id of sheetReturn.groups)open.add(id);
  for(const [id,rows] of groups.get(mode)){
    const box=document.createElement('details');box.dataset.client=id;box.open=open.has(id);
    const summary=document.createElement('summary');summary.append(text('strong',rows[0].client),text('span',dueText(rows[0].due)));box.append(summary);
@@ -134,12 +181,15 @@ function render(){
        : [identification, clean(r.type)].filter((v, i, all) => v && all.indexOf(v) === i).join(' · ');
      const linkable=/^[\w-]{8,200}$/.test(r.fileId||'');
      const item=linkable?command('',async()=>{
-       const stamp=generation,account=identity,current=()=>stamp===generation&&account===identity&&available()&&hasClient(id);
+       const intent=++sourceIntent,stamp=generation,account=identity,session=window.cdqAppSessionV2661?.id,current=()=>intent===sourceIntent&&session===window.cdqAppSessionV2661?.id&&stamp===generation&&account===identity&&available()&&hasClient(id);
        if(!current()||item.disabled)return;item.disabled=true;
-       try{if(await window.cdqDeadlineSource(id,r.fileId,current)&&current())close();}
-       catch{if(current())field('notice').textContent='Ouverture du certificat impossible.';}
+       try{
+         const opened=await window.cdqDeadlineSource(id,r.fileId,current,r.sourceKind,()=>rememberSheet(id,r.fileId));
+         if(opened&&opened!=='sheet'&&current())close();
+       }catch{if(current()){forgetSheet();field('notice').textContent='Ouverture du certificat impossible.';}}
        finally{item.disabled=false;}
      }):text('div','');
+     if(linkable)item.dataset.deadlineFile=r.fileId;
      item.className='equipment-row';item.append(text('span',title),text('time',dueText(r.due)));items.append(item);
      if(field('management').checked)planning(r,items);
    }
@@ -152,6 +202,8 @@ function render(){
    scan?.initial ? 'Préparation de l’index en arrière-plan…' : '';
  field('coverage').textContent = hydrated===identity ? [coverage,progress].filter(Boolean).join(' · ') :
    syncFailed ? 'Compteurs indisponibles' : 'Chargement de l’index…';
+ if(focus){const item=[...area.querySelectorAll('[data-deadline-file]')].find(b=>b.dataset.deadlineFile===focus);item?.focus({preventScroll:true});}
+ panel.scrollTop=top;positionSheet();
 }
 
 function scheduleRender(){if(panel.querySelector('details[data-plan][open]'))return;if(!paint)paint=requestAnimationFrame(()=>{paint=0;render();});}
@@ -196,10 +248,17 @@ async function refresh(){
    field('notice').textContent='Actualisation non confirmée. Réessayez dans les filtres.';
  }finally{if(active()){loading=false;render();}}
 }
-async function open(){if(panel.open)return;const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
+async function open(saved=null){if(panel.open)return;const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
  // Leave the active workspace (including Opportunités) before showing the calendar.
  window.cdqWorkspaceV2638?.navigate('');
- const openedAt=generation;identity=next;mode='red';field('rows').replaceChildren();fitPage();panel.show();button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
+ const openedAt=generation;identity=next;mode=saved?.band||'red';
+ if(saved){
+   sheetReturn=saved;restorePosition=true;
+   try{sessionStorage.setItem(sheetReturnKey,JSON.stringify(saved));}catch{}
+   for(const k of ['search','follow'])field(k).value=saved[k]||'';
+   for(const k of ['archives','management'])field(k).checked=saved[k]===true;
+ }
+ field('rows').replaceChildren();fitPage();panel.show();button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
  let day=localDay();function tick(){if(!available())return;const now=localDay();if(now!==day){day=now;render();}if(!document.hidden&&!loading&&!panel.querySelector('details[data-plan][open]'))refresh();timer=setTimeout(tick,60000);}timer=setTimeout(tick,60000);
 }
 function fitPage(){
@@ -236,7 +295,7 @@ window.addEventListener('cdq:access-state-v2527',e=>{
 // Keyboard navigation and touch both close the panel through its owner.
 document.addEventListener('click',e=>{
  const tab=e.target.closest?.('.bottom-nav-item,#cdqPcSettingsNavV2871');
- if(tab&&tab!==button){requested=false;if(panel.open)close();}
+ if(tab&&tab!==button){requested=false;if(panel.open)close();else forgetSheet();}
 },true);
 field('close').onclick=close;panel.addEventListener('cancel',close);
 field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
@@ -244,7 +303,15 @@ for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','c
  window.addEventListener(type,event=>{if(event.detail?.clientId&&available())refresh();});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&available()&&!loading)refresh();});
-window.addEventListener('cdq:drive-cleared-v2632',reset);window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')reset();});
+window.addEventListener('cdq:drive-cleared-v2632',reset);window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')reset(['pending','checking'].includes(event.detail));});
+
+for(const event of ['pageshow','focus','cdq:access-ready','cdq:drive-ready-v2632','cdq:deadline-sheet-closed'])window.addEventListener(event,resumeSheet);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSheet();});
+for(const e of ['wheel','pointerdown'])panel.addEventListener(e,()=>{sourceIntent++;if(sheetReturn)forgetSheet();},{capture:true,passive:true});
+panel.addEventListener('keydown',e=>{if(e.key!=='Escape'){sourceIntent++;if(sheetReturn)forgetSheet();}},true);
+void Promise.resolve(window.cdqClientsReadyV2658).then(resumeSheet,()=>{});
 
 const workspace=window.cdqWorkspaceV2638;
-if(workspace){const previous=workspace.back;workspace.back=function(...args){if(panel.open){close();return true;}return previous.apply(this,args);};}
+if(workspace){const previous=workspace.back;workspace.back=function(...args){
+ if(panel.open){const local=document.getElementById('cdqOfflineSheetViewerV2863');if(local){local.querySelector('[aria-label="Fermer le document hors ligne"]')?.click();return true;}}
+ if(panel.open){close();return true;}return previous.apply(this,args);};}
