@@ -1,0 +1,327 @@
+/* PC workspace. Palette and artwork come from CDQ; dimensions belong to PC. */
+html.cdq-desktop-v2676,html.cdq-desktop-v2676 body{width:100%!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;background:var(--cdq-page,#080b10)!important;color:var(--cdq-ink,#eef2f6)!important;font-family:Arial,Helvetica,sans-serif!important;zoom:1!important}
+html.cdq-desktop-v2676{--cdq-pc-left:232px;--cdq-pc-sidebar:210px;--cdq-pc-top:84px;--cdq-workspace-top:84px;--cdq-workspace-bottom:10px}
+html.cdq-desktop-v2676 body #appHeader{background:var(--cdq-surface)!important;border:1px solid var(--cdq-line)!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important}
+html.cdq-desktop-v2676 body #appHeader .header-metal-banner{display:block!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;padding:0!important;box-sizing:border-box!important;object-fit:contain!important;object-position:center!important;border-radius:0!important;opacity:1!important;filter:none!important;background:transparent!important}
+html.cdq-desktop-v2676 #appHeader :is(.app-header-copy,.header-actions,.cdq-header-logo){display:none!important}
+#cdqPcAccount{position:relative;right:auto;top:auto;transform:none;order:99;margin-top:auto;display:flex;align-items:center;gap:7px;padding:10px 3px 3px;background:transparent;color:var(--cdq-ink);border:0;border-top:1px solid var(--cdq-line);border-radius:0;width:100%;max-width:none;font-size:12px;flex-shrink:0;box-sizing:border-box}
+#cdqPcAccount>svg{display:none}
+#cdqPcAccount>div{flex:1;min-width:0}
+#cdqPcAccount strong{display:block;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#cdqPcAccount span{display:block;color:var(--cdq-muted);font-size:10px;margin-top:3px}
+#cdqPcAccount span::before{content:'';display:inline-block;width:6px;height:6px;background:#51bd74;border-radius:50%;margin-right:5px}
+#cdqPcAccount[data-online=false] span::before{background:#dfad50}
+#cdqPcSettings{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;padding:0;border:1px solid var(--cdq-line);border-radius:7px;background:var(--cdq-surface);color:var(--cdq-ink);font:21px/1 Arial,sans-serif;cursor:pointer}
+html.cdq-desktop-v2676 body .bottom-nav{background:var(--cdq-surface)!important;box-shadow:none!important}
+html.cdq-desktop-v2676 body .bottom-nav .bottom-nav-item{background:transparent!important;border:1px solid transparent!important;color:var(--cdq-ink)!important;cursor:pointer}
+html.cdq-desktop-v2676 body .bottom-nav .bottom-nav-item:hover{background:var(--cdq-raised)!important;border-color:var(--cdq-line)!important}
+html.cdq-desktop-v2676 body .bottom-nav .bottom-nav-item[data-cdq-current=true]{background:var(--cdq-selected)!important;border-color:var(--cdq-line)!important}
+html.cdq-desktop-v2676 body .bottom-nav .bottom-nav-item::after{top:8px!important;bottom:8px!important;left:0!important;right:auto!important;width:3px!important;height:auto!important;border-radius:4px!important;box-shadow:none!important}
+html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route][data-cdq-current=true]::after{background:var(--cdq-nav-accent)!important;display:block!important}
+html.cdq-desktop-v2676 .bottom-nav .bottom-nav-item:focus-visible{outline:2px solid var(--cdq-nav-accent);outline-offset:-3px}
+html.cdq-desktop-v2676 .bottom-nav .bottom-nav-item small{color:var(--cdq-ink)!important;-webkit-text-fill-color:var(--cdq-ink)!important;text-shadow:none!important}
+#cdqPcVersion{margin-top:3px;padding:0;font:10px/1.4 Arial,sans-serif;color:var(--cdq-muted);text-align:left}
+html.cdq-desktop-v2676 :is(.desktop-sidebar,.brand-footer,#resetCompanyButton,#clientInfoBar){display:none!important}
+html.cdq-desktop-v2676 :is(.desktop-workspace-layout,.desktop-main){display:block!important;min-width:0!important;padding:0!important;max-width:none!important;width:100%!important;margin:0!important}
+html.cdq-desktop-v2676 body .container{background:var(--cdq-surface)!important;color:var(--cdq-ink)!important;box-shadow:none!important;box-sizing:border-box!important}
+#cdqPcHomeHeading{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:10px;height:60px;min-height:60px;box-sizing:border-box;padding:10px 0;border-bottom:1px solid var(--cdq-line);margin:0 0 12px;background:var(--cdq-surface)}
+#cdqPcHomeHeading .cdq-pc-home-title{flex:1;min-width:0;text-align:center!important}
+#cdqPcHomeHeading h1{margin:0;font:700 calc(20px * var(--cdq-pc-text,1))/1.2 Arial,sans-serif;color:var(--cdq-ink);text-align:center!important}
+#cdqPcHomeHeading p{margin:2px 0 0;color:var(--cdq-muted);font-size:12px;text-align:center!important}
+#cdqPcHomeHeading [data-pc-home-art],#cdqPcHomeHeading [data-pc-home-art]>span{display:block;width:34px!important;height:34px!important;position:relative;background:none!important;min-width:34px!important;min-height:34px!important}
+#cdqPcHomeHeading [data-pc-home-art]>span::after{content:'';display:block;position:absolute;inset:0;background-image:var(--cdq-icon-art-v2514);background-size:var(--cdq-art-size);background-position:var(--cdq-art-position);background-repeat:no-repeat}
+#cdqPcHomeHeading [data-pc-home-art]>span[data-art-source=original]::after{background-image:var(--cdq-icon-original-v2515)}
+#cdqPcHomeHeading [data-pc-home-art] :is(svg,img){width:34px!important;height:34px!important;max-width:none!important;max-height:none!important;object-fit:contain}
+#cdqPcHomeHeading button{width:34px;height:34px;padding:7px;background:var(--cdq-raised);border:1px solid var(--cdq-line);border-radius:7px;color:var(--cdq-ink);cursor:pointer}
+#cdqPcHomeHeading button:disabled{opacity:.35;cursor:default}#cdqPcHomeHeading button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading{grid-template-columns:44px minmax(0,1fr) 44px!important;height:64px!important;min-height:64px!important;margin-left:-16px;margin-right:-16px;padding:10px 14px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art],html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art]>span,html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art] :is(svg,img){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;object-fit:contain}
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675]{grid-column:1!important;grid-row:1!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;margin:0!important;overflow:hidden!important}
+#cdqPcHomeControls{display:grid;grid-template-columns:minmax(180px,240px) minmax(180px,1fr) auto;align-items:center;gap:10px;margin:0 0 12px}
+html.cdq-desktop-v2676 body .top-bar,html.cdq-desktop-v2676 body #cdqPcHomeControls .top-bar{display:block!important;padding:0!important;width:100%!important;margin:0!important}
+html.cdq-desktop-v2676 body .company-wrapper{display:flex!important;gap:7px!important;align-items:center!important;width:100%!important;margin:0!important}
+html.cdq-desktop-v2676 body .company-button{font-size:14px!important;height:40px!important;min-height:40px!important;padding:8px 12px!important;border-radius:8px!important;background:var(--cdq-raised)!important;border:1px solid var(--cdq-line)!important;color:var(--cdq-ink)!important}
+html.cdq-desktop-v2676 body #cdqCreateClientV2640{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:8px!important;border-radius:8px!important}
+.cdq-pc-file-search{position:relative;display:flex;align-items:center;min-width:0;height:40px;border:1px solid var(--cdq-line);border-radius:8px;background:var(--cdq-raised);color:var(--cdq-muted)}
+.cdq-pc-file-search svg{flex:0 0 18px;width:18px;height:18px;margin-left:10px;fill:none;stroke:currentColor;stroke-width:1.8}
+.cdq-pc-file-search input{width:100%;min-width:0;height:38px;border:0!important;padding:8px 10px!important;background:transparent!important;color:var(--cdq-ink)!important;font:14px Arial,sans-serif!important;outline-offset:2px}
+html.cdq-desktop-v2676 body #cdqTopActionsV2204{position:static!important;display:flex!important;gap:6px!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;background:transparent!important;border:0!important}
+html.cdq-desktop-v2676 body #cdqTopActionsV2204 button{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;min-height:40px!important;height:40px!important;padding:7px 9px!important;border-radius:8px!important;font-size:12px!important;cursor:pointer}
+html.cdq-desktop-v2676 body #cdqTopActionsV2204 button>span{font-size:12px!important;white-space:nowrap!important}
+html.cdq-desktop-v2676 body #cdqTopActionsV2204 button>svg{width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end;gap:8px!important;padding:10px 0!important;border-top:1px solid var(--cdq-line);border-bottom:1px solid var(--cdq-line);margin:0 0 12px!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640[hidden]{display:none!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640 button{width:auto!important;min-height:38px!important;font-size:13px!important;padding:8px 12px!important;cursor:pointer}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640 button svg{width:21px!important;height:21px!important}
+html.cdq-desktop-v2676 #cdqClientActionsV2640 [data-pc-client-title]{flex:1;align-self:center;font-size:17px;min-width:100px}
+html.cdq-desktop-v2676 #cdqClientActionsV2640 [data-balance-list-menu]{display:flex!important;gap:8px!important}
+html.cdq-desktop-v2676 #cdqClientActionsV2640 [data-balance-list-status]{width:100%;font-size:12px}
+#cdqPcFileColumns{display:grid;grid-template-columns:minmax(0,1fr) 135px 100px 30px;gap:10px;padding:9px 12px 9px 50px;background:var(--cdq-raised);border:1px solid var(--cdq-line);border-bottom:0;border-radius:8px 8px 0 0;font-size:12px;font-weight:700;color:var(--cdq-muted)}
+html.cdq-desktop-v2676 body #filesContainer{border:1px solid var(--cdq-line)!important;border-radius:0 0 8px 8px!important;background:var(--cdq-page)!important;width:100%!important;max-width:none!important;overflow:visible!important}
+html.cdq-desktop-v2676 body #filesContainer .file-row{display:grid!important;grid-template-columns:28px minmax(0,1fr) 135px 80px 30px 70px!important;align-items:center!important;gap:10px!important;min-height:var(--cdq-pc-row-min,48px)!important;padding:7px 12px!important;border-bottom:1px solid var(--cdq-line)!important;background:var(--cdq-page)!important;margin:0!important;border-radius:0!important;box-sizing:border-box!important;cursor:pointer}
+html.cdq-desktop-v2676 body .file-info{display:contents!important}
+html.cdq-desktop-v2676 body #filesContainer :is(.file-row,.folder)[data-pc-search-hidden=true],html.cdq-desktop-v2676 body #filesContainer :is(.file-row,.folder)[style*="display: none"]{display:none!important}
+html.cdq-desktop-v2676 body .file-name{grid-column:2!important;grid-row:1!important;font-size:calc(15px * var(--cdq-pc-text,1))!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;color:var(--cdq-ink)!important}
+html.cdq-desktop-v2676 body .file-date{grid-column:3!important;grid-row:1!important;font-size:12px!important;color:var(--cdq-muted)!important;margin:0!important;position:static!important;text-align:left!important}
+html.cdq-desktop-v2676 .file-checkbox{grid-column:1;grid-row:1;z-index:2}
+html.cdq-desktop-v2676 .file-row:not(.selected) .file-checkbox:not(:checked){opacity:0}
+html.cdq-desktop-v2676 .file-row:hover .file-checkbox{opacity:1}
+html.cdq-desktop-v2676 body .file-row .file-icon{grid-column:1;grid-row:1;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;margin:0!important}
+.cdq-pc-file-type{grid-column:4;grid-row:1;font-size:12px;color:var(--cdq-muted)}
+
+html.cdq-desktop-v2676 body .folder-header{min-height:48px!important;padding:9px 12px!important;background:var(--cdq-page)!important;border-bottom:1px solid var(--cdq-line)!important;color:var(--cdq-ink)!important;font-size:15px!important}
+html.cdq-desktop-v2676 .folder-content{border-left:2px solid var(--cdq-line)!important;margin-left:16px!important}
+html.cdq-desktop-v2676 body :is(.cdq-workspace-page,#cdqInvoicePageV2590,#cdqInventoryModernV2592,#cdqReportOverlayV2578,#cdqCalibrationDialogV2565){border:1px solid var(--cdq-line)!important;border-radius:10px!important;background:var(--cdq-surface)!important;box-sizing:border-box!important;overflow:hidden!important}
+html.cdq-desktop-v2676 body .cdq-workspace-page{display:flex!important;flex-direction:column!important}
+html.cdq-desktop-v2676 body .cdq-workspace-page[hidden]{display:none!important}
+html.cdq-desktop-v2676 body .cdq-workspace-body{flex:1;min-height:0!important;overflow:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:16px!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-layout-v2675]{display:grid!important;grid-template-columns:34px minmax(0,1fr) 34px!important;align-items:center!important;min-height:58px!important;max-height:none!important;height:auto!important;padding:10px 14px!important;gap:10px!important;background:var(--cdq-surface)!important;box-sizing:border-box!important;flex:0 0 auto!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-center-v2675]{grid-column:2!important;grid-row:1!important;min-width:0!important;text-align:center!important;margin:0!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-title-v2671]{font-size:calc(20px * var(--cdq-pc-text,1))!important;line-height:1.2!important;text-align:center!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-subtitle-v2671]{font-size:12px!important;line-height:1.3!important;margin-top:2px!important;text-align:center!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675]{order:1!important;width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675] :is(img,svg,span){width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:none!important;max-height:none!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-layout-v2675]:has([data-cdq-heading-back-v2671]:not([hidden]))>[data-cdq-heading-icon-v2675]{display:none!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-back-v2671]{grid-column:1!important;grid-row:1!important;order:0!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-close-v2671]{order:3!important;margin-left:auto!important}
+html.cdq-desktop-v2676 body :is([data-cdq-heading-back-v2671],[data-cdq-heading-close-v2671]){display:grid!important;place-items:center!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;padding:6px!important;border-radius:7px!important;background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;border:1px solid var(--cdq-line)!important;cursor:pointer}
+html.cdq-desktop-v2676 body [data-cdq-heading-back-v2671][hidden]{display:none!important}
+html.cdq-desktop-v2676 body :is([data-cdq-heading-back-v2671],[data-cdq-heading-close-v2671]) svg{width:20px!important;height:20px!important}
+html.cdq-desktop-v2676 body :is(.cdq-im-shell,.cdq-invoice-shell,.cdq-cal-shell){width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important}
+html.cdq-desktop-v2676 body :is(.cdq-im-top,.cdq-invoice-title,.cdq-cal-head){flex:0 0 auto!important;padding:0!important}
+html.cdq-desktop-v2676 body :is(.cdq-im-body,.cdq-cal-body,.cdq-invoice-body){flex:1 1 auto!important;overflow:auto!important;min-height:0!important;max-height:none!important;width:100%!important;max-width:none!important;padding:16px!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676 body .cdq-im-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html.cdq-desktop-v2676 body .cdq-im-tile{min-height:88px!important;cursor:pointer}
+html.cdq-desktop-v2676 body .cdq-im-categories{flex-wrap:wrap!important}
+html.cdq-desktop-v2676 body .cdq-im-search{height:40px!important;font-size:14px!important;border-radius:8px!important}
+html.cdq-desktop-v2676 body .cdq-im-searchrow{grid-template-columns:minmax(0,1fr) 40px!important}
+html.cdq-desktop-v2676 body .cdq-im-price-row{min-height:64px!important;grid-template-columns:56px minmax(0,1fr) auto!important;padding:8px 10px!important;cursor:pointer}
+html.cdq-desktop-v2676 body .cdq-im-price-row .cdq-im-thumb{width:56px!important;height:48px!important}
+html.cdq-desktop-v2676 body .cdq-im-price-row strong{font-size:14px!important}
+html.cdq-desktop-v2676 body .cdq-im-price-row small{font-size:12px!important}
+html.cdq-desktop-v2676 body .cdq-im-price{font-size:16px!important}
+html.cdq-desktop-v2676 body .cdq-cal-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}
+html.cdq-desktop-v2676 body .cdq-report-sheet-v2578{width:100%!important;max-width:none!important;min-height:100%!important;height:auto!important;margin:0!important;padding:0 16px 16px!important;border:0!important;box-sizing:border-box!important;box-shadow:none!important}
+html.cdq-desktop-v2676 body #cdqReportOverlayV2578{overflow:auto!important}
+html.cdq-desktop-v2676 body #cdqReportOverlayV2578 header{top:0!important;margin:0 -16px 12px!important}
+html.cdq-desktop-v2676 body #cdqReaderFrame{z-index:2800!important;border:1px solid var(--cdq-line)!important;border-radius:10px!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676.cdq-workspace-open .container{pointer-events:none}
+html.cdq-desktop-v2676 body #cdqCompanyBackdrop{inset:0!important;background:#0008!important;z-index:100100!important}
+html.cdq-desktop-v2676 body #companyMenu{border:1px solid var(--cdq-line)!important;background:var(--cdq-surface)!important;box-shadow:0 16px 48px #0007!important;color:var(--cdq-ink)!important}
+html.cdq-desktop-v2676 body #companySearch{background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;border:0!important;border-bottom:1px solid var(--cdq-line)!important;border-radius:0!important}
+html.cdq-desktop-v2676 body #companyList{background:var(--cdq-surface)!important}
+html.cdq-desktop-v2676 body #companyMenu .company-item{font-size:15px!important;border-color:var(--cdq-line)!important;background:var(--cdq-surface)!important;color:var(--cdq-ink)!important;cursor:pointer}
+html.cdq-desktop-v2676 body #companyMenu .company-item:hover{background:var(--cdq-selected)!important}
+html.cdq-desktop-v2676 body #companyMenu .cdq-company-name{font-size:14px!important;line-height:1.35!important}
+html.cdq-desktop-v2676 body #companyMenu .cdq-company-star{font-size:18px!important;width:32px!important;height:32px!important;min-width:32px!important;flex-basis:32px!important}
+html.cdq-desktop-v2676 body #companyMenu .cdq-company-drive{display:grid!important;place-items:center!important;color:var(--cdq-ink)!important}
+html.cdq-desktop-v2676 body #companyMenu .cdq-company-drive svg{width:24px!important;height:24px!important}
+html.cdq-desktop-v2676 body .cdq-invoice-shell{overflow:auto!important;gap:12px!important;padding:0 16px 16px!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676 body .cdq-invoice-shell>.cdq-invoice-title{position:sticky!important;top:0!important;margin:0 -16px!important;background:var(--cdq-surface)!important;z-index:10!important}
+html.cdq-desktop-v2676 body .cdq-invoice-shell>.cdq-invoice-panel{flex:0 0 auto!important}
+#cdqPcFileMenu{position:fixed;z-index:100200;display:flex;flex-direction:column;gap:4px;width:min(270px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto;padding:8px;border:1px solid var(--cdq-line);border-radius:10px;background:var(--cdq-surface);box-shadow:0 12px 40px #0008;color:var(--cdq-ink);box-sizing:border-box}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"] {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 7px 10px !important;
+  border: 1px solid var(--cdq-line) !important;
+  border-radius: 7px !important;
+  background: var(--cdq-raised) !important;
+  color: var(--cdq-ink) !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-family: inherit !important;
+  font-size: calc(15px * var(--cdq-delivery-text-factor, 1)) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:enabled:is(:hover, :focus-visible) {
+  background: var(--cdq-selected) !important;
+  border-color: var(--cdq-ink) !important;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:focus-visible {
+  outline: 2px solid var(--cdq-ink) !important;
+  outline-offset: -2px;
+}
+html.cdq-desktop-v2676 #cdqPcFileMenu > button[role="menuitem"]:disabled {
+  color: var(--cdq-muted) !important;
+  cursor: default;
+}
+#cdqPcFileMenu .cdq-action-art-v2655{width:23px!important;height:23px!important;min-width:23px!important}
+#cdqPcFileMenu .cdq-action-label-v2655{font-size:inherit!important}
+html.cdq-desktop-v2676 body #cdqSettingsModalV2294>.modal{width:100%!important;max-width:900px!important;max-height:100%!important;margin:auto!important}
+@media(max-width:1300px){#cdqPcHomeControls{grid-template-columns:minmax(180px,230px) minmax(180px,1fr)}html.cdq-desktop-v2676 #cdqPcHomeControls #cdqTopActionsV2204{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:1100px){#cdqPcFileColumns{grid-template-columns:minmax(0,1fr) 110px 80px 30px}html.cdq-desktop-v2676 body #filesContainer .file-row{grid-template-columns:28px minmax(0,1fr) 110px 80px 30px!important}}
+@media(max-width:899px){html.cdq-desktop-v2676 body .bottom-nav .bottom-nav-item small{display:none!important}#cdqPcAccount{flex-direction:column;justify-content:center;padding:8px 0 3px;gap:5px}#cdqPcAccount>div{width:100%;text-align:center}#cdqPcAccount strong{font-size:10px}#cdqPcAccount span{font-size:9px}#cdqPcVersion{font-size:9px;text-align:center}}
+
+/* Company selection is the main action; tools have their own wrapping row. */
+html.cdq-desktop-v2676 body #cdqPcHomeControls{display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;min-width:0;margin-bottom:12px}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>.top-bar{width:min(100%,500px)!important;align-self:center!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls .company-button{flex:1!important;min-width:0!important;height:46px!important;font-size:16px!important;text-align:center!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>.cdq-pc-file-search{align-self:stretch;max-width:none;order:2}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important;align-self:stretch;gap:8px!important;width:100%!important;order:1}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button{width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:42px!important;margin:0!important;position:static!important;justify-content:center!important;white-space:normal!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button>span{white-space:normal!important;min-width:0!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))!important;align-items:start!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>[data-pc-client-title]{grid-column:1/-1;text-align:center;overflow-wrap:anywhere}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>button{width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;position:static!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is([data-balance-list-menu],[data-new-report-menu],[data-balance-list-status]){grid-column:1/-1!important;min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route=home][data-cdq-current]::after{display:none!important;background:none!important;box-shadow:none!important}
+
+/* 27.08: keep file controls on one compact row. */
+html.cdq-desktop-v2676 body #clientInfoBar{display:none!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>.top-bar{width:min(100%,580px)!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls .company-button{font-size:18px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button>span{font-size:14px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button>svg{width:23px!important;height:23px!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640{grid-template-columns:repeat(3,minmax(135px,165px)) minmax(180px,1fr)!important;align-items:center!important;padding:8px 0!important;margin-bottom:8px!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>.cdq-pc-file-search{width:100%;max-width:370px;justify-self:end;height:38px;margin:0;grid-column:4;grid-row:1}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is([data-balance-list-menu],[data-new-report-menu],[data-balance-list-status]){grid-column:1/-1!important}
+html.cdq-desktop-v2676 body #filesContainer .file-name{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
+html.cdq-desktop-v2676 body #filesContainer .file-name-text{flex:0 1 auto!important;min-width:0!important}
+@media(max-width:1000px){html.cdq-desktop-v2676 body #cdqClientActionsV2640{grid-template-columns:repeat(3,minmax(0,1fr))!important}html.cdq-desktop-v2676 body #cdqClientActionsV2640>.cdq-pc-file-search{grid-column:1/-1;grid-row:2;max-width:370px}}
+
+
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675],html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675]>:is(span,svg,img,div,i){width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;object-fit:contain!important}
+
+/* 27.17: one large header artwork slot; text never inherits the icon glow. */
+html.cdq-desktop-v2676 body #cdqPcHomeHeading{grid-template-columns:56px minmax(0,1fr) 56px!important;height:80px!important;min-height:80px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art],html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art]>span,html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-home-art] :is(svg,img){width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:56px!important;max-height:56px!important;object-fit:contain!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-layout-v2675]{grid-template-columns:56px minmax(0,1fr) 56px!important;min-height:80px!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675],html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675]>:is(span,svg,img,div,i){width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:56px!important;max-height:56px!important;object-fit:contain!important}
+html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route] small,html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route] small *{color:var(--cdq-ink)!important;-webkit-text-fill-color:var(--cdq-ink)!important;text-shadow:none!important;filter:none!important;animation:none!important;transition:none!important;box-shadow:none!important}
+
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675] :is(span,svg,img){width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:56px!important;max-height:56px!important}
+html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route]{filter:none!important}
+
+/* MAJ 02 — PC candidate v28.74, adapted from PR 103 to published v28.73.
+   One icon scale and label scale. No Android/global Selector selectors. */
+html.cdq-desktop-v2676 {--cdq-pc-art-v2871:36px;--cdq-pc-label-v2871:15px;--cdq-pc-action-height-v2874:52px}
+html.cdq-desktop-v2676 body #cdqTopActionsV2204 > #cdqTopDisplayButtonV2204[data-cdq-pc-settings-redirect-v2871="true"] {display:none!important}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 {order:8;display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;cursor:pointer;--cdq-nav-accent:var(--cdq-section-accent,#c574f5)}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 .cdq-pc-settings-art-v2871 {width:var(--cdq-pc-art-v2871)!important;height:var(--cdq-pc-art-v2871)!important;min-width:var(--cdq-pc-art-v2871)!important;min-height:var(--cdq-pc-art-v2871)!important;display:grid!important;place-items:center!important;flex-shrink:0!important}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 .cdq-pc-settings-art-v2871 > :is(svg,img,span) {width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;display:grid!important;place-items:center!important;font-size:calc(var(--cdq-pc-art-v2871)*.82)!important;line-height:1!important}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 small {font-family:Arial,Helvetica,sans-serif!important;font-size:var(--cdq-pc-label-v2871)!important;line-height:1.2!important;font-weight:600!important}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871:hover {background:var(--cdq-raised)!important;border-color:var(--cdq-line)!important}
+html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871:focus-visible {outline:2px solid var(--cdq-nav-accent)!important;outline-offset:-3px}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading {grid-template-columns:max(44px,var(--cdq-pc-art-v2871)) minmax(0,1fr) max(44px,var(--cdq-pc-art-v2871))!important;height:72px!important;min-height:72px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading :is([data-pc-home-art],[data-pc-home-art]>span,[data-pc-home-art] svg,[data-pc-home-art] img),
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675],
+html.cdq-desktop-v2676 body [data-cdq-heading-icon-v2675] :is(span,svg,img,div,i) {width:var(--cdq-pc-art-v2871)!important;height:var(--cdq-pc-art-v2871)!important;min-width:var(--cdq-pc-art-v2871)!important;min-height:var(--cdq-pc-art-v2871)!important;max-width:var(--cdq-pc-art-v2871)!important;max-height:var(--cdq-pc-art-v2871)!important;object-fit:contain!important}
+html.cdq-desktop-v2676 body [data-cdq-heading-layout-v2675] {grid-template-columns:max(44px,var(--cdq-pc-art-v2871)) minmax(0,1fr) max(44px,var(--cdq-pc-art-v2871))!important;min-height:72px!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button:not(#cdqTopDisplayButtonV2204) {min-height:var(--cdq-pc-action-height-v2874)!important;height:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:6px 12px!important;font-family:Arial,Helvetica,sans-serif!important;font-size:var(--cdq-pc-label-v2871)!important;font-weight:600!important;box-sizing:border-box!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button:not(#cdqTopDisplayButtonV2204)>span:not([data-cdq-home-icon]) {font-size:var(--cdq-pc-label-v2871)!important;line-height:1.2!important}
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button:not(#cdqTopDisplayButtonV2204)>:is(svg,img,[data-cdq-home-icon],.cdq-action-art-v2655) {width:var(--cdq-pc-art-v2871)!important;height:var(--cdq-pc-art-v2871)!important;min-width:var(--cdq-pc-art-v2871)!important;min-height:var(--cdq-pc-art-v2871)!important;max-width:var(--cdq-pc-art-v2871)!important;max-height:var(--cdq-pc-art-v2871)!important;object-fit:contain!important;flex-shrink:0!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640 {grid-template-columns:repeat(3,minmax(0,1fr)) minmax(190px,1.2fr)!important;align-items:stretch!important;column-gap:8px!important;row-gap:8px!important;padding:9px 0!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is(button[data-client-folder],button[data-client-list],button[data-client-report]) {width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:var(--cdq-pc-action-height-v2874)!important;align-self:stretch!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;flex-direction:row!important;margin:0!important;padding:7px 10px!important;box-sizing:border-box!important;white-space:normal!important;text-align:center!important;line-height:1.15!important;font:600 var(--cdq-pc-label-v2871)/1.15 Arial,Helvetica,sans-serif!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is(button[data-client-folder],button[data-client-list],button[data-client-report])>:is(svg,img,[data-cdq-home-icon],.cdq-icon-host-v2514,.cdq-action-art-v2655,.cdq-material-client-icon,span:has(>svg),span:has(>img)) {width:var(--cdq-pc-art-v2871)!important;height:var(--cdq-pc-art-v2871)!important;min-width:var(--cdq-pc-art-v2871)!important;min-height:var(--cdq-pc-art-v2871)!important;max-width:var(--cdq-pc-art-v2871)!important;max-height:var(--cdq-pc-art-v2871)!important;flex-shrink:0!important;object-fit:contain!important;display:grid!important;place-items:center!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is(button[data-client-folder],button[data-client-list],button[data-client-report])>:is(span:has(>svg),span:has(>img))>:is(svg,img) {width:100%!important;height:100%!important;object-fit:contain!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>.cdq-pc-file-search {grid-column:4!important;grid-row:1!important;height:48px!important;min-height:48px!important;align-self:center!important}
+@media(max-width:1100px){
+  html.cdq-desktop-v2676 body #cdqClientActionsV2640 {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html.cdq-desktop-v2676 body #cdqClientActionsV2640>.cdq-pc-file-search {grid-column:1/-1!important;grid-row:2!important;justify-self:end!important}
+  html.cdq-desktop-v2676 body #cdqClientActionsV2640>:is(button[data-client-folder],button[data-client-list],button[data-client-report]) {white-space:normal!important}
+}
+
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>button>.cdq-material-client-icon>:is(svg,img,span) {width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+html.cdq-desktop-v2676 body #cdqClientActionsV2640>button>span:last-child {min-width:0!important;font:inherit!important;white-space:normal!important;overflow-wrap:normal!important}
+@media(max-width:899px){html.cdq-desktop-v2676 body #cdqPcSettingsNavV2871 small {display:none!important}}
+
+/* Size the drawing, not only its host; shared mobile CSS otherwise keeps it at24px. */
+html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route]>span>:is(svg,img,span) {width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+
+html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button>:is([data-cdq-home-icon],.cdq-action-art-v2655)>:is(svg,img,span) {width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+
+@media (min-width:900px){
+ html.cdq-desktop-v2676 body #cdqPcHomeControls{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:8px}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls .top-bar{grid-row:1;grid-column:3/span 3;align-self:center}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls .cdq-pc-file-search{grid-row:1;grid-column:6/span 2;align-self:center}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640:not([hidden])){display:contents!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingRowV2892{grid-row:1;grid-column:1/span 2;min-width:0;width:100%!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden]){grid-row:2;min-width:0!important;max-width:100%!important;width:100%!important;height:var(--cdq-pc-action-height-v2874)!important;gap:5px!important;padding:4px!important;justify-content:flex-start!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button>span{white-space:normal!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqClientActionsV2640>div:not(#cdqSendPendingRowV2892){grid-column:1/-1}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-folder]{grid-column:5}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-list]{grid-column:6}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-report]{grid-column:7}
+}
+html.cdq-desktop-v2676 body #companyList .cdq-company-star{font-size:calc(23px * var(--cdq-pc-icon,1))!important;width:44px;min-height:44px}
+
+
+
+
+html.cdq-desktop-v2676 #cdqInventoryModernV2592 [data-cdq-heading-layout-v2675]:has(#cdqImBack[hidden])>[data-cdq-heading-icon-v2675]{display:grid!important;grid-column:1!important}
+
+html.cdq-desktop-v2676 #appHeader>.cdq-pc-banner-lines{
+  position:absolute;inset:50% 9px auto;display:grid;grid-template-columns:1fr 17% 1fr;
+  align-items:center;pointer-events:none;z-index:1
+}
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::before,
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::after{
+  content:"";height:1px;background:#2675ac
+}
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::after{grid-column:3}
+
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-clear-client] {
+  width:var(--cdq-pc-art-v2871)!important;
+  height:var(--cdq-pc-art-v2871)!important;
+  padding:2px!important;
+  box-sizing:border-box!important;
+}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-clear-client] svg {
+  width:100%!important;
+  height:100%!important;
+}
+
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)
+  > button:not([hidden]):is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-report],[data-client-list]) {
+    align-self:stretch!important;
+    height:auto!important;
+    min-height:var(--cdq-pc-action-height-v2874)!important;
+    justify-content:flex-start!important;
+    align-items:center!important;
+    padding:4px!important;
+    gap:4px!important;
+  }
+}
+@media (min-width:900px) and (max-width:1279px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls {
+    column-gap:4px!important;
+    --cdq-pc-label-v2871:clamp(13px,1.36vw,15px);
+    --cdq-pc-art-v2871:clamp(28px,calc(35px * var(--cdq-pc-icon,1)),46px);
+  }
+  html.cdq-desktop-v2676 body .bottom-nav :is(.bottom-nav-item,#cdqPcSettingsNavV2871) small {display:none!important}
+}
+@media (min-width:900px) and (max-width:949px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls {
+    --cdq-pc-art-v2871:clamp(26px,calc(29px * var(--cdq-pc-icon,1)),37px);
+  }
+}
+
+@media (min-width:900px) {
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #companyMenu .cdq-company-star {
+    --favorite-art:clamp(25px,calc(32px * var(--cdq-pc-icon,1)),42px);
+    width:calc(var(--favorite-art) + 12px)!important;
+    min-width:calc(var(--favorite-art) + 12px)!important;
+    flex-basis:calc(var(--favorite-art) + 12px)!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #companyMenu .cdq-company-star > .cdq-secondary-icon-v2710 {
+    width:var(--favorite-art)!important;
+    height:var(--favorite-art)!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] svg:is([data-hd-artwork-v2963="favorite"],[data-hd-artwork-v2963="home"],[data-hd-artwork-v2963="back"],[data-hd-artwork-v2963="close"],[data-hd-artwork-v2963="folder"],[data-hd-artwork-v2963="calibration"],[data-hd-artwork-v2963="calcul"],[data-hd-artwork-v2963="inventory"]) image {
+    filter:saturate(1.24) contrast(1.075);
+  }
+}
