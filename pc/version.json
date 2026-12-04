@@ -1,32 +1,32 @@
 {
-  "version": "29.70",
-  "scope": "reprise-2970",
+  "version": "29.71",
+  "scope": "liste-active-2971",
   "candidateOnly": false,
   "published": true,
   "runtimeQualificationComplete": true,
-  "authenticatedDriveTested": false,
+  "authenticatedDriveTested": true,
   "platform": "pc-pwa",
   "desktopModel": 3,
-  "release": "e5dd6b66375c4433037dac21013769ec8cfba5649b430dcba5b33b56849c040b",
-  "build": "2026.12.03-v29.70-pc-shared",
+  "release": "8c1735a895cea4ec4c4d364522f0ea11ceffebcb30c6eaf640eaf3516e6acf98",
+  "build": "2026.12.04-v29.71-pc-shared",
   "androidSourceBuild": "2026.11.29-v29.53-publication-pdf",
   "files": 1061,
   "derivationBase": {
-    "version": "29.69",
-    "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
-    "sha256": "672f75cac5d666c1ff71953d1ce4190ac13f41da895c812a2f333d7f2d2dc339",
-    "release": "1ff7478d463fde9014ae99c1080d82fc966ec200623511f89f41c84367e068f1"
+    "version": "29.70",
+    "sourceCommit": "dfcf4082980efe255eab525ad8e0cd0e1c869549",
+    "sha256": "4f0635f073f789bf40acdf5b5017809f7ec436b216619511929ce131a8a86fcb",
+    "release": "e5dd6b66375c4433037dac21013769ec8cfba5649b430dcba5b33b56849c040b"
   },
-  "sourceCommit": "dfcf4082980efe255eab525ad8e0cd0e1c869549",
-  "publicationCommit": "f4a34d1872fc1c6ee67cd3b440a1b18202a34f03",
-  "buildRunId": "47190024154",
+  "sourceCommit": "aefd9679685e8f1717dcaa71d7dbc87764482da7",
+  "publicationCommit": "3f4b0ecbe57ec0baa0c549b3e4ec5681222444f6",
+  "buildRunId": "47417891848",
   "sharedWebReferenceSource": {
     "sourceCommit": "f32d8cd5b93c012ff5ea56860b03aa339ee56453",
     "kind": "shared-web-port-with-PC-adaptations",
     "nativeAndroidPorted": false
   },
   "authenticatedDriveCoverage": {
-    "scope": "Windows : interface Échéance et projection des champs des rapports dans la liste, sur le ZIP corrigé avec un transport de test isolé."
+    "scope": "Depuis l’application PC 29.71, réouverture du dossier d’essai puis ouverture d’une feuille Google Sheets dès le premier clic avec le compte actif. Parcours connecté en Chrome de bureau. Démarrage sur le site officiel et scénario isolé de changement de compte vérifiés dans Edge sous Windows."
   },
   "pendingAcceptanceChecks": []
 }

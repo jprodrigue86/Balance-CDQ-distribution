@@ -203,12 +203,12 @@ function syncHome(){
   }
   let actions=$('#cdqClientActionsV2640');const files=$('#filesContainer');
   if(!actions&&files){actions=document.createElement('div');actions.id='cdqClientActionsV2640';actions.className='cdq-workspace-actions';
-    actions.innerHTML='<button type="button" data-client-folder>Nouveau dossier</button><button type="button" data-client-list>Liste de balance</button><button type="button" data-client-report>Nouveau rapport</button>';files.before(actions);
+    actions.innerHTML='<button type="button" data-client-folder>Nouveau dossier</button><button type="button" data-client-list>Liste de balances</button><button type="button" data-client-report>Nouveau rapport</button>';files.before(actions);
     $('[data-client-folder]',actions).onclick=()=>{if(!companyId()||!canWrite())return;try{ouvrirCreationDossier();}catch(e){window.afficherErreur?.(e);}};
     $('[data-client-report]',actions).onclick=()=>{if(companyId()&&canWrite())window.cdqRapportsV2578?.menu();};
     $('[data-client-list]',actions).onclick=()=>{if(companyId()&&canRead())window.cdqBalanceListV2638?.menu?.();};
   }
-  if(actions){for(const [attr,key,label]of [['data-client-folder','newfolder','Nouveau dossier'],['data-client-list','list','Liste de balance'],['data-client-report','report','Nouveau rapport']]){const b=actions.querySelector('['+attr+']'),theme=iconTheme(),signature=theme+'|2799';if(b&&b.dataset.materialDrawing!==signature){const art=window.cdqMaterialIconV2799?.(key,theme)||workspaceIcon(key,theme);b.innerHTML='<span class="cdq-material-client-icon" aria-hidden="true">'+art+'</span><span>'+label+'</span>';b.dataset.materialDrawing=signature;}}}
+  if(actions){for(const [attr,key,label]of [['data-client-folder','newfolder','Nouveau dossier'],['data-client-list','list','Liste de balances'],['data-client-report','report','Nouveau rapport']]){const b=actions.querySelector('['+attr+']'),theme=iconTheme(),signature=theme+'|2799';if(b&&b.dataset.materialDrawing!==signature){const art=window.cdqMaterialIconV2799?.(key,theme)||workspaceIcon(key,theme);b.innerHTML='<span class="cdq-material-client-icon" aria-hidden="true">'+art+'</span><span>'+label+'</span>';b.dataset.materialDrawing=signature;}}}
   if(actions){const hidden=!!active||!companyId()||!canRead();if(actions.hidden!==hidden)actions.hidden=hidden;$('[data-client-folder]',actions).disabled=!canWrite();$('[data-client-report]',actions).disabled=!canWrite();}
 }
 function drivePage(){return page(pageByRoute.dossier,driveState.mode==='favorites'?'Favoris':'Dossiers','Dossiers partagés CDQ');}

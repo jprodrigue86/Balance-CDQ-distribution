@@ -160,6 +160,106 @@ function paperBox(y,w,h,hist) {
   return (x1-x0)*(y1-y0)<n*.91?[x0,y0,x1,y1]:full;
 }
 
+// A thermal receipt often stays neutral or blue in shadow on a warm tabletop.
+function paperOnWarmSurface(pixels,w,h) {
+  const rows=[],cols=new Uint16Array(w),edges=[];
+  let paper=0,warm=0;
+  for(let y=0;y<h;y++){
+    let count=0,first=w,last=-1;
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+      if(r>b+28&&r>=g&&g>b+7)warm++;
+      if(b>=r-9&&g>=r-12&&g<=b+12&&Math.max(r,g,b)>85&&Math.abs(r-g)<40&&Math.abs(b-g)<60){
+        count++;cols[x]++;paper++;first=Math.min(first,x);last=x;
+      }
+    }
+    if(count>=w*.13){rows.push(y);edges.push([y,first,last+1]);}
+  }
+  if(warm<w*h*.2||rows.length<h*.24||rows.length>h*.94)return null;
+  const xs=[];
+  for(let x=0;x<w;x++)if(cols[x]>=rows.length*.16)xs.push(x);
+  if(!xs.length)return null;
+  const left=xs[0],right=xs.at(-1)+1,top=rows[0],bottom=rows.at(-1)+1;
+  const width=right-left,height=bottom-top;
+  if(height<width*1.15||width<w*.17||width>w*.88||paper<width*height*.57)return null;
+  const padX=Math.ceil(width*.10),padY=Math.ceil(height*.065);
+  return {box:[Math.max(0,left-padX),Math.max(0,top-padY),Math.min(w,right+padX),Math.min(h,bottom+padY)],edges,top,bottom};
+}
+
+// Remove the slowly changing tabletop shadow from the OCR copy.
+function clearTabletop(ctx,outline,box,w,h) {
+  const [x0,y0,x1,y1]=box, {edges,top,bottom}=outline;
+  const sx=w/(x1-x0),sy=h/(y1-y0),pad=Math.max(1,Math.round((x1-x0)*.012));
+  ctx.fillStyle='white';
+  const median=v=>v.sort((a,b)=>a-b)[v.length>>1];
+  for(let y=y0;y<y1;y++){
+    const yy=Math.floor((y-y0)*sy),dy=Math.ceil((y+1-y0)*sy)-yy;
+    if(y<top-1||y>bottom){ctx.fillRect(0,yy,w,dy);continue;}
+    const scan=edges.filter(e=>Math.abs(e[0]-y)<=3);
+    if(scan.length<2)continue;
+    const a=Math.floor((median(scan.map(e=>e[1]))-pad-x0)*sx);
+    const b=Math.ceil((median(scan.map(e=>e[2]))+pad-x0)*sx);
+    ctx.fillRect(0,yy,Math.max(0,a),dy);ctx.fillRect(b,yy,Math.max(0,w-b),dy);
+  }
+}
+// Tall, condensed terminal fonts run together at normal camera scale.
+// Measure connected ink components in the interior before changing the OCR copy.
+function normalizeTerminalGlyphs(canvas) {
+  const w=Math.min(700,canvas.width),h=Math.round(canvas.height*w/canvas.width);
+  if(h<180||h>2400)return canvas;
+  const probe=ocrCanvas(w,h),ctx=probe.getContext('2d',{alpha:false});
+  ctx.drawImage(canvas,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);
+  probe.width=probe.height=1;
+  for(let y=Math.ceil(h*.17);y<h*.8;y++)for(let x=Math.ceil(w*.15);x<w*.85;x++){
+    const i=y*w+x;if(pixels[4*i]<150)mask[i]=1;
+  }
+  const ratio=[],heights=[],queue=new Int32Array(w*h);
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue;
+    let first=0,last=1,left=w,right=0,top=h,bottom=0;
+    queue[0]=i;mask[i]=0;
+    while(first<last){
+      const idx=queue[first++],y=Math.floor(idx/w),x=idx-y*w;
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){
+        const j=yy*w+xx;if(mask[j]){queue[last++]=j;mask[j]=0;}
+      }
+    }
+    const dy=bottom-top+1,dx=right-left+1;
+    if(dy>=w*.008&&dy<=w*.075&&dx>=w*.003&&dx<=w*.08){ratio.push(dy/dx);heights.push(dy);}
+  }
+  if(ratio.length<45||ratio.sort((a,b)=>a-b)[ratio.length>>1]<2.65)return canvas;
+  const charHeight=heights.sort((a,b)=>a-b)[heights.length>>1]*canvas.width/w;
+  const factor=Math.min(2.2,charHeight/16);
+  if(factor<1.35)return canvas;
+  const output=ocrCanvas(canvas.width,Math.round(canvas.height/factor)),g=output.getContext('2d',{alpha:false});
+  g.imageSmoothingQuality='high';g.drawImage(canvas,0,0,output.width,output.height);
+  canvas.width=canvas.height=1;return output;
+}
+
+function flattenReceiptLight(context,w,h) {
+  const pixels=context.getImageData(0,0,w,h),data=pixels.data,stride=w+1;
+  const sums=new Uint32Array(stride*(h+1));
+  for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){
+      row+=ocrLuma(data,4*(y*w+x));
+      sums[(y+1)*stride+x+1]=sums[y*stride+x+1]+row;
+    }
+  }
+  const radius=Math.max(7,Math.round(w/78));
+  for(let y=0;y<h;y++){
+    const a=Math.max(0,y-radius),b=Math.min(h,y+radius+1);
+    for(let x=0;x<w;x++){
+      const l=Math.max(0,x-radius),r=Math.min(w,x+radius+1),i=4*(y*w+x);
+      const mean=(sums[b*stride+r]-sums[a*stride+r]-sums[b*stride+l]+sums[a*stride+l])/((b-a)*(r-l));
+      data[i]=data[i+1]=data[i+2]=249+5*(ocrLuma(data,i)-mean);
+    }
+  }
+  context.putImageData(pixels,0,0);
+}
+
 // API locale de test : accepte notamment un canvas peint par le test. crop est
 // en pixels source ; canvas=null signifie « utiliser les pixels d’origine ».
 // L’appelant possède le canvas produit et peut en lire les pixels sans OCR.
@@ -172,7 +272,8 @@ export function prepareInvoiceOcrCanvasV2929(source) {
     const ctx=probe.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;ctx.drawImage(source,0,0,w,h);
     const d=ctx.getImageData(0,0,w,h).data, y=new Uint8Array(w*h), hist=new Uint32Array(256);
     for(let p=0;p<y.length;p++){y[p]=ocrLuma(d,4*p);hist[y[p]]++;}
-    const [a,b,c,e]=paperBox(y,w,h,hist);
+    const warmPaper=paperOnWarmSurface(d,w,h);
+    const [a,b,c,e]=warmPaper?.box||paperBox(y,w,h,hist);
     const left=Math.floor(a*W/w),top=Math.floor(b*H/h),cw=Math.ceil(c*W/w)-left,ch=Math.ceil(e*H/h)-top;
     const crop={left,top,width:cw,height:ch}, cropped=cw<W||ch<H;
     hist.fill(0);let count=0,colored=0;
@@ -213,6 +314,7 @@ export function prepareInvoiceOcrCanvasV2929(source) {
         g.putImageData(band,0,j);
       }
     }
+    if(warmPaper){flattenReceiptLight(g,ow,oh);clearTabletop(g,warmPaper,warmPaper.box,ow,oh);out=normalizeTerminalGlyphs(out);}
     return {canvas:out,crop};
   }catch(err){if(out)out.width=out.height=1;throw err;}finally{probe.width=probe.height=1;}
 }
@@ -249,44 +351,98 @@ function damagedDateBox(layout){
   }
   return plausible.length===1?plausible[0]:null;
 }
-export async function recoverInvoiceDate(photo,layout){
+// Keep the printed position and the original OCR token as independent checks.
+function parseCropDate(text, token) {
+  const hit=String(text||'').trim().match(/^(20\d{2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})$/);
+  if (!hit) return '';
+  const parts=hit.slice(1), date=parts[0]+'-'+parts[1].padStart(2,'0')+'-'+parts[2].padStart(2,'0');
+  const utc=new Date(date+'T12:00:00Z');
+  if (!Number.isFinite(utc.getTime()) || utc.toISOString().slice(0,10)!==date) return '';
+  const observed=token.toLowerCase().replace(/[oil]/g,c=>c==='o'?'0':'1').replace(/[-/.]/g,'');
+  const digits=parts.join('');
+  return observed.length===digits.length && [...observed].filter((c,i)=>c!==digits[i]).length<=2 ? date : '';
+}
+async function dateFromNativeStrips(crops, token, recognize) {
+  const band=176, w=Math.max(...crops.map(c=>c.width))+20;
+  const sheet=ocrCanvas(w,band*crops.length), ctx=sheet.getContext('2d',{alpha:false});
+  try {
+    ctx.fillStyle='white';ctx.fillRect(0,0,w,sheet.height);
+    crops.forEach((c,i)=>ctx.drawImage(c,10,i*band+(band-c.height)/2));
+    const result=await recognize(sheet.toDataURL('image/jpeg',.97));
+    if (!result?.height || !Array.isArray(result.lines)) return '';
+    const dates=new Map(), conflicts=new Set();
+    for (const line of result.lines) {
+      const date=parseCropDate(line.text,token);
+      if (!date) continue;
+      const slot=Math.floor((line.top+line.bottom)*crops.length/(2*result.height));
+      if (slot<0 || slot>=crops.length) continue;
+      if (dates.has(slot)&&dates.get(slot)!==date) conflicts.add(slot);
+      dates.set(slot,date);
+    }
+    return !conflicts.size && dates.size>=3 && new Set(dates.values()).size===1 ? dates.values().next().value : '';
+  } finally {sheet.width=sheet.height=1;}
+}
+export async function recoverInvoiceDate(photo,layout,recognize){
   const target=damagedDateBox(layout);
-  if(!target||typeof Worker!=='function')return '';
+  if(!target||(!recognize&&typeof Worker!=='function'))return '';
   const im=new Image();im.src=photo;await im.decode();
   const b=target.line,sx=im.naturalWidth/layout.width,sy=im.naturalHeight/layout.height;
-  const images=[];
+  const crops=[];
   for(const [k,margin] of [[2.5,.24],[3.3,.40],[4,.30],[4.5,.48]]){
     const dx=Math.max(3,(b.bottom-b.top)*margin),dy=Math.max(3,(b.bottom-b.top)*margin);
     const x=Math.max(0,Math.floor((b.left-dx)*sx)),y=Math.max(0,Math.floor((b.top-dy)*sy));
     const w=Math.min(im.naturalWidth-x,Math.ceil((b.right+dx)*sx)-x),h=Math.min(im.naturalHeight-y,Math.ceil((b.bottom+dy)*sy)-y);
     if(w<10||h<6)return '';
     const scale=Math.min(k,1200/w,170/h),c=ocrCanvas(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
-    try{
-      const ctx=c.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(im,x,y,w,h,0,0,c.width,c.height);
-      const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)return '';
-      images.push(await blob.arrayBuffer());
-    }finally{c.width=c.height=1;}
+    const ctx=c.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';
+    ctx.drawImage(im,x,y,w,h,0,0,c.width,c.height);crops.push(c);
   }
+  let images;
+  try {
+    if (recognize) {
+      const nativeDate=await dateFromNativeStrips(crops,target.token,recognize);
+      if (nativeDate) return nativeDate;
+    }
+    if(typeof Worker!=='function') return '';
+    // A small synchronous encoder avoids waiting for four WebView idle callbacks.
+    images=crops.map(c=>{
+      const url=c.toDataURL('image/png'), raw=atob(url.slice(url.indexOf(',')+1));
+      return Uint8Array.from(raw,v=>v.charCodeAt(0)).buffer;
+    });
+  } finally {for(const c of crops)c.width=c.height=1;}
+  const readerUrl=new URL('./vendor/invoice-date-reader-v2930.js',import.meta.url);
   const lines=await new Promise(resolve=>{
-    const worker=new Worker(new URL('./vendor/invoice-date-reader-v2930.js',import.meta.url));
-    let done=false;
-    const end=v=>{if(done)return;done=true;clearTimeout(timer);worker.terminate();resolve(v);};
-    const timer=setTimeout(()=>end([]),9500);worker.onerror=()=>end([]);worker.onmessage=e=>end(e.data);worker.postMessage(images,images);
+    const abort=new AbortController();
+    let worker,localUrl,done=false;
+    const end=value=>{
+      if(done)return;
+      done=true;clearTimeout(timer);abort.abort();worker?.terminate();
+      if(localUrl)URL.revokeObjectURL(localUrl);
+      resolve(value);
+    };
+    const boot=(url,fallback)=>{
+      if(done)return;
+      try{
+        worker=new Worker(url);
+        worker.onmessage=e=>end(e.data);
+        worker.onerror=()=>{worker.terminate();if(fallback)boot(readerUrl,false);else end([]);};
+        // Keep the four small crops available if the WebView rejects a blob worker.
+        worker.postMessage(images);
+      }catch(_){if(fallback)boot(readerUrl,false);else end([]);}
+    };
+    const timer=setTimeout(()=>end([]),15000);
+    // Fetch with the document's local-asset handler. Some Android WebViews
+    // send a worker script URL to the network even for files embedded in the APK.
+    fetch(readerUrl,{signal:abort.signal}).then(async response=>{
+      if(!response.ok)throw Error('Lecteur de date indisponible');
+      const script=await response.blob();
+      if(done)return;
+      localUrl=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
+      boot(localUrl,true);
+    }).catch(()=>boot(readerUrl,false));
   });
   if(!Array.isArray(lines)||lines.length!==images.length)return '';
-  function printed(row){
-    if(row.confidence<60)return '';
-    const hit=String(row.text).match(/(?:^|[^\d])((?:20\d{2})\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{1,2})(?!\d)/);
-    if(!hit)return '';
-    const parts=hit[1].replace(/\s/g,'').split(/[-/.]/);
-    const val=parts.map((v,i)=>i?v.padStart(2,'0'):v).join('-');
-    const date=new Date(val+'T12:00:00Z');
-    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==val)return '';
-    const a=target.token.toLowerCase().replace(/[oil]/g,c=>c==='o'?'0':'1').replace(/[-/.]/g,'');
-    const digits=parts.join('');
-    return a.length===digits.length&&Array.from(a).filter((c,i)=>c!==digits[i]).length<=2?val:'';
-  }
-  const dates=lines.map(printed).filter(Boolean);
+  const dates=lines.filter(row=>row.confidence>=60).map(row=>parseCropDate(row.text,target.token)).filter(Boolean);
   return dates.length>=2&&new Set(dates).size===1?dates[0]:'';
 }
 

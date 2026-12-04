@@ -242,3 +242,86 @@ html.cdq-desktop-v2676 body #cdqClientActionsV2640>button>span:last-child {min-w
 html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav>.bottom-nav-item[data-workspace-route]>span>:is(svg,img,span) {width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
 
 html.cdq-desktop-v2676 body #cdqPcHomeControls>#cdqTopActionsV2204>button>:is([data-cdq-home-icon],.cdq-action-art-v2655)>:is(svg,img,span) {width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+
+@media (min-width:900px){
+ html.cdq-desktop-v2676 body #cdqPcHomeControls{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:8px}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls .top-bar{grid-row:1;grid-column:3/span 3;align-self:center}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls .cdq-pc-file-search{grid-row:1;grid-column:6/span 2;align-self:center}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640:not([hidden])){display:contents!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingRowV2892{grid-row:1;grid-column:1/span 2;min-width:0;width:100%!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden]){grid-row:2;min-width:0!important;max-width:100%!important;width:100%!important;height:var(--cdq-pc-action-height-v2874)!important;gap:5px!important;padding:4px!important;justify-content:flex-start!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button>span{white-space:normal!important}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqClientActionsV2640>div:not(#cdqSendPendingRowV2892){grid-column:1/-1}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-folder]{grid-column:5}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-list]{grid-column:6}
+ html.cdq-desktop-v2676 body #cdqPcHomeControls button[data-client-report]{grid-column:7}
+}
+html.cdq-desktop-v2676 body #companyList .cdq-company-star{font-size:calc(23px * var(--cdq-pc-icon,1))!important;width:44px;min-height:44px}
+
+
+
+
+html.cdq-desktop-v2676 #cdqInventoryModernV2592 [data-cdq-heading-layout-v2675]:has(#cdqImBack[hidden])>[data-cdq-heading-icon-v2675]{display:grid!important;grid-column:1!important}
+
+html.cdq-desktop-v2676 #appHeader>.cdq-pc-banner-lines{
+  position:absolute;inset:50% 9px auto;display:grid;grid-template-columns:1fr 17% 1fr;
+  align-items:center;pointer-events:none;z-index:1
+}
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::before,
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::after{
+  content:"";height:1px;background:#2675ac
+}
+html.cdq-desktop-v2676 .cdq-pc-banner-lines::after{grid-column:3}
+
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-clear-client] {
+  width:var(--cdq-pc-art-v2871)!important;
+  height:var(--cdq-pc-art-v2871)!important;
+  padding:2px!important;
+  box-sizing:border-box!important;
+}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-clear-client] svg {
+  width:100%!important;
+  height:100%!important;
+}
+
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)
+  > button:not([hidden]):is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-report],[data-client-list]) {
+    align-self:stretch!important;
+    height:auto!important;
+    min-height:var(--cdq-pc-action-height-v2874)!important;
+    justify-content:flex-start!important;
+    align-items:center!important;
+    padding:4px!important;
+    gap:4px!important;
+  }
+}
+@media (min-width:900px) and (max-width:1279px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls {
+    column-gap:4px!important;
+    --cdq-pc-label-v2871:clamp(13px,1.36vw,15px);
+    --cdq-pc-art-v2871:clamp(28px,calc(35px * var(--cdq-pc-icon,1)),46px);
+  }
+  html.cdq-desktop-v2676 body .bottom-nav :is(.bottom-nav-item,#cdqPcSettingsNavV2871) small {display:none!important}
+}
+@media (min-width:900px) and (max-width:949px) {
+  html.cdq-desktop-v2676 body #cdqPcHomeControls {
+    --cdq-pc-art-v2871:clamp(26px,calc(29px * var(--cdq-pc-icon,1)),37px);
+  }
+}
+
+@media (min-width:900px) {
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #companyMenu .cdq-company-star {
+    --favorite-art:clamp(25px,calc(32px * var(--cdq-pc-icon,1)),42px);
+    width:calc(var(--favorite-art) + 12px)!important;
+    min-width:calc(var(--favorite-art) + 12px)!important;
+    flex-basis:calc(var(--favorite-art) + 12px)!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #companyMenu .cdq-company-star > .cdq-secondary-icon-v2710 {
+    width:var(--favorite-art)!important;
+    height:var(--favorite-art)!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] svg:is([data-hd-artwork-v2963="favorite"],[data-hd-artwork-v2963="home"],[data-hd-artwork-v2963="back"],[data-hd-artwork-v2963="close"],[data-hd-artwork-v2963="folder"],[data-hd-artwork-v2963="calibration"],[data-hd-artwork-v2963="calcul"],[data-hd-artwork-v2963="inventory"]) image {
+    filter:saturate(1.24) contrast(1.075);
+  }
+}

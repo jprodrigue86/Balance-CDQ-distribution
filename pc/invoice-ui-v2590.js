@@ -20,7 +20,7 @@ function status(msg,type){var n=$('[data-inv-status]',ensurePage());n.textConten
 function detected(title,detail,state){var b=$('[data-inv-detected]',ensurePage());b.dataset.state=state||'idle';$('strong',b).textContent=title;$('small',b).textContent=detail||''}
 function update(){if(!page)return;$('[data-inv-tech]',page).textContent=tech().replace(/\s*[-–—]\s*\d{4}\s*$/,'').trim();Array.from(page.querySelectorAll('[data-cat]')).forEach(function(b){b.classList.toggle('active',b.dataset.cat===category)});var sel=$('#cdqInvoiceCategoryV2615',page);if(sel&&sel.value!==category)sel.value=category;var note=$('[data-inv-cat-note]',page);if(note){if(categorySource==='manual')note.textContent='Choix manuel : '+category+(suggestedCategory&&suggestedCategory!==category?' · suggestion OCR : '+suggestedCategory:'');else if(categorySource==='ocr')note.textContent='Détectée automatiquement : '+category+' — vous pouvez la modifier';else note.textContent='La catégorie sera détectée à partir des achats du reçu.'}}
 function choose(c,source){var next=CATS.indexOf(c)>=0?c:'';if(source==='ocr'){suggestedCategory=next;if(categorySource==='manual'){update();return}categorySource=next?'ocr':''}else if(source==='manual'){categorySource=next?'manual':''}category=next;update()}
-function cancelInvoiceOcrV2733(){clearTimeout(window.__cdqInvoiceOcrTimerV2590);window.__cdqInvoiceOcrRequestV2590='';ocrRunV2733=null}
+function cancelInvoiceOcrV2733(){ocrRunV2733?.cropReply?.finish(null);clearTimeout(window.__cdqInvoiceOcrTimerV2590);window.__cdqInvoiceOcrRequestV2590='';ocrRunV2733=null}
 function currentInvoiceOcrV2733(run){return ocrRunV2733===run&&run.sequence===photoSequence&&run.owner===email()+'|'+userRole()&&(typeof cdqAccessState==='undefined'||cdqAccessState==='ready')&&(!window.cdqDriveEntryV2632||window.cdqDriveEntryV2632.canRead())}
 function reset(){originalReceiptFile=null;invoiceReviewClearV2874();photoSequence++;cancelInvoiceOcrV2733();page?.querySelector('[data-inv-preview]')?.__cdqPreviewV2783?.destroy();dataUrl='';ocrText='';manualFieldsV2791={};category='';categorySource='';suggestedCategory='';busy=false;requestId=uid();$('#cdqInvoiceAmountV2590',page).value='';$('#cdqInvoiceDateV2590',page).value='';$('#cdqInvoiceMerchantV2590',page).value='';$('[data-inv-preview]',page).innerHTML='<div class="cdq-invoice-empty">'+svg('camera')+'<strong>Aucune photo</strong><span>Appuyez sur Prendre ou Importer pour ajouter le reçu.</span></div>';$('[data-inv-analyze]',page).disabled=true;$('[data-inv-clear]',page).disabled=true;detected("En attente d'une photo",'Montant, date et catégorie seront détectés automatiquement.','idle');status('');update();setBusy(false)}
 function setBusy(v,msg){busy=!!v;if(!page)return;$$('button,input,select',page).forEach(function(el){if(el.matches('[data-inv-close],[data-inv-file],.cdq-invoice-zoom-v2783 button'))return;el.disabled=busy||(el.matches('[data-inv-analyze]')&&!dataUrl)||(el.matches('[data-inv-clear]')&&!dataUrl)});if(msg)status(msg)}
@@ -236,13 +236,39 @@ function invoiceFuelCheckV2874(rows,total){
  return {reason:invalid||missingSale&&!Number.isFinite(total)?'fuel-ambiguous':'',fuel:fuel};
 }
 
-function invoiceReviewDisplayV2874(decision){
+function restaurantBreakdown(text,physical){
+ const values=new Map();
+ for(const source of new Set([text,physical].filter(Boolean))){
+  const lines=textLines(source);
+  let suggested=false;
+  for(const [index,line] of lines.entries()){
+    const meta=invoiceAmountLabel(line.replace(/\bpourbo\s+ire\b/ig,"pourboire"));
+    if(meta.suggestion){suggested=true;continue;}
+    if(/^(?:achat|sale|purchase|transaction)\b/.test(meta.text))suggested=false;
+    if(suggested||/%|\b(?:no|numero|number|inclus|included|suggestion)\b/.test(meta.text))continue;
+    const parts=meta.text.match(/^(sous\s*total|sub\s*total|tps|gst|tvq|qst|pourboire|tip|gratuity)\s*:?\s*(.*)$/);
+    if(!parts)continue;
+    const value=parts[2]||(lines[index+1]||'');
+    const amount=invoiceOnlyAmount(value);
+    if(amount.length!==1)continue;
+    const label=/^(?:sous|sub)/.test(parts[1])?'Sous-total':/^(tps|gst)$/.test(parts[1])?'TPS':/^(tvq|qst)$/.test(parts[1])?'TVQ':'Pourboire';
+    const cents=Math.round(amount[0]*100);
+    if(!values.has(label))values.set(label,new Set());
+    values.get(label).add(cents);
+  }
+ }
+ return [...values].map(([label,amounts])=>amounts.size===1
+   ? label+' '+displayMoney([...amounts][0]/100)+' $'
+   : label+' à vérifier');
+}
+function invoiceReviewDisplayV2874(decision,reading){
  var box=$('[data-inv-detected]',page),details=page.querySelector('[data-inv-review-v2874]');
  if(!details){details=document.createElement('details');details.dataset.invReviewV2874='';var summary=document.createElement('summary');summary.textContent='Vérifier la lecture';details.appendChild(summary);details.appendChild(document.createElement('p'));box.insertAdjacentElement('afterend',details);}
  var labels={'payment':'État de paiement ambigu.','missing':'Total non trouvé.','conflict':'Plusieurs totaux incompatibles.','arithmetic':'Le total ne correspond pas au sous-total et aux taxes.','fuel-total':'Le montant d’essence et le total ne correspondent pas.','fuel-arithmetic':'Le montant d’essence ne correspond pas aux litres et au prix lus.','fuel-ambiguous':'Plusieurs montants d’essence incompatibles.'};
  var messages=[];
  if(Number.isFinite(decision.printed))messages.push('Total lu : '+displayMoney(decision.printed)+' $.');
  if(Number.isFinite(decision.fuel))messages.push('Essence lue : '+displayMoney(decision.fuel)+' $.');
+ if(reading&&!decision.reason&&(reading.category==='Restaurant'||/^\s*(?:pourbo\s*ire|tip|gratuity)\b/im.test(reading.text))){const parts=restaurantBreakdown(reading.text,reading.physical);if(parts.length)messages.push(parts.join(' · ')+'.');}
  messages.push(labels[decision.reason]||'Aucune contradiction détectée dans les montants lus.');
  messages.push(decision.reason?'Vérifiez la photo et saisissez le montant exact.':'Comparez toujours avec la photo avant d’enregistrer.');
  details.querySelector('p').textContent=messages.join(' ');details.hidden=false;details.open=!!decision.reason;
@@ -348,6 +374,46 @@ function invoiceAmountDecisionV2874(t,layout,geometry=invoiceLayoutRowsV2734(lay
   const selected=reads.find(r=>r.reason&&r.reason!=='missing')||reads.find(r=>!r.reason)||reads[0];
   return {...selected,confirmedPurchase:confirmedPurchase&&!selected.reason};
 }
+function restaurantTerminalAmount(rows,labels) {
+  const clean=s=>s.replace(/^[|:]+|[|:]+$/g,'').trim();
+  const text=rows.map(r=>clean(r.meta.text));
+  const starts=text.flatMap((s,i)=>/^(?:achat|purchase|sale)$/.test(s)?[i]:[]);
+  if(starts.length!==1||text.some(s=>/\b(?:split|partiel|partial|refund|remboursement|retrait|cashback|versement|declined|refusee?|annulee?|void|solde restant|balance remaining)\b/.test(s)))return null;
+  const start=starts[0],slip=rows.slice(start),slipText=text.slice(start);
+  const approvals=slipText.filter(s=>/^(?:(?:[0-9]{2,3}|transaction)\s+)?(?:approved|approuvee?)\b/.test(s));
+  if(approvals.length!==1)return null;
+  const evidence=new Map();
+  for(const [i,r] of slip.entries()){
+    if(r.meta.suggestion||r.suggestionBlock)continue;
+    const m=slipText[i].match(/^(amount|montant|pourboire|tip|gratuity|total|otal|t)\s*:?\s*(.*)$/);
+    if(!m)continue;
+    const partial=/^(?:t|otal)$/.test(m[1]);
+    if(partial&&(!evidence.has('base')||!evidence.has('tip')||!/^\s*[$\d]/.test(m[2])))continue;
+    const values=invoiceOnlyAmount(m[2]||clean(slip[i+1]?.line||''));
+    if(values.length!==1)return null;
+    const key=/^(amount|montant)$/.test(m[1])?'base':(m[1]==='total'||partial)?'total':'tip';
+    const cents=Math.round(values[0]*100);
+    if(evidence.has(key)&&evidence.get(key)!==cents)return null;
+    evidence.set(key,cents);
+  }
+  const base=evidence.get('base'),tip=evidence.get('tip'),total=evidence.get('total');
+  let paid=null;
+  if(total>0&&base>0&&tip>=0){if(base+tip!==total)return false;paid=total;}
+  if(text[start]==='sale'&&base>0&&tip===undefined&&total===undefined&&
+    slipText.some(s=>/\b(?:visa|mastercard|interac|debit)\b/.test(s)))paid=base;
+  if(!paid)return null;
+  const billTotals=new Set();
+  for(const label of labels){
+    for(const amount of label.amounts){
+      const cents=Math.round(amount*100);
+      if(cents===paid)continue;
+      if(label.index>=start||label.rank>2||rows[label.index].meta.paid||cents<=0||cents>paid)return null;
+      billTotals.add(cents);
+    }
+  }
+  if(billTotals.size>1||total&&billTotals.size&&!billTotals.has(base))return null;
+  return paid;
+}
 function invoiceReadTotalsV2929(lines,physical,payment){
   // Accept a missing OCR space only for a leading known TOTAL label followed
   // immediately by a complete decimal amount, never for arbitrary identifiers.
@@ -372,7 +438,7 @@ function invoiceReadTotalsV2929(lines,physical,payment){
     if(!amounts.length&&!row.noAdjacent){
       [index-1,index+1].forEach(function(adjacent){var neighbor=rows[adjacent];if(neighbor&&!neighbor.blocked&&!neighbor.meta.rank)amounts=amounts.concat(invoiceOnlyAmount(neighbor.line)||[])});
     }
-    labels.push({rank:row.meta.rank,amounts:amounts});
+    labels.push({rank:row.meta.rank,amounts:amounts,index:index});
   });
   var priority=0;labels.forEach(function(label){if(label.rank>priority)priority=label.rank});
   // Le paiement est vérifié sur les deux transcriptions indépendamment du rang des libellés.
@@ -381,6 +447,11 @@ function invoiceReadTotalsV2929(lines,physical,payment){
   for(const label of labels.filter(label=>label.rank>=Math.min(2,priority))){
     if(!label.amounts.length&&label.rank===priority) incomplete=true;
     for(const amount of label.amounts) printed.add(Math.round(amount*100));
+  }
+  const terminal=restaurantTerminalAmount(rows,labels);
+  if(terminal===false)return {amount:NaN,printed:NaN,fuel:null,reason:'arithmetic'};
+  if(terminal!==null&&(!payment||payment.cents===terminal)){
+    return {amount:terminal/100,printed:terminal/100,fuel:null,reason:''};
   }
   const single=printed.size===1 ? [...printed][0] : null;
   const conflict=printed.size>1 || payment && (payment.cents===null || single!==null && single!==payment.cents);
@@ -416,21 +487,33 @@ function parseDate(t,physical,evidence){
   const found=[],denied=new Set();
   function scan(input){
     const ls=input.map(norm);
+    const paymentStart=ls.findIndex(s=>/^(?:achat|sale|purchase)[\s|:]*$/.test(s));
+    const receiptApproved=paymentStart>=0&&ls.slice(paymentStart).some(s=>/\b(?:approved|approuvee?)\b/.test(s));
     ls.forEach((line,i)=>{
+      if(receiptApproved&&i>=paymentStart){
+        const short=/^(?:date\s*:\s*)?(\d{1,2})\/(\d{1,2})\/(\d{2})\s*(?:[,;|]\s*)?(.*)$/.exec(line);
+        if(short&&(+short[1]>12)!==(+short[2]>12)&&clock.test(short[4]||ls[i+1]||'')){
+          const [month,day]=+short[1]>12?[short[2],short[1]]:[short[1],short[2]];
+          const value='20'+short[3]+'-'+month.padStart(2,'0')+'-'+day.padStart(2,'0');
+          if(invoiceValidDateV2791(value))found.push({rank:3,value,labelled:true});
+        }
+      }
       // Some printers leave no gap between a full ISO date and the HH:MM clock.
-      const l=line.replace(/\b(20[0-9oil]{2}[-/]\d{1,2}[-/]\d{2})(?=(?:[01]\d|2[0-3]):[0-5]\d)/g,'$1 ');
+      const l=line.replace(/\b(20\d{2}-\d{2}-\d{2})n(?=(?:[01]\d|2[0-3]):\s*[0-5]\d)/g,'$1 ').replace(/\b(20[0-9oil]{2}[-/]\d{1,2}[-/]\d{2})(?=(?:[01]\d|2[0-3]):[0-5]\d)/g,'$1 ');
       const re=new RegExp(pattern,'g');let m;
       while((m=re.exec(l))){
         const before=l.slice(0,m.index).trim(),after=l.slice(re.lastIndex).trim();
         const prev=ls[i-1]||'',shortLabel=prev.length<75&&!/\d{2}/.test(prev);
         const pos=explicit.test(before),prior=shortLabel&&explicit.test(prev);
         const value=decode(m[0]);
+        if(!value)continue;
         if(negative.test(l)||numberField.test(before)||idLabel.test(before)||!pos&&shortLabel&&(negative.test(prev)||numberField.test(prev)||idLabel.test(prev))){if(value)denied.add(value);continue;}
         // Pas de réparation O/I/l en dehors du token. Un identifiant ou une
         // date noyée dans une description n’est pas une date d’entête.
         const bare=/^[\s:|.-]*$/.test(before), generic=/^(?:date(?:\s*[/&-]\s*(?:time|heure))?)\s*[:.-]?$/.test(before);
-        const timed=clock.test(after.replace(/^[,;|]\s*/,''))||!after&&clock.test(ls[i+1]||'');
-        const header=(bare||generic)&&i<14&&(timed||!after);
+        const nextClock=(after.replace(/^[,;|]\s*/,'')||ls[i+1]||'').replace(/^o(?=\d\s*:)/,'0');
+        const timed=clock.test(nextClock);
+        const header=(bare||generic)&&(i<14||receiptApproved&&timed)&&(timed||!after);
         const labelled=pos||bare&&prior;
         const rank=labelled||header&&timed?3:generic||bare&&/^date\s*:?$/.test(prev)?2:header?1:0;
         if(rank)found.push({rank,value,labelled});
@@ -461,7 +544,43 @@ function invoiceReadDateTokenV2929(t){
   var chosen=[...dates][0];return ambiguous.every(pair=>pair.includes(chosen))?chosen:'';
 }
 
-function merchant(t){var bad=/^(airbag|srs|steering|volant|bienvenue|welcome|merci|thank|total|sous[- ]?total|tps|tvq|taxe|date|facture|re[çc]u|receipt|station|pompe|tel|tél|www\.|http|visa|mastercard|débit|debit|bronze|generic)/i;return (textLines(t).slice(0,18).find(function(l){return /[A-Za-zÀ-ÿ]{3}/.test(l)&&!bad.test(l)&&!/^\d/.test(l)&&!(/\b(QC|Québec|Quebec)\b/i.test(l)&&/\d/.test(l))&&!/\b(?:blvd|boulevard|rue|street|route|autoroute)\b/i.test(l)})||'').slice(0,80)}
+function receiptMerchant(reading){
+  const fallback=merchant(reading.text);
+  if(!reading.physical || reading.category!=='Restaurant')return fallback;
+  const header=textLines(reading.physical).slice(0,15);
+  const address=header.findIndex(line=>/^\d{1,6}[a-z]?[, ]+.*\b(?:rue|chemin|avenue|boulevard|boul|route|rang|street|road|avenue|drive)\b/i.test(line));
+  if(address<1)return fallback;
+  const normalized=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/gi,'').toLowerCase();
+  const city=header[address+1]||'';
+  const cityOnly=normalized(city.split(/[,;]|\b(?:QC|Québec|Quebec)\b/i)[0]);
+  if(fallback && normalized(fallback)!==normalized(city) && normalized(fallback)!==cityOnly)return fallback;
+  const candidates=header.slice(Math.max(0,address-2),address).reverse();
+  for(const candidate of candidates){
+    if(!/^[\p{L}][\p{L}\p{M}\d &'’.-]{2,70}$/u.test(candidate)||/\d{4}/.test(candidate))continue;
+    const name=merchant(candidate);
+    if(name && normalized(name)!==cityOnly)return name;
+  }
+  return '';
+}
+function merchant(t){
+  const rows=textLines(t).slice(0,18).map(l=>l.trim().replace(/^[^\p{L}\p{N}]+/u,'').replace(/^[A-Z]\)\s+(?=[A-Z][a-z])/,'').replace(/[|;:\s]+$/,''));
+  const stop=rows.findIndex(l=>/^(?:APP(?:\s*:|$)|AID(?:\s*:|$)|TID(?:\s*:|$)|achat$|purchase$|sale$|transaction approuv)/i.test(l));
+  const headerRows=stop<0?rows:rows.slice(0,stop);
+  const bad=/^(?:airbag|srs|steering|volant|bienvenue|welcome|merci|thank|total|sous[- ]?total|tps|tvq|taxe|date|facture|re[çc]u|receipt|station|pompe|tel|tél|www\.|http|visa|mastercard|débit|debit|bronze|generic|num[eé]ro\b|(?:no|n[°º])\s*(?:de\s+)?facture|invoice\s+(?:no|number)|employ[ée]|copie du client)/i;
+  let name=(headerRows.find(l=>/[A-Za-zÀ-ÿ]{3}/.test(l)&&!bad.test(l)&&!/^\d/.test(l)&&!(/\b(QC|Québec|Quebec)\b/i.test(l)&&/\d/.test(l))&&!/\b(?:blvd|boulevard|rue|street|route|autoroute)\b/i.test(l))||'').slice(0,80);
+  const header=/^([A-Z]{1,2})\s+([A-ZÀ-Ü][a-zà-ü]+\s+[A-ZÀ-Ü][a-zà-ü]+)$/.exec(name);
+  if(header){
+    const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+    const words=header[2].split(/\s+/).map(norm);
+    const same=(a,b)=>a.length===b.length&&Array.from(a).filter((v,i)=>v!==b[i]).length<=1;
+    const corroborated=textLines(t).slice(1).some(l=>{
+      const parts=l.replace(/^\W+|\s*#.*$/g,'').split(/\s+/).map(norm);
+      return parts.length>=2&&same(words[0],parts[0])&&words[1]===parts[1];
+    });
+    if(corroborated)name=header[2];
+  }
+  return name.replace(/^(resto[- ]bar\s+)l\s+([aeiouyhàéè])/i,"$1L’$2");
+}
 // V27.41 classification only: printed room-number forms do not prove lodging.
 // V27.42: classify purchased items/services; payment, pump and tax lines are not purchases.
 function invoiceCategoryTextV2741(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/\b0(eufs?)(?=avec|\b)/g,'o$1').replace(/\bcham(?:be|8re|rn?bre)\b/g,'chambre').replace(/\bh0tel\b/g,'hotel').replace(/\b(?:rest0rant|restauramt)\b/g,'restaurant').replace(/\brest0\b/g,'resto').replace(/\bbistr0\b/g,'bistro').replace(/\bpourb(?:[o0][i1l]re|otre)\b/g,'pourboire').replace(/(\d)([a-z])/g,'$1 $2').replace(/\s+/g,' ').trim()}
@@ -560,6 +679,10 @@ function infer(t){
   if(evidence.repair)return'Réparation véhicule';
   if(evidence.tools)return'Outils';
   if(evidence.meal)return'Restaurant';
+  const namedRestaurant=evidence.normal.slice(0,5).some(l=>/^(?:restaurant|resto[\s-]+bar|bistro|pizzeria)\s+[a-z]/.test(l));
+  if(namedRestaurant&&evidence.normal.some(l=>/^(?:achat|purchase|sale)$/.test(l))&&
+    evidence.normal.some(l=>/^(?:transaction\s+)?(?:approuvee?|approved)\b/.test(l))&&
+    evidence.normal.some(l=>/^(?:pourboire|tip|gratuity)\b/.test(l)&&!invoiceAmountLabel(l).suggestion))return'Restaurant';
   // L’enseigne, le numéro de table et le guide de pourboire ne sont pas des articles.
   return'';
 }
@@ -651,8 +774,8 @@ function applyOcr(t,layout,reading){
  function field(id,value){if(!manualFieldsV2791[id])$('#'+id,page).value=value;}
  field('cdqInvoiceAmountV2590','');field('cdqInvoiceDateV2590','');field('cdqInvoiceMerchantV2590','');update();
  if(!ocrText.trim()){detected('Aucun texte détecté','Reprenez une photo plus nette ou importez l’image originale.','error');status('Aucun texte lisible détecté dans le reçu.','error');return;}
- var decision=reading.decision,a=decision.amount,d=reading.date,m=merchant(t),c=reading.category;
- invoiceReviewDisplayV2874(decision);
+ var decision=reading.decision,a=decision.amount,d=reading.date,m=receiptMerchant(reading),c=reading.category;
+ invoiceReviewDisplayV2874(decision,reading);
  if(Number.isFinite(a))field('cdqInvoiceAmountV2590',displayMoney(a));
  if(d)field('cdqInvoiceDateV2590',d);
  if(m)field('cdqInvoiceMerchantV2590',m);
@@ -712,7 +835,16 @@ async function analyze(){
         reader.onerror=()=>reject(reader.error);
         reader.readAsDataURL(originalFile);
       }):null;
-      run.dateReader=photo&&photo.recoverInvoiceDate ? (image,layout)=>photo.recoverInvoiceDate(image,layout) : null;
+      run.dateReader=photo&&photo.recoverInvoiceDate ? (image,layout)=>photo.recoverInvoiceDate(image,layout,strip=>new Promise(resolve=>{
+        if(!currentInvoiceOcrV2733(run))return resolve(null);
+        const id=uid(),finish=result=>{
+          if(run.cropReply?.id!==id)return;
+          clearTimeout(timer);run.cropReply=null;resolve(result);
+        };
+        const timer=setTimeout(()=>finish(null),4500);
+        run.cropReply={id,finish};
+        try{bridge.recognizeReceipt(id,strip);}catch(_){finish(null);}
+      })) : null;
       page.dataset.ocrPhase='native';bridge.recognizeReceipt(run.id,transportPhoto);return;
     }
     page.dataset.ocrPhase='web';var r=await rpc('cdqLireFactureOcrV2599',[transportPhoto]);
@@ -731,6 +863,9 @@ async function analyze(){
 }
 window.cdqNativeReceiptOcrV2590=function(id,ok,text,msg,layout){
   var run=ocrRunV2733;
+  if(run?.cropReply && String(id)===run.cropReply.id && currentInvoiceOcrV2733(run)){
+    run.cropReply.finish(ok?layout:null);return true;
+  }
   if(!run||String(id)!==String(window.__cdqInvoiceOcrRequestV2590||'')||String(id)!==String(run.id)||!currentInvoiceOcrV2733(run))return false;
   if(!ok)return finishInvoiceOcrV2801(run,false,'',String(msg||''));
   let reading;

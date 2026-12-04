@@ -51,8 +51,8 @@
   }
   function layout(){
     const textScale=scale('Text',.85,1.25),iconScale=scale('Icon',.75,1.3),density=scale('General',.9,1.2);
-    const iconSize=Math.round(36*iconScale),pcLabelSize=Math.round(15*textScale);
-    const narrow=innerWidth<900,compact=innerWidth<1150,sidebar=narrow?Math.max(58,iconSize+24):Math.round((compact?182:210)*Math.max(1,textScale)),bannerHeight=Math.round(innerWidth*132/1536),top=bannerHeight+12,left=sidebar+22;
+    const iconSize=Math.round(44*iconScale),pcLabelSize=Math.round(15*textScale);
+    const narrow=innerWidth<1280,sidebar=narrow?Math.max(58,iconSize+24):Math.round(210*Math.max(1,textScale)),bannerHeight=Math.round(innerWidth*132/1536),top=bannerHeight+12,left=sidebar+22;
     set(root,{'--cdq-pc-shell-top':top+'px'});
     set(root,{'--cdq-pc-left':left+'px','--cdq-pc-sidebar':sidebar+'px','--cdq-workspace-top':top+'px','--cdq-workspace-bottom':'10px','--cdq-pc-top':top+'px','--cdq-row-text-v2631':'15px','--cdq-row-date-v2631':'12px','--cdq-row-fileIcon-v2631':'28px','--cdq-row-rowMin-v2631':'48px','--cdq-row-rowY-v2631':'7px','--cdq-row-rowLeft-v2631':'12px','--cdq-row-rowRight-v2631':'12px','--cdq-row-rowGap-v2631':'10px','--cdq-pc-text':String(textScale),'--cdq-pc-icon':String(iconScale),'--cdq-pc-row-min':Math.round(48*density)+'px','--cdq-pc-art-v2871':iconSize+'px','--cdq-pc-label-v2871':pcLabelSize+'px','--cdq-pc-action-height-v2874':Math.max(52,iconSize+16)+'px'});
     const bannerBorder=root.dataset.cdqBackgroundV2793==='leather'?{}:{border:'0'};
@@ -80,7 +80,7 @@
     for(const p of all('#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,.cdq-workspace-page,#cdqReaderFrame'))set(p,{...geometry,'z-index':p.id==='cdqReaderFrame'?'2800':'2500'});
     // Shared phone rules hide Back and enlarge controls using ID selectors.
     // Desktop keeps visible Back controls for mouse and keyboard navigation.
-    for(const b of all('[data-cdq-heading-back-v2671],[data-cdq-heading-close-v2671]'))set(b,{'display':b.hidden?'none':'grid','width':'34px','height':'34px','min-width':'34px','min-height':'34px','max-width':'34px','max-height':'34px','flex':'0 0 34px','padding':'6px'});
+    for(const b of all('[data-cdq-heading-back-v2671]'))set(b,{'display':b.hidden?'none':'grid','width':'34px','height':'34px','min-width':'34px','min-height':'34px','max-width':'34px','max-height':'34px','flex':'0 0 34px','padding':'6px'});
     for(const art of all('#cdqPcHomeHeading [data-pc-home-art],#cdqPcHomeHeading [data-pc-home-art] span,#cdqPcHomeHeading [data-pc-home-art] svg,#cdqPcHomeHeading [data-pc-home-art] img'))set(art,{'width':iconSize+'px','height':iconSize+'px','min-width':iconSize+'px','min-height':iconSize+'px','max-width':iconSize+'px','max-height':iconSize+'px'});
     for(const art of all('[data-cdq-heading-icon-v2675]')){
       const back=art.parentElement.querySelector('[data-cdq-heading-back-v2671]');
@@ -88,7 +88,10 @@
       for(const drawing of art.querySelectorAll('span,img,svg'))set(drawing,{'width':iconSize+'px','height':iconSize+'px','min-width':iconSize+'px','min-height':iconSize+'px','max-width':iconSize+'px','max-height':iconSize+'px','margin':'0','object-fit':'contain'});
     }
     for(const h of all('[data-cdq-heading-layout-v2675]'))set(h,{'grid-template-columns':Math.max(44,iconSize)+'px minmax(0,1fr) '+Math.max(44,iconSize)+'px','padding':'10px 14px','min-height':'72px'});
-    for(const h of all('[data-cdq-heading-close-v2671]'))set(h,{'grid-column':'3','grid-row':'1','justify-self':'end'});
+    for(const h of all('[data-cdq-heading-close-v2671],.cdq-settings-close-v2708,#deadline-panel [data-field="close"]')){
+      const size=iconSize+'px';set(h,{'width':size,'height':size,'min-width':size,'min-height':size,'max-width':size,'max-height':size,'padding':'2px','grid-column':'3','grid-row':'1','justify-self':'end'});
+      const svg=h.querySelector('svg');if(svg)set(svg,{width:'100%',height:'100%'});
+    }
     for(const p of all('.modal-overlay:not(#accessOverlay):not(#googleAuthOverlay),#cdqSettingsModalV2294'))if(!/access|auth|bio|music/i.test(p.id))set(p,{...geometry,'z-index':'5000'});
     const company=$('#companyMenu');if(company?.style.display!=='none'&&company?.classList.contains('show'))window.cdqCompanyChooserV2674?.layout();
     return {left,top,bottom:10};
@@ -146,6 +149,12 @@
     const container=$('.container'),header=$('#appHeader');if(!container||!header)return;
     if(header.parentElement!==document.body)document.body.prepend(header);
     if(!$('#cdqPcBannerSharpV2708')){const filter=document.createElementNS('http://www.w3.org/2000/svg','svg');filter.id='cdqPcBannerSharpV2708';filter.setAttribute('width','0');filter.setAttribute('height','0');filter.setAttribute('aria-hidden','true');filter.style.position='absolute';filter.innerHTML='<defs><filter id="cdq-pc-banner-sharp-v2708" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -.12 0 -.12 1.48 -.12 0 -.12 0" preserveAlpha="true" edgeMode="duplicate"/></filter></defs>';document.body.append(filter);}
+    if(!header.querySelector('.cdq-pc-banner-lines')){
+      const lines=document.createElement('span');
+      lines.className='cdq-pc-banner-lines';
+      lines.setAttribute('aria-hidden','true');
+      header.append(lines);
+    }
     set(header.querySelector('.header-metal-banner'),{'filter':'url(#cdq-pc-banner-sharp-v2708)'});
     let controls=$('#cdqPcHomeControls');
     if(!controls){controls=document.createElement('div');controls.id='cdqPcHomeControls';container.querySelector('.top-bar')?.before(controls);const search=document.createElement('label');search.className='cdq-pc-file-search';search.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="cdqPcFileSearch" type="search" placeholder="Rechercher dans ce dossier…" aria-label="Rechercher dans ce dossier">';controls.append(search);search.querySelector('input').oninput=filterFiles;}
@@ -159,7 +168,8 @@
     const actions=$('#cdqClientActionsV2640');
     if(actions){
       actions.querySelector('[data-pc-client-title]')?.remove();
-      const search=$('.cdq-pc-file-search');if(search&&search.parentElement!==actions)actions.append(search);
+      const search=$('.cdq-pc-file-search');if(search&&search.parentElement!==controls)controls.append(search);
+      if(actions.parentElement!==controls)controls.append(actions);
     }
     $('#cdqPcSettings')?.remove();
     installPcSettingsNavV2871();

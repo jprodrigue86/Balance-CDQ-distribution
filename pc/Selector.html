@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.70" data-cdq-pc-release="e5dd6b66375c4433037dac21013769ec8cfba5649b430dcba5b33b56849c040b">
+<html data-cdq-pc-version="29.71" data-cdq-pc-release="8c1735a895cea4ec4c4d364522f0ea11ceffebcb30c6eaf640eaf3516e6acf98">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
 <script src="./pc-update.js"></script>
@@ -953,7 +953,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.12.03-v29.70-pc-shared">
+<meta name="cdq-package-build" content="2026.12.04-v29.71-pc-shared">
 
 
 <script id="cdqBridgeV23">
@@ -1007,7 +1007,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.12.03-v29.70-pc-shared'
+    build:'2026.12.04-v29.71-pc-shared'
   });
 }
 
@@ -1020,7 +1020,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.12.03-v29.70-pc-shared'
+        build:'2026.12.04-v29.71-pc-shared'
       });
     }
   } catch(e) {}
@@ -12317,7 +12317,7 @@ function actualiserIconesMode(){
 function ouvrirCorbeilleDrive(){
   const native=window.BalanceCDQNative||window.parent.BalanceCDQNative;
   let account='';
-  try{account=String(typeof window.cdqGoogleDefaultAccountV2294==='function'?window.cdqGoogleDefaultAccountV2294():localStorage.getItem('cdqDefaultGoogleAccountV2294')||'').trim().toLowerCase();}catch(_){}
+  try{account=String(typeof window.cdqGoogleDefaultAccountV2294==='function'?window.cdqGoogleDefaultAccountV2294():cdqDefaultGoogleAccountV2299()).trim().toLowerCase();}catch(_){}
   if(native?.openDriveTrashThemed){native.openDriveTrashThemed(account,window.cdqIconThemesV2514?.getStyle?.()||'current',document.documentElement.dataset.cdqPalette||'dark');return;}
 if(native?.openDriveTrash){native.openDriveTrash(account);return;}
   const trash='https://drive.google.com/drive/trash';
@@ -12359,7 +12359,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.12.03-v29.70-pc-shared";
+  const CDQ_BUILD = "2026.12.04-v29.71-pc-shared";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -12784,12 +12784,14 @@ function cdqNavigateDesktop(id){
     }).withFailureHandler(function(e){button.disabled=false;afficherErreur(e);}).definirFavoriDossier(folder.id,next,compagnieSelectionnee||"");
   }
 
+  const filingFolders=new Set(['1mTkfjV0dK1pTXKiDIfPwLa2D7o2nRjyM','1a7mynu_uISNJ2hMJSzV8339oRijpT1hq']);
+  const isSelectableCompany=c=>c&&c.id&&!filingFolders.has(String(c.id));
   function cdqRenderCompanyRows(companies,allowVisible=false,ranked=false){
     if(!allowVisible && window.cdqCompanyChooserV2674?.defer())return;
     const list=document.getElementById("companyList"); if(!list) return;
     list.innerHTML="";
     const reset=document.createElement("div"); reset.className="company-item company-reset-item"; reset.textContent="↩️ Aucune compagnie sélectionnée"; reset.onclick=deselectionnerCompagnie; list.appendChild(reset);
-    const sorted=Array.from(new Map((companies||[]).filter(c=>c&&c.id).map(c=>[String(c.id),c])).values()).sort(function(a,b){
+    const sorted=Array.from(new Map((companies||[]).filter(isSelectableCompany).map(c=>[String(c.id),c])).values()).sort(function(a,b){
       if(ranked)return 0;
       if(!!a.favori!==!!b.favori) return a.favori?-1:1;
       return String(a.nom||"").localeCompare(String(b.nom||""),"fr",{sensitivity:"base"});
@@ -12811,7 +12813,7 @@ function cdqNavigateDesktop(id){
   window.remplirListeCompagnies=function(){ cdqRenderCompanyRows(toutesLesCompagnies||[]); };
   window.filtrerCompagnies=function(){
     const q=((document.getElementById("companySearch")||{}).value||"").toLowerCase().trim();
-    cdqRenderCompanyRows(window.cdqCompanySearchV2797?window.cdqCompanySearchV2797.rankCompanies(toutesLesCompagnies||[],q):(toutesLesCompagnies||[]).filter(function(c){return String(c.nom||"").toLowerCase().includes(q);}),true,true);
+    cdqRenderCompanyRows(window.cdqCompanySearchV2797?window.cdqCompanySearchV2797.rankCompanies((toutesLesCompagnies||[]).filter(isSelectableCompany),q):(toutesLesCompagnies||[]).filter(function(c){return String(c.nom||"").toLowerCase().includes(q);}),true,true);
   };
 
   const originalChoisirCompagnie=window.choisirCompagnie;
@@ -13154,7 +13156,7 @@ function cdqInstallSwipeGesture(row){
   };
 
   function cdqCollectFavorites(){
-    const companies=(toutesLesCompagnies||[]).filter(function(c){return !!c.favori;});
+    const companies=(toutesLesCompagnies||[]).filter(function(c){return isSelectableCompany(c)&&!!c.favori;});
     const folders=[],files=[];
     function walk(n){if(!n)return;if(cdqRootContent && String(n.id)!==String(cdqRootContent.id) && n.favori)folders.push(n);(n.fichiers||[]).forEach(function(f){if(f.favori)files.push(f);});(n.dossiers||[]).forEach(walk);}
     walk(cdqRootContent);
@@ -15467,7 +15469,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.12.03-v29.70-pc-shared";
+const CDQ_V19_BUILD = "2026.12.04-v29.71-pc-shared";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19904,7 +19906,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.12.03-v29.70-pc-shared";
+const CDQ_V20_BUILD = "2026.12.04-v29.71-pc-shared";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20757,7 +20759,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.12.03-v29.70-pc-shared";
+const CDQ_V21_BUILD = "2026.12.04-v29.71-pc-shared";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -21434,9 +21436,9 @@ function ensureTopActions(){
     quick.insertAdjacentElement("afterend",bar);
   }
 
-  const note=document.getElementById("clientNoteButton") || topActionButton("clientNoteButton","Note",ICONS.note);
+  const note=document.getElementById("clientNoteButton") || topActionButton("clientNoteButton","Notes",ICONS.note);
   note.classList.add("cdq-top-action");
-  window.cdqHomeIconsV2571.paintTop(note,'note','Note');
+  window.cdqHomeIconsV2571.paintTop(note,'note','Notes');
   if(!note.onclick)note.onclick=function(){if(typeof ouvrirNoteDossierClient==="function")ouvrirNoteDossierClient();};
 
   const offline=document.getElementById("cdqV19OfflineStatus");
@@ -22559,7 +22561,7 @@ function crispTop(){
   // Ordre exact du modèle visuel approuvé.
   window.cdqHomeIconsV2571.orderTop(bar);
 
-  setTopIcon(note,"note","Note");
+  setTopIcon(note,"note","Notes");
   setTopIcon(offline,"offline","Hors ligne");
   setTopIcon(photos,"photos","Photos");
   setTopIcon(display,"display","Affichage");
@@ -23621,7 +23623,7 @@ function normalizeEmail(v){
   return String(v||'').trim().toLowerCase();
 }
 function getDefault(){
-  try{return normalizeEmail(localStorage.getItem(KEY)||'');}catch(_){return '';}
+  return normalizeEmail(typeof utilisateurCourantEmail==='string'?utilisateurCourantEmail:'');
 }
 function setDefault(email){
   email=normalizeEmail(email);
@@ -23715,16 +23717,9 @@ function ensureModal(){
           '<div class="cdq-settings-row-v2294"><button type="button" id="cdqOpenDisplayV2294">Ouvrir les réglages d’affichage</button></div>'+
         '</section>'+
         '<section class="cdq-settings-card-v2294">'+
-          '<h3>☁️ Compte Google par défaut</h3>'+
-          '<p>Ce compte sera proposé automatiquement à Google pour ouvrir les fichiers Sheets et PDF sur cet appareil.</p>'+
+          '<h3>Compte connecté</h3>'+
           '<div id="cdqDefaultGoogleStatusV2294" class="cdq-account-current-v2294"></div>'+
           '<div class="cdq-settings-row-v2294" id="cdqCurrentGoogleRowV2294"></div>'+
-          '<p style="margin-top:11px">Pour utiliser un autre compte Google déjà ajouté sur cet appareil, entre son adresse :</p>'+
-          '<input class="cdq-settings-email-v2294" id="cdqDefaultGoogleEmailV2294" type="email" inputmode="email" autocomplete="email" placeholder="nom@gmail.com">'+
-          '<div class="cdq-settings-row-v2294">'+
-            '<button type="button" id="cdqSaveGoogleDefaultV2294">Enregistrer ce compte</button>'+
-            '<button type="button" id="cdqResetGoogleDefaultV2294" class="danger-v2294">Réinitialiser le compte par défaut</button>'+
-          '</div>'+
         '</section>'+
       '</div></div>'+
       '<div class="modal-buttons"><button type="button" class="modal-button cancel-button" id="cdqSettingsCloseV2294">Fermer</button></div>'+
@@ -23732,11 +23727,6 @@ function ensureModal(){
   document.body.appendChild(o);
   o.querySelector('#cdqSettingsCloseV2294').onclick=function(){closeSettingsV2967(o);};
   o.addEventListener('click',function(e){if(e.target===o)closeSettingsV2967(o);});
-  o.querySelector('#cdqSaveGoogleDefaultV2294').onclick=function(){
-    try{setDefault(o.querySelector('#cdqDefaultGoogleEmailV2294').value);}
-    catch(e){if(typeof afficherErreur==='function')afficherErreur(e);else alert(e.message||e);}
-  };
-  o.querySelector('#cdqResetGoogleDefaultV2294').onclick=function(){setDefault('');};
   o.querySelector('#cdqOpenDisplayV2294').onclick=function(){
     o.style.display='none';
     // Reprendre le vrai panneau Affichage déjà existant.
@@ -23752,23 +23742,11 @@ function ensureModal(){
 }
 function refreshSettings(){
   const o=ensureModal();
-  const saved=getDefault();
-  const current=normalizeEmail(typeof utilisateurCourantEmail!=='undefined'?utilisateurCourantEmail:'');
-  const status=o.querySelector('#cdqDefaultGoogleStatusV2294');
-  status.innerHTML=saved
-    ? 'Compte par défaut : <strong>'+saved.replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]);})+'</strong>'
-    : 'Compte par défaut : <strong>Aucun</strong> — Google demandera le compte.';
-  const row=o.querySelector('#cdqCurrentGoogleRowV2294');
-  row.innerHTML='';
-  if(current){
-    const b=document.createElement('button');
-    b.type='button';
-    b.textContent='Utiliser mon compte CDQ : '+current;
-    b.onclick=function(){setDefault(current);};
-    row.appendChild(b);
-  }
-  const input=o.querySelector('#cdqDefaultGoogleEmailV2294');
-  if(input&&!input.matches(':focus'))input.value=saved||current||'';
+  const current=getDefault();
+  o.querySelector('#cdqDefaultGoogleStatusV2294').textContent=current||'Aucun compte connecté';
+  const drive=window.cdqDriveEntryV2632;
+  o.querySelector('#cdqCurrentGoogleRowV2294').textContent=current&&drive?.canRead?.()
+    ? 'Accès Drive partagé autorisé' : 'Accès Drive partagé à vérifier';
 }
 function openSettings(){
   const inline=document.getElementById('cdqInlineDisplayPanelV2204');
@@ -24079,7 +24057,7 @@ html.android #cdqTopDisplayButtonV2204>span:last-child,html.mobile-device #cdqTo
   'use strict';
   // All document entry points share the preferences shown in Settings.
   function account() {
-    try { return String(localStorage.getItem('cdqDefaultGoogleAccountV2294') || '').trim().toLowerCase(); }
+    try { return cdqDefaultGoogleAccountV2299(); }
     catch (_) { return ''; }
   }
   function reader() {
@@ -25263,7 +25241,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.12.03-v29.70-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='2026.12.04-v29.71-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -26621,7 +26599,7 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
   const subtitle=document.createElement('small');subtitle.setAttribute('aria-hidden','true');heading.append(subtitle);
   let close=$('.cdq-settings-close-v2708',modal);if(!close){close=button('×',()=>$('#cdqSettingsCloseV2294',modal).click());close.className='cdq-settings-close-v2708';close.setAttribute('aria-label','Fermer les réglages');$('.modal',modal).prepend(close);}
   let head=$('.cdq-settings-head-v2967',modal);if(!head){head=document.createElement('header');head.className='cdq-settings-head-v2967';$('.modal',modal).prepend(head);}head.append(heading,close);
-  const account=$('#cdqDefaultGoogleStatusV2294',files)?.closest('section');if(account){$('h3',account).textContent='Compte Google par défaut';$('p',account).textContent='Choisissez le compte utilisé pour ouvrir les fichiers Google sur cet appareil.';files.prepend(account);}
+  const account=$('#cdqDefaultGoogleStatusV2294',files)?.closest('section');if(account)files.prepend(account);
   const reader=$('.cdq-display-group',files);if(reader){const title=$('.cdq-display-label',reader);if(title)title.textContent='Ouverture des PDF';}
   const group=$('.cdq-display-group',gestures);if(group){const label=$('.cdq-display-label',group);if(label)label.textContent='Sélection et actions des fichiers';const long=$('[data-long="700"]',group);if(long&&!$('[data-long="500"]',group)){const fast=long.cloneNode(true);fast.dataset.long='500';fast.textContent='0,5 s';fast.classList.toggle('active',get('cdqLongPressMs','1000')==='500');fast.onclick=()=>{window.cdqDisplaySetLongPressV2266?.('500');window.cdqDisplaySaveV2266?.();for(const b of all('[data-long]',group))b.classList.toggle('active',b===fast)};long.before(fast);}}
   const navigation=section('Ordre des icônes','Maintenez une icône de la barre latérale, puis glissez-la vers le haut ou le bas. L’ordre est conservé sur cet appareil pour votre compte.');
@@ -26833,7 +26811,7 @@ function installActivityStatusV2745({host=window,doc=document,clock=host,confirm
    value.hidden=!view.confirmed;value.textContent=view.confirmed?'100 %':'';
    const track=node.querySelector('.cdq-progress-track');
    track.hidden=!view.showTrack;track.setAttribute('aria-label',view.text);track.removeAttribute('aria-valuenow');
-   node.dataset.indeterminate=String(view.indeterminate);node.dataset.activityOwner=P.owner||'';node.dataset.activityClient=P.clientId||'';
+   node.dataset.indeterminate=String(view.indeterminate);node.dataset.taskActivity=String(!!P.scope||/^Liste de balances?\b/i.test(P.label));node.dataset.activityOwner=P.owner||'';node.dataset.activityClient=P.clientId||'';
    node.classList.toggle('show',shown);node.hidden=!shown;node.classList.toggle('failed',P.failed);node.dataset.activityKind=P.kind;node.setAttribute('aria-busy',String(P.active));
    host.cdqPendingTasksV20261112?.refreshPresence?.();
  }
@@ -27535,13 +27513,14 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const tasks=(listed.get(contextKey(context))||[]).filter(task=>!terminal(task));
     const attention=local.find(item=>item.task?.error||['sauvegarde_a_verifier','a_verifier','bloque','error'].includes(item.task?.status))||tasks.find(task=>['a_verifier','bloque'].includes(task.status));
     const next=attention||tasks[0]||local[0];
+   trigger.dataset.working=String(tasks.some(t=>t.status==='en_cours'&&!t.error)||local.some(item=>item.task?.status==='en_cours'&&!item.task.error));
     const detail=next?String(next.task?taskSummary2968(next.task):next.text||taskSummary2968(next)):total?'Consulter le détail des tâches':'Aucune tâche en cours';
     const label='Tâches en cours'+(total?' ('+total+')':''),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
     if(caption.textContent!==label)caption.textContent=label;
     const short=detail.length>80?detail.slice(0,79)+'…':detail;if(idle.textContent!==short)idle.textContent=short;
     idle.title=detail;idle.setAttribute('aria-label',detail);idle.dataset.activityKind=attention?'error':'idle';
     const node=document.getElementById('cdqGlobalProgressV2293');
-    const visible=!next?.progressV2968&&!!node&&node.classList.contains('show')&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
+    const visible=!next?.progressV2968&&!!node&&node.classList.contains('show')&&node.dataset.taskActivity==='true'&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
     if(node){if(node.parentElement!==trigger)trigger.append(node);node.hidden=!visible;}
     idle.hidden=visible;row.dataset.authorized='true';row.hidden=false;
     renderLocalTasks();

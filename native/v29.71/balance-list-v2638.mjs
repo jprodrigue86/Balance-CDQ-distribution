@@ -1,0 +1,1516 @@
+import {listContainsBasis2970} from './list-save-impact-v2970.mjs';
+import {sourceRevisions,sameSaveContext,matchesReceipt,matchesSources,confirmedFolder} from './list-receipt-v2955.mjs';
+import {deletionTicket2961,settledDeletion2961,confirmEmptyDeletion2961,listRepairNeeded2961,listPhaseTrace2961} from './list-deletion-receipt-v2961.mjs';
+import {visibleRevisions,changedSources,sameEquipment,fieldsRecord} from './list-change-policy-v2906.mjs';
+import {reportSourceScopeV2895,loadedReportSourcesV2895,weightCertificateSource} from './report-source-tree-v2895.mjs';
+import {recoverableListReadV2878} from './list-reconciliation-v2878.mjs';
+import {readHistoricalPdf,nativeMetadata,readHistoricalSheet,validHistoricalMetadata} from './historical-metadata-v2866.mjs';
+import {balanceSheetSignatureV2788,createBalanceSheetReaderV2788} from './balance-sheet-summary-v2788.mjs';
+import {balanceListMessagesV2782} from './file-operation-state-v2782.mjs';
+import {equipmentEditSignatureV2746} from './balance-list-live-v2746.mjs';
+import {balanceEngineReadCacheV2791,balanceEngineSignatureV2791,balanceEngineConfirmedReadV2874,replaceBalanceSourceV2751,balanceSourceRowsV2751,balanceDisplayRowsV2751,balanceSignatureValuesV2751} from './balance-list-index-v2751.mjs';
+import {calibrationIdentity,calibrationRpc} from './calibration-feedback-v2566.mjs';
+import {createEquipmentTrackerV2697} from './equipment-list-v2697.mjs';
+import './balance-list-conformity-v2728.mjs';
+import {updateBalanceListFastV2729,readListSnapshot2955} from './balance-list-fast-v2729.mjs';
+import {ensureBalanceListFolderV2731,balanceListLocationV2731,balanceListNeedsPlacementV2731} from './balance-list-folder-v2731.mjs';
+import './field-work-v2729.mjs';
+import {createBalanceListProjectionV2746} from './balance-list-live-v2746.mjs';
+import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
+const readBalanceSheetV2788=createBalanceSheetReaderV2788({rpc:(...args)=>call(...args),identity:()=>calibrationIdentity().email});
+const equipment=createEquipmentTrackerV2697({identity:()=>calibrationIdentity().email,library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},loadPdf:(id,revision)=>window.cdqLoadPdfForCalibrationV2668(id,revision,{background:true}),loadSheet:(id,revision,clientId)=>readBalanceSheetV2788(id,clientId||client(),revision)});
+window.cdqEquipmentListV2697=equipment;
+const canRead=()=>!!window.cdqDriveEntryV2632?.canRead()&&!!calibrationIdentity().email;
+const canWrite=()=>canRead()&&['admin','technicien'].includes(calibrationIdentity().role);
+// A list belongs to the client, never the archive or child folder currently expanded.
+const client=()=>{try{return String(compagnieSelectionnee||'');}catch{return '';}};
+const visibleListReadV2872=id=>String(id)===client()&&!document.hidden;
+const listReadOptionsV2872=id=>({readConcurrency:visibleListReadV2872(id)?2:1,cachedRead:file=>equipment.confirmedRead?.(file,String(id))||balanceEngineConfirmedReadV2874(engineListsV2754.get(key(id))?.sourceReadCacheV2791,file,String(id))});
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+const excluded=v=>/^(?:liste (?:de|des) balances?|archives?|rs(?: pdf)?|irs(?: pdf)?)(?:\b|[._ -])/.test(norm(v));
+let epoch=0,owner='',visibleClient='',timer=0,scanTimer=0,pcScan=null;
+function readerBusy(){try{return !!window.parent.document.getElementById('legacy-pdf-reader')||document.documentElement.classList.contains('cdq-workspace-reader-open');}catch{return document.documentElement.classList.contains('cdq-workspace-reader-open');}}
+const refreshFlightsV2792=new Map(),engineReconcileFlightsV2792=new Map();
+const jobs=new Map(),receipts=new Map(),states=new Map(),failed=new Map(),journalErrorsV20261028=new Map();
+// Saves belong to their client, independently of the visible page or selection.
+const saveWaits=new Map(),changes=new Map(),satisfied=new Map(),clientTimers=new Map(),clientTimerDeadlinesV2770=new Map();
+const hydrated=new Set(),reviews=new Map(),reviewReceipts=new Map(),pausedClients=new Set();
+const previewJobs=new Map(),previews=new Map(),waitChecks=new Map(),warmIndexes=new Set();
+const engineListsV2754=new Map(),engineImportsV2754=new Map(),engineListFlightsV2754=new Map(),enginePendingRowsV2754=new Map(),engineDataAcksV2754=new Map(),engineRetiredRequestsV2754=new Map();
+const engineV2754=()=>window.cdqReportEngineSelectorV2754?.enabled?window.cdqReportEngineSelectorV2754:null;
+const peerScans=new Map();
+const listDeletionTickets2961=new Map(),listTrace2961=listPhaseTrace2961();
+window.cdqBalanceListTimingsV2961={snapshot:listTrace2961.snapshot};
+const cdqListProgressV2778=new Map();
+function cdqListProgressStepV2778(id,value,label,terminal='',restart=false){
+ if(!id||!canRead())return;
+ if(String(id)!==String(client())||document.hidden){
+  const k=key(id),owner=calibrationIdentity().email,last=cdqListProgressV2778.get(k);
+  if(!terminal&&Number.isFinite(value))value=Math.max(last?.owner===owner?last.value||0:0,value);
+  if(terminal){
+   if(last?.owner===owner && last.seq && last.seq===window.cdqProgressStateV2293?.seq){
+    if(terminal==='ready')window.cdqProgressDoneV2293?.('Liste de balance prête et confirmée sur Drive',last.seq,{confirmed:true});
+    else if(terminal==='error')window.cdqProgressFailV2293?.(label,last.seq);
+    else if(terminal==='cancelled')window.cdqActivityStatusV2745?.reset();
+   }
+   cdqListProgressV2778.delete(k);
+  }else cdqListProgressV2778.set(k,{...(last?.owner===owner?last:{}),owner,value,label});
+  window.cdqPendingTasksV20261112?.localChanged?.();return;
+ }
+ const k=key(id),owner=calibrationIdentity().email;let entry=cdqListProgressV2778.get(k);
+ if(entry&&entry.owner!==owner){cdqListProgressV2778.delete(k);entry=null;}
+ if(entry?.failed&&!terminal){if(!restart)return;cdqListProgressV2778.delete(k);entry=null;}
+ if(!entry&&terminal)return;
+ if(!entry?.seq){const seq=window.cdqProgressStartV2293?.('Liste de balance — '+(label||'préparation'),k);if(!seq)return;entry={owner,seq,value:0};cdqListProgressV2778.set(k,entry);}
+ // The percentage stays monotonic; the label must still describe the current phase.
+ if(!terminal&&Number.isFinite(value))value=Math.max(entry.value,value);
+ entry.label=label;window.cdqPendingTasksV20261112?.localChanged?.();
+ const amount=Number(value);if(Number.isFinite(amount))entry.value=Math.max(entry.value,Math.min(99,Math.floor(amount)));
+ if(terminal==='cancelled'){if(window.cdqProgressStateV2293?.seq===entry.seq)window.cdqActivityStatusV2745?.reset();cdqListProgressV2778.delete(k);return;}
+ if(terminal==='error'){window.cdqProgressFailV2293?.('Liste de balance — '+(label||'Erreur'),entry.seq);entry.failed=true;return;}
+ if(terminal==='ready'){window.cdqProgressDoneV2293?.('Liste de balance prête et confirmée sur Drive',entry.seq,{confirmed:true});cdqListProgressV2778.delete(k);return;}
+ window.cdqProgressSetV2293?.(entry.value,'Liste de balance — '+label,entry.seq);
+}
+
+function reportListReadProgressV20261028(id,{done,total,active=[],phase}){
+ if(phase==='stabilizing'){cdqListProgressStepV2778(id,78,'Changement détecté; une nouvelle vérification des sources est en cours…');return;}
+ const pending=active[0];
+ const label='Analyse des rapports '+done+' / '+total+(pending?' — '+pending.name+' ('+Math.floor(pending.elapsedMs/1000)+' s)':'');
+ cdqListProgressStepV2778(id,20+Math.round((Number(done)||0)/Math.max(1,Number(total)||1)*57),label);
+}
+
+const listConflictNoticeV2755='La copie Drive reste consultable. La liste doit être vérifiée avant sa mise à jour.';
+const listFormatVersionV2885=2885;
+function confirmedListFormatV2885(result){
+ const pdf=result?.pdf;return result?.reconciliationRequired!==true&&result?.indexFormatVersion===listFormatVersionV2885&&pdf?.formatVersion===listFormatVersionV2885&&pdf.status==='confirmed'&&!!pdf.fileId&&!!pdf.driveRevision&&Number.isSafeInteger(result.revision)&&result.revision>0&&pdf.revision===result.revision;
+}
+function listPublicationPendingV2885(entry){return ['pending','running'].includes(entry?.publicationStatusV2885||entry?.pdf?.status);}
+function preparedExternalRevisionV2885(result,clientId,fileId){
+ const proof=result?.externalRevision;
+ if(result?.ok!==true||result.baselineComplete!==true||String(result.clientId)!==String(clientId)||result.reconciliationRequired!==true||result.externalImportPrepared!==true||!fileId||String(result.pdf?.fileId)!==String(fileId)||String(proof?.fileId)!==String(fileId)||typeof proof?.driveRevision!=='string'||!proof.driveRevision.trim()||typeof proof?.sha256!=='string'||!(/^[a-f0-9]{64}$/i).test(proof.sha256)||!Number.isSafeInteger(proof?.size)||proof.size<=0)return null;
+ return {fileId:String(fileId),driveRevision:proof.driveRevision,sha256:proof.sha256.toLowerCase(),size:proof.size};
+}
+// A local report receipt starts one read-only observation. Manual reconciliation keeps priority.
+const lastListResponses=new WeakMap();
+const listSaveReceipts=new Map(),saveStarts2955=new Map();
+
+const pendingAuthorityReads=new Map();
+// Share only an in-flight read in the same account, client and change generation.
+function readCurrentList(api,id) {
+ const k=key(id),version=epoch,change=changes.get(k)||0,existing=pendingAuthorityReads.get(k);
+ if(existing&&existing.api===api&&existing.version===version&&existing.change===change)return existing.promise;
+ const read={api,version,change};
+ read.promise=api.call('list',{clientId:String(id)}).finally(()=>{
+   if(pendingAuthorityReads.get(k)===read)pendingAuthorityReads.delete(k);
+ });
+ pendingAuthorityReads.set(k,read);
+ return read.promise;
+}
+function confirmedSaveBaseline(result,id) {
+ if(!confirmedListFormatV2885(result)||result.pdf.errorCode)return null;
+ const before=sourceRevisions(result,id);
+ return before&&{listId:result.reportId,listFile:result.pdf.fileId,folder:result.destinationId,
+     revision:result.revision,before:[...before]};
+}
+function rememberListSave(id,d) {
+ if(!d.saveId||!d.reportId)return;
+ const k=key(id),entry=engineListsV2754.get(k),state=states.get(k);
+ const startKey=JSON.stringify([k,d.reportId]),start=saveStarts2955.get(startKey);
+ const proof=start?.saveId===d.saveId?start.proof:entry?.saveBaseline2955;
+ saveStarts2955.delete(startKey);
+ // Another local PDF still needs a receipt. Its final acknowledgement will verify
+ // the entire list; an intermediate tree cannot certify this client.
+ if(enginePendingRowsV2754.get(k)?.size)return;
+ const ticket={clientId:id,report:d.reportId,reportRevision:d.revision,file:d.pdf.fileId,
+   fileRevision:d.pdf.driveRevision,name:entry?.clientName||root(id)?.nom||root(id)?.name,
+   listId:proof?.listId||entry?.reportId,listFile:proof?.listFile||state?.fileId,
+   folder:proof?.folder||state?.folderId,prior:proof,start:Date.now(),epoch};
+ listSaveReceipts.set(k,ticket);
+ // Start after the other listeners have applied this acknowledgement.
+ ticket.promise=Promise.resolve().then(()=>observeSavedList(id,k,ticket)).catch(()=>null).finally(()=>{
+   if(listSaveReceipts.get(k)===ticket)listSaveReceipts.delete(k);
+ });
+ ticket.promise.then(ready=>{
+   if(!ready&&epoch===ticket.epoch&&key(id)===k&&needsUpdate(k))scheduleClient(id);
+ });
+}
+async function observeSavedList(id,k,ticket) {
+ const api=engineV2754();
+ const active=()=>ticket.epoch===epoch&&listSaveReceipts.get(k)===ticket&&key(id)===k&&
+   api&&api===engineV2754()&&canWrite()&&queueOwner()&&navigator.onLine!==false&&
+   Date.now()-ticket.start<28000&&!isPaused(k)&&!deferForDeletion(id)&&!enginePendingRowsV2754.get(k)?.size;
+ const guard=()=>{if(!active())throw Error('Observation terminée');};
+ if(!active())return null;
+ // Read the latest server context even after an upgrade or an idle client session.
+ let result=await readCurrentList(api,id);guard();
+ if(!sameSaveContext(ticket,result)||ticket.prior&&result.revision>ticket.prior.revision+1)return null;
+ ticket.listId=result.reportId;ticket.listFile=result.pdf.fileId;ticket.folder=result.destinationId;
+ // Start the exhaustive Drive inventory only for an authority response which
+ // contains the exact saved report. It can overlap publication of that list.
+ let inventory;
+ const readInventory=()=>readListSnapshot2955({clientId:id,fileId:ticket.listFile,bootstrap:false,uniqueList:true,
+   listDestinationId:ticket.folder,stillCurrent:active,guard,rpc:(name,...args)=>call(name,...args)})
+   .then(value=>({value}),()=>({value:null}));
+ for(let i=0;i<9;i++){
+   guard();
+   if(!inventory&&sameSaveContext(ticket,result)&&result.pdf.status!=='conflict'&&
+      result.managedReports?.some(row=>row.clientId===id&&row.reportId===ticket.report&&
+       row.fileId===ticket.file&&row.revision===ticket.reportRevision&&row.pdf?.status==='confirmed'&&
+       row.pdf.fileId===ticket.file&&row.pdf.revision===ticket.reportRevision&&row.pdf.driveRevision===ticket.fileRevision))
+     inventory=readInventory();
+   if(confirmedListFormatV2885(result)&&matchesReceipt(ticket,result))break;
+   // Revisions increase monotonically. A superseded ticket cannot verify a later save.
+   if(ticket.prior&&result.revision>ticket.prior.revision+1)return null;
+   if(!sameSaveContext(ticket,result)||result.pdf.status==='conflict')return null;
+   await new Promise(resolve=>setTimeout(resolve,visibleListReadV2872(id)?1400:2500));guard();
+   result=await readCurrentList(api,id);
+ }
+ guard();if(!confirmedListFormatV2885(result)||!matchesReceipt(ticket,result))return null;
+ const snapshot=(await (inventory||readInventory())).value;guard();
+ if(!snapshot||!matchesSources(snapshot,result,ticket))return null;
+ // The inventory may have started before the list PDF was replaced. Re-read its
+ // actual destination and the engine in parallel before recording completion.
+ const change=changes.get(k)||0,fingerprint=clientFingerprint(id);
+ const [folder,record]=await Promise.all([
+   call('obtenirContenuDossierParesseux',ticket.folder,id),
+   refreshEngineListV2754(id,{hydrate:true,deferReady:true})
+ ]);
+ guard();
+ const entry=record?.engineBaselineV2754,final=entry&&lastListResponses.get(entry);
+ if(!entry||entry!==engineListsV2754.get(k)||states.get(k)!==record||!confirmedListFormatV2885(final)||
+    !matchesReceipt(ticket,final)||!matchesSources(snapshot,final,ticket)||!confirmedFolder(folder,ticket,final)||
+    result.revision!==final.revision||result.pdf.driveRevision!==final.pdf.driveRevision||
+    waiting(id)||reviews.get(k)?.size||enginePendingRowsV2754.get(k)?.size||peerScans.has(k)||
+    engineImportsV2754.has(k)||jobs.has(k)||change!==(changes.get(k)||0)||fingerprint!==clientFingerprint(id))return null;
+ const verified={...entry,invalidated:false,fingerprint};lastListResponses.set(verified,final);
+ engineListsV2754.set(k,verified);
+ const ready={...record,engineBaselineV2754:verified};states.set(k,ready);
+ satisfied.set(k,change);failed.delete(k);remember(id,fingerprint);persistClient(id);
+ finishEngineListProgressV2872(id,ready);publishBackground();
+ paint(id,'Liste à jour · Révision '+final.revision+' confirmée sur Drive');
+ return ready;
+}
+
+function rememberListDeletion2961(detail){
+ if(owner!==calibrationIdentity().email)reset();
+ const id=String(detail?.clientId||'');if(!id||detail.owner!==calibrationIdentity().email)return;
+ const k=key(id),previous=listDeletionTickets2961.get(k);
+ if(previous){if(previous.requestId!==detail.requestId)previous.blocked=true;return;}
+ const entry=engineListsV2754.get(k),baseline=entry&&lastListResponses.get(entry);
+ if(!entry||entry.invalidated||waiting(id)||enginePendingRowsV2754.get(k)?.size)return;
+ const ticket=deletionTicket2961(detail,baseline,{owner:calibrationIdentity().email,epoch,name:entry.clientName||root(id)?.nom||root(id)?.name});
+ if(ticket)listDeletionTickets2961.set(k,ticket);
+}
+
+async function observeEmptyDeletion2961(id,initialRecord){
+ const k=key(id),ticket=listDeletionTickets2961.get(k),api=engineV2754();
+ if(!ticket||ticket.blocked||!ticket.settled)return null;
+ const change=changes.get(k)||0,fingerprint=clientFingerprint(id);
+ const active=()=>ticket.epoch===epoch&&key(id)===k&&listDeletionTickets2961.get(k)===ticket&&
+   api===engineV2754()&&canWrite()&&queueOwner()&&navigator.onLine!==false&&Date.now()>=ticket.start&&Date.now()-ticket.start<300000&&
+   !isPaused(k)&&!deferForDeletion(id)&&!waiting(id)&&!reviews.get(k)?.size&&!enginePendingRowsV2754.get(k)?.size&&
+   !peerScans.has(k)&&!engineImportsV2754.has(k)&&!jobs.has(k)&&change===(changes.get(k)||0)&&fingerprint===clientFingerprint(id);
+ if(!active())return null;
+ const guard=()=>{if(!active())throw Object.assign(Error('Le contexte de la liste a changé.'),{code:'LIST_CONTEXT_CHANGED'});};
+ let finalRecord;
+ const checked=await confirmEmptyDeletion2961({ticket,initial:lastListResponses.get(initialRecord?.engineBaselineV2754),guard,
+   measure:listTrace2961.measure,
+   readRecords:async()=>{const local=await api.client();guard();return local.metadata({clientId:id});},
+   readSnapshot:()=>{cdqListProgressStepV2778(id,20,'Vérification complète des rapports après suppression…');return readListSnapshot2955({clientId:id,fileId:ticket.listFile,bootstrap:false,uniqueList:true,listDestinationId:ticket.folder,stillCurrent:active,guard,rpc:(name,...args)=>call(name,...args)}).catch(error=>{if(error?.message==='La liste a été déplacée, remplacée ou supprimée.')return null;throw error;});},
+   readFolder:()=>{cdqListProgressStepV2778(id,96,'Confirmation finale de la liste vide sur Drive…');return call('obtenirContenuDossierParesseux',ticket.folder,id);},
+   readList:async()=>{finalRecord=await refreshEngineListV2754(id,{hydrate:true,deferReady:true});return finalRecord?.engineBaselineV2754&&lastListResponses.get(finalRecord.engineBaselineV2754);}
+ });
+ if(!checked)return null;guard();
+ const entry=finalRecord?.engineBaselineV2754;
+ if(!entry||entry!==engineListsV2754.get(k)||states.get(k)!==finalRecord)return null;
+ const verified={...entry,invalidated:false,fingerprint};lastListResponses.set(verified,checked.result);
+ engineListsV2754.set(k,verified);const ready={...finalRecord,engineBaselineV2754:verified};states.set(k,ready);
+ listDeletionTickets2961.delete(k);satisfied.set(k,change);failed.delete(k);remember(id,fingerprint);persistClient(id);
+ finishEngineListProgressV2872(id,ready);publishBackground();return ready;
+}
+
+async function refreshEngineLocation2961(id,record){
+ if(!record||listPublicationPendingV2885(record.engineBaselineV2754))return record;
+ const k=key(id),version=epoch,change=changes.get(k)||0,api=engineV2754();
+ const result=lastListResponses.get(record.engineBaselineV2754);
+ if(!result?.destinationId)throw Object.assign(Error('La destination de la liste est incomplète.'),{code:'ENGINE_LIST_INCOMPLETE'});
+ cdqListProgressStepV2778(id,8,'Vérification de l’emplacement de la liste sur Drive…');
+ const [rootReply,folderReply]=await listTrace2961.measure('location-read',()=>Promise.all([
+   call('obtenirContenuDossierParesseux',id,id),call('obtenirContenuDossierParesseux',result.destinationId,id)
+ ]));
+ if(version!==epoch||key(id)!==k||api!==engineV2754()||change!==(changes.get(k)||0)||!canWrite()||!queueOwner()||deferForDeletion(id))
+   throw Object.assign(Error('Le contexte de la liste a changé.'),{code:'LIST_CONTEXT_CHANGED'});
+ if(!listRepairNeeded2961(result,rootReply,folderReply))return record;
+ cdqListProgressStepV2778(id,8,'Changement de la liste détecté; vérification du reçu Drive…');
+ return refreshEngineListV2754(id,{repair:true,deferReady:true});
+}
+
+function engineRowsV2754(items){return balanceDisplayRowsV2751((items||[]).map(row=>({...row,id:String(row.fileId||row.id||row.reportId),source:row.source||row.name||'',revision:row.pdf?.driveRevision||row.revision,conformity:row.conformity||({'Conforme':'conforming','Non conforme':'nonconforming'})[row.conformite]||'unknown',local:row.pdf?.status!=='confirmed'&&row.pdf?.status!=='legacy'})));}
+function engineCurrentV2754(id){
+ const api=engineV2754(),entry=engineListsV2754.get(key(id));if(!api||!entry?.fingerprint||entry.invalidated||entry.reconciliationRequired||!confirmedListFormatV2885(entry))return false;
+ const fingerprint=clientFingerprint(id);if(fingerprint===entry.fingerprint)return true;
+ try{
+  const managed=new Map(entry.managed||[]),before=JSON.parse(entry.fingerprint),after=JSON.parse(fingerprint);
+  if(!managed.size)return false;
+  // Only exact engine-confirmed file revisions may bypass a source scan. An
+  // external edit of one of those files still invalidates the imported index.
+  const currentIds = new Set(after.map(row => row[0]));
+  for (const [id] of before) if (managed.has(id) && !currentIds.has(id)) return false;
+  for(const row of after)if(managed.has(row[0])&&(row[1]!=='PDF'||row[2]!==managed.get(row[0])))return false;
+  const external=rows=>rows.filter(row=>!managed.has(row[0]));
+  return JSON.stringify(external(before))===JSON.stringify(external(after));
+ }catch{return false;}
+}
+function engineMergedRowsV2754(id,items){
+ const pending=[...(enginePendingRowsV2754.get(key(id))||new Map()).values()];
+ const reportIds=new Set(pending.map(row=>row.reportId)),fileIds=new Set(pending.map(row=>row.id));
+ return balanceDisplayRowsV2751(engineRowsV2754(items).filter(row=>!reportIds.has(row.reportId)&&!fileIds.has(row.id)).concat(pending));
+}
+function finishEngineListProgressV2872(id,record){
+ if(confirmedListFormatV2885(record?.engineBaselineV2754))peerScans.delete(key(id));
+ if(!deferForDeletion(id)&&!record?.reconciliationRequired&&confirmedListFormatV2885(record?.engineBaselineV2754)
+    &&engineCurrentV2754(id)&&!needsUpdate(key(id))&&!waiting(id)
+    &&!enginePendingRowsV2754.get(key(id))?.size){
+  cdqListProgressStepV2778(id,100,'Confirmée','ready');paint(id,'Liste à jour · '+(record.count||0)+' balance(s)');
+ }
+}
+function verifyListReceipt(result,id,current){
+ if(result.clientId!=null&&String(result.clientId)!==String(id)||!Number.isSafeInteger(result.revision)||result.revision<1){
+  throw Object.assign(Error('Les données reçues ne correspondent pas à cette liste de balances.'),{code:'INVALID_LIST_RESPONSE'});
+ }
+ if(current?.revision>result.revision&&(!current.reportId||!result.reportId||current.reportId===result.reportId)){
+  throw Object.assign(Error('Une version plus récente de la liste est déjà disponible. Actualisez la liste.'),{code:'STALE_LIST_RESPONSE'});
+ }
+}
+async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false}={}){
+ const api=engineV2754(),k=key(id),stamp=epoch,account=calibrationIdentity().email;
+ if(!api||!engineListsV2754.has(k)&&!hydrate)return null;
+ // Reading the old published PDF is not completion of an active source scan.
+ // A joined authority request inherits deferral from the composed refresh.
+ deferReady=deferReady||refreshFlightsV2792.has(k);
+ if(engineListFlightsV2754.has(k)){const flight=engineListFlightsV2754.get(k);flight.deferReady=flight.deferReady||deferReady;if(repair&&!flight.repair){await flight.promise;return refreshEngineListV2754(id,{repair,hydrate,deferReady});}return flight.promise;}
+ if(repair&&!persistClient(id))throw Object.assign(Error(journalErrorsV20261028.get(k)),{code:'LOCAL_JOURNAL_FAILED'});
+ const flight={change:changes.get(k)||0,repair,deferReady,promise:null};
+  flight.promise=listTrace2961.measure(repair?'authority-repair':'authority-read',()=>repair?api.call('list',{clientId:String(id),repair:true,prepareExternalImport:true}):readCurrentList(api,id)).catch(async error=>{
+  // A verified ownership conflict must keep the engine authoritative while
+  // leaving the current Drive PDF readable. Never use the legacy writer.
+  const lockBusyV2891=/\bPUBLICATION_BUSY\b/.test(String(error?.code||'')+' '+String(error?.message||''));
+  if(repair&&(/CONFLICT_LIST_PROOF/.test(String(error?.code||'')+' '+String(error?.message||''))||lockBusyV2891)&&stamp===epoch&&account===calibrationIdentity().email&&canRead()){
+   const latest=await api.call('list',{clientId:String(id)});
+   // A busy publisher keeps its error code while pending/running. Validate
+   // that non-conflicting wait as before, but retain the original authority.
+   const busyPendingV2891=['PUBLICATION_BUSY','DRIVE_WRITE_UNCONFIRMED'].includes(latest?.pdf?.errorCode)&&['pending','running'].includes(latest.pdf.status);
+   const readableV2891=busyPendingV2891?{...latest,pdf:{...latest.pdf,errorCode:''}}:latest;
+   if(recoverableListReadV2878(readableV2891,id))return latest;
+  }
+  if(!repair||!(/CONFLICT_EXTERNAL_DRIVE/.test(String(error?.code||'')+' '+String(error?.message||'')))||stamp!==epoch||account!==calibrationIdentity().email||!canRead())throw error;
+  const result=await api.call('list',{clientId:String(id)});
+  if(!result?.baselineComplete||!Array.isArray(result.items))throw error;
+  return {...result,reconciliationRequired:true,pdf:{...result.pdf,status:'conflict',errorCode:'CONFLICT_EXTERNAL_DRIVE'}};
+ }).then(result=>{
+  if(stamp!==epoch||account!==calibrationIdentity().email||!canRead()||flight.change!==(changes.get(k)||0))return null;
+  if(result?.ok!==true||result.baselineComplete!==true||!Array.isArray(result.items)){
+   const entry=engineListsV2754.get(k),unmanaged=result?.ok===true&&result.baselineComplete===false&&result.found!==true&&result.kind!=='list'&&!result.reportId;
+   if(entry)entry.invalidated=true;
+   // Only explicit, well-formed absence of engine ownership may select the
+   // historical route. Incomplete managed data never authorizes a writer.
+   if(!unmanaged||entry)throw Object.assign(Error('La vérification de la liste est incomplète. La copie existante reste consultable.'),{code:'ENGINE_LIST_INCOMPLETE'});
+   return null;
+  }
+  verifyListReceipt(result,id,engineListsV2754.get(k));
+  const old=states.get(k)||{},rows=engineMergedRowsV2754(id,result.items),entry=engineListsV2754.get(k)||{fingerprint:clientFingerprint(id)},publishing=['pending','running'].includes(result.pdf?.status),externalImportPendingV2885=(entry.externalImportPendingV2885===true||entry.reconciliationRequired&&publishing)&&!confirmedListFormatV2885(result),reconciliationRequired=(typeof result.reconciliationRequired==='boolean'?result.reconciliationRequired:!repair&&!!entry.reconciliationRequired&&!confirmedListFormatV2885(result))||externalImportPendingV2885,pdf=reconciliationRequired?{...result.pdf,status:'conflict',errorCode:'CONFLICT_EXTERNAL_DRIVE'}:result.pdf,managed=new Map(entry.managed||[]),externalRevision=preparedExternalRevisionV2885(result,id,old.fileId||entry.pdf?.fileId||result.pdf?.fileId);
+  for(const row of result.items)if(row.reportId&&row.pdf?.fileId&&row.pdf?.driveRevision)managed.set(String(row.pdf.fileId),String(row.pdf.driveRevision));
+  const baseline={...entry,clientId:String(id),revision:result.revision,indexFormatVersion:result.indexFormatVersion,sourceReadCacheV2791:balanceEngineReadCacheV2791(result,id),reportId:result.reportId||entry.reportId,managed:[...managed],pdf,reconciliationRequired,externalImportPrepared:!!externalRevision,externalRevision,externalImportPendingV2885,publicationStatusV2885:result.pdf?.status||'',polls:publishing&&entry.revision===result.revision?entry.polls||0:0};lastListResponses.set(baseline,result);const proof=confirmedSaveBaseline(result,id);if(proof)baseline.saveBaseline2955=proof;engineListsV2754.set(k,baseline);
+  // The imported legacy source index belongs to the preceding PDF. Retaining
+  // it here would make projection.project prefer stale rows over engine data.
+  const record={...old,status:'ready',rows,count:rows.length,clientId:String(id),folderId:result.destinationId||old.folderId,sourceIndexV2751:null,fileId:pdf?.fileId||'',updatedAt:pdf?.driveRevision||'',reconciliationRequired,enginePdfV2754:pdf,engineBaselineV2754:baseline};
+  states.set(k,record);projection.confirmed(id,rows,null);persistClient(id);paintRows();
+  window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:String(id),engine:2754,pending:pdf?.status!=='confirmed'}}));
+  if(pdf?.status==='confirmed'&&pdf.fileId)window.cdqInstantFiles2530?.confirm?.({id:pdf.fileId,nom:'Liste de balance.pdf',type:'PDF',revision:pdf.driveRevision,dateModification:pdf.driveRevision},id,old.folderId);
+  // Clear retry history only when the composed refresh has also reconciled sources.
+   if (pdf?.status==='conflict') {
+     cdqListProgressStepV2778(id,0,'Confirmation de la liste requise dans Drive','error');
+     paint(id,'Ouvrez Tâches en cours pour vérifier cette liste dans Drive.',true);
+   } else if (publishing) {
+     cdqListProgressStepV2778(id,result.pdf.status==='running'?94:88,'Publication Drive en cours…');
+   } else if (flight.deferReady&&confirmedListFormatV2885(baseline)&&cdqListProgressV2778.get(k)?.value===94) {
+     cdqListProgressStepV2778(id,96,'Liste publiée sur Drive · Vérification des rapports…');
+   } else if (!flight.deferReady && confirmedListFormatV2885(baseline)) {
+     finishEngineListProgressV2872(id,record);
+   }
+   if(publishing && pdf?.status!=='conflict') schedulePublicationRead(id);
+   else if(publicationTimers.has(k)){clearTimeout(publicationTimers.get(k));publicationTimers.delete(k);}
+  return record;
+ }).finally(()=>{if(engineListFlightsV2754.get(k)===flight)engineListFlightsV2754.delete(k);if(flight.change!==(changes.get(k)||0)&&stamp===epoch&&account===calibrationIdentity().email&&canRead())refreshEngineListV2754(id,{deferReady:flight.deferReady}).catch(()=>{});publishBackground();});
+ engineListFlightsV2754.set(k,flight);return flight.promise;
+}
+async function importEngineIndexV2754(id,state,{externalRevision=null,bootstrapCurrent=null}={}){
+ const api=engineV2754(),index=state?.sourceIndexV2751,k=key(id);
+ if(!api||!index?.exhaustive||!Array.isArray(index.sources)||!canWrite()||!queueOwner())return null;
+ const stamp=epoch,account=calibrationIdentity().email,listIdentity=JSON.stringify([state.fileId,state.folderId,state.updatedAt]),sources=index.sources.map(({id,revision,signature,name,metadataVersion,metadata})=>({id,revision,signature,name,metadataVersion,metadata})).sort((a,b)=>String(a.id).localeCompare(String(b.id))),hash=JSON.stringify(sources),prior=engineListsV2754.get(k),fingerprint=clientFingerprint(id);
+ const prepared=state?.reconciliationRequired?preparedExternalRevisionV2885({...prior,ok:true,baselineComplete:true,clientId:state.clientId},id,state.fileId):null;
+ if((externalRevision||state?.reconciliationRequired)&&(!externalRevision||!prepared||JSON.stringify(externalRevision)!==JSON.stringify(prepared)||state.updatedAt!==prepared.driveRevision))throw Object.assign(Error('La copie Drive doit être vérifiée avant son remplacement.'),{code:'CONFLICT_EXTERNAL_DRIVE'});
+ const clientName=String(index.name||root(id)?.nom||root(id)?.name||'').trim();
+ if(!clientName)throw Error('Le nom du dossier client doit être confirmé.');
+ if(!externalRevision&&prior?.clientName===clientName&&confirmedListFormatV2885(prior)&&prior.hash===hash&&!prior.invalidated&&prior.fingerprint===fingerprint&&state.fileId===prior.pdf.fileId&&state.updatedAt===prior.pdf.driveRevision)return refreshEngineListV2754(id);
+ if(engineImportsV2754.has(k))return engineImportsV2754.get(k);
+ const rows=balanceSourceRowsV2751(index);if(!rows)return null;
+ const bySource=new Map(index.sources.map(source=>[String(source.id),source]));if(rows.some(row=>typeof row.numeroSerie!=='string'||typeof bySource.get(String(row.id))?.metadata?.numeroSerie!=='string'))throw Object.assign(Error('Le numéro de série des balances doit être vérifié dans les rapports sources.'),{code:'LIST_SOURCE_METADATA_INCOMPLETE'});
+ if(!persistClient(id))throw Object.assign(Error(journalErrorsV20261028.get(k)),{code:'LOCAL_JOURNAL_FAILED'});
+ if(deferForDeletion(id))throw Object.assign(Error('Suppression en cours.'),{code:'LIST_DELETE_IN_PROGRESS'});
+ cdqListProgressStepV2778(id,80,'Rapports vérifiés; validation de l’index de la liste…');
+ const promise=listTrace2961.measure('index-import',()=>api.call('importIndex',{clientId:String(id),listFileId:state.fileId,listRevision:state.updatedAt,listDestinationId:state.folderId,clientName,sources,rows,listFormatVersion:listFormatVersionV2885,...(externalRevision?{reconcileExternal:true,externalRevision}:{})})).then(result=>{
+  if(stamp!==epoch||account!==calibrationIdentity().email||!canWrite()||!result?.baselineComplete)return null;
+  const current=states.get(k);if(!current||JSON.stringify([current.fileId,current.folderId,current.updatedAt])!==listIdentity||(bootstrapCurrent?!bootstrapCurrent():clientFingerprint(id)!==fingerprint))return null;
+  const latest=engineListsV2754.get(k);
+  verifyListReceipt(result,id,latest);
+  // Activation follows a complete index whose source revisions GAS verified
+  // against Drive. Until this acknowledgement the legacy list remains active.
+  const externalImportPendingV2885=!!externalRevision&&!confirmedListFormatV2885(result),reconciliationRequired=result.reconciliationRequired===true||externalImportPendingV2885,pdf=reconciliationRequired?{...result.pdf,status:'conflict',errorCode:'CONFLICT_EXTERNAL_DRIVE'}:result.pdf;
+  engineListsV2754.set(k,{...latest,clientId:String(id),clientName,hash,fingerprint,invalidated:false,polls:0,revision:result.revision,indexFormatVersion:result.indexFormatVersion,managed:latest?.managed||[],pdf,reconciliationRequired,externalImportPrepared:false,externalRevision:null,externalImportPendingV2885,publicationStatusV2885:result.pdf?.status||''});
+  states.set(k,{...current,reconciliationRequired,enginePdfV2754:pdf,engineBaselineV2754:engineListsV2754.get(k)});persistClient(id);
+  return refreshEngineListV2754(id);
+ }).finally(()=>{if(engineImportsV2754.get(k)===promise)engineImportsV2754.delete(k);publishBackground();});
+ engineImportsV2754.set(k,promise);return promise;
+}
+// Each device runs its own UI, but only the current lease holder reads the sources.
+async function withSharedListScan(id,work) {
+ const k=key(id),generation=epoch,token=crypto.randomUUID();
+ const live=()=>generation===epoch&&key(id)===k&&canWrite()&&queueOwner();
+ const lease=(op)=>call('cdqAssurerDossierListeBalanceV2731',id,'','scan-'+op+':'+token);
+ const busy=()=>Object.assign(Error('Analyse déjà en cours sur un autre appareil.'),{code:'LIST_SCAN_IN_PROGRESS'});
+ const started=Date.now(),claim=await lease('acquire');
+ if(!claim?.ok||typeof claim.held!=='boolean')throw Error('Coordination de la liste indisponible.');
+ if(!claim.held)throw busy();
+ let deadline=started+claim.ttlMs,active=true,timer;
+ const valid=()=>active&&live()&&Date.now()<deadline;
+ async function renew(){
+   if(!valid())return;
+   const at=Date.now();
+   try{const r=await lease('renew');if(!r?.held){active=false;return;}deadline=at+r.ttlMs;}
+   catch{ /* Retry within the remaining lease. Never extend it on failure. */ }
+   if(valid())timer=setTimeout(renew,Math.min(30000,Math.max(1000,(deadline-Date.now())/2)));
+ }
+ timer=setTimeout(renew,30000);
+ try{if(!valid())throw busy();return await work(valid);}
+ finally{active=false;clearTimeout(timer);if(live())await lease('release').catch(()=>{});}
+}
+
+async function reconcileEngineSourcesV2754(id,options={}){
+ const k=key(id),active=engineReconcileFlightsV2792.get(k);if(active)return active;
+ const version=epoch,account=calibrationIdentity().email;
+ const task=Promise.resolve().then(()=>version===epoch&&account===calibrationIdentity().email?reconcileEngineSourcesImplV2792(id,options):null).finally(()=>{if(engineReconcileFlightsV2792.get(k)===task)engineReconcileFlightsV2792.delete(k);});
+ engineReconcileFlightsV2792.set(k,task);return task;
+}
+async function reconcileEngineSourcesImplV2792(id,{force=false}={}){
+ const k=key(id),state=states.get(k),entry=engineListsV2754.get(k);if(!canWrite()||!queueOwner()||!state?.fileId)return state;
+ // Finish the engine's own publication before taking the two source snapshots.
+ if(listPublicationPendingV2885(entry))return state;
+ if(!force&&listSaveReceipts.has(k)){
+   const ready=await listSaveReceipts.get(k).promise;
+   if(ready&&verifiedListFreshV2884(id))return ready;
+ }
+ const externalRevision=state.reconciliationRequired?preparedExternalRevisionV2885({...entry,ok:true,baselineComplete:true,clientId:state.clientId},id,state.fileId):null;
+ if(state.reconciliationRequired&&!externalRevision||!force&&!state.reconciliationRequired&&engineCurrentV2754(id))return state;
+ cdqListProgressStepV2778(id,12,'Inventaire complet des rapports et coordination entre appareils…');
+ return withSharedListScan(id,async held=>{
+ const guard={cancelled:false};readGuards.set(k,guard);publishBackground();
+ try{
+ const version=epoch,account=calibrationIdentity().email,fingerprint=clientFingerprint(id),current=()=>held()&&!deferForDeletion(id)&&!guard.cancelled&&version===epoch&&account===calibrationIdentity().email&&canWrite()&&fingerprint===clientFingerprint(id);
+ const result=await updateBalanceListFastV2729({clientId:id,fileId:state.fileId,indexOnly:true,...listReadOptionsV2872(id),rpc:(name,...args)=>call(name,...args),loadPdf:(file,revision)=>window.cdqLoadPdfForCalibrationV2668(file,revision,{background:true,listScan:true}),loadSheet:(file,clientId,revision)=>readBalanceSheetV2788(file,clientId,revision),library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},cachedSignature:file=>equipment.confirmedSignature(file,id,true)||balanceEngineSignatureV2791(engineListsV2754.get(k)?.sourceReadCacheV2791,file,id),onSourceRead:(file,signature,read)=>equipment.rememberRead?.(file,signature,id,true,read),onProgress:progress=>reportListReadProgressV20261028(id,progress),previousState:state,stillCurrent:current});
+ if(!current())throw Error('Le compte, le client ou les sources ont changé.');
+ if(externalRevision&&(result.fileId!==externalRevision.fileId||result.updatedAt!==externalRevision.driveRevision))throw Object.assign(Error('La copie Drive a changé pendant la vérification des sources.'),{code:'CONFLICT_EXTERNAL_DRIVE'});
+ states.set(k,{...state,...result,engineBaselineV2754:engineListsV2754.get(k)});return importEngineIndexV2754(id,states.get(k),{externalRevision});
+ }catch(error){if(guard.cancelled)throw Object.assign(Error('Vérification annulée.'),{code:'LIST_CHECK_CANCELLED'});throw error;}finally{if(readGuards.get(k)===guard)readGuards.delete(k);}
+ });
+}
+function engineDataSavedV2754(event){
+ if(weightCertificateSource(event.detail))return;
+ const d=event.detail||{},id=String(d.clientId||'');if(!id||d.owner!==calibrationIdentity().email||!canRead())return;
+ restoreClient(id);const k=key(id),state=states.get(k);if(d.saveId&&engineRetiredRequestsV2754.get(k)?.has(String(d.saveId)))return;
+ if(!d.dataSaved&&d.saveId&&d.reportId){
+  const startKey=JSON.stringify([k,d.reportId]);
+  if(saveStarts2955.get(startKey)?.saveId!==d.saveId){
+   saveStarts2955.set(startKey,{saveId:d.saveId,proof:engineListsV2754.get(k)?.saveBaseline2955});
+   if(saveStarts2955.size>256)saveStarts2955.delete(saveStarts2955.keys().next().value);
+  }
+ }
+ const listedBasis=listContainsBasis2970(d,engineListsV2754.get(k),confirmedListFormatV2885);
+ const pendingBefore=enginePendingRowsV2754.get(k)?.get(d.reportId),acceptedBefore=engineDataAcksV2754.get(k)?.get(d.reportId);
+ if(d.dataSaved&&d.saveId&&(pendingBefore&&pendingBefore.saveId!==d.saveId||!pendingBefore&&acceptedBefore&&acceptedBefore!==d.saveId))return;
+ const incomingPdf=d.pdf,seenRevision=incomingPdf?.fileId&&confirmedReportRevisionsV2767.get(JSON.stringify([d.owner,id,incomingPdf.fileId]));
+ if(d.dataSaved&&!pendingBefore&&Number.isSafeInteger(seenRevision)&&Number.isSafeInteger(d.revision)&&seenRevision>=d.revision)return;
+ if(d.reportId&&d.saveId){let acks=engineDataAcksV2754.get(k);if(!acks)engineDataAcksV2754.set(k,acks=new Map());const prior=enginePendingRowsV2754.get(k)?.get(d.reportId);if(!d.dataSaved)acks.delete(d.reportId);else if(!prior||prior.saveId===d.saveId)acks.set(d.reportId,String(d.saveId));}
+ if(d.fields){
+  const source=String(d.sourceId||d.reportId),semantic=fieldsRecord(d,equipmentEditSignatureV2746,nativeMetadata);
+  const confirmed=baselineSources(id).get(source);if(confirmed?.signature&&!observed(id).has(source))noteSource(id,source,confirmed);
+  const previous=(state?.rows||[]).find(r=>r.id===source||r.reportId===d.reportId)||{};
+  const parts=semantic?JSON.parse(semantic.signature):null,meta=semantic?.metadata;
+  const row={...previous,...(parts?{fabricant:parts[0],modele:parts[1],capacite:parts[2],echelon:parts[3],identification:parts[4],conformity:parts[5],numeroSerie:meta.numeroSerie||'',type:meta.type||'',dateEtalonnage:meta.reportDate||'',prochaineDate:meta.nextDate||''}:{}),id:source,reportId:d.reportId,source:d.name||previous.source||'',revision:d.pdf?.driveRevision||'',local:d.pdf?.status!=='confirmed',saveId:d.saveId};
+  if(listedBasis){
+   const priorRow=state?.rows?.find(item=>item.id===listedBasis.fileId);
+   if(priorRow)Object.assign(row,priorRow,{id:listedBasis.fileId,saveId:d.saveId,local:true});
+  }
+  let pending=enginePendingRowsV2754.get(k);if(!pending)enginePendingRowsV2754.set(k,pending=new Map());
+  // An earlier ACK must never remove a newer local response snapshot.
+  const prior=pending.get(d.reportId);if(!d.dataSaved||!prior||prior.saveId===d.saveId)pending.set(d.reportId,row);
+
+  if(state){const rows=balanceDisplayRowsV2751((state.rows||[]).filter(item=>item.id!==source&&item.reportId!==d.reportId).concat(pending.get(d.reportId)||row));states.set(k,{...state,sourceIndexV2751:!listedBasis&&engineListsV2754.has(k)?null:state.sourceIndexV2751,rows,count:rows.length,enginePendingRowsV2754:[...pending.values()]});}persistClient(id);paintRows();
+  window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,engine:2754,local:true}}));
+ }
+ // The data receipt updates the local row. Its matching Drive PDF receipt
+ // below schedules the authoritative list check, including replay after restart.
+ publishBackground();
+}
+window.addEventListener('cdq:report-data-saved-v2754',engineDataSavedV2754);
+const confirmedReportRevisionsV2767=new Map();
+window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
+ if(weightCertificateSource(event.detail))return;
+ const d=event.detail||{},id=String(d.clientId||'');if(d.owner!==calibrationIdentity().email||!id||!canRead())return;
+ restoreClient(id);
+ const pdf=d.pdf,reportKey=key(id),pending=enginePendingRowsV2754.get(reportKey)?.get(d.reportId),accepted=engineDataAcksV2754.get(reportKey)?.get(d.reportId),receiptSave=String(d.saveId||'');
+ // A late ACK for A cannot replace pending or already-acknowledged B. Require
+ // matching saveId when an engine report has a newer known local generation.
+ if(pending&&String(pending.saveId)!==receiptSave||accepted&&String(accepted)!==receiptSave||receiptSave&&engineRetiredRequestsV2754.get(reportKey)?.has(receiptSave))return;
+ // Drive acknowledgement is required before an authoritative list update.
+ if(pdf?.status!=='confirmed'||!pdf.fileId||!pdf.driveRevision||!Number.isSafeInteger(pdf.revision)||pdf.revision!==d.revision)return;
+ const priorBasis=listContainsBasis2970(d,engineListsV2754.get(reportKey),confirmedListFormatV2885);
+ const listedBasis=priorBasis&&priorBasis.fileId===pdf.fileId&&priorBasis.reportRevision+1===pdf.revision;
+ const receiptKey=JSON.stringify([d.owner,id,pdf.fileId]),priorReceipt=confirmedReportRevisionsV2767.get(receiptKey);
+ if(priorReceipt!==undefined&&(priorReceipt>pdf.revision||priorReceipt===pdf.revision&&!pending))return;
+ if(pending&&receiptSave){
+   const rows=enginePendingRowsV2754.get(reportKey);
+   rows.delete(d.reportId);
+   const state=states.get(reportKey);
+   if(state){
+    const confirmedRows=(state.rows||[]).map(row=>row.reportId===d.reportId&&row.saveId===receiptSave
+      ? {...row,id:pdf.fileId,revision:pdf.driveRevision,local:false} : row);
+    states.set(reportKey,{...state,rows:confirmedRows,enginePendingRowsV2754:[...rows.values()]});
+   }
+ }
+ // A final matching receipt can also be a replay after journal recovery.
+ // Wait for an older in-flight verification to release its slot first.
+ if(pending&&receiptSave&&(!listedBasis||needsUpdate(reportKey))&&!enginePendingRowsV2754.get(reportKey)?.size){
+   pendingListChecks.delete(reportKey);
+   const generation=epoch;
+   const wake=()=>{
+     if(epoch===generation&&key(id)===reportKey&&canWrite()&&queueOwner())scheduleClient(id,0);
+   };
+   const active=refreshFlightsV2792.get(reportKey);
+   if(active)active.promise.then(wake,wake);else wake();
+ }
+ if(priorReceipt===pdf.revision){persistClient(id);paintRows();return;}
+ if(!listedBasis||needsUpdate(reportKey))rememberListSave(id,d);
+ else saveStarts2955.delete(JSON.stringify([reportKey,d.reportId]));
+ confirmedReportRevisionsV2767.set(receiptKey,pdf.revision);
+ while(confirmedReportRevisionsV2767.size>256)confirmedReportRevisionsV2767.delete(confirmedReportRevisionsV2767.keys().next().value);
+ const semantic=fieldsRecord(d,equipmentEditSignatureV2746,nativeMetadata);
+ const signature=semantic?.signature,sourceId=String(d.sourceId||d.id||pdf.fileId);
+ if(signature){
+   if(!listedBasis)updateConfirmedRows(id,{...d,id:pdf.fileId,fileId:pdf.fileId,revision:pdf.driveRevision,modifiedTime:pdf.driveRevision,equipmentSignature:signature},sourceId);
+   projection.acknowledge({...d,sourceId,id:pdf.fileId,modifiedTime:pdf.driveRevision});
+ }
+ const prior=observed(id).get(String(pdf.fileId))||(!pending&&baselineSources(id).get(String(pdf.fileId)));
+ if (!listedBasis && (!semantic || !sameEquipment(prior,semantic)) &&
+     firstListReceipt(reportKey, pdf.fileId, receiptSave, pdf.driveRevision, d.name || d.nom)) invalidate(id);
+ if(semantic)noteSource(id,pdf.fileId,{...semantic,revision:pdf.driveRevision});
+ const entry=engineListsV2754.get(key(id));if(entry&&d.pdf?.fileId&&d.pdf?.driveRevision){const managed=new Map(entry.managed||[]);managed.set(String(d.pdf.fileId),String(d.pdf.driveRevision));entry.managed=[...managed];const state=states.get(key(id));if(state)states.set(key(id),{...state,engineBaselineV2754:entry});persistClient(id);}
+});
+const projection=createBalanceListProjectionV2746({identity:calibrationIdentity,onChange:id=>{paintRows();if(!engineListsV2754.has(key(id)))queuePreview(id);window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,local:true}}));}});
+const key=id=>calibrationIdentity().email+'|'+id;
+const journalKey=id=>'cdqBalanceListJournalV2730:'+key(id);
+function restoreClient(id){
+ const k=key(id);if(!id||hydrated.has(k)||!canRead())return;hydrated.add(k);
+ try{const value=JSON.parse(localStorage.getItem(journalKey(id))||'null');if(value?.owner!==calibrationIdentity().email||value.clientId!==String(id)||value.version!==1)return;
+  if(Number.isSafeInteger(value.changes)&&value.changes>=0)changes.set(k,value.changes);
+  if(Number.isSafeInteger(value.satisfied)&&value.satisfied>=0)satisfied.set(k,Math.min(value.satisfied,changes.get(k)||0));
+  if(Array.isArray(value.pending))saveWaits.set(k,new Map(value.pending.filter(row=>Array.isArray(row)&&row.length===2&&row.every(v=>typeof v==='string'))));
+  if(Array.isArray(value.reviews))reviews.set(k,new Set(value.reviews.filter(token=>typeof token==='string')));
+  if(Array.isArray(value.acknowledgements)){const acks=new Map(value.acknowledgements.filter(row=>Array.isArray(row)&&typeof row[0]==='string'&&row[1]?.clientId===String(id)));reviewReceipts.set(k,acks);for(const [token,detail] of acks)if(reviews.get(k)?.has(token))equipment.acknowledge(token,detail);}
+  if(value.ready?.status==='ready'&&value.ready.clientId===String(id)&&typeof value.ready.fileId==='string'){states.set(k,value.ready);if(value.ready.engineBaselineV2754?.fingerprint)engineListsV2754.set(k,value.ready.engineBaselineV2754);if(Array.isArray(value.ready.enginePendingRowsV2754))enginePendingRowsV2754.set(k,new Map(value.ready.enginePendingRowsV2754.filter(row=>row?.reportId).map(row=>[row.reportId,row])));if(Array.isArray(value.ready.engineDataAcksV2754))engineDataAcksV2754.set(k,new Map(value.ready.engineDataAcksV2754.filter(row=>Array.isArray(row)&&row.length===2&&row.every(value=>typeof value==='string'))));if(Array.isArray(value.ready.engineRetiredRequestsV2754))engineRetiredRequestsV2754.set(k,new Set(value.ready.engineRetiredRequestsV2754.filter(token=>typeof token==='string')));}
+  if(Array.isArray(value.enginePendingRowsV2754))enginePendingRowsV2754.set(k,new Map(value.enginePendingRowsV2754.filter(row=>row?.reportId).map(row=>[row.reportId,row])));
+  if(Array.isArray(value.engineDataAcksV2754))engineDataAcksV2754.set(k,new Map(value.engineDataAcksV2754.filter(row=>Array.isArray(row)&&row.length===2&&row.every(value=>typeof value==='string'))));
+  if(Array.isArray(value.engineRetiredRequestsV2754))engineRetiredRequestsV2754.set(k,new Set(value.engineRetiredRequestsV2754.filter(token=>typeof token==='string')));
+ }catch{}
+}
+function persistClient(id){
+ if(!id||!canRead())return false;const k=key(id),r=states.get(k),ready=r?.status==='ready'?{...Object.fromEntries(['status','fileId','clientId','folderId','count','listRevision','listStamp','checkedAt','updatedAt','digest','rows','sourceIndexV2751','guardedSaveV2751','sourceManifestValidated','enginePdfV2754','engineBaselineV2754','enginePendingRowsV2754','reconciliationRequired'].filter(name=>r[name]!==undefined).map(name=>[name,r[name]])),enginePendingRowsV2754:[...(enginePendingRowsV2754.get(k)||new Map()).values()],engineDataAcksV2754:[...(engineDataAcksV2754.get(k)||[])],engineRetiredRequestsV2754:[...(engineRetiredRequestsV2754.get(k)||[])]}:null;
+ try{localStorage.setItem(journalKey(id),JSON.stringify({version:1,owner:calibrationIdentity().email,clientId:String(id),changes:changes.get(k)||0,satisfied:satisfied.get(k)||0,pending:[...(saveWaits.get(k)||[])],reviews:[...(reviews.get(k)||[])],acknowledgements:[...(reviewReceipts.get(k)||[])].filter(([token])=>reviews.get(k)?.has(token)),enginePendingRowsV2754:[...(enginePendingRowsV2754.get(k)||new Map()).values()],engineDataAcksV2754:[...(engineDataAcksV2754.get(k)||[])],engineRetiredRequestsV2754:[...(engineRetiredRequestsV2754.get(k)||[])],ready}));journalErrorsV20261028.delete(k);}catch(error){journalErrorsV20261028.set(k,'La reprise locale de cette liste ne peut pas être enregistrée. Gardez cette fenêtre ouverte et libérez de l’espace sur cet appareil, puis réessayez.');paint(id,'',true);publishBackground();return false;}
+ publishBackground();return true;
+}
+// V3-74. A card is an account-scoped local wait, not a remote job handle.
+const verificationFlightsV374 = new Map();
+function externalConflict(entry) {
+ return !!entry && entry.publicationStatusV2885!=='superseded-local' &&
+   (entry.pdf?.status==='conflict' || entry.reconciliationRequired===true);
+}
+function needsDriveCheck(entry){return listPublicationPendingV2885(entry)||externalConflict(entry);}
+function waitBindingV374(k) {
+ const entry=engineListsV2754.get(k), state=states.get(k);
+ return JSON.stringify([epoch,k,generationOf(k),state?.clientId,state?.folderId,state?.fileId,
+   entry?.reportId,entry?.revision,entry?.publicationStatusV2885,entry?.pdf?.status,
+   entry?.pdf?.fileId,entry?.pdf?.driveRevision,entry?.pdf?.revision]);
+}
+function activeLocalV374(k) {
+ return [jobs,refreshFlightsV2792,engineImportsV2754,engineListFlightsV2754,engineReconcileFlightsV2792,
+   readGuards,clientTimers,waitChecks].some(map=>map.has(k)) || !!saveWaits.get(k)?.size || !!enginePendingRowsV2754.get(k)?.size;
+}
+async function verifyPublicationV374(task, sessionCurrent=()=>true) {
+ const id=task?.clientId, k=key(id), entry=engineListsV2754.get(k), state=states.get(k), api=engineV2754();
+ const busy=()=>{throw Error('La tâche ou le compte a changé. Actualisez son état.');};
+ const guard=()=>{
+   if(!sessionCurrent() || !canWrite() || !queueOwner() || navigator.onLine===false || !api || api!==engineV2754() ||
+      task?.source!=='balance-list' || task.owner!==calibrationIdentity().email || task.jobId!==key(id) ||
+      entry!==engineListsV2754.get(k) || state!==states.get(k) || !needsDriveCheck(entry) ||
+      task.waitBinding!==waitBindingV374(k) || activeLocalV374(k)) busy();
+ };
+ guard(); if(verificationFlightsV374.has(k)) throw Error('Vérification déjà en cours.');
+ const flight={};verificationFlightsV374.set(k,flight);
+ try {
+   const folder=state?.folderId, localId=entry.pdf?.fileId || state?.fileId, rev=entry.revision;
+   if(state?.clientId!==id || entry.clientId!==id || !folder || (!localId && !entry.reportId) ||
+      (entry.pdf?.fileId && state.fileId && state.fileId!==entry.pdf.fileId) || !Number.isSafeInteger(rev) || rev<1)
+      throw Error('Identité locale de la publication incomplète. Suivi conservé.');
+   const keyLocal=journalKey(id), savedJournal=localStorage.getItem(keyLocal), j=JSON.parse(savedJournal), ready=j?.ready, disk=ready?.engineBaselineV2754;
+   if(j?.version!==1 || j.owner!==task.owner || j.clientId!==id || ready?.status!=='ready' || ready.clientId!==id || ready.folderId!==folder ||
+      ready.fileId!==state.fileId || !needsDriveCheck(disk) || disk.clientId!==id || disk.revision!==rev || disk.reportId!==entry.reportId ||
+      disk.pdf?.fileId!==entry.pdf?.fileId || disk.pdf?.revision!==entry.pdf?.revision || disk.pdf?.driveRevision!==entry.pdf?.driveRevision ||
+      j.pending?.length || (j.enginePendingRowsV2754??ready.enginePendingRowsV2754)?.length ||
+      (j.changes||0)!==(changes.get(k)||0) || (j.satisfied||0)!==(satisfied.get(k)||0)) busy();
+   // No repair:true, import, placement, renderer, cancellation or delete RPC.
+   const r=await api.call('list',{clientId:id}); guard();
+   if(r?.ok!==true || r.clientId!==id || r.destinationId!==folder || r.baselineComplete!==true || !Array.isArray(r.items) ||
+      !Number.isSafeInteger(r.revision) || r.revision<rev || (entry.reportId && r.reportId!==entry.reportId) ||
+      (localId && r.pdf?.fileId && localId!==r.pdf.fileId)) throw Error('La réponse ne correspond pas à cette publication. Suivi conservé.');
+   if(r.pdf?.status==='conflict'||r.reconciliationRequired===true) throw Error('Drive et la liste diffèrent encore. Utilisez « Actualiser la liste » pour rapprocher les deux versions.');
+   if(['pending','running'].includes(r.pdf?.status)) return 'Publication toujours en cours sur le serveur. Aucun changement local.';
+   const pdf=r.pdf, superseded=r.revision>rev;
+   if(!confirmedListFormatV2885(r) || pdf.errorCode ||
+      (localId && localId!==pdf.fileId) || (!superseded && entry.pdf?.revision===rev && entry.pdf.driveRevision && entry.pdf.driveRevision!==pdf.driveRevision) ||
+      (superseded && (!localId || !entry.reportId || entry.externalRevision || entry.invalidated || needsUpdate(k))))
+      throw Error('Révision publiée non confirmée. Suivi conservé.');
+   if(superseded && !window.confirm('Le moteur confirme une révision plus récente de la même liste. Classer uniquement cet ancien suivi sur cet appareil si Drive confirme aussi cette révision ? La copie locale sera conservée, sans déclarer l’ancienne publication réussie.'))return 'Ancien suivi conservé.';
+   guard();
+   const listing=await call('obtenirContenuDossierParesseux',folder,id);guard();
+   const dir=listing?.contenu;
+   if(dir?.id!==folder || !Array.isArray(dir.fichiers) || [listing,dir].some(v=>v.complete===false || v.charge===false || v.nextPageToken || v.partial || v.truncated || v.tronque || v.incomplete) ||
+      (listing.source && norm(listing.source)!=='drive') || dir.fichiers.filter(f=>f.id===pdf.fileId && ['PDF','application/pdf'].includes(f.mimeType||f.type)).length!==1)
+      throw Error('Le fichier exact n’est pas confirmé dans le dossier attendu. Suivi conservé.');
+   const meta=await call('obtenirMetaDocumentPdfCDQ',pdf.fileId);guard();
+   if(meta?.id!==pdf.fileId || meta.clientId!==id || meta.revision!==pdf.driveRevision ||
+      (meta.folderId && meta.folderId!==folder) || (meta.destinationId && meta.destinationId!==folder) ||
+      meta.trashed || !Number.isSafeInteger(meta.taille) || meta.taille<8)
+      throw Error('Les métadonnées Drive ne confirment pas la révision publiée. Suivi conservé.');
+   if(localStorage.getItem(keyLocal)!==savedJournal) busy();
+   // Newer proof is NOT a receipt for rev. Retain old rows and old PDF, make
+   // the cached baseline non-authoritative and stop only its obsolete poll.
+   const receipt=superseded?{publicationStatusV2885:'superseded-local',invalidated:true,supersededByV374:{fileId:pdf.fileId,revision:r.revision,driveRevision:pdf.driveRevision}}:
+     {pdf:{...pdf},publicationStatusV2885:'confirmed',polls:0,reconciliationRequired:false,externalImportPendingV2885:false,externalImportPrepared:false,externalRevision:null};
+   const published=superseded?{}:{fileId:pdf.fileId,updatedAt:pdf.driveRevision,enginePdfV2754:receipt.pdf,reconciliationRequired:false};
+   j.ready={...ready,...published,engineBaselineV2754:{...disk,...receipt}};
+   localStorage.setItem(keyLocal,JSON.stringify(j));
+   const baseline={...entry,...receipt};engineListsV2754.set(k,baseline);states.set(k,{...state,...published,engineBaselineV2754:baseline});
+   clearTimeout(publicationTimers.get(k));publicationTimers.delete(k);
+   cdqListProgressStepV2778(id,100,'Vérification terminée',superseded?'cancelled':'ready');
+   if(!needsUpdate(k))paint(id,'');
+   publishBackground();
+   return superseded?'Ancien suivi classé sur cet appareil. La copie conservée n’a pas été remplacée.':'Fichier et révision confirmés dans Drive. Suivi de cette publication clos sur cet appareil.';
+ } finally {if(verificationFlightsV374.get(k)===flight)verificationFlightsV374.delete(k);}
+}
+
+function listTasks(){
+ const account=calibrationIdentity().email,prefix=account+'|',items=[];
+ if(!account||!canRead())return items;
+ const keys=new Set([...saveWaits.keys(),...changes.keys(),...reviews.keys(),...jobs.keys(),...refreshFlightsV2792.keys(),...clientTimers.keys(),...engineImportsV2754.keys(),...engineListFlightsV2754.keys(),...engineListsV2754.keys(),...journalErrorsV20261028.keys()]);
+ for(const k of keys){
+  if(!k.startsWith(prefix)||isPaused(k)&&!needsDriveCheck(engineListsV2754.get(k)))continue;
+  const id=k.slice(prefix.length),entry=engineListsV2754.get(k),publication=needsDriveCheck(entry),running=jobs.has(k)||refreshFlightsV2792.has(k)||engineImportsV2754.has(k)||engineListFlightsV2754.has(k);
+  const saving=!!saveWaits.get(k)?.size,issue=journalErrorsV20261028.get(k)||failed.get(k)?.message;
+  if(!running&&!publication&&!saving&&!clientTimers.has(k)&&!needsUpdate(k)&&!issue)continue;
+  const progress=cdqListProgressV2778.get(k);
+  const conflict=externalConflict(entry);
+  const phase=issue|| (conflict?'La révision de la liste doit être vérifiée dans Drive':publication?((entry.polls&&entry.publicationWaitMs>=256500)?'Publication sans confirmation après les contrôles automatiques':'Publication dans Drive'):saving?'En attente de la sauvegarde du rapport':running?(progress?.label||'Vérification du dossier client'):'Vérification en attente');
+  items.push({source:'balance-list',jobId:k,clientId:id,owner:account,clientName:root(id)?.nom||root(id)?.name||'',fileName:'Liste de balance.pdf',folderName:'Liste de balance',status:issue||conflict?'bloque':'en_cours',phase,unresolvedDrive:conflict,waitBinding:publication?waitBindingV374(k):null,canVerifyPublication:publication&&!activeLocalV374(k)&&canWrite(),description:publication?'Le suivi local attend le reçu de la révision '+entry.revision+'.':'',percent:running&&!issue&&!conflict?progress?.value:null,canCancel:!publication&&(!running||readGuards.has(k)),generation:generationOf(k)});
+ }
+ return items;
+}
+function cancelCheck(task){
+ const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner&&row.generation===task.generation);
+ if(!current?.canCancel||!canWrite())throw Error('La tâche a changé. Actualisez son état.');
+ const k=current.jobId,storageKey='cdqListPaused2906:'+k;
+ // Persist before reporting success. A failed write must leave this task visible.
+ try{localStorage.setItem(storageKey,current.generation);if(localStorage.getItem(storageKey)!==current.generation)throw Error('readback');}
+ catch{throw Error('L’annulation n’a pas pu être conservée sur cet appareil. La tâche reste en attente.');}
+ pausedGeneration.set(k,current.generation);
+ const guard=readGuards.get(k);if(guard)guard.cancelled=true;
+ clearFailure(k);pausedClients.delete(k);clientTimerDeadlinesV2770.delete(k);
+ cdqListProgressStepV2778(task.clientId,0,'','cancelled');publishBackground();return true;
+}
+function publishBackground(){
+ const current=calibrationIdentity().email;
+ window.cdqDriveBackgroundV2746?.setPending?.('balance-list',listTasks().length,current);
+ window.cdqPendingTasksV20261112?.localChanged?.();
+}
+const waiting=id=>{restoreClient(id);return (saveWaits.get(key(id))?.size||0)>0;};
+const needsUpdate=k=>(changes.get(k)||0)>(satisfied.get(k)||0)||(reviews.get(k)?.size||0)>0;
+async function reconcileWaits(id){
+ restoreClient(id);const k=key(id);if(isPaused(k)||!waiting(id)||!window.cdqDriveSaveStatusV2749)return;
+ if(waitChecks.has(k))return waitChecks.get(k);
+ const version=epoch,account=calibrationIdentity().email;
+ const task=(async()=>{for(const [sourceId,saveId]of [...(saveWaits.get(k)||[])]){
+  const receipt=await window.cdqDriveSaveStatusV2749(sourceId,saveId,String(id));
+  if(version!==epoch||account!==calibrationIdentity().email||!canWrite())return;
+  if(saveWaits.get(k)?.get(sourceId)!==saveId)continue;
+  const detail={...receipt,owner:account,clientId:String(id),sourceId,saveId};
+  if(receipt?.status==='acknowledged')await saved({detail});
+  else if(receipt?.status==='retired')retired(detail);
+ }})().catch(()=>{}).finally(()=>{if(waitChecks.get(k)===task)waitChecks.delete(k);});waitChecks.set(k,task);return task;
+}
+function paintRows(){
+ restoreClient(client());
+ const id=client(),view=id?projected(id):null,listId=states.get(key(id))?.fileId||listFile(id)?.id;
+ for(const row of document.querySelectorAll('.file-row')){row.querySelector('[data-balance-list-working]')?.remove();row.querySelector('[data-balance-list-local-status]')?.remove();if(row.dataset.balanceListBusy!=='false')row.dataset.balanceListBusy='false';
+  // Local projection remains available without adding a wide status beside
+  // the file title. Drive progress already has its shared indicator.
+  if(view?.localPending&&String(row.querySelector('.file-checkbox[data-file-id]')?.dataset.fileId||'')===String(listId||'')){if(row.dataset.balanceListLocalUpdatedAt!==view.localUpdatedAt)row.dataset.balanceListLocalUpdatedAt=view.localUpdatedAt;}
+  else delete row.dataset.balanceListLocalUpdatedAt;
+ }
+}
+function projected(id){restoreClient(id);const state=states.get(key(id)),view=projection.project(id,state),pending=engineListsV2754.has(key(id))&&listPublicationPendingV2885(engineListsV2754.get(key(id)));return pending?{...view,localPending:true,projectionStamp:JSON.stringify([view.projectionStamp,state.enginePdfV2754.revision,state.enginePdfV2754.status])}:view;}
+function queuePreview(id){
+ if(!id||!canRead())return Promise.resolve(null);const k=key(id),view=projected(id),prior=previews.get(k);if(!view.complete||view.reconciliationRequired){previews.delete(k);return Promise.resolve(null);}if(prior?.stamp===view.projectionStamp)return Promise.resolve(prior.record);
+ const active=previewJobs.get(k);if(active){active.dirty=true;return active.promise;}
+ const version=epoch,account=calibrationIdentity().email,stamp=view.projectionStamp,job={dirty:false,promise:null};
+ job.promise=Promise.resolve().then(async()=>{
+  const valid=()=>version===epoch&&account===calibrationIdentity().email&&canRead()&&projected(id).projectionStamp===stamp;
+  if(!valid())return null;
+  const {warnings,notes}=balanceListMessagesV2782(view);let bytes;
+  if(window.cdqPdfWorkV2729?.request){bytes=(await window.cdqPdfWorkV2729.request('list',{rows:view.rows,name:root(id)?.nom||root(id)?.name||'',author:'',digest:'local-'+stamp,warnings,notes},{valid})).bytes;}
+  else{await window.cdqPreparePdfLibV2684();if(!valid())return null;bytes=await renderBalanceListV2728(view.rows,root(id)?.nom||root(id)?.name||'','',warnings,window.PDFLib,notes);}
+  if(!valid())return null;const record={owner:account,clientId:String(id),sourceListId:String(view.fileId),blob:new Blob([bytes],{type:'application/pdf'}),name:view.localPending?'Liste de balance — modifications locales.pdf':'Liste de balance.pdf',localUpdatedAt:view.localUpdatedAt};previews.set(k,{stamp,record});return record;
+ }).catch(()=>null).finally(()=>{if(previewJobs.get(k)===job)previewJobs.delete(k);if(version===epoch&&job.dirty)queuePreview(id);});previewJobs.set(k,job);return job.promise;
+}
+async function localPreview(id=client()){if(!id||!canRead())return null;let result=await queuePreview(id);const view=projected(id),cached=previews.get(key(id));if(cached?.stamp===view.projectionStamp)return cached.record;if(view.localPending&&view.complete)result=await queuePreview(id);return result;}
+const publicationTimers=new Map(),pendingListChecks=new Map();
+function schedulePublicationRead(id){
+  const k=key(id),entry=engineListsV2754.get(k);
+  if(publicationTimers.has(k)||!listPublicationPendingV2885(entry)||!canRead()||navigator.onLine===false)return;
+  const waited=entry.polls?(entry.publicationWaitMs||0):0;
+ // Keep the previous total wait budget. Only the visible company's first minute polls faster.
+ const remaining=256500-waited;
+ const backoff=Math.min(30000,1500*2**Math.min(5,entry.polls||0));
+ const delay=Math.min(remaining,visibleListReadV2872(id)&&waited<60000?Math.min(2500,backoff):backoff);
+ if(remaining<=0){
+    const message='Publication Drive à vérifier. Utilisez Actualiser pour réessayer.';
+    cdqListProgressStepV2778(id,0,message,'error');paint(id,message,true);return;
+  }
+  const version=epoch,revision=entry.revision;
+  const timer=setTimeout(async()=>{
+    if(publicationTimers.get(k)!==timer)return;
+    publicationTimers.delete(k);
+    const current=engineListsV2754.get(k);
+    if(version!==epoch||key(id)!==k||!canRead()||navigator.onLine===false||
+       !listPublicationPendingV2885(current)||revision!==current.revision){if(version===epoch&&key(id)===k)schedulePublicationRead(id);return;}
+  current.publicationWaitMs=(current.polls?(current.publicationWaitMs||0):0)+delay;
+  current.polls=(current.polls||0)+1;
+    try{
+      const state=await refreshEngineListV2754(id,{deferReady:true});
+      if(version===epoch&&key(id)===k&&confirmedListFormatV2885(state?.engineBaselineV2754)){
+        if(canWrite()&&queueOwner()&&(!engineCurrentV2754(id)||!verifiedListFreshV2884(id)))scheduleClient(id,0);
+        else finishEngineListProgressV2872(id,state);
+      }
+    }catch(error){
+      if(version===epoch&&key(id)===k&&isBusyPublication2919(error)){schedulePublicationRead(id);return;}
+      if(version===epoch&&key(id)===k){paint(id,'Publication Drive à vérifier — '+String(error.message||error),true);if(temporaryFailure(error))schedulePublicationRead(id);else{current.publicationWaitMs=256500;cdqListProgressStepV2778(id,0,'Publication à vérifier : '+String(error.message||error),'error');}}
+    }
+  },delay);
+  publicationTimers.set(k,timer);
+}
+function scheduleClient(id,delay=150){
+  restoreClient(id);if(!shouldRefreshListAutomaticallyV2887(id))return;
+  const k=key(id);
+  if(isPaused(k))return;
+  if(navigator.onLine===false)return;
+  if(listPublicationPendingV2885(engineListsV2754.get(k))){schedulePublicationRead(id);return;}
+  const failure=failed.get(k),stamp=clientFingerprint(id)+'|saved:'+(changes.get(k)||0);
+  if(failure?.stamp===stamp){if(!failure.retryAt)return;delay=Math.max(delay,failure.retryAt-Date.now());}
+  const deadline=Date.now()+Math.max(0,delay);
+  if(clientTimers.has(k)){if((clientTimerDeadlinesV2770.get(k)||0)<=deadline)return;clearTimeout(clientTimers.get(k));}
+  clientTimerDeadlinesV2770.set(k,deadline);
+  // Authoritative list writes begin after the source's Drive ACK, even while
+  // another report/task is active. The PDF worker already prioritizes input.
+  const version=epoch;clientTimers.set(k,setTimeout(()=>{clientTimers.delete(k);clientTimerDeadlinesV2770.delete(k);if(version!==epoch)return;pausedClients.delete(k);refresh(false,false,id,true).catch(()=>{});},delay));publishBackground();
+}
+function temporaryFailure(error){
+ // A timed-out source needs an explicit resume, not another invisible scan.
+ if(error?.code==='LIST_SOURCE_TIMEOUT')return false;
+ // Only reads cancelled before dispatch are safe to resume through this gate.
+ if(error?.code==='RPC_QUEUE_TIMEOUT')return true;
+ const message=norm(error?.message||error);
+ if(/compte|permission|autorise|interdit|acces|conflict|revision|a change|ont change|incomplet|non confirme|non confirmee/.test(message))return false;
+ return /network|failed to fetch|fetch failed|err_(?:network|connection)|timeout|timed? out|delai.*(?:depasse|expire)|temporair|indisponib|unavailable|reessayez plus tard|try again later|too many requests|\b(?:502|503|504|429)\b/.test(message)||['NetworkError','TimeoutError'].includes(error?.name);
+}
+function sheetRetryAfterV2889(error){
+ // The existing RPC bridge keeps the terminal code in its message. Accept
+ // only the server's bounded seconds suffix; malformed bounds must not retry.
+ for(const value of [String(error?.code||''),String(error?.message||'')]){
+  const match=/(?:^|\s)SHEET_UNAVAILABLE_RETRY_AFTER_(\d+)$/.exec(value);if(!match)continue;
+  const seconds=Number(match[1]);return Number.isSafeInteger(seconds)&&seconds>=1&&seconds<=3600?seconds*1000:null;
+ }
+ return 0;
+}
+function listAccessFailureNoticeV2891(error){
+ const detail=String(error?.code||'')+' '+String(error?.message||error||'');
+ return /(?:^|[^A-Z0-9_])(?:EDIT_NOT_AUTHORIZED|DRIVE_WRITE_FORBIDDEN|DRIVE_CREATE_FORBIDDEN)(?:$|[^A-Z0-9_])/.test(detail)?'Liste de balance bloquée : ce compte n’a pas l’autorisation d’écrire dans son dossier Drive. L’accès au dossier doit être corrigé avant de réessayer.':'';
+}
+function fail(id,stamp,error){
+ const k=key(id),prior=failed.get(k),retryAfterMs=sheetRetryAfterV2889(error),transient=retryAfterMs!==null&&(retryAfterMs>0||temporaryFailure(error));
+ // A long scan may meet unrelated temporary failures after making progress.
+ // Bound retries per exact source revision, not across the entire client list.
+ // Retain every source's count so alternating failures cannot reset the limit.
+ const scope=error?.readOnly===true&&error?.sourceId?JSON.stringify([String(error.sourceId),String(error.sourceRevision||'')]):'operation';
+ const attemptsByScope=prior?.stamp===stamp?prior.attemptsByScope||new Map():new Map(),attempts=(attemptsByScope.get(scope)||0)+1;
+ attemptsByScope.set(scope,attempts);
+ const retryAt=transient&&attempts<3?Date.now()+Math.max(attempts===1?2000:8000,retryAfterMs||0):0;
+ const failure={stamp,attempts,transient,retryAt,attemptsByScope,accessNotice:listAccessFailureNoticeV2891(error)};failed.set(k,failure);if(retryAt)scheduleClient(id,retryAt-Date.now());return failure;
+}
+const busyReads2919 = new Map();
+function isBusyPublication2919(error){
+ return /\bPUBLICATION_BUSY\b/.test(String(error?.code||'')+' '+String(error?.message||error||''));
+}
+function observePublisher2919(id,stamp,attempt=0){
+ const k=key(id),version=epoch;
+ if(busyReads2919.has(k))return;
+ const message='La liste de balance se met à jour. Vérification automatique dans Drive…';
+ cdqListProgressStepV2778(id,88,message,'',true);paint(id,message);
+ const timer=setTimeout(async()=>{
+   if(busyReads2919.get(k)!==timer)return;
+   busyReads2919.delete(k);
+   if(version!==epoch||key(id)!==k||!canRead()||navigator.onLine===false)return;
+   try{
+     const record=await refreshEngineListV2754(id,{hydrate:true});
+     if(version!==epoch||key(id)!==k||!canRead())return;
+     if(!record)throw Error('Impossible de confirmer la liste de ce client.');
+     if(confirmedListFormatV2885(record.engineBaselineV2754)&&!record.reconciliationRequired){
+       finishEngineListProgressV2872(id,record);
+       if(canWrite()&&queueOwner()&&(needsUpdate(k)||!engineCurrentV2754(id)))scheduleClient(id);
+     }
+     // Pending and conflicting reads are already handled by refreshEngineList.
+   }catch(error){
+     if(version!==epoch||key(id)!==k||!canRead())return;
+     if(isBusyPublication2919(error)&&attempt<8)observePublisher2919(id,stamp,attempt+1);
+     else reportListFailureV2872(id,stamp,isBusyPublication2919(error)?Error('Drive tarde à confirmer la liste.'):error);
+   }
+ },Math.min(30000,1500*2**attempt));
+ busyReads2919.set(k,timer);
+}
+function reportListFailureV2872(id,stamp,error){
+ if(error?.code==='LIST_DELETE_IN_PROGRESS'||deferForDeletion(id))return {status:'pending'};
+ if(error?.code==='LIST_SCAN_IN_PROGRESS'){
+   const k=key(id);peerScans.set(k,true);
+   cdqListProgressStepV2778(id,NaN,'Analyse en cours sur un autre appareil…');
+   scheduleClient(id,30000);return {status:'pending'};
+ }
+ if(isBusyPublication2919(error)){observePublisher2919(id,stamp);return {status:'pending'};}
+
+ const failure=fail(id,stamp,error),detail=String(error?.message||error),label=sheetRetryAfterV2889(error)>0?detail.replace(/SHEET_UNAVAILABLE_RETRY_AFTER_\d+$/,'Google demande une pause.'):detail;
+ const message=failure.accessNotice||label+(failure.retryAt?' Analyse en pause; reprise automatique dans '+Math.ceil((failure.retryAt-Date.now())/1000)+' s.':' Choisissez « Actualiser la liste » pour reprendre.');
+ cdqListProgressStepV2778(id,95,message,'error');paint(id,message,true);return failure;
+}
+function clearFailure(k){failed.delete(k);if(clientTimers.has(k)){clearTimeout(clientTimers.get(k));clientTimers.delete(k);}}
+function updateConfirmedRows(id,detail,sourceId){
+ const k=key(id),state=states.get(k),revision=String(detail.modifiedTime||detail.dateModification||detail.revision||'');if(!state||!revision)return;
+ // A file's latest signature can already belong to save B when ACK A arrives.
+ const signature=equipment.signatureForSave?.(String(detail.saveId||''),id)||detail.equipmentSignature,parsed=balanceSignatureValuesV2751(signature);if(!parsed){warmIndexes.delete(k);return;}
+ const numeroSerie=equipment.serialForSave?.(String(detail.saveId||''),id)||'',fileId=String(detail.id||detail.fileId||sourceId),index=replaceBalanceSourceV2751(state.sourceIndexV2751,{id:fileId,sourceId,revision,signature,name:detail.name||detail.nom});
+ let rows;if(index)rows=balanceDisplayRowsV2751(balanceSourceRowsV2751(index));else{warmIndexes.delete(k);rows=(state.rows||[]).filter(row=>row.id!==fileId&&row.id!==sourceId);if(parsed.values!==null){const[fabricant,modele,capacite,echelon,identification,conformity]=parsed.values;rows.push({id:fileId,source:detail.name||detail.nom||'',revision,fabricant,modele,capacite,echelon,identification,numeroSerie,conformity});}rows=balanceDisplayRowsV2751(rows);}
+ states.set(k,{...state,sourceIndexV2751:index,rows,count:rows.length});
+ equipment.rememberRead?.({...detail,id:fileId},signature,id);
+ window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:String(id)}}));
+}
+// Remember only successfully scheduled, identifiable Drive acknowledgements.
+const scheduledSaveReceipts = new Map();
+function firstListReceipt(k, file, token, revision, name) {
+  if (!file || revision == null || revision === '') return true;
+  const receipt = JSON.stringify([k, String(file), String(revision), name || '']);
+  const save = String(token || '');
+  if (scheduledSaveReceipts.has(receipt)) {
+    const previous = scheduledSaveReceipts.get(receipt);
+    // Older copy confirmations sometimes omit saveId. A precise Drive
+    // revision can match that notification to its named save in either order.
+    if (!save || save === previous) return false;
+    scheduledSaveReceipts.delete(receipt);
+    scheduledSaveReceipts.set(receipt, save);
+    return previous !== '';
+  }
+  scheduledSaveReceipts.set(receipt, save);
+  if (scheduledSaveReceipts.size > 256) scheduledSaveReceipts.delete(scheduledSaveReceipts.keys().next().value);
+  return true;
+}
+async function saved(event,local=false){
+  if(owner!==calibrationIdentity().email)reset();
+  const d=event.detail||{},id=String(d.clientId||'');if(!id){schedule();return;}
+  if(!canWrite()||weightCertificateSource(d)||excluded(d.name||d.nom))return;
+  if(event.type==='cdq:copied'&&!/\.pdf$/i.test(d.name||d.nom||'')&&!['PDF','GOOGLE_SHEETS','application/pdf','application/vnd.google-apps.spreadsheet'].includes(d.type||d.mimeType)){schedule();return;}
+  if(d.owner&&String(d.owner.email||d.owner).trim().toLowerCase()!==String(calibrationIdentity().email).trim().toLowerCase())return;
+  restoreClient(id);const k=key(id),file=String(d.sourceId||d.id||d.fileId||''),token=String(d.saveId||'');
+  const localDetail={...d,owner:calibrationIdentity().email,clientId:id,sourceId:file};
+  if(local&&d.pending!==false){let pending=saveWaits.get(k);if(!pending)saveWaits.set(k,pending=new Map());if(token)for(const [source,savedToken]of pending)if(savedToken===token&&source!==file)pending.delete(source);pending.set(file,token);projection.saved({...localDetail,numeroSerie:equipment.serialForSave?.(token,id),equipmentSignature:equipment.signatureForSave?.(token,id)||d.equipmentSignature});persistClient(id);paintRows();}
+  const pending=saveWaits.get(k);
+  const matched=pending?.has(file)?file:token?[...(pending||[])].find(([,value])=>value===token)?.[0]:undefined;
+  const releasesWait=matched!==undefined&&!!token&&pending.get(matched)===token;
+  if(!local||d.pending===false){
+    // An earlier acknowledgement cannot release a newer edit of this file.
+    if(releasesWait)pending.delete(matched);
+    projection.acknowledge({...localDetail,sourceId:matched||file});
+    if(token){let review=reviews.get(k);if(!review)reviews.set(k,review=new Set());review.add(token);let acks=reviewReceipts.get(k);if(!acks)reviewReceipts.set(k,acks=new Map());acks.set(token,Object.fromEntries(['id','fileId','sourceId','clientId','owner','revision','modifiedTime','dateModification','version','md5Checksum','sha256Checksum'].filter(name=>d[name]!==undefined).map(name=>[name,d[name]])));}
+    // Persist the acknowledged work before any PDF analysis promise. Closing
+    // the app here must not forget an update whose Drive upload already ended.
+    persistClient(id);
+  }
+  const savedOwner=owner,savedEpoch=epoch,review=equipment.awaitDecision(token);const decision=review&&typeof review.then==='function'?(await review,equipment.decision(token)):review;if(savedOwner!==owner||savedEpoch!==epoch||!canWrite())return;
+  if(decision===false){reviews.get(k)?.delete(token);if(!local||d.pending===false){equipment.acknowledge(token,d);updateConfirmedRows(id,d,matched||file);}persistClient(id);if(failed.has(k)||needsUpdate(k))scheduleClient(id);paintRows();return;}
+  if(local&&d.pending!==false){if(saveWaits.get(k)?.get(file)===token)projection.saved({...localDetail,numeroSerie:equipment.serialForSave?.(token,id),equipmentSignature:equipment.signatureForSave?.(token,id)||d.equipmentSignature});persistClient(id);paintRows();return;}
+  if(!local||d.pending===false)equipment.acknowledge(token,d);
+  updateConfirmedRows(id,d,matched||file);
+  reviews.get(k)?.delete(token);
+  const revision = d.modifiedTime || d.dateModification || d.revision;
+  const confirmedFile = String(d.fileId || d.id || file);
+  if (!firstListReceipt(k, confirmedFile, token, revision, d.name || d.nom)) {
+    // A previous receipt may already have queued this change while the local
+    // save was pending. Wake that work once the matching last wait clears.
+    if(releasesWait&&!pending.size&&needsUpdate(k))scheduleClient(id,0);
+    persistClient(id);
+    paintRows();
+    return;
+  }
+  changes.set(k,(changes.get(k)||0)+1);persistClient(id);const job=jobs.get(k);if(job)job.dirty=true;
+  paintRows();scheduleClient(id,0);
+}
+function root(id){try{return cacheContenuCompagnies[id]||null;}catch{return null;}}
+function listFile(id){const tree=root(id);return typeof balanceListLocationV2731==='function'?balanceListLocationV2731(tree,states.get(key(id))?.fileId).file:(tree?.fichiers||[]).find(f=>norm(f.nom||f.name)==='liste de balance.pdf');}
+function listFolder(id){return typeof balanceListLocationV2731==='function'?balanceListLocationV2731(root(id),states.get(key(id))?.fileId).folder:null;}
+// Entering a client authorizes its first list as well as later updates. A
+// cached absence must not suppress creation or a paused initial scan. The
+// refresh still verifies engine ownership and the complete Drive membership.
+function shouldRefreshListAutomaticallyV2887(id){
+ return !!id;
+}
+function needsPlacement(id){return typeof balanceListNeedsPlacementV2731==='function'&&balanceListNeedsPlacementV2731(root(id));}
+function rehydratingListId(tree,confirmed){
+ if(!tree||confirmed?.status!=='ready'||String(confirmed.clientId)!==String(tree.id)||!confirmed.fileId||!confirmed.folderId||String(confirmed.folderId)===String(tree.id))return '';
+ const folders=(tree.dossiers||[]).filter(folder=>String(folder.id)===String(confirmed.folderId)&&norm(folder.nom||folder.name)==='liste de balance');
+ // Root metadata can replace an expired child cache while it reloads. Only
+ // the already verified client/folder binding survives that incomplete view.
+ return folders.length===1&&(folders[0].charge===false||!Array.isArray(folders[0].fichiers))?String(confirmed.fileId):'';
+}
+const clientFingerprint=id=>sourceFingerprint(root(id),states.get(key(id)));
+async function placeList(id,version,create=true){
+ if(typeof ensureBalanceListFolderV2731!=='function')return null;
+ return ensureBalanceListFolderV2731({clientId:id,owner:calibrationIdentity().email,preferredFileId:states.get(key(id))?.fileId||listFile(id)?.id||'',create,verifyWritable:create&&!listFile(id),rpc:(name,...args)=>call(name,...args),stillCurrent:()=>version===epoch&&canWrite(),onLocated:located=>{
+  const old=root(id)||{dossiers:[]};
+  const listIds=located.root.dossiers.filter(d=>norm(d.nom||d.name)==='liste de balance').flatMap(d=>(d.fichiers||[]).filter(f=>norm(f.nom||f.name)==='liste de balance.pdf').map(f=>String(f.id)));
+  window.cdqInstantFiles2530?.forget?.(id,listIds);
+  const next={...old,...located.root,dossiers:located.root.dossiers.map(d=>{const prior=old.dossiers?.find(prior=>String(prior.id)===String(d.id));return norm(d.nom||d.name)==='liste de balance'?prior?Object.assign(prior,d):d:prior||d;})};
+  // The lazy folder loader binds permission to the selected root object.
+  // Background placement must retain that root while the reader is open.
+  try{cacheContenuCompagnies[id]=Object.assign(old,window.cdqInstantFiles2530?.overlay?.(id,next)||next);}catch{}
+  for(const d of located.root.dossiers)if(norm(d.nom||d.name)==='liste de balance')for(const f of d.fichiers||[])if(norm(f.nom||f.name)==='liste de balance.pdf')window.cdqInstantFiles2530?.keep?.(id,f,d.id);
+  try{window.sauvegarderCachePersistantClient?.(id,root(id),Date.now());}catch{}
+  if(id===client()&&!readerBusy())window.afficherContenu?.(root(id));
+ }});
+}
+
+// Keep semantic observations separate from the confirmed publication receipt.
+const observations=new Map(), probeFailures=new Map(), probing=new Map(), attempted=new Set(), pausedGeneration=new Map(), readGuards=new Map();
+function baselineSources(id){
+ const entry=engineListsV2754.get(key(id)),state=states.get(key(id));
+ let rows=state?.sourceIndexV2751?.sources;
+ if(!rows&&entry?.hash)try{rows=JSON.parse(entry.hash);}catch{}
+ const indexed=new Map((rows||[]).map(r=>[String(r.id),r]));
+ for(const row of state?.rows||[]){
+   if(!row.id||row.local||indexed.has(String(row.id)))continue;
+   const signature=JSON.stringify([row.fabricant||'',row.modele||'',row.capacite||'',row.echelon||'',row.identification||'',row.conformity||'unknown']);
+   indexed.set(String(row.id),{name:row.source||row.name||'',revision:row.revision,signature,metadata:{identification:row.identification,numeroSerie:row.numeroSerie,type:row.type,reportDate:row.dateEtalonnage,nextDate:row.prochaineDate,conformity:row.conformity}});
+ }
+ for(const [source,,revision,,,name] of visibleRevisions(remembered(id)?.fingerprint)){
+   const prior=indexed.get(source);
+   if(!prior)indexed.set(source,{name,revision});
+   else if(prior.revision===revision&&!prior.name)indexed.set(source,{...prior,name});
+ }
+ return indexed;
+}
+function observed(id){
+ const k=key(id);
+ if(!observations.has(k)){
+   let pairs=[];try{pairs=JSON.parse(localStorage.getItem('cdqListObserved2906:'+k)||'[]');}catch{}
+   observations.set(k,new Map(Array.isArray(pairs)?pairs.filter(p=>Array.isArray(p)&&p.length===2):[]));
+ }
+ return observations.get(k);
+}
+function noteSource(id,file,record){
+ const map=observed(id);map.set(String(file),record);
+ try{localStorage.setItem('cdqListObserved2906:'+key(id),JSON.stringify([...map]));}catch{}
+}
+function invalidate(id){
+ const k=key(id);changes.set(k,(changes.get(k)||0)+1);clearFailure(k);
+ const entry=engineListsV2754.get(k);if(entry)entry.invalidated=true;
+ persistClient(id);scheduleClient(id);
+}
+async function detectSources(id){
+ const k=key(id),generation=epoch,sourceTree=root(id);
+ if(deferForDeletion(id)||!sourceTree||probing.has(k)||readerBusy()||navigator.onLine===false||waiting(id)||enginePendingRowsV2754.get(k)?.size)return;
+ const fingerprint=clientFingerprint(id);
+ if(probeFailures.get(k)?.fingerprint===fingerprint&&Date.now()<probeFailures.get(k).retryAt)return;
+ const baseline=baselineSources(id),seen=observed(id),managed=new Map(engineListsV2754.get(k)?.managed||[]);
+ const diff=changedSources(fingerprint,baseline,seen,managed);
+ if(!diff.length)return;
+ const files=new Map(sources(sourceTree).map(f=>[String(f.id),f]));
+ const token={};probing.set(k,token);
+ try{
+   let dirty=false,unavailable=false;
+   for(const [source,type,revision,,,name] of diff){
+    const current=()=>epoch===generation&&canWrite()&&key(id)===k&&client()===id&&!readerBusy()&&
+       sources(root(id)).some(f=>String(f.id)===source&&String(f.modifiedTime||f.dateModification||f.revision||'')===revision);
+    const file=files.get(source);if(!file||!current())break;
+    const before=seen.get(source)||baseline.get(source);
+    let read;
+    try{
+    read=equipment.confirmedRead?.(file,id);
+    if(!read){
+      if(type==='GOOGLE_SHEETS'){
+        const sheet=await readBalanceSheetV2788(source,id,revision);
+        read={signature:balanceSheetSignatureV2788(sheet,file,{clientId:id}),metadata:readHistoricalSheet(sheet)};
+      }else{
+        const rec=await window.cdqLoadPdfForCalibrationV2668(source,revision,{background:true});
+        if(!rec?.blob||String(rec.modifiedTime||rec.dateModification||rec.revision||'')!==revision||rec.id&&String(rec.id)!==source||rec.clientId&&String(rec.clientId)!==id)continue;
+        await window.cdqPreparePdfLibV2684();const parsed=await readHistoricalPdf(rec.blob,window.PDFLib);
+        read={signature:parsed.equipment,metadata:parsed.metadata};
+      }
+    }
+    }catch(error){if(!current())break;unavailable=true;continue;}
+    if(!current())break;
+    if(typeof read.signature!=='string'||!validHistoricalMetadata(read.metadata))continue;
+    const next={name,revision,signature:read.signature,metadata:read.metadata};
+    equipment.rememberRead?.(file,read.signature,id,true,{metadataVersion:2866,metadata:read.metadata});
+    if(before?!sameEquipment(before,next):next.signature!=='null')dirty=true;
+    // Persist the obligation before recording the witness that suppresses another read.
+    if(dirty){invalidate(id);dirty=false;}
+    noteSource(id,source,next);
+   }
+   if(unavailable&&epoch===generation)probeFailures.set(k,{fingerprint,retryAt:Date.now()+60000});
+ }catch(error){if(epoch===generation)probeFailures.set(k,{fingerprint,retryAt:Date.now()+60000});throw error;}finally{if(probing.get(k)===token)probing.delete(k);}
+}
+function generationOf(k){return JSON.stringify([changes.get(k)||0,[...(reviews.get(k)||[])].sort()]);}
+function isPaused(k){
+ if(!pausedGeneration.has(k))try{pausedGeneration.set(k,localStorage.getItem('cdqListPaused2906:'+k));}catch{}
+ return pausedGeneration.get(k)===generationOf(k);
+}
+export function sourceFingerprint(tree,confirmed=null){
+  if(!tree)return '';
+  const known=typeof balanceListLocationV2731==='function'?balanceListLocationV2731(tree).file:(tree.fichiers||[]).find(f=>norm(f.nom||f.name)==='liste de balance.pdf');
+  const inventory=loadedReportSourcesV2895(tree),rows=[['schema',reportSourceScopeV2895],['client',String(tree.id||''),tree.nom||tree.name||''],['list',String(known?.id||rehydratingListId(tree,confirmed))]];
+  for(const file of inventory.files){const type=file.mimeType||file.type;rows.push([String(file.id),type==='application/pdf'?'PDF':type==='application/vnd.google-apps.spreadsheet'?'GOOGLE_SHEETS':type,String(file.modifiedTime||file.dateModification||file.revision||''),String(file.version||''),String(file.md5Checksum||file.sha256Checksum||''),String(file.nom||file.name||''),inventory.parents.get(String(file.id))||'']);}
+  for(const folder of inventory.folders)rows.push(['folder',String(folder.id)]);
+  return JSON.stringify(rows.sort((a,b)=>a[0].localeCompare(b[0])||String(a[1]).localeCompare(String(b[1]))));
+}
+
+const receiptPrefix=()=> 'cdqBalanceListV2703:';
+function remembered(id){const k=key(id);if(receipts.has(k))return receipts.get(k);try{const r=JSON.parse(localStorage.getItem(receiptPrefix()+k)||'null');if(r){receipts.set(k,r);return r;}}catch{}return null;}
+function remember(id,fingerprint,absent=false){const r={fingerprint,requestedAt:Date.now(),...(absent?{absent:true}:{})};receipts.set(key(id),r);try{localStorage.setItem(receiptPrefix()+key(id),JSON.stringify(r));}catch{}}
+let listNoticeV2892=null;
+function paint(id,text,error=false){
+ if(id!==client())return;const localError=journalErrorsV20261028.get(key(id));if(localError){text=(text?text+' — ':'')+localError;error=true;}
+ const actions=document.getElementById('cdqClientActionsV2640');actions?.querySelector('[data-balance-list-status]')?.remove();if(!actions||actions.hidden)return;
+ text=String(text||'').replace(/^Liste à jour · \d+ balance\(s\)(?: · | — )?/,'');
+ const activity=window.cdqActivityStatusV2745,previous=listNoticeV2892;
+ if(!text&&!error){if(previous&&activity?.state.seq===previous.seq&&activity.state.label===previous.label)activity.reset();listNoticeV2892=null;return;}
+ const scan=cdqListProgressV2778.get(key(id));
+ if(!error&&scan?.seq&&scan.seq===window.cdqProgressStateV2293?.seq&&!scan.failed)return;
+ const label=/^Liste de balance(?:\s|$)/.test(text)?text:'Liste de balance — '+text;
+ const seq=activity?.detail?.(label,{scope:key(id),error});listNoticeV2892={clientId:id,text,error,label,seq};
+ const entry=cdqListProgressV2778.get(key(id));if (entry && seq && entry.seq !== seq) {
+   entry.seq = seq;
+   if (!error && entry.value > 0) window.cdqProgressSetV2293?.(entry.value, label, seq);
+ }
+}
+function ready(id,r,notify=false){if(r?.status==='ready'&&r.fileId&&r.updatedAt)cdqListProgressStepV2778(id,100,'Confirmée','ready');const folderId=listFolder(id)?.id||r.listFolderId||r.folderId||id;states.set(key(id),{...r,clientId:String(id),folderId});projection.confirmed(id,r.rows,r.sourceIndexV2751);if(r.sourceIndexV2751?.exhaustive)warmIndexes.add(key(id));persistClient(id);queuePreview(id);if(r.fileId&&r.updatedAt)window.cdqInstantFiles2530?.confirm?.({id:r.fileId,nom:'Liste de balance.pdf',type:'PDF',dateModification:r.updatedAt},id,folderId);if(notify)paint(id,'Liste à jour · '+(r.count||0)+' balance(s)'+(r.warnings?.length?' · '+r.warnings.length+' fichier(s) à vérifier':''));if(r.sourceIndexV2751?.exhaustive)importEngineIndexV2754(id,states.get(key(id))).catch(()=>{});}
+async function call(name,id,...args){const account=calibrationIdentity().email,version=epoch;if(!canRead())throw Error('Accès Drive requis.');if(/^(?:enregistrerPdfLecteur|cdqSaveBalanceListV2751|cdqActualiserListeBalance|cdqAssurerDossierListeBalance|deplacerElementCDQ|creerDossierDansCompagnie)/.test(name)&&!queueOwner())throw Error('La synchronisation a changé de contexte.');const read=/^(?:obtenirContenuDossierParesseux|obtenirMetaFichier|obtenirSnapshotGoogleSheetHorsLigne|cdqLireConformiteRapportV2775|cdqEtatListeBalanceV2638)$/.test(name),send=()=>calibrationRpc(name,id,...args);const readClient=/^(?:obtenirContenuDossierParesseux|obtenirSnapshotGoogleSheetHorsLigne|cdqLireConformiteRapportV2775)$/.test(name)?String(args[0]||''):String(id),priority=visibleListReadV2872(readClient)?'list':'background';const r=await(read&&window.cdqRpcBudgetV2751?window.cdqRpcBudgetV2751.withPriority(priority,send):send());if(version!==epoch||account!==calibrationIdentity().email||!canRead())throw Error('Le compte a changé.');return r;}
+function queueOwner(){let native=window.BalanceCDQBackgroundV2746;try{if(window.cdqDriveBackgroundV2746?.isQueueOwner)return window.cdqDriveBackgroundV2746.isQueueOwner(calibrationIdentity().email)!==false;if(!native)try{native=window.parent.BalanceCDQBackgroundV2746;}catch{}return native?.isQueueOwner?.(calibrationIdentity().email)!==false;}catch{return false;}}
+// Same account-scoped local projection as the top-menu entry. A name match
+// alone never identifies a list; incomplete, replaced or conflicted lists fall
+// back to the authoritative Drive reader without forcing a remote rebuild.
+async function previewForFileV2781(fileId){
+ const id=client();if(!id||!canRead())return null;
+ restoreClient(id);
+ const folder=listFolder(id),file=listFile(id),known=states.get(key(id));
+ const expected=file?.id||(!root(id)||root(id).charge===false||folder?.charge===false?known?.fileId:'');
+ if(!expected||String(expected)!==String(fileId))return null;
+ const version=epoch,account=calibrationIdentity().email;
+ const valid=()=>{
+  if(version!==epoch||id!==client()||account!==calibrationIdentity().email||!canRead())
+   throw Error('Le dossier ou le compte a changé.');
+ };
+ return window.cdqReadPublishedListV2951(String(fileId),String(id),valid);
+}
+async function requireListEngine({getEngine,identity,allowed}){
+ const engine=getEngine(),before=identity();
+ if(!before||!allowed())throw Object.assign(Error('Le compte ou l’accès a changé.'),{code:'LIST_CONTEXT_CHANGED'});
+ if(!engine||typeof engine.capabilities!=='function')throw Object.assign(Error('Le moteur Cloudflare de la liste est indisponible.'),{code:'ENGINE_UNAVAILABLE'});
+ const capability=engine.enabled?{ready:true}:await engine.capabilities();
+ if(identity()!==before||!allowed()||getEngine()!==engine)throw Object.assign(Error('Le compte ou l’accès a changé.'),{code:'LIST_CONTEXT_CHANGED'});
+ if(capability?.ready!==true||engine.enabled!==true)throw Object.assign(Error('Le moteur Cloudflare de la liste n’est pas prêt.'),{code:'ENGINE_UNAVAILABLE'});
+ return engine;
+}
+
+const requireListEngineV2884=()=>requireListEngine({getEngine:()=>window.cdqReportEngineSelectorV2754,identity:()=>calibrationIdentity().email+'|'+epoch,allowed:()=>canRead()&&navigator.onLine!==false});
+let listOpenNoticeV2891=0;
+async function open(){
+ const id=client();if(!id||!canRead())return;
+ const version=epoch,account=calibrationIdentity().email,notice=++listOpenNoticeV2891,label='Ouverture de la liste…';
+ const current=()=>notice===listOpenNoticeV2891&&version===epoch&&account===calibrationIdentity().email&&id===client()&&canRead();
+ const previous=listNoticeV2892?.clientId===id?listNoticeV2892:null;
+ const previousError=previous?.error?previous.text:'';
+ let result;paint(id,label);
+ try{result=await openImplV2891();return result;}
+ catch(error){if(current())paint(id,'Liste de balance — '+String(error?.message||error),true);}
+ finally{
+  const status=current()&&listNoticeV2892?.clientId===id?listNoticeV2892:null;
+  if(status?.text===label)paint(id,result?.status==='retry-manually'?'Aucun PDF de liste n’a encore été confirmé.'+(previousError?' '+previousError:' La création est interrompue.'): '',result?.status==='retry-manually');
+ }
+}
+async function openImplV2891(){
+  const id=client();if(!id||!canRead())return;restoreClient(id);
+  const tree=root(id),file=listFile(id),known=states.get(key(id)),fileId=file?.id||(!tree||tree.charge===false||listFolder(id)?.charge===false?known?.fileId:'');
+  if(fileId)return window.cdqOpenPdfV2520?.(fileId,{nom:'Liste de balance.pdf'});
+  if(navigator.onLine===false){paint(id,'Aucune liste disponible hors ligne.',true);return;}
+  const blocked=failed.get(key(id));if(blocked?.accessNotice&&blocked.stamp===clientFingerprint(id)+'|saved:'+(changes.get(key(id))||0)){paint(id,blocked.accessNotice,true);return;}
+  try{await requireListEngineV2884();if(id!==client())return;}catch(error){paint(id,String(error.message||error),true);return;}
+  if(engineV2754()){
+     try{const engine=await refreshEngineListV2754(id,{hydrate:true});
+       if(id!==client())return;
+       if(engine?.reconciliationRequired||engine?.enginePdfV2754?.status==='conflict'){const code=String(engine?.enginePdfV2754?.errorCode||'CONFLICT_EXTERNAL_DRIVE');paint(id,'La liste a une erreur de publication ('+code+'). Choisissez « Actualiser la liste ».',true);return;}
+
+       if(engine?.enginePdfV2754?.status==='confirmed'&&engine.enginePdfV2754.fileId)return window.cdqOpenPdfV2520?.(engine.enginePdfV2754.fileId,{nom:'Liste de balance.pdf'});
+       if(engine?.enginePdfV2754&&['pending','running'].includes(engine.enginePdfV2754.status)){cdqListProgressStepV2778(id,93,'Publication de la liste en cours…');paint(id,'Première liste en préparation sur Drive.');return;}
+     }catch(error){paint(id,'Liste de balance — '+String(error?.message||error),true);return;}
+   }
+   if(navigator.onLine===false){paint(id,'Aucune liste disponible hors ligne.',true);return;}
+  if(canWrite()&&queueOwner())return refresh(false,true,id);
+  paint(id,'Aucune liste disponible pour ce client.');
+}
+const afterDeletion=new Map();
+function deferForDeletion(id,force=false,verify=false){
+ if(!window.cdqFileDeletionV2746?.activeForClient?.(id))return false;
+ const k=key(id),prior=afterDeletion.get(k);
+ afterDeletion.set(k,{force:force||!!prior?.force,verify:verify||!!prior?.verify});
+ return true;
+}
+window.addEventListener('cdq:delete-batch-finished',event=>{
+ const {owner:email,clientId:id}=event.detail||{};
+ if(!id||email!==calibrationIdentity().email||!canWrite()||window.cdqFileDeletionV2746?.activeForClient?.(id))return;
+ const k=key(id),pending=afterDeletion.get(k);if(!pending)return;
+ afterDeletion.delete(k);
+ if(pending.force||pending.verify)void refresh(pending.force,pending.verify,id).catch(()=>{});
+ else scheduleClient(id,0);
+});
+async function refresh(force=false,verify=false,id=client(),automatic=false){
+ if(owner!==calibrationIdentity().email)reset();
+ if(deferForDeletion(id,force,verify))return {status:"awaiting-deletion"};
+ const k=key(id),active=refreshFlightsV2792.get(k);
+ if(active){
+  if(!force||active.force)return active.promise;
+  active.followup??=active.promise.then(()=>active.epoch===epoch&&k===key(id)&&canWrite()?refresh(true,verify,id):{status:'unavailable'});
+  return active.followup;
+ }
+ const flight={epoch,force,change:changes.get(k)||0,fingerprint:clientFingerprint(id),followup:null,promise:null};refreshFlightsV2792.set(k,flight);
+ const finish=canWrite()&&queueOwner()?window.cdqDriveBackgroundV2746?.begin?.('list-refresh:'+id,calibrationIdentity().email):null;
+ flight.promise=Promise.resolve().then(()=>refreshImplV2789(force,verify,id,automatic)).finally(()=>{
+  if(refreshFlightsV2792.get(k)===flight)refreshFlightsV2792.delete(k);
+  // A completed, authoritative source reconciliation may itself change the
+  // loaded fingerprint. Reuse that exact confirmation; a later source or
+  // account change still schedules a new check. Explicit forced follow-ups remain.
+  if(!flight.followup&&flight.epoch===epoch&&k===key(id)&&canWrite()&&flight.change!==(changes.get(k)||0)&&!(engineCurrentV2754(id)&&verifiedListFreshV2884(id)))scheduleClient(id,0);
+  publishBackground();finish?.();
+ });return flight.promise;
+}
+async function refreshImplV2789(force=false,verify=false,id=client(),automatic=false){
+  if(!id||!canWrite()||!queueOwner()||navigator.onLine===false)return {status:'unavailable'};
+  if(owner!==calibrationIdentity().email)reset();
+  restoreClient(id);
+   const k=key(id);
+   if(!force&&isPaused(k))return {status:'cancelled'};
+   if(!force&&!shouldRefreshListAutomaticallyV2887(id)){if(waiting(id))await reconcileWaits(id);return {status:'absent'};}
+   if(!persistClient(id))return {status:'error',code:'LOCAL_JOURNAL_FAILED',message:journalErrorsV20261028.get(k)};
+   // Check backoff BEFORE authority RPCs. Repainting the client must not keep
+   // contacting the engine after a paused or exhausted source read.
+   const gateStamp=clientFingerprint(id)+'|saved:'+(changes.get(k)||0),failure=failed.get(k);
+   if(force){pausedGeneration.delete(k);try{localStorage.removeItem('cdqListPaused2906:'+k);}catch{}clearFailure(k);const entry=engineListsV2754.get(k);if(entry)entry.polls=0;}
+   else if(failure?.stamp===gateStamp){if(!failure.retryAt)return {status:'retry-manually'};if(failure.retryAt>Date.now()){scheduleClient(id,failure.retryAt-Date.now());return {status:'retry-wait'};}}
+   if(automatic&&!force){
+    const accessEpoch=epoch;
+    if(listPublicationPendingV2885(engineListsV2754.get(k))){schedulePublicationRead(id);return {status:'publishing'};}
+    if(waiting(id)){await reconcileWaits(id);if(waiting(id))return {status:'awaiting-source'};}
+    const pending=enginePendingRowsV2754.get(k);
+    if(pending?.size){
+      // One deadline per client. Later saves must not postpone the first check.
+      const now=Date.now(), deadline=pendingListChecks.get(k)??(now+2500);
+      const due=now>=deadline;
+      const next=due?now+15000:deadline;
+      pendingListChecks.set(k,next);
+      scheduleClient(id,Math.max(0,next-now));
+      if(!due)return {status:'awaiting-source'};
+    }else pendingListChecks.delete(k);
+    if(isPaused(k))return {status:'cancelled'};
+    if(accessEpoch!==epoch||key(id)!==k||!canWrite()||!queueOwner()||navigator.onLine===false)return {status:'unavailable'};
+   }
+   // A recent complete confirmation avoids both network traffic and a false 4% restart.
+   if(verifiedListFreshV2884(id,force,verify))return {status:'cached'};
+   try{await requireListEngineV2884();}catch(error){if(error.code==='LIST_CONTEXT_CHANGED')return {status:'unavailable',code:error.code};const failure=reportListFailureV2872(id,gateStamp,error);if(failure?.status==='pending')return failure;return {status:'error',code:error.code,message:error.message};}
+   // Progress starts only for real work after the backoff gate, never on paint.
+   if(deferForDeletion(id,force,verify))return {status:"awaiting-deletion"};
+   if(!peerScans.has(k))cdqListProgressStepV2778(id,4,'Lecture du statut de publication de la liste…','',true);
+   paint(id,'Vérification de la liste…');
+   // A fresh installation has no local import marker. Ask the authoritative
+  // engine before any legacy placement, scan or write; an unavailable answer
+  // must not authorize a competing producer.
+  if(automatic&&!force&&listSaveReceipts.has(k)){
+    const ready=await listSaveReceipts.get(k).promise;
+    if(ready&&verifiedListFreshV2884(id))return ready;
+  }
+  let hydratedEngineV2755=null;
+  const authorityV2755=engineV2754(),authorityEpochV2755=epoch,authorityOwnerV2755=calibrationIdentity().email;
+  if(authorityV2755&&!engineListsV2754.has(k)){
+    try{hydratedEngineV2755=await refreshEngineListV2754(id,{hydrate:true,deferReady:true});}
+     catch(error){if(error?.code==='LIST_CHECK_CANCELLED')return {status:'cancelled'};if(error?.code==='LIST_CONTEXT_CHANGED'){if(deferForDeletion(id,force,verify))return {status:'pending'};cdqListProgressStepV2778(id,0,'','cancelled');return {status:'pending',code:error.code};}const failure=reportListFailureV2872(id,gateStamp,error);if(failure?.status==='pending')return failure;return {status:'error',message:error.message,code:error.code};}
+    if(authorityEpochV2755!==epoch||authorityOwnerV2755!==calibrationIdentity().email||authorityV2755!==engineV2754()||!canWrite()||!queueOwner())return {status:'unavailable'};
+  }
+  // A completed source check clears only its failure counter; an engine PDF
+  // still pending/running keeps the publication poll just scheduled above.
+  // Once imported, only the engine may publish this list, including forced
+  // refresh and a missing/trashed original folder. Never create a second
+  // folder or render a competing legacy list before the server repair check.
+  if(engineV2754()&&engineListsV2754.has(k)){
+   const version=epoch,change=changes.get(k)||0;
+   try{
+    await reconcileWaits(id);
+    let result=hydratedEngineV2755||await refreshEngineListV2754(id,{deferReady:true});
+    if(result&&version===epoch){
+     if(!listPublicationPendingV2885(result.engineBaselineV2754)){
+      const empty=!force&&!verify?await listTrace2961.measure('empty-deletion',()=>observeEmptyDeletion2961(id,result)):null;
+      if(empty)return empty;
+      // The observer may have read a newer publication. Reuse that authority,
+      // then fall back to the existing full reconciliation without a blind repair.
+      listDeletionTickets2961.delete(k);result=states.get(k)||result;
+      result=await refreshEngineLocation2961(id,result)||result;
+     }
+     result=await listTrace2961.measure('full-reconciliation',()=>reconcileEngineSourcesV2754(id,{force}))||result;
+     if(version!==epoch)throw Object.assign(Error('Le compte ou l’accès a changé.'),{code:'LIST_CONTEXT_CHANGED'});
+     failed.delete(k);remember(id,clientFingerprint(id));
+     if(!waiting(id)&&!(enginePendingRowsV2754.get(k)?.size))satisfied.set(k,change);
+     persistClient(id);finishEngineListProgressV2872(id,result);publishBackground();return result;
+    }
+   }catch(error){
+    if(error?.code==='LIST_CHECK_CANCELLED')return {status:'cancelled'};
+    if(error?.code==='LIST_CONTEXT_CHANGED'){if(deferForDeletion(id,force,verify))return {status:'pending'};cdqListProgressStepV2778(id,0,'','cancelled');return {status:'pending',code:error.code};}
+    const failure=reportListFailureV2872(id,gateStamp,error);if(failure?.status==='pending')return failure;
+    return {status:'error',message:error.message,code:error.code};
+   }
+   return {status:'pending'};
+  }
+  const active=jobs.get(k);let fingerprint=clientFingerprint(id);
+  let stamp=fingerprint+'|saved:'+(changes.get(k)||0);
+  if(active){
+    if(fingerprint&&fingerprint!==active.fingerprint)active.dirty=true;
+    if(!force)return active.promise;
+    // All callers joining an active refresh share one subsequent forced check,
+    // and their await includes that check. Account resets cancel it entirely.
+    active.followup??=active.promise.then(()=>active.version===epoch&&k===key(id)&&canWrite()?refresh(true,false,id):{status:'unavailable'});
+    return active.followup;
+  }
+  if(waiting(id))reconcileWaits(id);
+  fingerprint=clientFingerprint(id);stamp=fingerprint+'|saved:'+(changes.get(k)||0);
+  if(!force&&!verify&&remembered(id)?.absent!==true&&remembered(id)?.fingerprint===fingerprint&&!needsUpdate(k)&&!needsPlacement(id)){cdqListProgressStepV2778(id,100,'Confirmée','ready');paint(id,'Liste à jour');return {status:'cached'};}
+  // Automatic checks are silent; only an explicit refresh reports progress.
+  const progress=(text,error=false)=>{if(force)paint(id,text,error);};
+  const version=epoch,change=changes.get(k)||0,pendingReviews=[...(reviews.get(k)||[])],job={fingerprint,version,dirty:false,promise:null};jobs.set(k,job);paintRows();
+  const satisfiedNow=()=>{if(change===(changes.get(k)||0)){remember(id,fingerprint);satisfied.set(k,change);for(const token of pendingReviews)reviews.get(k)?.delete(token);}};
+  const updateConfirmedList=async fileId=>{
+    const finish=window.cdqDriveBackgroundV2746?.begin?.('list:'+id,calibrationIdentity().email)||(()=>{});
+    try{
+    const capabilities=await window.cdqDriveTransferV2751?.capabilities?.(),guardedSave=capabilities?.ok===true&&capabilities.guardedSaveV2751===true&&capabilities.sourceManifestValidation===true;
+    const updateOptions={...listReadOptionsV2872(id),guardedSave,sourceIndex:warmIndexes.has(k)?states.get(k)?.sourceIndexV2751:null,clientId:id,fileId:String(fileId),rpc:(name,...args)=>call(name,...args),loadPdf:(file,revision)=>window.cdqLoadPdfForCalibrationV2668(file,revision,{background:true,listScan:true}),loadSheet:(file,clientId,revision)=>readBalanceSheetV2788(file,clientId,revision),library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},cachedSignature:file=>equipment.confirmedSignature(file,id,true),onSourceRead:(file,signature,read)=>equipment.rememberRead?.(file,signature,id,true,read),onProgress:progress=>reportListReadProgressV20261028(id,progress),previousState:states.get(k),stillCurrent:()=>!deferForDeletion(id)&&version===epoch&&canWrite()&&queueOwner()&&change===(changes.get(k)||0)&&fingerprint===clientFingerprint(id),onSaved:record=>window.cdqStoreBalanceListV2729(record)};
+    let result;try{result=await updateBalanceListFastV2729(updateOptions);}catch(error){if(!updateOptions.sourceIndex||!/(?:SOURCE_MANIFEST_CONFLICT|CONFLICT_REVISION)/.test(String(error?.message||error)))throw error;warmIndexes.delete(k);result=await updateBalanceListFastV2729({...updateOptions,sourceIndex:null});}
+    equipment.flushReads?.();clearFailure(k);satisfiedNow();ready(id,result,force);return result;
+    }finally{finish();}
+  };
+  job.promise=(async()=>{try{
+    // V27.77: cold engine-owned creation. No temporary GAS PDF and no second
+    // PDF generation on Android. Import verified balance rows into D1, then
+    // let the existing Worker publish ONE final PDF in Liste de Balance.
+    // Existing or ambiguous list files retain the old guarded path.
+    if(engineV2754()&&!engineListsV2754.has(k)&&!listFile(id)){
+      const initialScan=await withSharedListScan(id,async held=>{
+      const existing=await refreshEngineListV2754(id,{hydrate:true,deferReady:true});
+      if(existing){peerScans.delete(k);finishEngineListProgressV2872(id,existing);return existing;}
+      peerScans.delete(k);
+      cdqListProgressStepV2778(id,10,'Vérification du dossier Liste de balance…');
+      const located=await placeList(id,version,true);
+      cdqListProgressStepV2778(id,18,'Dossier de la liste confirmé.');
+      if(version!==epoch||!canWrite()||!queueOwner())throw Error('Le compte a changé.');
+      fingerprint=clientFingerprint(id);job.fingerprint=fingerprint;stamp=fingerprint+'|saved:'+change;
+      const destination=String(located?.folder?.id||listFolder(id)?.id||'');
+      if(!located?.root||!destination&&!listFile(id))throw Error('Le dossier Liste de Balance n’a pas été confirmé.');
+      // Another technician may have created the list while the folder was read.
+      if(!listFile(id)){
+        const current=()=>held()&&!deferForDeletion(id)&&version===epoch&&canWrite()&&queueOwner()&&change===(changes.get(k)||0);
+        const index=await updateBalanceListFastV2729({clientId:id,fileId:'',listDestinationId:destination,indexOnly:true,...listReadOptionsV2872(id),
+          rpc:(name,...args)=>call(name,...args),
+          loadPdf:(file,revision)=>window.cdqLoadPdfForCalibrationV2668(file,revision,{background:true,listScan:true}),
+          loadSheet:(file,clientId,revision)=>readBalanceSheetV2788(file,clientId,revision),
+          library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},
+          cachedSignature:file=>equipment.confirmedSignature(file,id,true),
+          onSourceRead:(file,signature,read)=>equipment.rememberRead?.(file,signature,id,true,read),
+          onProgress:progress=>reportListReadProgressV20261028(id,progress),
+          stillCurrent:current});
+        if(!index?.sourceIndexV2751?.exhaustive||!current())throw Error('L’index initial des balances est incomplet.');
+        equipment.flushReads?.();cdqListProgressStepV2778(id,80,'Rapports analysés; vérification Cloudflare…');
+        // Keep the provisional, locally verified rows hidden from the durable
+        // list journal until Google + D1 acknowledge exhaustive membership.
+        const initial={...index,status:'pending',folderId:destination};
+        states.set(k,initial);
+        const confirmed=await importEngineIndexV2754(id,initial,{bootstrapCurrent:current});
+        if(!confirmed||!engineListsV2754.has(k)||!current())throw Error('La création de la liste n’a pas été confirmée par le moteur.');
+        failed.delete(k);satisfiedNow();remember(id,clientFingerprint(id));persistClient(id);finishEngineListProgressV2872(id,confirmed);
+        return confirmed;
+      }
+      });
+      if(initialScan)return initialScan;
+    }
+    if(needsPlacement(id)||!listFile(id)&&!listFolder(id)){await placeList(id,version,!!listFile(id));if(version!==epoch||!canWrite())throw Error('Le compte a changé.');fingerprint=clientFingerprint(id);job.fingerprint=fingerprint;stamp=fingerprint+'|saved:'+change;}
+    const tree=root(id),existingId=listFile(id)?.id||rehydratingListId(tree,states.get(k))||(!tree||tree.charge===false?states.get(k)?.fileId:'');
+    if(existingId&&typeof updateBalanceListFastV2729==='function'){
+      return await updateConfirmedList(existingId);
+    }
+    throw Object.assign(Error('La création de la liste Cloudflare n’a pas été confirmée. Actualisez le dossier client avant de réessayer.'),{code:'LIST_CREATION_UNCONFIRMED'});
+  }catch(e){
+    if(e?.code==='LIST_CONTEXT_CHANGED'){
+    if(deferForDeletion(id,force,verify))return {status:'pending'};
+    if(version===epoch){cdqListProgressStepV2778(id,0,'','cancelled');job.dirty=true;}
+      return {status:'pending',code:e.code};
+    }
+    // The server can acquire ownership between the cold check and the legacy
+    // save. Resolve that exact race through the engine, with no legacy retry.
+    if(version===epoch&&engineV2754()&&/ENGINE_LIST_MANAGED/.test(String(e?.code||'')+' '+String(e?.message||''))){
+      try{let managed=await refreshEngineListV2754(id,{hydrate:true,deferReady:true});if(managed&&version===epoch)managed=await refreshEngineLocation2961(id,managed);if(managed&&version===epoch){failed.delete(k);remember(id,clientFingerprint(id));persistClient(id);finishEngineListProgressV2872(id,managed);return managed;}}
+      catch(error){e=error;}
+    }
+    if(version===epoch){try{equipment.flushReads?.();}catch(checkpointError){e=checkpointError;}const failure=reportListFailureV2872(id,stamp,e);if(failure?.status==='pending')return failure;}return {status:'error',message:e.message,code:e.code};}
+  finally{if(jobs.get(k)===job)jobs.delete(k);if(version===epoch){if(!job.followup&&job.dirty)scheduleClient(id,0);paintRows();publishBackground();}}})();
+  return job.promise;
+}
+function closeMenu(){document.querySelector('[data-balance-list-menu]')?.remove();document.querySelector('[data-client-list]')?.setAttribute('aria-expanded','false');}
+function menu(){
+  if(!client()||!canRead())return;
+  if(document.querySelector('[data-balance-list-menu]')){closeMenu();return;}
+  const actions=document.getElementById('cdqClientActionsV2640');if(!actions)return;
+  const id=client(),p=document.createElement('div');p.dataset.balanceListMenu='';p.setAttribute('aria-label','Liste de balance');
+  for(const [label,action,write] of [['Ouvrir la liste',open,false],['Actualiser la liste',()=>refresh(true),true]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=write&&!canWrite();b.onclick=()=>{closeMenu();if(id===client())Promise.resolve(action()).catch(e=>paint(id,e.message,true));};p.append(b);}
+  actions.append(p);actions.querySelector('[data-client-list]')?.setAttribute('aria-expanded','true');
+}
+function reset(){listDeletionTickets2961.clear();listTrace2961.clear();pendingAuthorityReads.clear();saveStarts2955.clear();listSaveReceipts.clear();epoch++;afterDeletion.clear();peerScans.clear();scheduledSaveReceipts.clear();for(const timer of busyReads2919.values())clearTimeout(timer);busyReads2919.clear();attempted.clear();observations.clear();probeFailures.clear();probing.clear();pausedGeneration.clear();readGuards.clear();for(const timer of publicationTimers.values())clearTimeout(timer);publicationTimers.clear();pendingListChecks.clear();refreshFlightsV2792.clear();engineReconcileFlightsV2792.clear();owner=calibrationIdentity().email;visibleClient='';listNoticeV2892=null;cdqListProgressV2778.clear();journalErrorsV20261028.clear();receipts.clear();states.clear();jobs.clear();failed.clear();saveWaits.clear();changes.clear();satisfied.clear();hydrated.clear();reviews.clear();reviewReceipts.clear();pausedClients.clear();projection.reset();previews.clear();previewJobs.clear();waitChecks.clear();warmIndexes.clear();engineListsV2754.clear();engineImportsV2754.clear();engineListFlightsV2754.clear();enginePendingRowsV2754.clear();engineDataAcksV2754.clear();engineRetiredRequestsV2754.clear();pcScan=null;for(const t of clientTimers.values())clearTimeout(t);clientTimers.clear();clientTimerDeadlinesV2770.clear();clearTimeout(timer);clearTimeout(scanTimer);timer=scanTimer=0;closeMenu();document.querySelector('[data-balance-list-status]')?.remove();paintRows();publishBackground();}
+function sources(tree){return loadedReportSourcesV2895(tree).files;}
+function listOwnsSourceScanV2810(id){
+ const k=key(id);return clientTimers.has(k)||refreshFlightsV2792.has(k)||jobs.has(k)||engineReconcileFlightsV2792.has(k)||engineImportsV2754.has(k)||engineListFlightsV2754.has(k)||failed.has(k);
+}
+// A navigation event is not a data mutation. A confirmation is reusable only
+// while both the local source fingerprint and authoritative publication agree.
+function listConfirmationFresh({now=Date.now(),receipt,fingerprint,state,engine,dirty=false,pending=false,failed=false,force=false,verify=false}) {
+  if(force||verify||dirty||pending||failed||!receipt||receipt.fingerprint!==fingerprint||!Number.isFinite(receipt.requestedAt))return false;
+  const age=now-receipt.requestedAt;
+  if(age<0||state?.status!=='ready'||!state.fileId||state.reconciliationRequired)return false;
+  if(engine)return !engine.invalidated&&!engine.reconciliationRequired&&engine.indexFormatVersion===2885&&engine.pdf?.formatVersion===2885&&engine.pdf.status==='confirmed'&&engine.pdf.fileId===state.fileId&&!!engine.pdf.driveRevision&&Number.isSafeInteger(engine.revision)&&engine.revision>0&&engine.pdf.revision===engine.revision;
+  return state.sourceManifestValidated===true&&state.sourceIndexV2751?.exhaustive===true;
+}
+
+function verifiedListFreshV2884(id,force=false,verify=false){
+ const k=key(id);return listConfirmationFresh({receipt:remembered(id),fingerprint:clientFingerprint(id),state:states.get(k),engine:engineListsV2754.get(k)||(engineV2754()?{}:null),dirty:needsUpdate(k),pending:waiting(id)||!!enginePendingRowsV2754.get(k)?.size,failed:failed.has(k),force,verify});
+}
+function inspect(){
+  if(owner!==calibrationIdentity().email)reset();
+  const id=client(),entered=id!==visibleClient;if(entered){visibleClient=id;closeMenu();if(listNoticeV2892&&window.cdqActivityStatusV2745?.state.seq===listNoticeV2892.seq)window.cdqActivityStatusV2745.reset();listNoticeV2892=null;document.querySelector('[data-balance-list-status]')?.remove();}
+  paintRows();if(!canWrite()||document.hidden)return;
+  const tree=root(id);if(!id||!tree||deferForDeletion(id))return;
+  
+  if(isPaused(key(id)))return;
+  if(waiting(id))reconcileWaits(id);
+  if(!shouldRefreshListAutomaticallyV2887(id))return;
+  const k=key(id);if(isPaused(k)||listOwnsSourceScanV2810(id)||readerBusy())return;
+  if(needsUpdate(k)){scheduleClient(id);return;}
+  if(!remembered(id)&&!states.get(k)&&!attempted.has(k)&&navigator.onLine!==false&&queueOwner()){
+    attempted.add(k);scheduleClient(id);return;
+  }
+  if(remembered(id)||states.has(k))detectSources(id).catch(()=>{});
+
+}
+// Coalesce notifications without postponing the first check when rows repaint.
+function schedule(){if(timer)return;timer=setTimeout(()=>{timer=0;inspect();},150);}
+// The structured last-confirmed list is available synchronously on a cold app
+// start. Consumers can show these rows while a separate cloud update resumes.
+function snapshot(id=client()){if(!id||!canRead())return null;restoreClient(id);const k=key(id),ready=states.get(k),tree=root(id),view=projected(id);return ready?.status==='ready'||view.localPending?{...view,localPersistenceError:journalErrorsV20261028.get(k)||null,pending:view.localPending||waiting(id)||needsUpdate(k)||jobs.has(k)}:null;}
+async function flushBackground(){if(!canWrite()||!queueOwner())return [];const current=calibrationIdentity().email,prefix='cdqBalanceListJournalV2730:'+current+'|';try{for(let i=0;i<localStorage.length;i++){const name=localStorage.key(i);if(name?.startsWith(prefix))restoreClient(name.slice(prefix.length));}}catch{}
+ const ids=[...new Set([...changes.keys(),...reviews.keys(),...saveWaits.keys(),...clientTimers.keys(),...engineListsV2754.keys()].filter(k=>k.startsWith(current+'|')&&(clientTimers.has(k)||needsUpdate(k)||(saveWaits.get(k)?.size||0)>0||listPublicationPendingV2885(engineListsV2754.get(k)))).map(k=>k.slice(current.length+1)))];return Promise.all(ids.filter(id=>!isPaused(key(id))&&(waiting(id)||shouldRefreshListAutomaticallyV2887(id))).slice(0,2).map(id=>listPublicationPendingV2885(engineListsV2754.get(key(id)))?schedulePublicationRead(id):refresh(false,false,id,true)));
+}
+function sendState(id=client()){
+ if(!id||!canRead())return {ready:false,stamp:''};restoreClient(id);const k=key(id),accepted=[...(engineDataAcksV2754.get(k)||new Map()).values()].flatMap(token=>[token,'fields_'+token]),tokens=new Set(accepted),view=projection.project(id,states.get(k));
+ const pending=(enginePendingRowsV2754.get(k)?.size||0)>0||[...(saveWaits.get(k)||new Map()).values()].some(token=>!tokens.has(token))||[...(reviews.get(k)||new Set())].some(token=>!tokens.has(token))||projection.sendPending(id,accepted);
+ const ready=engineCurrentV2754(id)&&!pending&&!jobs.has(k)&&!engineImportsV2754.has(k);
+ return {ready,stamp:JSON.stringify([epoch,calibrationIdentity().email,String(id),changes.get(k)||0,[...(saveWaits.get(k)||[])],[...(reviews.get(k)||[])],[...(enginePendingRowsV2754.get(k)||[])],[...(engineDataAcksV2754.get(k)||[])],view.projectionStamp,clientFingerprint(id)])};
+}
+async function prepareSend(id,list={}){
+ id=String(id||'');const version=epoch,account=calibrationIdentity().email,valid=()=>version===epoch&&account===calibrationIdentity().email&&canWrite();
+ if(!id||!valid()||!engineV2754())return {ready:false,stamp:''};restoreClient(id);const k=key(id);
+ // Join work already running; sending itself never enters the legacy PDF
+ // writer, creates a folder, or builds an on-device preview.
+ await reconcileWaits(id);if(!valid())return {ready:false,stamp:''};
+ for(const task of [refreshFlightsV2792.get(k)?.promise,engineReconcileFlightsV2792.get(k),jobs.get(k)?.promise,engineImportsV2754.get(k),engineListFlightsV2754.get(k)?.promise]){if(task)await task;if(!valid())return {ready:false,stamp:''};}
+ for(const saved of list.acceptedSaves||[]){if(!saved.reportId||!saved.requestId)continue;const pending=enginePendingRowsV2754.get(k)?.get(saved.reportId);if(pending&&pending.saveId!==saved.requestId)continue;let acks=engineDataAcksV2754.get(k);if(!acks)engineDataAcksV2754.set(k,acks=new Map());acks.set(saved.reportId,saved.requestId);if(pending)enginePendingRowsV2754.get(k).delete(saved.reportId);}
+ await refreshEngineListV2754(id,{hydrate:true});if(!valid())return {ready:false,stamp:''};await reconcileEngineSourcesV2754(id);if(!valid())return {ready:false,stamp:''};persistClient(id);return sendState(id);
+}
+// V27.76: the balance list has already stored a verified status for an exact
+// account, client, Drive file ID and revision. Read it synchronously during
+// the same file-row paint; never queue another PDF/Sheet read for this case.
+function confirmedConformityV2776(file,clientId){
+ const id=String(clientId||''),fileId=String(file?.id||''),listed=String(file?.modifiedTime||file?.dateModification||file?.revision||'');
+ if(!id||!fileId||!listed||!canRead()||file?._cdqPendingSaveV2660)return null;
+ restoreClient(id); // localStorage only; no network or PDF access
+ const saved=states.get(key(id));
+ if(saved?.status!=='ready'||String(saved.clientId)!==id||saved.reconciliationRequired===true||saved.engineBaselineV2754?.invalidated===true)return null;
+ const sameRevision=revision=>{
+  const actual=String(revision||'');if(!actual)return false;
+  if(actual===listed)return true;
+  const a=Date.parse(actual),b=Date.parse(listed);
+  return Number.isFinite(a)&&Number.isFinite(b)&&a===b;
+ };
+ let indexed=null,listedRow=null;
+ const index=saved.sourceIndexV2751;
+ if(index){
+  if(index.version!==1||index.exhaustive!==true||index.invalidated||index.authorKnown===false||String(index.clientId)!==id||String(index.fileId)!==String(saved.fileId)||!Array.isArray(index.sources)||index.sources.length>500)return null;
+  for(const source of index.sources||[]){
+   if(String(source?.id)!==fileId||!sameRevision(source.revision))continue;
+   const status=balanceSignatureValuesV2751(source.signature)?.values?.[5];
+   if(status!=='nonconforming'&&status!=='conforming')continue;
+   if(indexed&&indexed!==status)return null;
+   indexed=status;
+  }
+ }
+ // Legacy and engine rows are already persisted by the authorised balance
+ // list. Ignore optimistic rows, pending revisions and conflicting conclusions.
+ for(const row of saved.rows||[]){
+  if(String(row?.id)!==fileId||row.local===true||!sameRevision(row.revision))continue;
+  const status=row.conformity;
+  if(status!=='nonconforming'&&status!=='conforming')continue;
+  if(listedRow&&listedRow!==status)return null;
+  listedRow=status;
+ }
+ if(indexed&&listedRow&&indexed!==listedRow)return null;
+ return indexed||listedRow;
+}
+window.cdqBalanceListV2638={listTasks,cancelCheck,verifyPublicationV374,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState};
+window.addEventListener('cdq:report-equipment-edited-v2746',event=>{if(owner!==calibrationIdentity().email)reset();if(canWrite())projection.edit(event.detail);});
+window.addEventListener('cdq:report-equipment-edit-ended-v2746',event=>{if(canRead())projection.ended(event.detail);});
+function retireEngineRowsV2754(id,accept){const k=key(id),pending=enginePendingRowsV2754.get(k);if(!pending)return;let retired=engineRetiredRequestsV2754.get(k);if(!retired)engineRetiredRequestsV2754.set(k,retired=new Set());for(const [reportId,row]of pending)if(accept(row)){pending.delete(reportId);if(row.saveId)retired.add(String(row.saveId));}const state=states.get(k);if(state)states.set(k,{...state,enginePendingRowsV2754:[...pending.values()]});}
+function deletionDetail(detail){const id=String(detail?.clientId||''),ids=new Set([...(detail?.ids||[]),...(detail?.descendantIds||[])]),requested=new Set([...(detail?.requestedIds||[]),...(detail?.requestedDescendantIds||[])]),folders=new Set(detail?.folderIds||[]),requestedFolders=new Set(detail?.requestedFolderIds||detail?.folderIds||[]);
+ const walk=(node,inside=false,requestedInside=false)=>{if(!node)return;const selected=inside||folders.has(String(node.id)),asked=requestedInside||requestedFolders.has(String(node.id));if(selected||asked)for(const file of node.fichiers||[]){if(selected)ids.add(String(file.id));if(asked)requested.add(String(file.id));}for(const folder of node.dossiers||[])walk(folder,selected,asked);};walk(root(id));const folderIdsByFile={};const ancestry=(node,parents=[])=>{if(!node)return;const selected=folders.has(String(node.id))?[...parents,String(node.id)]:parents;for(const file of node.fichiers||[])if(selected.length)folderIdsByFile[String(file.id)]=selected;for(const child of node.dossiers||[])ancestry(child,selected);};ancestry(root(id));return {...detail,folderIdsByFile,clientId:id,ids:[...ids],requestedIds:[...requested]};
+}
+for(const type of ['cdq:delete-pending-v2746','cdq:delete-local-v2746'])window.addEventListener(type,event=>{if(canWrite()){const detail=deletionDetail(event.detail);rememberListDeletion2961(detail);projection.deletion(detail,'pending');publishBackground();}});
+window.addEventListener('cdq:delete-rollback-v2746',event=>{if(canRead()){const d=deletionDetail(event.detail);if(d.owner===calibrationIdentity().email)listDeletionTickets2961.delete(key(d.clientId));projection.deletion({...d,requestedIds:d.ids,ids:[]},'settled');}});
+window.addEventListener('cdq:delete-settled-v2746',event=>{if(canRead())projection.deletion(deletionDetail(event.detail),'settled');});
+window.addEventListener('cdq:deleted',event=>{if(!canWrite()||event.detail?.owner!==calibrationIdentity().email||!event.detail?.clientId)return;const d=deletionDetail(event.detail),removed=new Set(d.ids.map(String)),ticket=listDeletionTickets2961.get(key(d.clientId));
+ if(d.restored===true)listDeletionTickets2961.delete(key(d.clientId));
+ else if(d.requestId&&ticket){if(!ticket.blocked&&settledDeletion2961(ticket,d))ticket.settled=true;else listDeletionTickets2961.delete(key(d.clientId));}
+ if(d.restored===true){projection.deletion({...d,requestedIds:d.ids,ids:[]},'settled');}else{retireEngineRowsV2754(d.clientId,row=>removed.has(String(row.id))||removed.has(String(row.reportId)));projection.deletion(d,'confirmed');}const k=key(d.clientId),known=baselineSources(d.clientId),seen=observed(d.clientId);if(ticket?.settled||[...removed].some(file=>known.has(file)||seen.has(file)||(states.get(k)?.rows||[]).some(row=>String(row.id)===file)))invalidate(d.clientId);});
+window.addEventListener('cdq:file-restored-v2746',event=>{
+ const d=event.detail;if(!canWrite()||d?.confirmed!==true||d.owner!==calibrationIdentity().email||!d.id)return;
+ const affected=new Set(projection.restored(d));
+ for(const [k,state]of states){if(k.startsWith(d.owner+'|')&&(state.rows||[]).some(row=>String(row.id)===d.id))affected.add(k.slice(d.owner.length+1));}
+ for(const id of affected){const k=key(id);listDeletionTickets2961.delete(k);warmIndexes.delete(k);const entry=engineListsV2754.get(k);if(entry)entry.invalidated=true;clearFailure(k);changes.set(k,(changes.get(k)||0)+1);persistClient(id);const job=jobs.get(k);if(job)job.dirty=true;scheduleClient(id,0);}
+ paintRows();schedule();
+});
+window.addEventListener('cdq:access-ready',()=>{if(owner!==calibrationIdentity().email)reset();schedule();});
+window.addEventListener('cdq:drive-cleared-v2632',reset);window.addEventListener('cdq:drive-ready-v2632',schedule);
+function resumePaused(){for(const k of [...pausedClients,...changes.keys(),...reviews.keys()])if(k.startsWith(owner+'|')&&(pausedClients.has(k)||needsUpdate(k)))scheduleClient(k.slice(owner.length+1));schedule();}
+window.addEventListener('cdq:field-idle-v2729',resumePaused);
+window.cdqFieldWorkV2729?.subscribe?.(resumePaused);
+for(const event of ['cdq:copied','cdq:pdf-saved'])window.addEventListener(event,e=>saved(e));
+function retired(d){
+ if(owner!==calibrationIdentity().email)reset();
+ const id=String(d.clientId||'');if(!id||!d.saveId||!canRead()||d.owner&&d.owner!==calibrationIdentity().email)return;
+ restoreClient(id);const k=key(id),pending=saveWaits.get(k),file=String(d.sourceId||''),token=String(d.saveId||'');
+ let retiredTokens=engineRetiredRequestsV2754.get(k);if(!retiredTokens)engineRetiredRequestsV2754.set(k,retiredTokens=new Set());retiredTokens.add(token.startsWith('fields_')?token.slice(7):token);
+ const matched=pending?.has(file)?file:token?[...(pending||[])].find(([,value])=>value===token)?.[0]:undefined,released=matched!==undefined&&pending.get(matched)===token;if(released)pending.delete(matched);
+ reviews.get(k)?.delete(token);
+ retireEngineRowsV2754(id,row=>row.saveId===token||'fields_'+row.saveId===token);
+ if(d.taskCancelledV2933!==true)equipment.retire(token);
+ const changed=projection.retire({...d,owner:calibrationIdentity().email,clientId:id,sourceId:matched||file,saveId:token});
+ if(released||changed)clearFailure(k);
+ persistClient(id);if(needsUpdate(k))scheduleClient(id,0);
+ paintRows();
+}
+window.addEventListener('cdq:pdf-save-retired-v2707',e=>retired(e.detail||{}));
+// V29.33: release only waits belonging to the locally stopped report generation.
+// This event is not a Drive deletion or a publication receipt.
+function cancelReportWaitV2933(d){
+ if(owner!==calibrationIdentity().email)reset();
+ const id=String(d.clientId||'');
+ if(!id||d.owner!==calibrationIdentity().email||d.state!=='annule'||d.preserved!==true||!canRead())return false;
+ restoreClient(id);const k=key(id),wasPaused=isPaused(k),tokens=new Set();
+ for(const value of [d.uploadId,d.saveRequestId])if(typeof value==='string'&&value&&value.length<=500){tokens.add(value);if(!value.startsWith('fields_'))tokens.add('fields_'+value);}
+ if(!tokens.size)return false;
+ const relevant=[...tokens].filter(token=>[...(saveWaits.get(k)||new Map()).values()].includes(token)||reviews.get(k)?.has(token)||[...(enginePendingRowsV2754.get(k)||new Map()).values()].some(row=>row.saveId===token||'fields_'+row.saveId===token));
+ if(!relevant.length)return false;
+ for(const token of relevant)retired({owner:d.owner,clientId:id,sourceId:String(d.sourceId||''),saveId:token,taskCancelledV2933:true});
+ // Removing a cancelled dependency must not undo an explicit list cancellation.
+ if(wasPaused){
+  const generation=generationOf(k);try{localStorage.setItem('cdqListPaused2906:'+k,generation);if(localStorage.getItem('cdqListPaused2906:'+k)!==generation)throw Error('readback');pausedGeneration.set(k,generation);}catch{journalErrorsV20261028.set(k,'La reprise de l’annulation de cette liste doit être vérifiée sur cet appareil.');}
+  clearFailure(k);clientTimerDeadlinesV2770.delete(k);
+ }
+ if(!saveWaits.get(k)?.size&&!enginePendingRowsV2754.get(k)?.size&&!needsUpdate(k)&&!needsDriveCheck(engineListsV2754.get(k))){clearFailure(k);clientTimerDeadlinesV2770.delete(k);cdqListProgressStepV2778(id,0,'','cancelled');}
+ persistClient(id);paintRows();publishBackground();return true;
+}
+window.addEventListener('cdq:pdf-task-cancelled-v2933',event=>cancelReportWaitV2933(event.detail||{}));
+function resumeReportWaitV2933(d){
+ if(owner!==calibrationIdentity().email)reset();
+ const id=String(d.clientId||'');
+ if(!id||d.owner!==calibrationIdentity().email||d.state!=='repris'||d.preserved!==true||!canRead())return false;
+ restoreClient(id);const k=key(id),retired=engineRetiredRequestsV2754.get(k),tokens=new Set();
+ for(const value of [d.cancelledUploadId||d.uploadId,d.cancelledSaveRequestId||d.saveRequestId])if(typeof value==='string'&&value&&value.length<=500){tokens.add(value);tokens.add(value.startsWith('fields_')?value.slice(7):'fields_'+value);}
+ // Replayed resumes must neither re-arm an already received report nor affect
+ // another generation. A matching cancelled token is consumed only once.
+ if(!retired||![...tokens].some(token=>retired.has(token)))return false;
+ for(const token of tokens)retired.delete(token);
+ const source=String(d.sourceId||''),token=String(d.uploadId||'');
+ if(d.pending===true&&source&&token){
+  let waits=saveWaits.get(k);if(!waits)saveWaits.set(k,waits=new Map());
+  if(!waits.has(source)||waits.get(source)===token)waits.set(source,token);
+ }
+ persistClient(id);paintRows();publishBackground();return true;
+}
+window.addEventListener('cdq:pdf-task-resumed-v2933',event=>resumeReportWaitV2933(event.detail||{}));
+
+for(const type of ['cdq:outbox-idle-v2707','cdq:drive-write-idle-v2746','cdq:drive-background-idle-v2746'])window.addEventListener(type,()=>{for(const k of saveWaits.keys())if(k.startsWith(owner+'|'))reconcileWaits(k.slice(owner.length+1));});
+window.addEventListener('cdq:pdf-local-saved',e=>saved(e,true));window.addEventListener('cdq:client-renamed',e=>saved(e));
+for(const event of ['cdq:moved','cdq:renamed'])window.addEventListener(event,e=>{
+ const d=e.detail||{},id=String(d.clientId||client());if(!id||!canWrite()||d.owner&&d.owner!==owner)return;
+ const ids=[d.id,d.fileId,...(d.ids||[]),...(d.fileIds||[])].filter(Boolean).map(String);
+ const before=baselineSources(id);if(ids.some(file=>before.has(file)||observed(id).has(file)))invalidate(id);
+ schedule();
+});
+window.addEventListener('cdq:reader-closed-v2703',resumePaused);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
+window.addEventListener('online',()=>{for(const [k,entry] of engineListsV2754)if(k.startsWith(owner+'|')&&listPublicationPendingV2885(entry))schedulePublicationRead(k.slice(owner.length+1));for(const [k,failure] of failed)if(k.startsWith(owner+'|')&&failure.transient){clearFailure(k);scheduleClient(k.slice(owner.length+1));}for(const k of changes.keys())if(k.startsWith(owner+'|')&&(changes.get(k)||0)>(satisfied.get(k)||0))scheduleClient(k.slice(owner.length+1));paintRows();schedule();});window.addEventListener('offline',paintRows);
+document.addEventListener('click',e=>{if(e.target.closest?.('.folder-header,.bottom-nav-item,.company-item')){closeMenu();schedule();}},true);
+const files=document.getElementById('filesContainer');if(files)new MutationObserver(schedule).observe(files,{childList:true,subtree:true});
+reset();schedule();
+
+

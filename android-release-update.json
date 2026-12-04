@@ -3,46 +3,43 @@
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "versionName": "29.70",
-  "versionCode": 2970,
-  "scope": "reprise-2970",
-  "sourceCommit": "abb0728139d71b95cf6d201c097445907474ea12",
-  "publicationCommit": "f4a34d1872fc1c6ee67cd3b440a1b18202a34f03",
-  "buildRunId": "47189672339",
+  "versionName": "29.71",
+  "versionCode": 2971,
+  "scope": "liste-active-2971",
+  "sourceCommit": "7637f0ffe95592584c6fbce1e740dee32c14c650",
+  "publicationCommit": "3f4b0ecbe57ec0baa0c549b3e4ec5681222444f6",
+  "buildRunId": "47418014014",
   "baseProvenance": {
-    "versionName": "29.69",
-    "versionCode": 2969,
-    "sourceCommit": "5831474b755c4866617d0ee22f5f7fe8a5f982ea",
-    "sha256": "a5da7663c9aa11e32f1ec5da2eebf8185539af9158efca2cdc69365e0d2d884d"
+    "versionName": "29.70",
+    "versionCode": 2970,
+    "sourceCommit": "abb0728139d71b95cf6d201c097445907474ea12",
+    "sha256": "8e49d5a660ac5963cdabe4ac36cee53053a03a5a428b4afa1878ab23f29b8b25"
   },
-  "bytes": 141488742,
-  "sha256": "8e49d5a660ac5963cdabe4ac36cee53053a03a5a428b4afa1878ab23f29b8b25",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.70/Balance-CDQ-Android.apk",
+  "bytes": 141148774,
+  "sha256": "7b9adcad5805d221caa9dd058bc8d34f5403ae977b94797bf3093be5d5f19084",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.71/Balance-CDQ-Android.apk",
   "runtimeQualificationComplete": true,
-  "authenticatedDriveTested": false,
+  "authenticatedDriveTested": true,
   "authenticatedDriveCoverage": {
-    "scope": "29.70 : retour Échéance, écran et notification sur le paquet signé. Le cycle d’édition Drive sur ce paquet était encore en cours à la promotion.",
-    "previousRealDrive": {
-      "version": "29.69",
-      "case": "Création et sauvegarde d’un rapport de test sur Android, relecture Drive et une seule entrée dans la liste.",
-      "rowsBefore": 31,
-      "rowsAfter": 32,
-      "addedListRevisions": 1,
-      "elapsedSeconds": 15.251
-    }
+    "scope": "APK signé sur émulateur Android avec session professionnelle. Le dossier réel et sa feuille apparaissent et le premier toucher ouvre une application externe. Le contenu affiché dans cette application n’a pas été confirmé.",
+    "externalSheetContentVerified": false,
+    "physicalSamsungTested": false
   },
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": false,
-    "path": "native/v29.70/",
-    "manifestSha256": "82b4663cc0dedeb2eef5d6715ccbe49f343431f47125687b2b06ac5cc0c2f538",
+    "path": "native/v29.71/",
+    "manifestSha256": "acd510edb8b6df631adb82c40a0e7c649035ae5785e5e3571d0661d8e3b2cb89",
     "files": 1045,
     "sourceFromSignedApk": true
   },
   "releaseValidation": {
     "status": "qualified",
-    "scope": "29.70 Android et Windows",
-    "proofCommit": "40ec3cc6101c34f8c724271bc2abab2c5df212e1",
-    "pendingAcceptanceChecks": []
+    "scope": "29.71 Android et Windows",
+    "proofCommit": "bc2ef9e19d9f19700e103fb8f460108ba6769b82",
+    "pendingAcceptanceChecks": [
+      "Observation terrain de la reprise sur Samsung physique",
+      "Affichage de la feuille dans l’application Google externe sur Android"
+    ]
   }
 }
