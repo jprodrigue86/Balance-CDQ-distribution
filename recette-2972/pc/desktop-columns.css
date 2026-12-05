@@ -1,0 +1,107 @@
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 {
+    --cdq-line:#315b85;
+    --cdq-columns: minmax(0,3.3fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.67fr);
+  }
+  html.cdq-desktop-v2676 body #cdqPcFileColumns,
+  html.cdq-desktop-v2676 body .container #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row) {
+    display:grid!important;grid-template-columns:var(--cdq-columns)!important;
+    column-gap:5px!important;align-items:center!important;padding:2px 9px!important;
+    box-sizing:border-box!important;
+  }
+  html.cdq-desktop-v2676 body .container #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row){
+    position:relative;min-height:37px!important;margin:0!important;
+  }
+  html.cdq-desktop-v2676 body .container #filesContainer .folder-content{margin-left:0!important;border-left:0!important}
+  html.cdq-desktop-v2676 body .container #filesContainer .file-name,
+  html.cdq-desktop-v2676 body .container #filesContainer :is(.folder-name,.cdq-desktop-folder-row>.name){
+    grid-column:1!important;grid-row:1!important;min-width:0!important;margin:0!important;padding-left:30px!important;
+    font-size:clamp(15px,1.07vw,17px)!important;line-height:1.16!important;text-align:left!important;
+  }
+  html.cdq-desktop-v2676 body .container #filesContainer .file-icon,
+  html.cdq-desktop-v2676 body .container #filesContainer .file-checkbox{grid-column:1!important;grid-row:1!important;justify-self:start!important}
+  html.cdq-desktop-v2676 body .container #filesContainer :is([data-cdq-column],.file-date,.cdq-pc-file-type){
+    grid-row:1!important;min-width:0;overflow-wrap:anywhere;text-align:center!important;justify-self:stretch!important;font-size:clamp(13px,1vw,16px)!important
+  }
+  #filesContainer [data-cdq-column=make]{grid-column:2}
+  #filesContainer [data-cdq-column=model]{grid-column:3}
+  #filesContainer [data-cdq-column=capacity]{grid-column:4}
+  #filesContainer [data-cdq-column=division]{grid-column:5}
+  html.cdq-desktop-v2676 body .container #filesContainer .file-date{grid-column:6!important}
+  html.cdq-desktop-v2676 body .container #filesContainer :is([data-cdq-column=type],.cdq-pc-file-type){grid-column:7!important}
+  html.cdq-desktop-v2676 body #cdqPcFileColumns{min-height:37px;gap:5px;}
+  #cdqPcFileColumns>button{border:0;background:transparent;color:inherit;font:inherit;font-size:clamp(13px,1vw,16px);position:relative;min-width:0;width:100%;height:100%;padding:5px 0;cursor:pointer;text-align:center}
+  #cdqPcFileColumns>button:first-child{text-align:left}
+  #cdqPcFileColumns>button::after{position:absolute;margin-left:3px;font-size:.7em}
+  #cdqPcFileColumns>button[data-sort=asc]::after{content:'▲'}
+  #cdqPcFileColumns>button[data-sort=desc]::after{content:'▼'}
+  html.cdq-desktop-v2676 body #cdqPcHomeHeading{display:none!important}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls{padding:6px 0!important}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls .cdq-pc-file-search{width:100%!important;max-width:none!important}
+  html.cdq-desktop-v2676 body :is(#companyMenu,#cdqPcFileMenu,.cdq-workspace-page,.cdq-workspace-head,.cdq-cal-shell,.cdq-invoice-shell,.cdq-im-shell){border-color:#315b85!important}
+}
+@media (min-width:900px){
+  html.cdq-desktop-v2676 body .container #filesContainer .file-row.file-row{grid-template-columns:var(--cdq-columns)!important;column-gap:5px!important;padding:2px 9px!important}
+  html.cdq-desktop-v2676 body .container #filesContainer .file-row>.cdq-file-state-v2782{grid-column:1!important;grid-row:1!important;justify-self:end!important;pointer-events:none}
+  html.cdq-desktop-v2676 body .container #filesContainer .file-row>.cdq-file-state-v2782 button{pointer-events:auto}
+  html.cdq-desktop-v2676 body .container #filesContainer .file-row:has(.file-pending-v2708:not([hidden]),.cdq-opening-spinner-v2781:not([hidden])) .file-name{padding-right:70px!important}
+  html.cdq-desktop-v2676 body #cdqPcFileColumns#cdqPcFileColumns{grid-template-columns:var(--cdq-columns)!important;padding:2px 9px!important}
+  html.cdq-desktop-v2676 body .container #filesContainer .folder-header-actions{position:absolute;left:10px}
+}
+@media (min-width:1280px){
+  html.cdq-desktop-v2676 body #cdqPcHomeControls{--cdq-pc-art-v2871:clamp(44px,4.3vw,72px);--cdq-pc-action-height-v2874:calc(var(--cdq-pc-art-v2871) + 9px)}
+}
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 body .container #cdqPcFileColumns[data-cdq-sortable] ~ #filesContainer :is(.file-row,.cdq-desktop-folder-row,.folder-header){
+    grid-template-columns:var(--cdq-columns)!important;
+    min-height:38px!important;padding:1px 9px!important;gap:0 5px!important;
+  }
+  html.cdq-desktop-v2676 body .container #cdqPcFileColumns[data-cdq-sortable] ~ #filesContainer{
+    max-height:min(458px,calc(100dvh - var(--cdq-pc-shell-top) - 200px))!important;
+    overflow:auto!important;scrollbar-gutter:stable;
+  }
+  html.cdq-desktop-v2676 body .container #cdqPcFileColumns[data-cdq-sortable]{
+    padding-right:calc(9px + var(--cdq-list-gutter,0px))!important;
+  }
+}
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 body .container #filesContainer .file-row {
+    --cdq-row-rowMin-v2631:38px;--cdq-row-rowY-v2631:1px;
+    --cdq-row-rowLeft-v2631:9px;--cdq-row-rowRight-v2631:9px;--cdq-row-rowGap-v2631:5px;
+  }
+}
+html.cdq-desktop-v2676 body #cdqPcHomeControls :is([data-client-folder],[data-client-report],[data-client-list],#cdqClientPortalButton20261028,#clientPhotoButton,#clientNoteButton):is(:disabled,[aria-disabled=true]){
+  opacity:1!important;filter:none!important;cursor:default!important;
+}
+@media (min-width:900px) {
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #appHeader::after{content:none!important}
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #appHeader>.cdq-pc-banner-lines{
+    inset:50% 10px auto;grid-template-columns:1fr calc(var(--cdq-banner-logo-half)*2 + 20px) 1fr;
+  }
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body .cdq-pc-banner-lines::before,
+  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body .cdq-pc-banner-lines::after{background:#315b85}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls[style*="--cdq-task-width"] :is(.top-bar,.cdq-pc-file-search,#cdqSendPendingRowV2892){
+    grid-column:1/-1!important;grid-row:1!important;justify-self:start!important;box-sizing:border-box!important;
+  }
+  html.cdq-desktop-v2676 body #cdqPcHomeControls[style*="--cdq-task-width"] #cdqSendPendingRowV2892{width:var(--cdq-task-width)!important}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingOpenV20261112{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls[style*="--cdq-task-width"]>.top-bar{
+    width:var(--cdq-company-width)!important;margin-left:var(--cdq-company-start)!important;border:0!important;background:transparent!important;box-shadow:none!important
+  }
+  html.cdq-desktop-v2676 body #cdqPcHomeControls[style*="--cdq-task-width"]>.cdq-pc-file-search{
+    margin-left:var(--cdq-search-start)!important;width:calc(100% - var(--cdq-search-start))!important
+  }
+  html.cdq-desktop-v2676 body #cdqPcHomeControls .company-wrapper{border:0!important;box-shadow:none!important;background:transparent!important}
+  html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqCreateClientV2640:not([data-company-action=rename]){font-size:32px!important;line-height:1!important;padding:0!important}
+  html.cdq-desktop-v2676 body .container, html.cdq-desktop-v2676 body .bottom-nav{--cdq-line:#315b85}
+  html.cdq-desktop-v2676 body :is(#filesContainer,#cdqPcHomeControls .cdq-pc-file-search){border-color:#315b85!important}
+}
+@media (min-width:900px) {
+  html.cdq-desktop-v2676 body .container #filesContainer [data-cdq-column=modified]{grid-column:6!important}
+  html.cdq-desktop-v2676 body :is(.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqSettingsModalV2294,#cdqOpportunityBoardV2721,#cdqCatalogPageV2721,#deadline-panel,#cdqTrashPageV2713){
+    --cdq-line:#315b85;--cdq-control-border:#315b85;border-color:#315b85!important;
+  }
+  html.cdq-desktop-v2676 body :is(.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqSettingsModalV2294) :is(.cdq-workspace-head,.cdq-cal-shell,.cdq-im-shell,.cdq-modal-card,.cdq-workspace-card){
+    border-color:#315b85!important;box-sizing:border-box;
+  }
+}
