@@ -3,43 +3,36 @@
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "versionName": "29.71",
-  "versionCode": 2971,
-  "scope": "liste-active-2971",
-  "sourceCommit": "7637f0ffe95592584c6fbce1e740dee32c14c650",
-  "publicationCommit": "3f4b0ecbe57ec0baa0c549b3e4ec5681222444f6",
-  "buildRunId": "47418014014",
+  "versionName": "29.72",
+  "versionCode": 2972,
+  "scope": "dossier-mere-2972",
+  "sourceCommit": "8b5687c0e8d5f5e9c5441f1728f1aaf4443ba767",
+  "publicationCommit": "b8c32c4ee0011d39db18d4336cc0941aa26bd985",
+  "buildRunId": "47485636053",
   "baseProvenance": {
-    "versionName": "29.70",
-    "versionCode": 2970,
-    "sourceCommit": "abb0728139d71b95cf6d201c097445907474ea12",
-    "sha256": "8e49d5a660ac5963cdabe4ac36cee53053a03a5a428b4afa1878ab23f29b8b25"
+    "versionName": "29.71",
+    "versionCode": 2971,
+    "sourceCommit": "7637f0ffe95592584c6fbce1e740dee32c14c650",
+    "sha256": "7b9adcad5805d221caa9dd058bc8d34f5403ae977b94797bf3093be5d5f19084"
   },
-  "bytes": 141148774,
-  "sha256": "7b9adcad5805d221caa9dd058bc8d34f5403ae977b94797bf3093be5d5f19084",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.71/Balance-CDQ-Android.apk",
+  "bytes": 140944059,
+  "sha256": "0e0aa1602df4a737a366d76eedfe14f8204af9b589df52bb401faa41b1f2ca8b",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.72/Balance-CDQ-Android.apk",
   "runtimeQualificationComplete": true,
   "authenticatedDriveTested": true,
-  "authenticatedDriveCoverage": {
-    "scope": "APK signé sur émulateur Android avec session professionnelle. Le dossier réel et sa feuille apparaissent et le premier toucher ouvre une application externe. Le contenu affiché dans cette application n’a pas été confirmé.",
-    "externalSheetContentVerified": false,
-    "physicalSamsungTested": false
-  },
+  "authenticatedDriveCoverage": "Ouverture sur Android, depuis le dossier mère et les archives du client d’essai, d’un rapport PDF déjà enregistré. Affichage de la première page dans le lecteur de l’APK signé 29.72.",
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": false,
-    "path": "native/v29.71/",
-    "manifestSha256": "acd510edb8b6df631adb82c40a0e7c649035ae5785e5e3571d0661d8e3b2cb89",
-    "files": 1045,
+    "path": "native/v29.72/",
+    "manifestSha256": "e68040bac9efcf49fdd32459b5a6f91b7cbc7032578d6fa374f060fd6b75aa33",
+    "files": 1046,
     "sourceFromSignedApk": true
   },
   "releaseValidation": {
     "status": "qualified",
-    "scope": "29.71 Android et Windows",
-    "proofCommit": "bc2ef9e19d9f19700e103fb8f460108ba6769b82",
-    "pendingAcceptanceChecks": [
-      "Observation terrain de la reprise sur Samsung physique",
-      "Affichage de la feuille dans l’application Google externe sur Android"
-    ]
+    "scope": "29.72 Android et Windows",
+    "proofCommit": "8a56ef81d28699878ecfbe0909bd06dc1f0c8f94",
+    "pendingAcceptanceChecks": []
   }
 }

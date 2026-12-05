@@ -1,3 +1,4 @@
+import {pdfIndicator,sheetIndicator} from './indicator-fields.mjs';
 import {pdfSerialV2876,sheetSerialV2876} from './serial-number-v2876.mjs';
 // Permanent inventory reads the existing incrementally maintained report index.
 // Only confirmed report revisions are exposed; no PDF or image is opened here.
@@ -14,7 +15,7 @@ export function date(value,month=false){
  if(!/^20\d\d-\d\d-\d\d$/.test(s))return null;
  const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s?(month?s.slice(0,7):s):null;
 }
-const fieldNames=[
+const fieldNames=['indicateur_fabricant','essai_cdq_indicateur_fabricant','indicateur_modele','essai_cdq_indicateur_modele',
  'base_balance_numero_serie','essai_cdq_base_balance_numero_serie','indicateur_numero_serie','essai_cdq_indicateur_numero_serie',
  'identification_balance','identification','essai_cdq_identification_balance','type_balance','essai_cdq_type_balance',
  'Statut_conformite','essai_cdq_statut_global','Bouton_Conforme','Bouton_NonConforme','Bouton_ACompleter',
@@ -53,7 +54,7 @@ export function nativeMetadata(fields){
  // Only actual final choices count. Fill colors and point indicators are ignored.
  const active=selected.flatMap((yes,i)=>yes?[labels[i]]:[]);
  const conformity=active.length>1||active.length===1&&status&&active[0]!==parsed?'unknown':active.length===1?active[0]:parsed;
- return {numeroSerie:pdfSerialV2876(f),identification:clean(get('identification_balance'))||clean(get('essai_cdq_identification_balance'))||clean(get('identification')),
+ return {...pdfIndicator(f),numeroSerie:pdfSerialV2876(f),identification:clean(get('identification_balance'))||clean(get('essai_cdq_identification_balance'))||clean(get('identification')),
   type:clean(get('type_balance'))||clean(get('essai_cdq_type_balance')),conformity,reportDate:dates(f,false),nextDate:dates(f,true)};
 }
 export function legacyMetadata(row){
@@ -117,5 +118,5 @@ export function readHistoricalSheet(record){
   return {...record.metadata};
  }
  const visible={onglets:(record.onglets||[]).filter(tab=>!tab.hidden&&!tab.masque&&!tab.isSheetHidden)};
- return {numeroSerie:sheetSerialV2876(visible),type:null,...sheetDates(visible),conformity:sheetReportConformityV2727(visible)};
+ return {...sheetIndicator(visible),numeroSerie:sheetSerialV2876(visible),type:null,...sheetDates(visible),conformity:sheetReportConformityV2727(visible)};
 }

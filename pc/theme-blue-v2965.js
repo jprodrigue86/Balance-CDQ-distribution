@@ -4,6 +4,29 @@
 (function () {
   'use strict';
   const root = document.documentElement;
+  function installIconDetail() {
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
+    const defs=document.createElementNS(ns,'defs');
+    const filter=document.createElementNS(ns,'filter');
+    filter.id='cdq-icon-detail-2972';
+    filter.setAttribute('color-interpolation-filters','sRGB');
+    const detail=document.createElementNS(ns,'feConvolveMatrix');
+    detail.setAttribute('order','3');
+    detail.setAttribute('kernelMatrix','0 -.085 0 -.085 1.34 -.085 0 -.085 0');
+    detail.setAttribute('divisor','1');
+    detail.setAttribute('preserveAlpha','true');
+    detail.setAttribute('edgeMode','duplicate');
+    filter.append(detail);
+    defs.append(filter);
+    svg.append(defs);
+    document.body.append(svg);
+  }
+  if(document.body)installIconDetail();
+  else document.addEventListener('DOMContentLoaded',installIconDetail,{once:true});
   const keys = ['home','deadline','folder','calibration','calcul','inventory','catalogue','invoices','opportunities','settings','trash','select-all','note','photo','rename','move','copy','favorite','send','protect','unlock','duplicate','offline','portal','newfolder','list','report','download','save','cancel','back','search','add','price','scanner','history','import','delete','share','diagnostic','users','zoom-in'];
   const allowed = new Set(keys);
   const aliases = {dossier:'folder',photos:'photo',fav:'favorite',favorites:'favorite',catalog:'catalogue',drive:'folder',root:'home',opportunityBoard:'opportunities'};

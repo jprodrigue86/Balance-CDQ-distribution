@@ -1063,7 +1063,15 @@ function confirmedConformityV2776(file,clientId){
  if(indexed&&listedRow&&indexed!==listedRow)return null;
  return indexed||listedRow;
 }
-window.cdqBalanceListV2638={listTasks,cancelCheck,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState};
+function desktopColumns(file,id){
+ if(!canRead()||!id||String(client())!==String(id))return null;
+ const read=equipment.confirmedRead(file,String(id));
+ const sig=read?.signature||equipment.confirmedSignature(file,String(id));
+ if(!sig)return null;
+ const values=JSON.parse(sig);
+ return Array.isArray(values)?{make:read?.metadata?.indicatorMake||'',model:read?.metadata?.indicatorModel||'',capacity:values[2]||'',division:values[3]||''}:null;
+}
+window.cdqBalanceListV2638={desktopColumns,listTasks,cancelCheck,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState};
 window.addEventListener('cdq:report-equipment-edited-v2746',event=>{if(owner!==calibrationIdentity().email)reset();if(canWrite())projection.edit(event.detail);});
 window.addEventListener('cdq:report-equipment-edit-ended-v2746',event=>{if(canRead())projection.ended(event.detail);});
 function retireEngineRowsV2754(id,accept){const k=key(id),pending=enginePendingRowsV2754.get(k);if(!pending)return;let retired=engineRetiredRequestsV2754.get(k);if(!retired)engineRetiredRequestsV2754.set(k,retired=new Set());for(const [reportId,row]of pending)if(accept(row)){pending.delete(reportId);if(row.saveId)retired.add(String(row.saveId));}const state=states.get(k);if(state)states.set(k,{...state,enginePendingRowsV2754:[...pending.values()]});}

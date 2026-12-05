@@ -69,3 +69,7 @@ html[data-cdq-icon-style="metal-music"] body #cdqSettingsModalV2294 .cdq-setting
   display:block!important;width:100%!important;height:100%!important;
   margin:0!important;padding:0!important;
 }
+
+html[data-cdq-icon-style="metal-music"] body svg:is([data-hd-artwork-v2963],[data-close-artwork-v2963]) {
+  filter:url(#cdq-icon-detail-2972)!important;
+}

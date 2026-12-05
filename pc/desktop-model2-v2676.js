@@ -52,12 +52,12 @@
   function layout(){
     const textScale=scale('Text',.85,1.25),iconScale=scale('Icon',.75,1.3),density=scale('General',.9,1.2);
     const iconSize=Math.round(44*iconScale),pcLabelSize=Math.round(15*textScale);
-    const narrow=innerWidth<1280,sidebar=narrow?Math.max(58,iconSize+24):Math.round(210*Math.max(1,textScale)),bannerHeight=Math.round(innerWidth*132/1536),top=bannerHeight+12,left=sidebar+22;
-    set(root,{'--cdq-pc-shell-top':top+'px'});
+    const narrow=innerWidth<1280,sidebar=narrow?Math.max(58,iconSize+24):Math.round(210*Math.max(1,textScale)),bannerHeight=Math.round(Math.min(124,Math.max(78,innerWidth*108/1500))),top=bannerHeight+12,left=sidebar+22;
+    set(root,{'--cdq-pc-shell-top':top+'px','--cdq-banner-logo-half':(bannerHeight*.90*(1983/793)/2)+'px'});
     set(root,{'--cdq-pc-left':left+'px','--cdq-pc-sidebar':sidebar+'px','--cdq-workspace-top':top+'px','--cdq-workspace-bottom':'10px','--cdq-pc-top':top+'px','--cdq-row-text-v2631':'15px','--cdq-row-date-v2631':'12px','--cdq-row-fileIcon-v2631':'28px','--cdq-row-rowMin-v2631':'48px','--cdq-row-rowY-v2631':'7px','--cdq-row-rowLeft-v2631':'12px','--cdq-row-rowRight-v2631':'12px','--cdq-row-rowGap-v2631':'10px','--cdq-pc-text':String(textScale),'--cdq-pc-icon':String(iconScale),'--cdq-pc-row-min':Math.round(48*density)+'px','--cdq-pc-art-v2871':iconSize+'px','--cdq-pc-label-v2871':pcLabelSize+'px','--cdq-pc-action-height-v2874':Math.max(52,iconSize+16)+'px'});
     const bannerBorder=root.dataset.cdqBackgroundV2793==='leather'?{}:{border:'0'};
     if(root.dataset.cdqBackgroundV2793==='leather')$('#appHeader')?.style.removeProperty('border');
-    set($('#appHeader'),{'position':'fixed','top':'0','left':'0','right':'0','width':'100%','height':bannerHeight+'px','min-height':'0','max-height':'none','margin':'0','padding':'0','z-index':'2000','border-radius':'0',...bannerBorder,'overflow':'hidden','display':'flex','visibility':'visible','opacity':'1','transform':'none','zoom':'1'});
+    set($('#appHeader'),{'position':'fixed','top':'0','left':'10px','right':'10px','width':'calc(100% - 20px)','box-sizing':'border-box','height':bannerHeight+'px','min-height':'0','max-height':'none','margin':'0','padding':'0','z-index':'2000','border-radius':'0',...bannerBorder,'border':'1px solid #315b85','overflow':'hidden','display':'flex','visibility':'visible','opacity':'1','transform':'none','zoom':'1'});
     const nav=$('.bottom-nav');if(nav&&nav.parentElement!==document.body)document.body.append(nav);
     set(nav,{'position':'fixed','top':top+'px','left':'10px','right':'auto','bottom':'10px','width':sidebar+'px','height':'auto','min-height':'0','max-height':'none','display':'flex','flex-direction':'column','grid-auto-flow':'row','padding':narrow?'4px':'7px','gap':'3px','margin':'0','transform':'none','zoom':'1','overflow-y':'auto','overflow-x':'hidden','border':'1px solid var(--cdq-line)','border-radius':'10px','z-index':'2000','box-sizing':'border-box'});
     for(const b of all('.bottom-nav > .bottom-nav-item,.bottom-nav > #cdqPcSettingsNavV2871')){
@@ -107,6 +107,7 @@
     }
     const folders=scope===document?all('#filesContainer .folder-header'):[...(scope.matches('.folder-header')?[scope]:[]),...all('.folder-header',scope)];
     for(const row of folders)installRowActions(row);
+    window.cdqDesktopColumns?.scheduleColumns();
   }
   // PC only: keep the real Settings action in its original toolbar for event listeners,
   // but present a single proxy in the sidebar. Never add a workspace route: the

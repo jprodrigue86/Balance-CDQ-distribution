@@ -1007,6 +1007,9 @@ try{
       // second PDF or overwriting any existing identity/measurement.
       const sandboxDocument=doc,generation=documentGenerationV2730,epoch=pdfWorkV2729().stats().epoch,values=initialValuesV2730,locked=readOnly,preparedDraft=initialPreparedDraftV2730;
       const sandbox=await sandboxReady;
+      if ((data.objects instanceof Map ? data.objects.has('essai_cdq_etendue_verifiee') : data.objects?.essai_cdq_etendue_verifiee) && data.docInfo?.actions) {
+        await updateLegacyFloorActions(data.docInfo.actions);
+      }
       await hydrateNativeKitV2819(sandboxDocument,data.objects);
       if(doc!==sandboxDocument||!readerOpeningLeaseIsCurrentV2730({generation,currentGeneration:documentGenerationV2730,epoch,currentEpoch:pdfWorkV2729().stats().epoch,closed}))throw Error('Le compte ou le rapport a changé pendant son ouverture.');
       const defaults=!reportSnapshotV2754&&['cuve3','tremie3'].includes(reportEngineV2754?.family)?{points_test:{value:'3 points'}}:null;
@@ -1122,3 +1125,5 @@ try{
   await Promise.all([pdfWorker.promise,sandboxReady]);tell({type:'CDQ_READER_READY'});
 }catch(e){const message=String(e?.message||e||'Initialisation impossible.').slice(0,500);console.error('CDQ_READER_INIT_FAILED_V2730',message);fail(new Error(message));tell({type:'CDQ_READER_INIT_FAILED_V2731',error:message});$('empty').textContent='Le lecteur n’a pas pu démarrer. Fermez puis mettez à jour l’application.';}
 
+
+import {updateLegacyFloorActions} from './legacy-floor-actions.mjs';

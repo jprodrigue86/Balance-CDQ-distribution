@@ -45,6 +45,53 @@ export function capacityErrorV2874(value,capacity,unit=''){
   if(!load)return 'Entrez une charge positive ou nulle, avec une unité valide.';
   return less(max,load)?'La charge ou l’étendue vérifiée ne doit pas dépasser la capacité maximale de '+String(capacity).trim()+(unit?' '+unit:'')+'.':'';
 }
+// Select full physical blocks using exact masses. The unit printed on a
+// report can differ from the unit of the technician's test weights.
+function blockTargets(range,reportUnit,e,family){
+  const blockGrams=family==='plancher'?20000n:['camion','train'].includes(family)?500000n:0n;
+  if(!blockGrams||!reportUnit)return null;
+  const block=div(ratio(blockGrams),reportUnit);
+  const blockCount=div(range,block);
+  if(blockCount.n<4n*blockCount.d)return null;
+  const targets=indices=>indices.map(i=>mul(block,ratio(i)));
+  const usable=loads=>loads.every(p=>aligned(p,e)&&textNumber(p)!==null);
+  if(family==='plancher' && blockCount.n===10n && blockCount.d===1n){
+    const approved=targets([1n,2n,4n,6n,8n,10n]);
+    if(usable(approved))return approved;
+  }
+  let printable=null;
+  for(const count of [6n,5n,4n]){
+    if(blockCount.n%(blockCount.d*count)!==0n)continue;
+    const blocksPerPoint=blockCount.n/(blockCount.d*count);
+    const loads=targets(Array.from({length:Number(count)},(_,i)=>BigInt(i+1)*blocksPerPoint));
+    if(!usable(loads))continue;
+    if(loads.every(p=>p.d===1n))return loads;
+    printable??=loads;
+  }
+  if(printable)return printable;
+  if(!aligned(range,e)||!textNumber(range))return null;
+  // Find the smallest whole-block group that the scale can display exactly.
+  const perIncrement=e?div(block,e).d:1n;
+  const perDecimal=ratio(block.n*10n**12n,block.d).d;
+  const blocksPerGroup=perIncrement/gcd(perIncrement,perDecimal)*perDecimal;
+  const group=mul(block,ratio(blocksPerGroup));
+  const span=div(range,group);
+  const lastInterior=(span.n-1n)/span.d;
+  const count=lastInterior>=5n?6n:lastInterior+1n;
+  if(count<4n)return null;
+  const loads=[];
+  let previous=0n;
+  for(let i=1n;i<count;i++){
+    const denominator=span.d*count;
+    const nearest=(2n*span.n*i+denominator)/(2n*denominator);
+    const maximum=lastInterior-(count-1n-i);
+    const next=nearest>maximum?maximum:nearest<=previous?previous+1n:nearest;
+    loads.push(mul(group,ratio(next)));
+    previous=next;
+  }
+  loads.push(range);
+  return usable(loads)?loads:null;
+}
 export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=''}={}){
   const fields=new Set(names.map(rangeFieldNameV2819)),loads=[...fields].filter(n=>/^charge_point_\d+_charge_utilisee(?:_2)?$/.test(n));
   const precision=family==='precision'||fields.has('type_plateau')||fields.has('_cdq_precision12_last_focus');
@@ -79,17 +126,25 @@ export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=
     start=Math.min(start,candidates.length-3);
     points=[...candidates.slice(start,start+3).map(c=>c.p),...Array.from({length:4},(_,i)=>mul(quarter,ratio(BigInt(i+1))))];
   }else{
+    // Older floor forms expose the same first-party field names before their
+    // optional report-engine context is loaded.
+    const kind=family || names.familyHint || (names.includes('essai_cdq_etendue_verifiee')?'plancher':extraRow?'camion':'');
+    points=blockTargets(range,reportUnit,e,kind);
+    let fractional;
     for(const count of [6,5,4]){
+      if(points)break;
       const step=div(range,ratio(BigInt(count)));
       if((step.n*10n)%step.d===0n && aligned(step,e)){
-        points=Array.from({length:count},(_,i)=>mul(step,ratio(BigInt(i+1))));
-        break;
+        const candidate=Array.from({length:count},(_,i)=>mul(step,ratio(BigInt(i+1))));
+        if(step.d===1n){points=candidate;break;}
+        fractional??=candidate;
       }
       if(count===6 && reportUnit?.n===1000n && reportUnit.d===1n && range.n===200n && range.d===1n){
         const approved=[20n,40n,80n,120n,160n,200n].map(n=>ratio(n));
         if(approved.every(p=>aligned(p,e))){points=approved;break;}
       }
     }
+    points??=fractional;
     if(!points)return null;
   }
   if(points.some(p=>!aligned(p,e)))return null;
@@ -97,7 +152,12 @@ export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=
 }
 
 export function installVerifiedRangeV2756({surface,names,enabled,read,write,changed,family=()=>'',commitDependency}){
-  const sourceNames=names;names=()=>{const all=sourceNames();return Object.assign(all.map(rangeFieldNameV2819),{identity:all.identity||all});};
+  const sourceNames=names;
+  names=()=>{
+    const all=sourceNames();
+    const familyHint=all.includes('essai_cdq_etendue_verifiee')?'plancher':'';
+    return Object.assign(all.map(rangeFieldNameV2819),{identity:all.identity||all,familyHint});
+  };
   let identity=null,eligible=false,writing=false;const owned=new Map(),manual=new Set();
   let dependencyEpoch=0;
   const loadName=/^charge_point_\d+_charge_utilisee(?:_2)?$/;

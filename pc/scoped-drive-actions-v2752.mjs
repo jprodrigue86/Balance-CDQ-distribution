@@ -1,7 +1,7 @@
 // The trusted CDQ page obtains this short-lived policy from the authenticated
 // server. Google OAuth remains private to the existing Drive client. This is
 // an application policy check, not a signed grant for an untrusted client.
-export const SCOPED_DRIVE_ROOTS_V2752=Object.freeze(['1cU0ekKqfuf9nOytUsnH1Mbljx8gWWe77','1F7rgU20Hc1PmjxQHY7ALTqkqArN6RSsf']);
+export const SCOPED_DRIVE_ROOTS_V2752=Object.freeze(['1TIliCHU0WW08q51iWzSOyaSbV5p-QlGJ','1F7rgU20Hc1PmjxQHY7ALTqkqArN6RSsf']);
 const folderMime='application/vnd.google-apps.folder',shortcutMime='application/vnd.google-apps.shortcut';
 const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{10,200}$/.test(id);
 export function scopedDriveErrorV2752(message,code='CDQ_DRIVE_DELETE_REFUSED'){const error=Error(message);error.code=code;return error;}

@@ -56,27 +56,31 @@ export function installWeightsControlsV2871({surface,doc,fields,writeReference})
    return;
   }
   if(event.target.name==='date_prochain')automatic=!event.target.value;
-  if(['date_etalonnage','frequence'].includes(event.target.name))calculate();
+  if(event.target.name==='frequence')calculate(true);
+  else if(event.target.name==='date_etalonnage')calculate();
  },{signal});
  function open(name){
   if(name==='date_etalonnage'){
    const today=weightsToday();
+   write(name,today);
    for(let i=1;i<=5;i++){
     const prefix='balance_'+String(i).padStart(2,'0')+'_';
     if(['01','02','03','04','05'].some(column=>read(prefix+column).trim())&&definitions(prefix+'06').length){
      write(prefix+'06',today);
     }
    }
+   calculate(true);
+   return;
   }
-  if(dialog)dialog.remove();dialog=document.createElement('dialog');dialog.setAttribute('aria-label',name==='date_prochain'?'Prochain étalonnage':name==='date_approbation'?'Date d’approbation':'Date d’étalonnage');
+  if(name==='date_prochain'){calculate(true);return;}
+  if(dialog)dialog.remove();dialog=document.createElement('dialog');dialog.setAttribute('aria-label','Date d’approbation');
   dialog.style.cssText='max-width:90vw;padding:20px;border:1px solid #6db8c9;border-radius:10px;background:#fff;color:#102951;';
   const label=document.createElement('label');label.textContent=dialog.getAttribute('aria-label');const picker=document.createElement('input');picker.type='date';picker.value=iso(read(name))||weightsToday();picker.style.cssText='display:block;font:inherit;padding:10px;margin:12px 0';label.append(picker);dialog.append(label);
   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';dialog.append(row);
   const close=()=>{dialog?.close();dialog?.remove();dialog=null;};
   const button=(text,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='padding:10px;font:inherit';b.onclick=action;row.append(b);};
   button('Aujourd’hui',()=>{picker.value=weightsToday();});
-  if(name==='date_prochain')button('Calculer',()=>{const value=calculate(true);if(value)close();else picker.setCustomValidity('Renseignez la date d’étalonnage et la fréquence.');picker.reportValidity();});
-  button('Appliquer',()=>{if(!weightsDateParts(picker.value)){picker.setCustomValidity('Choisissez une date valide.');picker.reportValidity();return;}if(name==='date_prochain')automatic=false;write(name,picker.value);if(name==='date_etalonnage')calculate();close();});
+  button('Appliquer',()=>{if(!weightsDateParts(picker.value)){picker.setCustomValidity('Choisissez une date valide.');picker.reportValidity();return;}write(name,picker.value);close();});
   button('Annuler',close);picker.oninput=()=>picker.setCustomValidity('');dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);dialog.showModal();picker.focus();
  }
  function refresh(){

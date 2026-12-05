@@ -209,7 +209,14 @@ function syncHome(){
     $('[data-client-list]',actions).onclick=()=>{if(companyId()&&canRead())window.cdqBalanceListV2638?.menu?.();};
   }
   if(actions){for(const [attr,key,label]of [['data-client-folder','newfolder','Nouveau dossier'],['data-client-list','list','Liste de balances'],['data-client-report','report','Nouveau rapport']]){const b=actions.querySelector('['+attr+']'),theme=iconTheme(),signature=theme+'|2799';if(b&&b.dataset.materialDrawing!==signature){const art=window.cdqMaterialIconV2799?.(key,theme)||workspaceIcon(key,theme);b.innerHTML='<span class="cdq-material-client-icon" aria-hidden="true">'+art+'</span><span>'+label+'</span>';b.dataset.materialDrawing=signature;}}}
-  if(actions){const hidden=!!active||!companyId()||!canRead();if(actions.hidden!==hidden)actions.hidden=hidden;$('[data-client-folder]',actions).disabled=!canWrite();$('[data-client-report]',actions).disabled=!canWrite();}
+  if(actions){
+    const selected=!!companyId(), read=canRead(), write=canWrite();
+    const hidden=!!active||!read;
+    if(actions.hidden!==hidden)actions.hidden=hidden;
+    $('[data-client-folder]',actions).disabled=!selected||!write;
+    $('[data-client-report]',actions).disabled=!selected||!write;
+    $('[data-client-list]',actions).disabled=!selected||!read;
+  }
 }
 function drivePage(){return page(pageByRoute.dossier,driveState.mode==='favorites'?'Favoris':'Dossiers','Dossiers partagés CDQ');}
 const trashAccount=()=>String(window.cdqGoogleDefaultAccountV2294?.()||localStorage.getItem('cdqDefaultGoogleAccountV2294')||calibrationIdentity().email||'').trim().toLowerCase();

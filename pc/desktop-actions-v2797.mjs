@@ -48,7 +48,8 @@ function open(row,point){
  for(const original of originals){
   if(original.classList.contains('copy')||original.classList.contains('move'))continue;
   const label=original.classList.contains('delete')?'Corbeille':original.querySelector('.cdq-action-label-v2655')?.textContent||original.textContent||original.getAttribute('aria-label');
-  add(label,()=>original.click(),original.disabled);
+  const isPhoto=original.classList.contains('photo')||/^(?:[^\p{L}]+)?photo$/iu.test(String(label).trim());
+  add(isPhoto?'Photo':label,()=>original.click(),original.disabled);
  }
  if(!menu.children.length){close();return;}
  document.body.append(menu);const r=point||row.getBoundingClientRect();

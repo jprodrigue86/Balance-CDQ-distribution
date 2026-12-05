@@ -1,1 +1,1 @@
-export const LAYOUT2950=Object.freeze({"poids":{"modeleId":"poids","path":"assets/templates/pdf-modeles-2950/poids.pdf","sha256":"18020beaaef75bb267d7b324906b7129679e8ec22301cf4028dcdad386bdd5e4","taille":234884,"version":2754}});
+export const LAYOUT2950=Object.freeze({"poids":{"modeleId":"poids","path":"assets/templates/pdf-modeles-2950/poids.pdf","sha256":"732dd29f8a15513c86677726caec7476fd08797d7e1b8d9ad3ce1c6151231fe6","taille":234476,"version":2754}});
