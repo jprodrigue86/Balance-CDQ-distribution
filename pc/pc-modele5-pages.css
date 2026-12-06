@@ -1,0 +1,77 @@
+@layer pcModele5 {
+html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+  /* Recherche et cartes de départ. Les résultats, fiches et commandes de reprise restent natifs. */
+  & :is(.cdq-cal-search,#cdqImHomeSearch) {display:block!important;width:100%!important;height:46px!important;min-height:46px!important;box-sizing:border-box!important;border:var(--m5-line)!important;border-radius:12px!important;background:#101010 url('./assets/theme-blue-2965/search.webp') 15px center/21px 21px no-repeat!important;color:#f5f5f5!important;padding:0 14px 0 47px!important;font:400 calc(14px * var(--cdq-pc-text))/1.2 Arial,sans-serif!important;margin:0!important}
+  & :is(.cdq-cal-search,#cdqImHomeSearch,.cdq-pc-file-search input)::placeholder {color:#bcbcbc!important;opacity:1!important}
+  & .cdq-cal-grid[data-cal-results] {margin-top:calc(var(--m5-gap) + 3px)!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--m5-gap)!important}
+  & [data-cal-results]>.cdq-cal-card {min-height:calc(144 * var(--m5-unit))!important;min-width:0!important;padding:16px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;text-align:center!important;background:#101010!important;color:#f5f5f5!important;border:var(--m5-line)!important;border-radius:18px!important}
+  & [data-cal-results]>.cdq-cal-card strong {max-width:18ch!important;font:700 calc(24px * var(--cdq-pc-text))/1.22 Arial,sans-serif!important}
+  & .cdq-cal-scan-v2668 {text-align:center!important;margin:calc(var(--m5-gap) + 2px) 0 0!important}
+  & [data-cal-scan] {width:min(335px,100%)!important;height:auto!important;min-height:44px!important;padding:8px!important;text-align:center!important;border:var(--m5-line)!important;border-radius:13px!important;box-sizing:border-box!important}
+  & [data-cal-scan] strong {font-size:13px!important}
+  & :is(.cdq-cal-body,.cdq-im-body) small,& .cdq-cal-discovery-status {color:#a9a9a9!important}
+  & .cdq-cal-scan-actions {justify-content:center!important}
+  & .cdq-cal-card:is([data-cal-scan],[data-cat],[data-cal-passwords]) small {font-weight:400!important;font-size:12px!important;color:#a9a9a9!important}
+  & #cdqImBody:has(#cdqImHomeSearch) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto minmax(min-content,1fr) auto!important;align-content:stretch!important;gap:var(--m5-gap)!important}
+  & #cdqImBody:has(#cdqImHomeSearch)>.cdq-im-searchrow {grid-column:1/-1!important;grid-row:1!important;grid-template-columns:minmax(0,1fr) 46px!important;margin:0!important;gap:8px!important}
+  & #cdqImBody>.cdq-im-tiles {grid-area:2/1/3/-1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--m5-gap)!important;margin:0!important}
+  & .cdq-im-tiles>.cdq-im-tile {height:calc(126 * var(--m5-unit))!important;min-height:78px!important;max-height:none!important;min-width:0!important;display:flex!important;align-items:center!important;text-align:left!important;justify-content:flex-start!important;gap:calc(17 * var(--m5-unit))!important;padding:calc(23 * var(--m5-unit))!important;border:var(--m5-line)!important;border-radius:18px!important;background:#101010!important;color:#f5f5f5!important;font-family:Arial,sans-serif!important}
+  & .cdq-im-tile strong {font-size:calc(19px * var(--cdq-pc-text))!important} & .cdq-im-tile small {font-size:12px!important;font-weight:400!important}
+  & .cdq-im-tile .ico {width:32px!important;height:32px!important;flex:0 0 32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;border:0!important;background:transparent!important;text-shadow:none!important;box-shadow:none!important}
+  & .cdq-im-tile .ico :is(svg,img) {width:100%!important;height:100%!important;object-fit:contain!important}
+  & #cdqImBody:has(#cdqImHomeSearch)>.cdq-im-section {grid-row:3!important;min-width:0!important;margin:0!important;padding:17px!important;border:var(--m5-line)!important;background:var(--m5-lines) #101010!important}
+  & .cdq-im-sectionhead h3 {font:700 17px/1.2 Arial,sans-serif!important;color:#f5f5f5!important}
+  & .cdq-im-section>.cdq-im-card {border:0!important;border-radius:0!important}
+  & #cdqImBody>.m5-label-tools {grid-column:1/-1!important;grid-row:4!important;font:600 13px/1.2 Arial,sans-serif;color:#ccc} & .m5-label-tools summary {padding:7px 2px;cursor:pointer}
+  & #cdqImStatus:empty {display:none!important}
+  /* Factures : deux panneaux, champs éditables, revue OCR et sauvegarde existantes. */
+  & .cdq-invoice-shell {display:flex!important;flex-flow:column nowrap!important;align-items:stretch!important;gap:var(--m5-gap)!important;scrollbar-gutter:auto!important}
+  & .cdq-invoice-shell>* {flex:0 0 auto!important;margin:0!important;box-sizing:border-box!important}
+  & .cdq-invoice-tech {padding:0 2px!important;min-height:29px!important;height:auto!important;border:0!important;gap:12px!important}
+  & .cdq-invoice-tech div {display:flex!important;align-items:baseline!important;gap:12px!important} & .cdq-invoice-tech small {color:#f5f5f5!important;font-size:13px!important} & .cdq-invoice-tech strong {font-size:13px!important;font-weight:500!important;color:#a9a9a9!important}
+  & :is(.cdq-invoice-tech>svg,.cdq-invoice-tech>em,.cdq-invoice-panel h3>svg,.cdq-invoice-empty>svg,.cdq-invoice-fields label>span>svg) {display:none!important}
+  & #cdqInvoicePageV2590:not([data-cdq-preview-v2632]) .cdq-invoice-main {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:var(--m5-gap)!important;min-height:calc(290 * var(--m5-unit))!important}
+  & :is(.cdq-invoice-photo,.cdq-invoice-ocr) {display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;padding:var(--m5-pad)!important;gap:11px!important}
+  & .cdq-invoice-panel h3 {color:#f5f5f5!important;font:700 17px/1.2 Arial,sans-serif!important;margin:0!important}
+  & .cdq-invoice-preview {flex:1 1 auto!important;width:100%!important;height:calc(166 * var(--m5-unit))!important;min-height:80px!important;max-height:36dvh!important;aspect-ratio:auto!important;background:#101010!important;border:1px dashed #2f4c68!important;border-radius:12px!important;box-sizing:border-box!important}
+  & .cdq-invoice-empty {font-size:13px!important;color:#a9a9a9!important;padding:6px!important}
+  & .cdq-invoice-photo-actions {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+  & :is(.cdq-invoice-photo-actions button,button[data-inv-analyze],button[data-inv-save]) {display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;box-sizing:border-box!important;min-width:0!important;min-height:42px!important;padding:6px 8px!important;font:600 calc(13px * var(--cdq-pc-text))/1.2 Arial,sans-serif!important;border:var(--m5-line)!important;background:#101010!important}
+  & :is(.cdq-invoice-photo-actions button,[data-inv-analyze],[data-inv-save])>svg {height:var(--m5-btn-art)!important;width:var(--m5-btn-art)!important;min-width:var(--m5-btn-art)!important;flex:0 0 auto!important}
+  & [data-inv-analyze] {margin:0!important}
+  & .cdq-invoice-detected {order:2!important;margin:0!important;background:#161616!important;color:#bcbcbc!important;border-color:#284056!important}
+  & .cdq-invoice-detected[data-state=idle]:not(:has([data-ocr-crop])) {font-size:12px!important}
+  & .cdq-invoice-fields {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}
+  & .cdq-invoice-fields label {font:600 14px/1.2 Arial,sans-serif!important;min-width:0!important}
+  & .cdq-invoice-fields label>span {height:43px!important;border:var(--m5-line)!important;background:#101010!important;margin-top:8px!important;border-radius:11px!important}
+  & .cdq-invoice-fields input {font:500 15px/1 Arial,sans-serif!important;padding:0 12px!important;color:#f5f5f5!important;box-sizing:border-box!important}
+  & .cdq-invoice-category {padding:14px 16px!important}
+  & .cdq-invoice-category h3 {font-size:15px!important;margin:0 0 10px!important}
+  & .cdq-invoice-category-buttons {display:grid!important;grid-template-columns:.85fr .75fr 1.1fr 1.45fr .9fr .65fr!important;gap:8px!important}
+  & .cdq-invoice-category button {min-height:35px!important;font-size:0!important;background:#101010!important;border:var(--m5-line)!important;border-radius:10px!important;padding:4px!important}
+  & .cdq-invoice-category button span {display:inline!important;font:600 12px/1.1 Arial,sans-serif!important;margin:0!important} & .cdq-invoice-category button br {display:none!important}
+  & .cdq-invoice-category button.active,& [role=tab][aria-selected=true] {border-color:#2d68af!important;background:#12171c!important}
+  & button[data-inv-save] {width:min(245px,100%)!important;align-self:flex-end!important;color:#f5f5f5!important;border-color:#2d68af!important;background:#12171c!important}
+  & [data-inv-status]:empty {display:none!important}
+  & .cdq-invoice-saved {flex:1 0 105px!important;padding:15px 16px!important;background:var(--m5-lines) #101010!important} & .cdq-invoice-saved h3 {font-size:16px!important}
+  & #cdqInvoicePageV2590[data-cdq-preview-v2632] .cdq-invoice-shell>:not([data-preview-v2632]) {display:none!important}
+  /* Calcul : le code métier contrôle hidden et aria-selected; les panneaux inactifs ne sont pas affichés. */
+  & .cdq-calcul-tabs-v2668 {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;position:static!important;width:100%!important;margin:0 0 var(--m5-gap)!important;padding:0!important;border:0!important;background:none!important;overflow:visible!important}
+  & .cdq-calcul-tabs-v2668 button {min-width:0!important;width:100%!important;min-height:45px!important;padding:4px 9px!important;white-space:normal!important;text-align:center!important;line-height:1.15!important;font:600 13px Arial,sans-serif!important;border:var(--m5-line)!important;border-radius:13px!important;color:#f5f5f5!important}
+  & #cdqCalculPageV2638 [role=tabpanel] {padding:calc(23 * var(--m5-unit))!important;border-radius:17px!important}
+  & #cdqCalculPageV2638 [role=tabpanel][hidden] {display:none!important}
+  & #cdqCalculPageV2638 h3 {font:700 calc(21px * var(--cdq-pc-text))/1.2 Arial,sans-serif!important;margin:0 0 18px!important}
+  & #cdqCalculPageV2638 .cdq-workspace-hint {font-weight:400!important;font-size:13px!important;color:#a9a9a9!important}
+  & #cdqCalculPageV2638 .cdq-workspace-grid {display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:21px 19px!important}
+  & #cdqCalculPageV2638 label {display:grid!important;gap:8px!important;font:600 14px/1.2 Arial,sans-serif!important;color:#f5f5f5!important}
+  & #cdqCalculPageV2638 :is(input,select) {height:46px!important;min-height:46px!important;font:500 calc(17px * var(--cdq-pc-text))/1.2 Arial,sans-serif!important;padding:0 13px!important;background:#101010!important;color:#f5f5f5!important;border:var(--m5-line)!important}
+  & #cdqCalculPageV2638 .cdq-workspace-actions {margin:22px 0 0!important}
+  & #cdqCalculPageV2638 .cdq-workspace-actions>button {min-width:109px!important;min-height:43px!important;border:1px solid #2d68af!important;background:#12171c!important;font:600 14px Arial,sans-serif!important}
+  & .cdq-drive-toolbar {display:flex!important;flex-wrap:wrap!important;gap:9px!important}
+  & .cdq-drive-toolbar>button {display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:43px!important}
+  & .cdq-drive-toolbar .cdq-drive-action-icon,& .cdq-drive-toolbar .cdq-drive-action-icon svg {display:inline-grid!important;place-items:center!important;width:var(--m5-btn-art)!important;height:var(--m5-btn-art)!important;flex:none!important}
+  @media(max-width:920px) { & .cdq-im-tiles>.cdq-im-tile {padding:12px!important;gap:8px!important} & .cdq-im-tile strong {font-size:16px!important} }
+  @media(max-width:720px) { & #cdqInvoicePageV2590:not([data-cdq-preview-v2632]) .cdq-invoice-main,& #cdqCalculPageV2638 .cdq-workspace-grid {grid-template-columns:1fr!important} & .cdq-invoice-category-buttons {grid-template-columns:repeat(3,minmax(0,1fr))!important} & .cdq-im-tiles,& [data-cal-results] {grid-template-columns:repeat(2,minmax(0,1fr))!important} }
+  @media(max-width:580px) { & #cdqImBody:has(#cdqImHomeSearch) {display:flex!important;flex-direction:column!important} & .cdq-cal-grid[data-cal-results] {grid-template-columns:1fr!important} & #cdqImBody .cdq-im-tiles,.cdq-calcul-tabs-v2668 {grid-template-columns:repeat(2,minmax(0,1fr))!important} }
+}
+}

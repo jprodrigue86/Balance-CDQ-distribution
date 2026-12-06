@@ -1,3 +1,4 @@
+import {isWeightsV6FieldsV2866 as contactWeightForm,weightsCreationIdentityV2866 as contactWeightValues} from './report-field-aliases-v2819.mjs';
 import {LAYOUT2950} from './working-layout-2950.mjs';
 import {LAYOUT2949} from './working-layout-2949.mjs';
 import {LAYOUT2946} from './working-layout-2946.mjs';
@@ -180,7 +181,8 @@ let initialValuesV2730=null,initialAppliedV2730=false,initialUpdatesV2730=[],ini
 // V27.79: only a brand-new report may adopt the signed-in technician.
 const cdqNewReportIdentityV2779=()=>initialPreparedDraftV2730&&!reportSnapshotV2754&&!resumeSavedV2767?.fields;
 function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraft=false){
-  const updates=[];if(locked)return updates;
+  const updates=[];if(locked||reportSnapshotV2754||resumeSavedV2767?.fields)return updates;
+  if(preparedDraft&&contactWeightForm(data.objects))values=contactWeightValues(values,data.objects);
   for(const [name,value] of Object.entries(values||{})){
     const weights=!!(data.objects?.get?.('poids_14_06')||data.objects?.poids_14_06);
     const weightDate=name==='date_etalonnage'&&weightsDateParts(value)&&weights;

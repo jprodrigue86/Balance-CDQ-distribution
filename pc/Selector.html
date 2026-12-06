@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="29.72" data-cdq-pc-release="203d8e5c574918b51b3e23c3c455c99f7f75d741ee2f15cf691d498fe6023a50">
+<html data-cdq-pc-version="29.73" data-cdq-pc-release="7a6c4faa86a64ab2a96e73c699752d0ec378cfd2139683aebb61823d2860faf6">
 <head>
 <script src="./desktop-boot-v2676.js"></script>
+<link rel="stylesheet" href="./pc-modele5.css">
+<link rel="stylesheet" href="./pc-modele5-pages.css">
+<link rel="stylesheet" href="./pc-modele5-etats.css">
 <script src="./pc-update.js"></script>
 <script id="cdq-durable-resume-v2751">
 window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,read=()=>''}={}){
@@ -953,7 +956,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="2026.12.04-v29.72-pc-shared">
+<meta name="cdq-package-build" content="29.73-pc-home-frame-r6">
 
 
 <script id="cdqBridgeV23">
@@ -1007,7 +1010,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'2026.12.04-v29.72-pc-shared'
+    build:'29.73-pc-home-frame-r6'
   });
 }
 
@@ -1020,7 +1023,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'2026.12.04-v29.72-pc-shared'
+        build:'29.73-pc-home-frame-r6'
       });
     }
   } catch(e) {}
@@ -6658,7 +6661,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 
 
 <header class="app-header app-header-banner" id="appHeader"><svg class="cdq-material-header-frame" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="cdqMaterialHeaderClipV2799" clipPathUnits="objectBoundingBox"><path transform="scale(.001 .004761904762)" d="M 35 2 H 965 Q 998 2 998 35 V 155 Q 998 182 973 182 H 870 Q 852 182 838 194 L 829 201 Q 819 208 800 208 H 200 Q 181 208 171 201 L 162 194 Q 148 182 130 182 H 27 Q 2 182 2 155 V 35 Q 2 2 35 2 Z"/></clipPath></defs><path d="M 35 2 H 965 Q 998 2 998 35 V 155 Q 998 182 973 182 H 870 Q 852 182 838 194 L 829 201 Q 819 208 800 208 H 200 Q 181 208 171 201 L 162 194 Q 148 182 130 182 H 27 Q 2 182 2 155 V 35 Q 2 2 35 2 Z" fill="none" stroke="#a6aaad" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>
-  <img class="header-metal-banner" src="./bundles/balance-cdq/v25.17/banner-original.webp" alt="Bannière Balance CDQ heavy metal">
+  <img class="header-metal-banner" src="./assets/material-v2799/logo.png" alt="Balance CDQ — Centre-du-Québec">
 </header>
 
 
@@ -8476,13 +8479,16 @@ function appliquerDroitsRoleInterface(){
   });
 }
 
+let cdqCompanyListMutation=0,cdqListSuperseded2972=null;
 function chargerClients(forceRefresh, initialCompanies){
+  const listMutation=cdqCompanyListMutation;
   const force=!!forceRefresh, email=String(utilisateurCourantEmail||'');
   const sequence=chargerClients.sequence=(chargerClients.sequence||0)+1;
   let shown=false,settle;
   const ready=new Promise(resolve=>{settle=resolve;});
   window.cdqClientsReadyV2658=ready;
-  const current=()=>sequence===chargerClients.sequence&&cdqAccessState==='ready'&&window.cdqDriveEntryV2632.canRead()&&email===String(utilisateurCourantEmail||'');
+  cdqListSuperseded2972=()=>settle({ok:email===String(utilisateurCourantEmail||''),email,superseded:true});
+  const current=()=>listMutation===cdqCompanyListMutation&&sequence===chargerClients.sequence&&cdqAccessState==='ready'&&window.cdqDriveEntryV2632.canRead()&&email===String(utilisateurCourantEmail||'');
   function apply(companies){
     if(!current())return;
     toutesLesCompagnies=(companies||[]).map(comp=>window.cdqClientRenameV2665?.overlay(comp)||comp).sort((a,b)=>String(a.nom||'').localeCompare(String(b.nom||''),'fr',{sensitivity:'base'}));
@@ -8742,10 +8748,12 @@ function filtrerCompagnies(){
 
 
 
+let cdqChoiceEpochField=0;
 function choisirCompagnie(
   compagnie
 ){
   if(!compagnie || !compagnie.id)return;
+  if(String(compagnie.id)!==String(compagnieSelectionnee||''))++cdqChoiceEpochField;
   if(!window.cdqInteractionTimingV2764?.active('client'))window.cdqInteractionTimingV2764?.start('client');
   if(String(compagnie.id)!==String(compagnieSelectionnee||''))quitterModeSelection();
 
@@ -8811,6 +8819,7 @@ function choisirCompagnie(
 
 
 function deselectionnerCompagnie(){
+  ++cdqChoiceEpochField;
 
   if(window.cdqFolderStateV2602)window.cdqFolderStateV2602.clear();
 
@@ -10175,6 +10184,7 @@ function creerLigneFichier(fichier){
   const ligne = document.createElement("div");
   ligne.className = "file-row";
   ligne.cdqDesktopSourceFile=fichier;
+  (window.cdqHeaderRows2972 ||= new WeakMap()).set(fichier,{row:ligne,client:String(compagnieSelectionnee??''),owner:String(utilisateurCourantEmail||'').trim().toLowerCase()});
   ligne.dataset.modification = fichier.dateModification || "";
   ligne.dataset.fileName = fichier.nom || "";
   ligne.dataset.fileType = fichier.type || "";
@@ -12362,7 +12372,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "2026.12.04-v29.72-pc-shared";
+  const CDQ_BUILD = "29.73-pc-home-frame-r6";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15473,7 +15483,7 @@ function cdqCheckUpdate(){
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "2026.12.04-v29.72-pc-shared";
+const CDQ_V19_BUILD = "29.73-pc-home-frame-r6";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -16245,7 +16255,8 @@ function reportRuntimeV2636(){
     cdqReaderGuardV2520(email);
     if(!['admin','technicien'].includes(utilisateurCourantRole))throw Error('Accès en lecture seule.');
   }
-  const contexts=new Map(),fallbackNames=new Map();
+  const contexts=new Map(),fallbackNames=new Map(),contactChanges2972=new Map();
+  window.addEventListener('cdq:client-contact-saved-v2866',e=>{const d=e.detail;if(d?.email&&d?.clientId){const k=d.email+':'+d.clientId;contactChanges2972.set(k,(contactChanges2972.get(k)||0)+1);}});
   function existingReportNamesV2731(clientId,folderId){
     // Snapshot only this destination before asynchronous work starts.
     let tree;try{tree=cacheContenuCompagnies[String(clientId)];}catch{return [];}
@@ -16254,15 +16265,13 @@ function reportRuntimeV2636(){
   }
   function peek(clientId){
     const email=cdqReaderOwnerV2520();guard(email);
-    let values={};try{values=JSON.parse(localStorage.getItem('cdq-client-context23:'+email+':'+clientId)||'{}');}catch{}
-    if(navigator.onLine!==false||!values.cdqContactRevisionV2866)values={};
-    return cdqCreationFieldsV2866({...values,client_nom:String(clientId)===String(compagnieSelectionnee)?String(nomCompagnieSelectionnee||''):String(values.client_nom||''),client_technicien:String(utilisateurCourantNomRapport||'').trim()});
+    return cdqCreationFieldsV2866({client_nom:String(compagnieSelectionnee??'')===String(clientId)?String(nomCompagnieSelectionnee??''):'',client_technicien:String(utilisateurCourantNomRapport||'').trim()});
   }
   function warm(clientId){
     if(!clientId)return Promise.resolve({});
     const email=cdqReaderOwnerV2520(),epoch=accessEpoch;guard(email,epoch);const key=email+':'+clientId,old=contexts.get(key);
-    if(old)return old.promise;
-    const entry={at:Date.now(),promise:Promise.resolve().then(()=>window.cdqCreationV2523.context(clientId)).then(values=>{guard(email,epoch);return values;}).catch(error=>{if(contexts.get(key)===entry)contexts.delete(key);throw error;})};
+    if(old&&old.choice===cdqChoiceEpochField)return old.promise;
+    const entry={choice:cdqChoiceEpochField,at:Date.now(),promise:Promise.resolve().then(()=>window.cdqCreationV2523.context(clientId)).then(values=>{guard(email,epoch);return values;}).catch(error=>{if(contexts.get(key)===entry)contexts.delete(key);throw error;})};
     entry.promise.finally(()=>{if(contexts.get(key)===entry)contexts.delete(key);}).catch(()=>{});
     contexts.set(key,entry);while(contexts.size>12)contexts.delete(contexts.keys().next().value);entry.promise.catch(()=>{});return entry.promise;
   }
@@ -16320,8 +16329,10 @@ function reportRuntimeV2636(){
   };
   window.cdqCreateReportV2636=async function(key,folderId,clientId,destinationName,requestId,options={}){
     const email=cdqReaderOwnerV2520(),epoch=accessEpoch;guard(email,epoch);
+    const startChoice=cdqChoiceEpochField, contactKey=email+':'+clientId, startContact=contactChanges2972.get(contactKey)||0;
+    const checkCreate=()=>{guard(email,epoch);if(startChoice!==cdqChoiceEpochField||String(compagnieSelectionnee??'')!==String(clientId)||(contactChanges2972.get(contactKey)||0)!==startContact)throw Error('La sélection ou les coordonnées ont changé. Rouvrez le rapport.');};checkCreate();
     if(key==='poids'){
-      const context=()=>{guard(email,epoch);if(String(compagnieSelectionnee||'')!==String(clientId))throw Error('Le client a changé.');};
+      const context=checkCreate;
       const {resolveWeightDestination}=await import('./weights-creation-v2871.mjs');
       const {calibrationRpc}=await import('./calibration-feedback-v2566.mjs');
       const {referencesForCreation}=await import('./weight-reference-settings.mjs');
@@ -16334,8 +16345,47 @@ function reportRuntimeV2636(){
       });
       context();
     }
+    // A report created from the client home belongs in its existing calibration-report folder.
+    // A deliberately opened subfolder keeps its explicit destination. Certificates keep
+    // their own independent weight-destination resolver above.
+    let reportFolderFromHome=false;
+    if(key!=='poids' && String(folderId)===String(clientId)){
+      const normalized=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .replace(/[’']/g,' ').trim().toLowerCase().replace(/\s+/g,' ');
+      const locate=root=>{
+        if(!root||String(root.id)!==String(clientId)||!Array.isArray(root.dossiers)||
+           root.charge===false||root.complete===false||root.partial||root.incomplete||
+           root.tronque||root.truncated||root.nextPageToken)
+          throw Error('Le dossier des rapports n’a pas été confirmé pour ce client.');
+        const matches=root.dossiers.filter(child=>/^rapports? d etalonnages?$/.test(normalized(child.nom||child.name)));
+        if(matches.length!==1||!matches[0].id||String(matches[0].id)===String(clientId))
+          throw Error('Le dossier Rapports d’étalonnages est absent ou ambigu. Aucun PDF créé.');
+        if(matches[0].parents&&
+           (matches[0].parents.length!==1||String(matches[0].parents[0])!==String(clientId)))
+          throw Error('Le dossier des rapports n’appartient pas au client sélectionné.');
+        return matches[0];
+      };
+      let root;
+      if(navigator.onLine===false){
+        root=cacheContenuCompagnies[String(clientId)];
+        if(!root)throw Error('Connectez Drive une fois pour mettre en cache le dossier des rapports.');
+      }else{
+        const {calibrationRpc}=await import('./calibration-feedback-v2566.mjs');checkCreate();
+        const reply=await calibrationRpc('obtenirContenuDossierParesseux',String(clientId),String(clientId));checkCreate();
+        if(reply?.ok===false||reply?.complete===false||reply?.partial||reply?.incomplete||
+           reply?.nextPageToken||(reply?.source&&String(reply.source).toLowerCase()!=='drive'))
+          throw Error('Drive n’a pas confirmé la liste des dossiers de ce client.');
+        root=reply?.contenu;
+      }
+      const destination=locate(root);checkCreate();
+      if(String(cdqDestinationCreationId())!==String(clientId))
+        throw Error('Le dossier ouvert a changé pendant la création. Réessayez.');
+      folderId=String(destination.id);
+      destinationName=String(destination.nom||destination.name||'Rapports d’étalonnages');
+      reportFolderFromHome=true;
+    }
     const existingNames=existingReportNamesV2731(clientId,folderId);
-    if(key==='poids' && navigator.onLine!==false){
+    if((key==='poids'||reportFolderFromHome) && navigator.onLine!==false){
       const {calibrationRpc}=await import('./calibration-feedback-v2566.mjs');
       const reply=await calibrationRpc('obtenirContenuDossierParesseux',folderId,clientId);
       guard(email,epoch);
@@ -16344,7 +16394,7 @@ function reportRuntimeV2636(){
       if(!folder || String(folder.id)!==String(folderId) || !Array.isArray(folder.fichiers) ||
          (reply.source && String(reply.source).toLowerCase()!=='drive') || reply.ok===false ||
          [reply,folder].some(v=>v.charge===false || v.complete===false || v.partial || v.incomplete || v.tronque || v.truncated || v.nextPageToken))
-        throw Error('Drive n’a pas confirmé les certificats déjà classés dans ce dossier.');
+        throw Error('Drive n’a pas confirmé les rapports déjà classés dans ce dossier.');
       for(const file of folder.fichiers)if(file.nom||file.name)existingNames.push(String(file.nom||file.name));
       destinationName=folder.nom||folder.name||destinationName;
     }
@@ -16356,7 +16406,7 @@ function reportRuntimeV2636(){
       const names=await import('https://jprodrigue86.github.io/Balance-CDQ-distribution/pc/report-name-v2648.mjs');guard(email,epoch);
       const fallbackId=JSON.stringify([email,clientId,folderId,key,requestId]);
       const name=fallbackNames.get(fallbackId)||names.nextNumberedReportNameV2731(t.name,existingNames);fallbackNames.set(fallbackId,name);
-      const result=await window.cdqBundledReportCopyV2636({...t,blob,clientId,folderId,requestId,name},email);guard(email,epoch);
+      checkCreate();const result=await window.cdqBundledReportCopyV2636({...t,blob,clientId,folderId,requestId,name},email);guard(email,epoch);
       // The compatibility blank and the visible report share one Drive file.
       // Replays keep the creation id; never use a legacy save that makes a copy.
       const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email+':'+requestId)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -16370,9 +16420,13 @@ function reportRuntimeV2636(){
       Promise.resolve().then(()=>{guard(email,epoch);return cdqV19PutRecord('document-pdf',result.id,{id:result.id,autoReportName:true,nom:final.nom||name,revision:final.revision,clientId,folderId,type:'PDF',taille:blob.size,blob});}).catch(error=>console.warn('CDQ cache de rapport différé. Drive confirmé:',result.id,error));
       guard(email,epoch);await cdqOpenPdfInternal(result.id);guard(email,epoch);fallbackNames.delete(fallbackId);return final;
     }
-    // Cached identity opens immediately; slow address discovery cannot hold the reader.
-    let prefill=key==='poids'?(await import('./report-field-aliases-v2819.mjs')).weightsCreationIdentityV2866(peek(clientId)):peek(clientId);
-    if(key==='poids')prefill=(await import('./weights-creation-v2871.mjs')).weightsInitialValuesV2871(prefill);guard(email);
+    // Resolve identity for this creation, before the copy can be saved or discarded.
+    // Do not collapse the separate R9 address fields as for a V6 weights form.
+    checkCreate();const selectionEpoch=startChoice;
+    const guardSelection=()=>{checkCreate();if(selectionEpoch!==cdqChoiceEpochField||String(compagnieSelectionnee??'')!==String(clientId))throw Error('Le client a changé.');};
+    let prefill=await warm(clientId);guardSelection();
+    if(key==='poids')prefill=(await import('./weights-creation-v2871.mjs')).weightsInitialValuesV2871(prefill);
+    guardSelection();
     // This is only the creation preamble. A normal session announcement must
     // still replay local rows when the Selector itself reloads.
     cdqPostToPwa({type:'CDQ_OFFLINE_SESSION',email,
@@ -16386,7 +16440,7 @@ function reportRuntimeV2636(){
       }
       window.addEventListener('message',receive);
       cdqPostToPwa({type:'CDQ_OFFLINE_CREATE_LOCAL',email,requestId,modeleId:key,weightRowsV2871:options.weightRowsV2871,weightSelectionV2872:options.weightSelectionV2872,referenceRows:options.referenceRows,clientId,folderId,destinationName,prefill,existingNames,open:true});
-      warm(clientId).then(async values=>{if(key==='poids')values=(await import('./report-field-aliases-v2819.mjs')).weightsCreationIdentityV2866(values);guard(email,epoch);cdqPostToPwa({type:'CDQ_OFFLINE_PREFILL_V2642',email,requestId,values});}).catch(()=>{});
+      // The issued creation already carries the resolved site; no late asynchronous overwrite.
     });
   };
 }
@@ -18228,11 +18282,11 @@ async function cdqOpenPdfInternal(id,preparedRecord){
     if(d.type==='CDQ_READER_OPENED'||d.type==='CDQ_PDF_OPENED_V2523'&&d.fileId===id&&d.readerSession===readerSession){if(!previewV2757&&cdqPendingReaderOpenV2767===openingLeaseV2767)cdqPendingReaderOpenV2767=null;stopLoading();openedV2757?.();openedV2757=null;}
     if(d.type==='CDQ_READER_READY'&&!inPwa)frame.contentWindow.postMessage({...openDataV2757(),type:'CDQ_READER_OPEN',desktop:true},CDQ_PWA_ORIGIN);
     if(d.type===(inPwa?'CDQ_PDF_DISCARD_REQUEST_V2520':'CDQ_READER_DISCARD')){
-      if(inPwa&&d.fileId!==id||!/^discard-[\w-]{8,80}$/.test(String(d.requestId||'')))return;
+      if(inPwa&&(d.fileId!==id||d.readerSession!==readerSession)||!/^discard-[\w-]{8,80}$/.test(String(d.requestId||'')))return;
       try{
         valid();
-        await cdqV19MutateQueue(q=>{valid();if(cdqV19SyncRunning&&q.some(a=>unconfirmed.has(a.id)))throw new Error('Une sauvegarde de ce PDF est en cours. Vos réponses restent conservées.');return q.filter(a=>!unconfirmed.has(a.id));});
-        unconfirmed.clear();reply({requestId:d.requestId,ok:true});
+        // The editor drops its unsubmitted changes; no save-queue read or write.
+        reply({requestId:d.requestId,ok:true});
       }catch(e){reply({requestId:d.requestId,ok:false,error:e.message||String(e)});}return;
     }
     if(inPwa&&d.type==='CDQ_PDF_OPENED_V2523'&&d.fileId===id&&rec.reportEngineImportV2754&&d.reportEngineV2754){
@@ -19910,7 +19964,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "2026.12.04-v29.72-pc-shared";
+const CDQ_V20_BUILD = "29.73-pc-home-frame-r6";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -20763,7 +20817,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "2026.12.04-v29.72-pc-shared";
+const CDQ_V21_BUILD = "29.73-pc-home-frame-r6";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -22128,14 +22182,7 @@ function cdqOrderBottomV2206(){
   cdqForceBottomColorV2206(invoices,"invoices");
   cdqForceBottomColorV2206(trash,"trash");
 
-  // Plus aucun rectangle actif autour d'Accueil.
-  if(home){
-    home.classList.add("active");
-    home.style.setProperty("background","transparent","important");
-    home.style.setProperty("box-shadow","none","important");
-    home.style.setProperty("border-radius","0","important");
-  }
-
+  // Le shell PC rend la sélection issue de syncNav.
   // Dossier = bouton bascule.
   if(folder){
     folder.onclick=window.cdqToggleDossierV2206;
@@ -22492,8 +22539,6 @@ function applyBottom(btn,key){
   btn.style.setProperty("color",color,"important");
   btn.style.setProperty("filter","none","important");
   btn.style.setProperty("text-shadow","none","important");
-  btn.style.setProperty("box-shadow","none","important");
-
   const span=btn.querySelector(":scope > span");
   const label=btn.querySelector(":scope > small");
 
@@ -22539,11 +22584,7 @@ function crispBottom(){
   applyBottom(invoices,"invoices");
   applyBottom(trash,"trash");
 
-  if(home){
-    home.style.setProperty("background","transparent","important");
-    home.style.setProperty("box-shadow","none","important");
-    home.style.setProperty("border-radius","0","important");
-  }
+
 }
 
 function setTopIcon(btn,kind,label){
@@ -24606,7 +24647,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     window.cdqFileActionsV2655.refresh();
     // Inline colors use variables so delayed legacy styles cannot lock a surface to blue.
     set(document.body, {'background-color':'var(--cdq-page)','color':'var(--cdq-ink)'});
-    each('#filesContainer,.files,.folder-content,#clientInfoBar,.company-menu,.company-list,.modal,.cdq-display-group:not(#cdqSettingsModalV2294 *),.cdq-settings-card-v2294:not(#cdqSettingsModalV2294 *),.cdq-ui-scale-box:not(#cdqSettingsModalV2294 *)',
+    each('.files,.folder-content,#clientInfoBar,.company-menu,.company-list,.modal:not(#cdqSettingsModalV2294>.modal),.cdq-display-group:not(#cdqSettingsModalV2294 *),.cdq-settings-card-v2294:not(#cdqSettingsModalV2294 *),.cdq-ui-scale-box:not(#cdqSettingsModalV2294 *)',
       {'background':'var(--cdq-surface)','color':'var(--cdq-ink)','border-color':'var(--cdq-line)'});
     each('.file-row,.folder-header', {'background':'var(--cdq-row-surface,var(--cdq-surface))','color':'var(--cdq-ink)','border-color':'var(--cdq-row-border,var(--cdq-line))'});
     each('.company-button,.company-reset-button,.company-search,#cdqTopActionsV2204 > .cdq-top-action,.cdq-settings-tabs button,.cdq-phone-preset,.cdq-theme-grid button,.cdq-icon-choice-v2514',
@@ -24615,9 +24656,9 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     each('.file-name,.folder-name,.client-info-name', {'color':'var(--cdq-ink)'});
     each('#cdqTopActionsV2204 > .cdq-top-action > span:last-child', {'color':'var(--cdq-ink)'});
     each('#cdqTopActionsV2204 > .cdq-top-action > svg, #cdqTopActionsV2204 > .cdq-top-action > span:first-child', {'color':'var(--cdq-ink)','stroke':'var(--cdq-ink)','filter':'none','text-shadow':'none'});
-    each('.container,.top-bar,.quick-buttons', {'background':'transparent'});
+    each('.top-bar,.quick-buttons', {'background':'transparent'});
     each('#cdqTopActionsV2204', {'background':'var(--cdq-page)','border-color':'var(--cdq-line)'});
-    each('.bottom-nav', {'background':'var(--cdq-page)'});
+    // Fond du rail : shell PC.
   }
 
   let menuInstalled = false, menuWasOpen = false;
@@ -24852,7 +24893,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     catch (error) { return ''; }
   }
   function clean(value) {
-    return {style:styles.some(s => s.id === value?.style) ? value.style : 'current',
+    return {style:styles.some(s => s.id === value?.style) ? value.style : 'metal-music',
       revision:Number.isSafeInteger(value?.revision) && value.revision > 0 ? value.revision : 0,
       pending:value?.pending === true};
   }
@@ -25245,7 +25286,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='2026.12.04-v29.72-pc-shared',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='29.73-pc-home-frame-r6',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -25343,6 +25384,16 @@ html:not(.windows) .cdq23-drive-main{height:auto;overflow:visible}html:not(.wind
 
 <script id="cdq-creation-23">
 (function(){
+function cdqCreationFieldsV2866(values){
+  const fields={};
+  for(const name of ['client_nom','client_adresse','client_ville','client_province','client_code_postal','client_telephone','client_technicien']){
+    const value=values?.[name];if(value===null||value===undefined)continue;
+    if(typeof value!=='string'||value.length>1000)throw Error('Coordonnée invalide : '+name);
+    fields[name]=value;
+  }
+  return fields;
+}
+
 const base=CDQ_PWA_ORIGIN+'/Balance-CDQ-distribution/';
 const contactEpochs=new Map();
 window.addEventListener('cdq:client-contact-saved-v2866',event=>{
@@ -25353,12 +25404,30 @@ window.addEventListener('cdq:client-contact-saved-v2866',event=>{
 });
 window.cdqCreationV2523={
  async context(clientId){
-  const email=String(utilisateurCourantEmail||''),key='cdq-client-context23:'+email+':'+clientId,contactEpoch=contactEpochs.get(key)||0;let v={};try{v=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
-  if(navigator.onLine!==false){try{const fresh=await window.cdqAppelServeur('obtenirContexteCreationCDQV2523',[clientId]);if(String(utilisateurCourantEmail||'')!==email)throw Error('Le compte a changé.');const {completeClientContext}=await import(base+'client-context-v2638.mjs');v=await completeClientContext(fresh,clientId);if((contactEpochs.get(key)||0)!==contactEpoch)throw Error('CONTACT_CONTEXT_CHANGED : les coordonnées ont changé.');try{localStorage.setItem(key,JSON.stringify(v));}catch{}}catch(error){if(String(utilisateurCourantEmail||'')!==email)throw Error('Le compte a changé.');if(/CONTACT_CONTEXT_CHANGED|autorisé|autorisation|permission|droits|Choisissez un client/i.test(error.message||''))throw error;v={};/* Un réseau indisponible ne bloque pas la copie locale : garder les coordonnées connues. */}}
-  v.client_nom=String(clientId)===String(compagnieSelectionnee)?String(nomCompagnieSelectionnee||v.client_nom||''):v.client_nom||'';
-  v.client_technicien=String(utilisateurCourantNomRapport||v.client_technicien||'').trim();return cdqCreationFieldsV2866(v);
+  clientId=String(clientId??'');
+  const email=String(utilisateurCourantEmail||''),choice=cdqChoiceEpochField;
+  const key='cdq-client-context23:'+email+':'+clientId, rev=contactEpochs.get(key)||0;
+  const guard=()=>{
+    if(!email||cdqAccessState!=='ready'||String(utilisateurCourantEmail||'')!==email||!window.cdqDriveEntryV2632?.canRead())throw Error('Autorisation Drive requise.');
+    if(!clientId||String(compagnieSelectionnee??'')!==clientId||choice!==cdqChoiceEpochField||rev!==(contactEpochs.get(key)||0)) throw Error('CONTACT_CONTEXT_CHANGED : le client ou ses coordonnées ont changé.');
+  };
+  guard();const {loadCreationContact,cachedCreationContact}=await import('./creation-contact.mjs');guard();
+  let raw;try{raw=JSON.parse(localStorage.getItem(key));}catch{}
+  let values=cachedCreationContact(raw,email,clientId);
+  if(navigator.onLine!==false){
+    const {calibrationRpc}=await import('./calibration-feedback-v2566.mjs');guard();
+    try {
+      const card=await loadCreationContact({clientId,owner:email,guard,
+        readCard:id=>calibrationRpc('cdqLireCoordonneesClientV2866',id),readContext:id=>calibrationRpc('obtenirContexteCreationCDQV2523',id)});
+      guard();values=card.values;
+      try{localStorage.setItem(key,JSON.stringify(card));}catch{}
+    }catch(error){
+      guard();if(!/network|failed to fetch|hors ligne|connexion interrompue/i.test(String(error?.message))||!Object.keys(values).length)throw error;
+    }
+  }
+  guard();return cdqCreationFieldsV2866({...values,client_nom:String(nomCompagnieSelectionnee??''),client_technicien:String(utilisateurCourantNomRapport||'').trim()});
  },
- async fill(blob,clientId,initial={}){const values={...await this.context(clientId),...initial},{fillInFrame}=await import(base+'pdf-fill-client-v2523.mjs');return fillInFrame(values,{blob,strict:false});},
+ async fill(blob,clientId,initial={}){const values={...await this.context(clientId),...initial},{fillInFrame}=await import(base+'pdf-fill-client-v2523.mjs');return fillInFrame(values,{blob,strict:false,onlyEmpty:true});},
  async created(result,clientId,requestId){
   if(!result?.id)return;if(await window.cdqAppelServeur('verifierCreationPreRemplieCDQV2523',[result.id,'save-'+requestId]))return;const email=String(utilisateurCourantEmail||''),meta=await window.cdqAppelServeur('obtenirPdfLecteurCDQV2520',[result.id,'']);
   let bytes;if(meta.base64)bytes=Uint8Array.from(atob(meta.base64),c=>c.charCodeAt(0));else{const parts=[];for(let i=0;i<meta.chunks;i++){const p=await window.cdqAppelServeur('obtenirChunkDocumentPdfCDQ',[result.id,meta.revision,i]);parts.push(Uint8Array.from(atob(p.base64),c=>c.charCodeAt(0)));}bytes=new Uint8Array(await new Blob(parts).arrayBuffer());}
@@ -25557,7 +25626,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
   function ensureOverlay(){
     if(overlay?.isConnected)return overlay;
     overlay=document.createElement('section');overlay.id='cdqReportOverlayV2578';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','cdqReportTitleV2578');
-    overlay.innerHTML='<div class="cdq-report-sheet-v2578"><header><button type="button" data-report-back hidden aria-label="Retour">←</button><img alt="" src="'+ICON+'"><div><h2 id="cdqReportTitleV2578">Rapport</h2><small data-report-context></small></div><button type="button" data-report-close aria-label="Fermer">✕</button></header><main data-report-body></main><p class="cdq-report-status-v2578" data-report-status role="status" aria-live="polite"></p></div>';
+    overlay.innerHTML='<div class="cdq-report-sheet-v2578"><header><button type="button" data-report-back hidden aria-label="Retour">←</button><img alt="" src="'+ICON+'"><div><h2 id="cdqReportTitleV2578">Rapport</h2><small data-report-context></small></div><button type="button" data-report-close aria-label="Fermer">✕</button></header><div class="m5-report-body"><main data-report-body></main><p class="cdq-report-status-v2578" data-report-status role="status" aria-live="polite"></p></div></div>';
     document.body.append(overlay);
     overlay.querySelector('[data-report-close]').onclick=close;
     overlay.querySelector('[data-report-back]').onclick=renderRoot;
@@ -26583,7 +26652,7 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  const root=document.documentElement,$=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];
  const get=(k,f)=>{try{return localStorage.getItem(k)??f}catch{return f}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const owner=()=>{try{return String(utilisateurCourantEmail||'').toLowerCase()}catch{return ''}};
- const initial=['home','deadlines','dossier','calibration','calcul','inventory','catalog','invoices','opportunities','settings','trash'];
+ const initial=['home','dossier','calibration','calcul','inventory','catalog','invoices','opportunities','deadlines','settings','trash'];
  const orderKey=()=> 'cdqPcNavOrder:'+owner();
  function savedOrder(){let a=[];try{a=JSON.parse(get(orderKey(),'[]'))}catch{}if(!Array.isArray(a))a=[];const retired=a.includes('opportunityBoard');a=[...new Set(a.filter(k=>initial.includes(k)))];for(const [key,after]of [['catalog','inventory']])if(!a.includes(key)&&a.includes(after))a.splice(a.indexOf(after)+1,0,key);const order=[...new Set([...a,...initial])];
  if(!a.includes('settings')){
@@ -26688,7 +26757,7 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  'use strict';
  const root=document.documentElement;
  const ids={menu:'settings',back:'back',minus:'minus',plus:'add',fit:'expand',quitMenu:'finish',clientNoteButton:'note',clientPhotoButton:'photo',cdqV19OfflineStatus:'offline',cdqTopDisplayButtonV2204:'settings',cdqCreateClientV2640:'rename',cdqPcFileSearch:'search',cdqImClose:'finish',cdqImBack:'back',cdqImRefresh:'refresh',cdqDiagnosticSettingsButton:'settings',cdqAdminSettingsButton:'settings',cdqInstallShareSettingsButton:'share'};
- const attributes={'data-pc-clear-client':'finish','data-cdq-heading-close-v2671':'finish','data-cdq-heading-back-v2671':'back','data-workspace-close':'finish','data-inv-close':'finish','data-report-close':'finish','data-cal-close':'finish','data-report-back':'back','data-cal-back':'back','data-drive-refresh':'refresh','data-drive-back':'back','data-op-save':'save'};
+ const attributes={'data-inv-take':'photo','data-inv-import':'import','data-inv-analyze':'scanner','data-inv-clear':'delete','data-inv-save':'save','data-pc-clear-client':'finish','data-cdq-heading-close-v2671':'finish','data-cdq-heading-back-v2671':'back','data-workspace-close':'finish','data-inv-close':'finish','data-report-close':'finish','data-cal-close':'finish','data-report-back':'back','data-cal-back':'back','data-drive-refresh':'refresh','data-drive-back':'back','data-op-save':'save'};
  const rules=[[/importer|import/i,'import'],[/scanner|code.barres|barcode/i,'scanner'],[/historique|history/i,'history'],[/liste de prix/i,'price'],[/inventaire général/i,'inventory'],[/déprot|unlock/i,'unlock'],[/protég|protect/i,'protect'],[/hors ligne|offline/i,'offline'],[/photo|camera|gallery/i,'photo'],[/renommer|rename|modifier|éditer|edit/i,'rename'],[/dupliquer|duplicate/i,'duplicate'],[/copier|copy/i,'copy'],[/déplacer|move/i,'move'],[/supprimer|delete|trash/i,'delete'],[/annuler|cancel/i,'cancel'],[/fermer|close|finish/i,'finish'],[/retour|revenir|back/i,'back'],[/télécharger|download|export/i,'download'],[/enregistrer|sauvegarder|save/i,'save'],[/rechercher|search/i,'search'],[/réglages|paramètres|settings|display/i,'settings'],[/actualiser|rafraîchir|refresh|reload/i,'refresh'],[/imprimer|print/i,'print'],[/favori|favorite|\bpin\b/i,'favorite'],[/ajouter|nouveau|nouvelle|add|create/i,'add'],[/envoyer|send/i,'send'],[/partager|share/i,'share'],[/note/i,'note'],[/zoom.*moins|réduire|minus/i,'minus'],[/zoom.*plus|agrandir|plus/i,'add'],[/filtrer|filter/i,'filter'],[/déconnexion|logout/i,'logout'],[/connexion|login/i,'login']];
  function theme(){
   if(window.cdqIconThemesV2514?.getStyle)return window.cdqIconThemesV2514.getStyle();
@@ -26702,6 +26771,7 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
   if(distinctHd&&theme()==='metal-music')return distinctHd;
   if(button.id==='cdqCreateClientV2640')return button.dataset.companyAction==='rename'?'rename':'add';
   if(ids[button.id])return ids[button.id];
+  if(button.matches('.cdq-im-tile[data-move]'))return button.dataset.move==='remove'?'delete':'add';
   if(button.matches('.cdq-im-tile,.cdq-im-scanmini')){const key={list:'inventory',price:'price',scanner:'scanner',history:'history'}[button.dataset.view];if(key)return key;}
   for(const [attribute,key]of Object.entries(attributes))if(button.hasAttribute(attribute))return key;
   if(button.classList.contains('cdq-settings-close-v2708'))return 'finish';
@@ -27238,10 +27308,12 @@ const companyControlsV2760=installCompanyControlsV2760({window,document,
  rpc:(name,args)=>new Promise((resolve,reject)=>cdqApiRun().withSuccessHandler(resolve).withFailureHandler(reject)[name](...args)),
  onCreated:result=>{
   const byId=new Map((toutesLesCompagnies||[]).filter(c=>c&&c.id).map(c=>[String(c.id),c]));
-  byId.set(String(result.id),{...byId.get(String(result.id)),id:String(result.id),nom:String(result.nom||'Compagnie')});
-  toutesLesCompagnies=[...byId.values()].sort((a,b)=>String(a.nom||'').localeCompare(String(b.nom||''),'fr',{sensitivity:'base'}));
-  previousCloseV2760();remplirListeCompagnies();try{Promise.resolve(sauvegarderCachePersistantCompagnies(toutesLesCompagnies)).catch(()=>{});}catch{}
-  planifierTravailSilencieux(()=>chargerClients(true));
+  const company={...byId.get(String(result.id)),id:String(result.id),nom:result.nom};
+  byId.set(company.id,company);
+  cdqCompanyListMutation++;cdqListSuperseded2972?.();cdqListSuperseded2972=null;toutesLesCompagnies=[...byId.values()].sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr',{sensitivity:'base'}));
+  previousCloseV2760();const query=document.getElementById('companySearch');if(query)query.value='';
+  remplirListeCompagnies();window.choisirCompagnie(company);
+  try{Promise.resolve(sauvegarderCachePersistantCompagnies(toutesLesCompagnies)).catch(()=>{});}catch{}
  },
  onTrashed:ids=>{
   const confirmed=new Set(ids);toutesLesCompagnies=(toutesLesCompagnies||[]).filter(c=>!confirmed.has(String(c.id)));

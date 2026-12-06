@@ -1,3 +1,4 @@
+import {awaitCompanyReceipt} from './company-receipt.mjs';
 // Company identities are Drive IDs. Equal names never identify one company.
 export function installCompanyControlsV2760({window,document,getOwner,canCreate,canTrash,
   getCompanies,readCreation,rpc,onCreated,onTrashed,onRestored,onError,onMessage,
@@ -30,6 +31,8 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
     const input=document.getElementById('createFolderInput'),confirm=document.getElementById('createFolderConfirmButton'),cancel=document.getElementById('createFolderCancelButton');
     if(input)input.disabled=busy;if(confirm){confirm.disabled=busy;confirm.textContent=busy?'Création…':'Créer';}if(cancel)cancel.disabled=busy;
   }
+  const progress=document.createElement('p');progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');
+  document.getElementById('createFolderConfirmButton')?.parentNode?.before(progress);
   function createCompany(){
     if(creation)return creation.promise;
     const account=owner(),entry=readCreation(),name=String(entry?.name||'').trim();
@@ -40,13 +43,18 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
     const flight={account,generation,request,promise:null};creation=flight;creationBusy(true);
     flight.promise=(async()=>{
       try{
-        const result=await rpc('creerDossierClient',[name,request.requestId]);
+        const started=Date.now(),active=()=>creation===flight&&owner()===account&&generation===flight.generation&&canCreate();
+        progress.textContent=request.retry?'Reprise de la même demande…':'Création du dossier, de son arborescence et de sa page privée…';
+        const timer=window.setInterval(()=>{if(active())progress.textContent='Confirmation du serveur en attente · '+Math.floor((Date.now()-started)/1000)+' s';},1000);
+        let result;
+        try{result=await awaitCompanyReceipt({rpc,request,active});}finally{window.clearInterval(timer);}
+        if(!active())return null;
         if(owner()!==account||generation!==flight.generation||!canCreate())return null;
         if(!result||!cleanId(result.id)||result.requestId!==request.requestId||result.owner!==account||result.trashed===true)throw Error(result?.trashed?'Cette compagnie est dans la corbeille. Restaurez-la au besoin.':'Le serveur n’a pas confirmé cette création. Réessayez la même demande.');
-        onCreated(result);forgetRequest(request);
+        progress.textContent='';onCreated(result);forgetRequest(request);
         onMessage(result.reused||request.retry?'Compagnie retrouvée et ajoutée à la liste.':'Compagnie créée avec succès.',true);
         return result;
-      }catch(error){if(owner()===account&&generation===flight.generation)onError(error);return null;}
+      }catch(error){if(owner()===account&&generation===flight.generation){progress.textContent=(error?.message||'Création non confirmée.')+' Reprenez le même nom pour vérifier la même demande.';onError(error);}return null;}
       finally{if(creation===flight){creation=null;creationBusy(false);}}
     })();return flight.promise;
   }
@@ -119,7 +127,7 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
   }
   trash.onclick=()=>mutate(true,[...selected]);finish.onclick=()=>{if(!selected.size)lastTrash=null;clear();};restore.onclick=()=>mutate(false,lastTrash?.ids?.slice()||[]);
   const observer=new window.MutationObserver(paint);observer.observe(list,{childList:true});
-  function reset(){generation++;creation=null;mutation=null;lastTrash=null;swallow=null;cancelGesture();clear();creationBusy(false);}
+  function reset(){progress.textContent='';generation++;creation=null;mutation=null;lastTrash=null;swallow=null;cancelGesture();clear();creationBusy(false);}
   window.addEventListener('cdq:drive-cleared-v2632',reset);
   window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')reset();else paint();});
   paint();return {createCompany,busy:()=>!!creation,selected:()=>[...selected],clear,reset,refresh:paint};

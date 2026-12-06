@@ -1,3 +1,7 @@
+import {createColumnReads as headerCache2972} from './column-reads.mjs';
+import {hasIndicatorRead as completeHeader2972} from './sheet-columns.mjs';
+import {validateReportReadV2729 as checkHeaderSource2972} from './report-conformity-cache-v2727.mjs';
+import {balanceSheetSignatureV2788 as headerSignature2972} from './balance-sheet-summary-v2788.mjs';
 import {listContainsBasis2970,listDisplayFields2970} from './list-save-impact-v2970.mjs';
 import {changedSheets,compareSheets} from './sheet-check.mjs';
 import {reportSourceScopeV2895,loadedReportSourcesV2895,weightCertificateSource} from './report-source-tree-v2895.mjs';
@@ -1072,6 +1076,44 @@ function desktopColumns(file,id){
  return Array.isArray(values)?{make:read?.metadata?.indicatorMake||'',model:read?.metadata?.indicatorModel||'',capacity:values[2]||'',division:values[3]||''}:null;
 }
 window.cdqBalanceListV2638={desktopColumns,listTasks,cancelCheck,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState};
+const columnOwner2972=()=>String(calibrationIdentity().email||'').trim().toLowerCase();
+const columnCache2972=headerCache2972({
+ scope:()=>canRead()?{owner:columnOwner2972(),client:client(),epoch}:{},
+ known:(file,id)=>equipment.confirmedRead(file,id)||{signature:equipment.confirmedSignature(file,id)},
+ visible:(file,s)=>{
+   const bound=window.cdqHeaderRows2972?.get(file);
+   if(document.hidden||!bound?.row.isConnected||!['PDF','GOOGLE_SHEETS','application/pdf','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type))return false;
+   const pos=bound.row.getBoundingClientRect();return pos.height>0&&pos.bottom>0&&pos.top<innerHeight;
+ },
+ read:async(file,id,owner,guard)=>{
+   const rev=String(file.modifiedTime||file.dateModification||file.revision);
+   if(['GOOGLE_SHEETS','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type)){
+     let record=await readBalanceSheetV2788(file.id,id,rev);guard();
+     checkHeaderSource2972(record,file,{clientId:id,owner,sheet:true});
+     if(record.kind==='cdq-conformity-summary-v2775'&&!completeHeader2972(record.metadata)){
+       // A legacy summary may be entirely correct but contain NO indicator
+       // fields. Only refetch this visible file, not every sheet in the list.
+       record=await call('obtenirSnapshotGoogleSheetHorsLigne',file.id,id);guard();
+       if(record?.kind==='cdq-conformity-summary-v2775')throw Error('En-tête Sheets absent.');
+       checkHeaderSource2972(record,file,{clientId:id,owner,sheet:true});
+     }
+     return {signature:headerSignature2972(record,file,{clientId:id,owner}),metadata:readHistoricalSheet(record)};
+   }
+   const record=await window.cdqLoadPdfForCalibrationV2668(file.id,rev,{background:true});guard();
+   if(record?.id!==file.id||!(record.blob instanceof Blob))throw Error('Source PDF non confirmée.');
+   checkHeaderSource2972(record,file,{owner,clientId:id});
+   await window.cdqPreparePdfLibV2684();guard();
+   const v=await readHistoricalPdf(record.blob,window.PDFLib);guard();
+   return {metadata:v.metadata,signature:v.equipment};
+ },repaint:()=>window.cdqDesktopColumns?.scheduleColumns()
+});
+window.cdqBalanceListV2638.desktopColumns=(file,id)=>{
+ const bound=window.cdqHeaderRows2972?.get(file);
+ if(!bound||bound.owner!==columnOwner2972()||bound.client!==id||!bound.row.isConnected)return null;
+ return columnCache2972.lookup(file,id);
+};
+for(const ev of ['cdq:drive-cleared-v2632','cdq:client-changed','cdq:access-state-v2527'])window.addEventListener(ev,()=>columnCache2972.clear());
+document.addEventListener('scroll',()=>window.cdqDesktopColumns?.scheduleColumns(),{passive:true,capture:true});
 window.addEventListener('cdq:report-equipment-edited-v2746',event=>{if(owner!==calibrationIdentity().email)reset();if(canWrite())projection.edit(event.detail);});
 window.addEventListener('cdq:report-equipment-edit-ended-v2746',event=>{if(canRead())projection.ended(event.detail);});
 function retireEngineRowsV2754(id,accept){const k=key(id),pending=enginePendingRowsV2754.get(k);if(!pending)return;let retired=engineRetiredRequestsV2754.get(k);if(!retired)engineRetiredRequestsV2754.set(k,retired=new Set());for(const [reportId,row]of pending)if(accept(row)){pending.delete(reportId);if(row.saveId)retired.add(String(row.saveId));}const state=states.get(k);if(state)states.set(k,{...state,enginePendingRowsV2754:[...pending.values()]});}

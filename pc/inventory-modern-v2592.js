@@ -271,7 +271,9 @@ function renderHome(){
   locs.map(l=>'<button class="cdq-im-location" data-location="'+esc(l.emplacementId)+'"><span class="icon">'+locIcon(l.emplacementId)+'</span><span><strong>'+esc(l.emplacementNom)+'</strong><small>'+((l.emplacementId==='SHOP')?'Stock principal':'Technicien')+'</small></span><span class="count">'+locationTotal(l.emplacementId)+'</span><span class="go">›</span></button>').join('')+
   '</div></section>'+
   '<section class="cdq-im-section"><div class="cdq-im-sectionhead"><h3>⚠ Alertes stock faible</h3><button data-view="list" data-low="1">Voir tout</button></div><div class="cdq-im-card">'+homeAlertRows()+'</div></section>';
-  installLabelCapture(body,'detail',false);var hs=$('#cdqImHomeSearch',body);hs.onkeydown=e=>{if(e.key==='Enter')searchHome(hs.value)};
+  installLabelCapture(body,'detail',false);
+  var labelCard=body.querySelector('[data-label-card]');if(labelCard){var tools=document.createElement('details');tools.className='m5-label-tools';tools.open=!!state.labelInfo;var summary=document.createElement('summary');summary.textContent='Photo d’étiquette';tools.append(summary,labelCard);body.append(tools);}
+  var hs=$('#cdqImHomeSearch',body);hs.onkeydown=e=>{if(e.key==='Enter')searchHome(hs.value)};
   hs.oninput=()=>{state.query=hs.value};
   bindCommon();
   hydratePhotos(body,(state.inv&&state.inv.articles)||[]);

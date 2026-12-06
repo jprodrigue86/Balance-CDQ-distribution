@@ -378,22 +378,26 @@ function restaurantTerminalAmount(rows,labels) {
   const clean=s=>s.replace(/^[|:]+|[|:]+$/g,'').trim();
   const text=rows.map(r=>clean(r.meta.text));
   const starts=text.flatMap((s,i)=>/^(?:achat|purchase|sale)$/.test(s)?[i]:[]);
-  if(starts.length!==1||text.some(s=>/\b(?:split|partiel|partial|refund|remboursement|retrait|cashback|versement|declined|refusee?|annulee?|void|solde restant|balance remaining)\b/.test(s)))return null;
+  if(starts.length>1)return false;
+  if(starts.length!==1)return null;
+  if(text.some(s=>/\b(?:split|partiel|partial|refund|remboursement|retrait|cashback|versement|declined|refusee?|annulee?|void|solde restant|balance remaining)\b/.test(s)))return false;
   const start=starts[0],slip=rows.slice(start),slipText=text.slice(start);
   const approvals=slipText.filter(s=>/^(?:(?:[0-9]{2,3}|transaction)\s+)?(?:approved|approuvee?)\b/.test(s));
+  if(approvals.length>1)return false;
   if(approvals.length!==1)return null;
   const evidence=new Map();
   for(const [i,r] of slip.entries()){
     if(r.meta.suggestion||r.suggestionBlock)continue;
-    const m=slipText[i].match(/^(amount|montant|pourboire|tip|gratuity|total|otal|t)\s*:?\s*(.*)$/);
+    const raw=clean(r.line.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
+    const m=raw.match(/^(amount paid|montant paye|montant total|grand total|total (?:paye|paid|final)|amount|montant|pourboire|tip|gratuity|total|otal|t)(?=$|[\s:$\d])\s*:?\s*(.*)$/);
     if(!m)continue;
     const partial=/^(?:t|otal)$/.test(m[1]);
     if(partial&&(!evidence.has('base')||!evidence.has('tip')||!/^\s*[$\d]/.test(m[2])))continue;
     const values=invoiceOnlyAmount(m[2]||clean(slip[i+1]?.line||''));
-    if(values.length!==1)return null;
-    const key=/^(amount|montant)$/.test(m[1])?'base':(m[1]==='total'||partial)?'total':'tip';
+    if(values.length!==1)return false;
+    const key=/^(amount|montant)$/.test(m[1])?'base':/^(pourboire|tip|gratuity)$/.test(m[1])?'tip':'total';
     const cents=Math.round(values[0]*100);
-    if(evidence.has(key)&&evidence.get(key)!==cents)return null;
+    if(evidence.has(key)&&evidence.get(key)!==cents)return false;
     evidence.set(key,cents);
   }
   const base=evidence.get('base'),tip=evidence.get('tip'),total=evidence.get('total');
@@ -401,17 +405,20 @@ function restaurantTerminalAmount(rows,labels) {
   if(total>0&&base>0&&tip>=0){if(base+tip!==total)return false;paid=total;}
   if(text[start]==='sale'&&base>0&&tip===undefined&&total===undefined&&
     slipText.some(s=>/\b(?:visa|mastercard|interac|debit)\b/.test(s)))paid=base;
-  if(!paid)return null;
+  if(!paid)return evidence.has('tip')?false:null;
+  // Vérifier la BASE sur les lignes de l'addition, jamais sur le pourboire
+  // suggéré. Le cas des taxes incluses est traité par le contrôle 29.72.
+  if(!invoiceTotalConsistentV2790(rows.slice(0,start),base/100))return false;
   const billTotals=new Set();
   for(const label of labels){
     for(const amount of label.amounts){
       const cents=Math.round(amount*100);
-      if(cents===paid)continue;
-      if(label.index>=start||label.rank>2||rows[label.index].meta.paid||cents<=0||cents>paid)return null;
+      if(label.index>=start||rows[label.index].meta.paid){if(cents!==paid)return false;continue;}
+      if(cents<=0||cents>paid)return false;
       billTotals.add(cents);
     }
   }
-  if(billTotals.size>1||total&&billTotals.size&&!billTotals.has(base))return null;
+  if(billTotals.size>1||billTotals.size&&!billTotals.has(base))return false;
   return paid;
 }
 function invoiceReadTotalsV2929(lines,physical,payment){
@@ -424,6 +431,7 @@ function invoiceReadTotalsV2929(lines,physical,payment){
     var meta=invoiceAmountLabel(line);
     if(meta.rank&&!invoicePurchaseTotalRankV2745(meta.text)&&!/^(?:(?:total(?:\s+(?:paye|paid|regle|ttc|final|general|tax(?:es?)?\s+(?:comprises?|inclus\w*|included)))?)|(?:grand|final)\s+total|(?:montant\s+(?:total|paye|a\s+payer|du)|net\s+a\s+payer|solde\s+a\s+payer|amount\s+(?:due|paid)|paid\s+(?:amount|total)|balance\s+due|a\s+payer))(?=\s*(?:$|[:$€]|\d|(?:cad|cdn)\b))/.test(meta.text))meta.rank=0;
     if(meta.suggestion)suggestionBlock=true;
+    else if(/^(?:achat|purchase|sale)[|:]*$/.test(meta.text))suggestionBlock=false;
     else if(/^(?:visa|mastercard|transaction|paiement\s+(?:effectue|confirme)|payment\s+(?:confirmed|completed|approved))\b/.test(meta.text))suggestionBlock=false;
     var blocked=meta.excluded||meta.suggestion||suggestionBlock||/\b(?:carte|card|pan|reference|ref|autorisation|authorization)\b|[*•]{2,}|\bx{2,}\d/i.test(line);
     rows.push({line:line,meta:meta,blocked:blocked,suggestionBlock:suggestionBlock,noAdjacent:sourceRow.noAdjacent});
@@ -450,7 +458,8 @@ function invoiceReadTotalsV2929(lines,physical,payment){
   }
   const terminal=restaurantTerminalAmount(rows,labels);
   if(terminal===false)return {amount:NaN,printed:NaN,fuel:null,reason:'arithmetic'};
-  if(terminal!==null&&(!payment||payment.cents===terminal)){
+  if(terminal!==null&&payment&&payment.cents!==terminal)return {amount:NaN,printed:NaN,fuel:null,reason:'conflict'};
+  if(terminal!==null){
     return {amount:terminal/100,printed:terminal/100,fuel:null,reason:''};
   }
   const single=printed.size===1 ? [...printed][0] : null;
@@ -915,8 +924,27 @@ window.cdqNativeReceiptOcrV2590=function(id,ok,text,msg,layout){
   return finishInvoiceOcrV2801(run,true,text,'',layout,reading);
 };
 async function context(force=false){syncInvoiceScopeV2631();serverStorageRevision=0;if(!email()){serverStorageMode='legacy';return}var owner=email()+'|'+userRole(),epoch=invoiceEpochV2631;serverStorageMode='checking';try{var c=await invoiceReadV2631('cdqContexteFactureV2590',[],force===true);if(owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(c&&c.ok){serverTech=String(c.technicien||'').trim();serverStorageMode=String(c.classement||'legacy').trim().toLowerCase();serverStorageRevision=Number(c.storageRevision)||0;update();return}}catch(_){}if(owner===email()+'|'+userRole()&&epoch===invoiceEpochV2631&&invoiceAllowedV2631())serverStorageMode='legacy'}
-async function save(){if(busy)return;if(userRole()==='lecture'){status('Le rôle Lecture seule ne peut pas enregistrer de facture.','error');return}if(serverStorageMode==='checking')await context();if(serverStorageMode!=='mensuel'||serverStorageRevision<2732){status('Le service Factures V27.32 doit être déployé pour activer le classement par mois et catégorie.','error');return}if(!dataUrl){status('Prenez une photo du reçu avant d’enregistrer.','error');return}var amount=numberMoney($('#cdqInvoiceAmountV2590',page).value),date=$('#cdqInvoiceDateV2590',page).value,shop=$('#cdqInvoiceMerchantV2590',page).value.trim();if(!Number.isFinite(amount)||amount<0){status('Vérifiez le montant de la facture.','error');return}if(!invoiceValidDateV2791(date)){status('Vérifiez la date de la facture.','error');return}if(!category){status('Choisissez une catégorie de dépense.','error');return}setBusy(true,'Enregistrement de la facture…');try{var r=await rpc('cdqEnregistrerFactureV2590',[{requestId:requestId,dataUrl:dataUrl,montant:amount,date:date,commercant:shop,description:'',categorie:category}]);if(!r||!r.ok)throw Error(r&&r.message||"L'enregistrement n'a pas été confirmé.");serverTech=String(r.technicien||serverTech||'').trim();update();status('Facture enregistrée : '+String(r.nom||filename()),'ok');if(typeof afficherMessage==='function')afficherMessage('Facture enregistrée.',true);await refreshSaved();reset();status('Facture enregistrée. Vous pouvez en ajouter une autre ou supprimer une facture ci-dessous.','ok')}catch(e){var msg=e.message||String(e);status(/cdqEnregistrerFactureV2590|Script function not found|fonction/i.test(msg)?'Le service Factures doit être activé dans CDQ Script Manager avant le premier enregistrement.':msg,'error')}finally{setBusy(false)}}
-function ensurePage(){if(page&&page.isConnected)return page;page=document.createElement('section');page.id='cdqInvoicePageV2590';page.hidden=true;page.setAttribute('aria-label','Factures');page.innerHTML='<div class="cdq-invoice-shell"><header class="cdq-invoice-title"><div><h2>Factures</h2><p>Reçus et dépenses</p></div><button type="button" class="cdq-invoice-close" data-inv-close aria-label="Fermer la page">×</button></header><section class="cdq-invoice-panel cdq-invoice-tech">'+svg('user')+'<div><small>Technicien détecté</small><strong data-inv-tech>—</strong></div><em>Identification automatique</em></section><div class="cdq-invoice-main"><section class="cdq-invoice-panel cdq-invoice-photo"><h3>'+svg('camera')+' Photo du reçu</h3><div class="cdq-invoice-preview" data-inv-preview></div><input data-inv-file type="file" accept="image/*,image/heic,image/heif,image/tiff,.heic,.heif,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.bmp,.avif,.tif,.tiff" capture="environment" hidden><input data-inv-gallery-file type="file" accept="image/*,image/heic,image/heif,image/tiff,.heic,.heif,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.bmp,.avif,.tif,.tiff" hidden><div class="cdq-invoice-photo-actions"><button class="primary" data-inv-take>'+svg('camera')+'Prendre</button><button data-inv-import>'+svg('gallery')+'Importer</button><button data-inv-clear>✕ Retirer</button></div></section><section class="cdq-invoice-panel cdq-invoice-ocr"><h3>'+svg('scan')+' Lecture automatique (OCR)</h3><button class="primary analyze" data-inv-analyze>'+svg('scan')+'Analyser le reçu</button><div class="cdq-invoice-detected" data-inv-detected data-state="idle" role="status" aria-live="polite">'+svg('check')+'<div><strong></strong><small></small></div></div><div class="cdq-invoice-fields"><label>Montant (CAD)<span>'+svg('money')+'<input id="cdqInvoiceAmountV2590" inputmode="decimal" placeholder="0,00"></span></label><label>Date<span>'+svg('calendar')+'<input id="cdqInvoiceDateV2590" type="date"></span></label><input id="cdqInvoiceMerchantV2590" type="hidden"></div></section></div><section class="cdq-invoice-panel cdq-invoice-category"><h3>'+svg('tag')+' Catégorie de dépense</h3><label class="cdq-invoice-category-manual"><span>Catégorie détectée</span><select id="cdqInvoiceCategoryV2615"><option value="">Choisir une catégorie…</option><option value="Essence">Essence</option><option value="Outils">Outils</option><option value="Hébergement">Hébergement</option><option value="Réparation véhicule">Réparation véhicule</option><option value="Restaurant">Restaurant</option><option value="Autre">Autre</option></select><small data-inv-cat-note>La catégorie sera détectée à partir des achats du reçu.</small></label><div class="cdq-invoice-category-buttons"><button data-cat="Essence">⛽<span>Essence</span></button><button data-cat="Outils">🔧<span>Outils</span></button><button data-cat="Hébergement">🛏<span>Hébergement</span></button><button data-cat="Réparation véhicule">🚗<span>Réparation<br>véhicule</span></button><button data-cat="Restaurant">🍽<span>Restaurant</span></button><button type="button" data-cat="Autre">🧾<span>Autre</span></button></div></section><button class="cdq-invoice-save primary" data-inv-save>'+svg('save')+'<span>Enregistrer la facture</span></button><div class="cdq-invoice-status" data-inv-status></div><section class="cdq-invoice-panel cdq-invoice-saved"><div class="cdq-invoice-saved-head"><h3>'+svg('folder')+' Mes factures enregistrées</h3><button type="button" data-inv-refresh>↻ Actualiser</button></div><div data-inv-saved-list></div></section></div>';document.body.append(page);bind();position();return page}
+async function save(){if(busy)return;if(userRole()==='lecture'){status('Le rôle Lecture seule ne peut pas enregistrer de facture.','error');return}const saveOwner=email()+'|'+userRole(),saveEpoch=invoiceEpochV2631;if(serverStorageMode!=='mensuel'||serverStorageRevision<2732)await context(true);if(saveOwner!==email()+'|'+userRole()||saveEpoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(busy)return;if(serverStorageMode!=='mensuel'||serverStorageRevision<2732){status('Le classement mensuel n’a pas pu être confirmé. Votre reçu est conservé à l’écran. Vérifiez la connexion et réessayez.','error');return}if(!dataUrl){status('Prenez une photo du reçu avant d’enregistrer.','error');return}var amount=numberMoney($('#cdqInvoiceAmountV2590',page).value),date=$('#cdqInvoiceDateV2590',page).value,shop=$('#cdqInvoiceMerchantV2590',page).value.trim();if(!Number.isFinite(amount)||amount<0){status('Vérifiez le montant de la facture.','error');return}if(!invoiceValidDateV2791(date)){status('Vérifiez la date de la facture.','error');return}if(!category){status('Choisissez une catégorie de dépense.','error');return}const input2972={dataUrl,montant:amount,date,commercant:shop,description:'',categorie:category};
+ const photo2972=photoSequence,owner2972=email(),proposed2972=requestId;
+ const live2972=()=>saveOwner===email()+'|'+userRole()&&photo2972===photoSequence&&invoiceAllowedV2631()&&userRole()!=='lecture';
+ function beforeIssue2972(){
+   if(!live2972()||saveEpoch!==invoiceEpochV2631||serverStorageMode!=='mensuel'||serverStorageRevision<2732)throw Error('Contexte de classement modifié.');
+   if(dataUrl!==input2972.dataUrl||category!==input2972.categorie||numberMoney($('#cdqInvoiceAmountV2590',page).value)!==amount||$('#cdqInvoiceDateV2590',page).value!==date||$('#cdqInvoiceMerchantV2590',page).value.trim()!==shop)throw Error('Champs modifiés pendant la préparation. Aucun envoi.');
+ }
+ setBusy(true,'Enregistrement de la facture…');
+ try{
+   const {reserveInvoice}=await import('./invoice-replay.mjs');beforeIssue2972();
+   const issued=await reserveInvoice(owner2972,input2972,proposed2972,globalThis.indexedDB,beforeIssue2972);beforeIssue2972();
+   const r=await rpc('cdqEnregistrerFactureV2590',[{...input2972,requestId:issued}]);if(!live2972())return;
+   if(r?.ok!==true||r.requestId!=null&&r.requestId!==issued)throw Error(r?.message||'Reçu de classement non confirmé.');
+   serverTech=String(r.technicien||serverTech||'').trim();update();status('Facture enregistrée : '+String(r.nom||filename()),'ok');
+   if(typeof afficherMessage==='function')afficherMessage('Facture enregistrée.',true);
+   await refreshSaved(true);if(!live2972())return;
+   reset();status('Facture enregistrée. Vous pouvez en ajouter une autre ou supprimer une facture ci-dessous.','ok');
+ }catch(e){if(live2972())status(e?.message||'Classement non confirmé. Vérifiez le reçu puis reprenez la même demande.','error');}
+ finally{if(live2972())setBusy(false);}
+}
+function ensurePage(){if(page&&page.isConnected)return page;page=document.createElement('section');page.id='cdqInvoicePageV2590';page.hidden=true;page.setAttribute('aria-label','Factures');page.innerHTML='<div class="cdq-invoice-shell"><header class="cdq-invoice-title"><div><h2>Factures</h2><p>Reçus et dépenses</p></div><button type="button" class="cdq-invoice-close" data-inv-close aria-label="Fermer la page">×</button></header><section class="cdq-invoice-panel cdq-invoice-tech">'+svg('user')+'<div><small>Technicien détecté</small><strong data-inv-tech>—</strong></div><em>Identification automatique</em></section><div class="cdq-invoice-main"><section class="cdq-invoice-panel cdq-invoice-photo"><h3>'+svg('camera')+' Photo du reçu</h3><div class="cdq-invoice-preview" data-inv-preview></div><input data-inv-file type="file" accept="image/*,image/heic,image/heif,image/tiff,.heic,.heif,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.bmp,.avif,.tif,.tiff" capture="environment" hidden><input data-inv-gallery-file type="file" accept="image/*,image/heic,image/heif,image/tiff,.heic,.heif,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.bmp,.avif,.tif,.tiff" hidden><div class="cdq-invoice-photo-actions"><button class="primary" data-inv-take>'+svg('camera')+'Prendre</button><button data-inv-import>'+svg('gallery')+'Importer</button><button data-inv-clear>✕ Retirer</button></div></section><section class="cdq-invoice-panel cdq-invoice-ocr"><h3>'+svg('scan')+' Lecture automatique (OCR)</h3><button class="primary analyze" data-inv-analyze>'+svg('scan')+'Analyser le reçu</button><div class="cdq-invoice-detected" data-inv-detected data-state="idle" role="status" aria-live="polite">'+svg('check')+'<div><strong></strong><small></small></div></div><div class="cdq-invoice-fields"><label>Montant (CAD)<span>'+svg('money')+'<input id="cdqInvoiceAmountV2590" inputmode="decimal" placeholder="0,00"></span></label><label>Date<span>'+svg('calendar')+'<input id="cdqInvoiceDateV2590" type="date"></span></label><input id="cdqInvoiceMerchantV2590" type="hidden"></div></section></div><section class="cdq-invoice-panel cdq-invoice-category"><h3>'+svg('tag')+' Catégorie de dépense</h3><details class="m5-invoice-manual"><summary>Détection et choix manuel</summary><label class="cdq-invoice-category-manual"><span>Catégorie détectée</span><select id="cdqInvoiceCategoryV2615"><option value="">Choisir une catégorie…</option><option value="Essence">Essence</option><option value="Outils">Outils</option><option value="Hébergement">Hébergement</option><option value="Réparation véhicule">Réparation véhicule</option><option value="Restaurant">Restaurant</option><option value="Autre">Autre</option></select><small data-inv-cat-note>La catégorie sera détectée à partir des achats du reçu.</small></label></details><div class="cdq-invoice-category-buttons"><button data-cat="Essence">⛽<span>Essence</span></button><button data-cat="Outils">🔧<span>Outils</span></button><button data-cat="Hébergement">🛏<span>Hébergement</span></button><button data-cat="Réparation véhicule">🚗<span>Réparation véhicule</span></button><button data-cat="Restaurant">🍽<span>Restaurant</span></button><button type="button" data-cat="Autre">🧾<span>Autre</span></button></div></section><button class="cdq-invoice-save primary" data-inv-save>'+svg('save')+'<span>Enregistrer la facture</span></button><div class="cdq-invoice-status" data-inv-status></div><section class="cdq-invoice-panel cdq-invoice-saved"><div class="cdq-invoice-saved-head"><h3>'+svg('folder')+' Mes factures enregistrées</h3><button type="button" data-inv-refresh>↻ Actualiser</button></div><div data-inv-saved-list></div></section></div>';page.prepend(page.querySelector('.cdq-invoice-title'));document.body.append(page);bind();position();return page}
 function bind(){$('[data-inv-close]',page).onclick=close;$('[data-inv-take]',page).onclick=function(){$('[data-inv-file]',page).click()};$('[data-inv-import]',page).onclick=function(){$('[data-inv-gallery-file]',page).click()};$('[data-inv-clear]',page).onclick=removePhoto;$('[data-inv-analyze]',page).onclick=analyze;$('[data-inv-save]',page).onclick=save;$('[data-inv-refresh]',page).onclick=()=>refreshSaved(true);$('[data-inv-file]',page).onchange=function(e){var f=e.target.files&&e.target.files[0];if(f)take(f);e.target.value=''};$('[data-inv-gallery-file]',page).onchange=function(e){var f=e.target.files&&e.target.files[0];if(f)take(f);e.target.value=''};Array.from(page.querySelectorAll('[data-cat]')).forEach(function(b){b.onclick=function(){choose(b.dataset.cat,'manual')}});var catSelect=$('#cdqInvoiceCategoryV2615',page);if(catSelect)catSelect.onchange=function(){choose(catSelect.value,'manual')};$$('#cdqInvoiceAmountV2590,#cdqInvoiceDateV2590,#cdqInvoiceMerchantV2590',page).forEach(function(x){var changed=function(){manualFieldsV2791[x.id]=true;update()};x.addEventListener('input',changed);x.addEventListener('change',changed)})}
 function invoiceNav(){var nav=$('.bottom-nav');return nav&&($('#cdqInvoicesNavButton',nav)||$$(':scope > .bottom-nav-item',nav).find(function(b){return String($('small',b)?.textContent||'').trim()==='Factures'}))}
 function ensureNav(){var nav=$('.bottom-nav');if(!nav)return;var b=invoiceNav();if(!b){b=document.createElement('button');b.id='cdqInvoicesNavButton';b.type='button';b.className='bottom-nav-item';b.innerHTML='<span></span><small>Factures</small>';var trash=$$(':scope > .bottom-nav-item',nav).find(function(x){return String($('small',x)?.textContent||'').trim()==='Corbeille'});trash?nav.insertBefore(b,trash):nav.append(b)}else if(!b.id)b.id='cdqInvoicesNavButton';try{window.cdqHomeIconsV2571?.paintBottom($(':scope > span',b),'invoices')}catch(_){}b.onclick=function(e){e.preventDefault();e.stopPropagation();toggle()};b.hidden=false}

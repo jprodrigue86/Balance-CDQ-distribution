@@ -14,7 +14,7 @@ export function createLocalReaderSessionsV2761({open,currentOwner}){
    const guarded=callback=>typeof callback==='function'?async(...args)=>{check(entry);return callback(...args);}:callback;
    try{
     const handle=await open({...data,isCurrentOpeningV2757:()=>current(entry)&&data.isCurrentOpeningV2757?.()!==false,
-      onSave:guarded(data.onSave),onSaveSnapshot:guarded(data.onSaveSnapshot),onClose:()=>{stop(entry);data.onClose?.();}});
+      onSave:guarded(data.onSave),onDiscard:typeof data.onDiscard==='function'?guarded(()=>data.onDiscard(()=>current(entry))):undefined,onSaveSnapshot:guarded(data.onSaveSnapshot),onClose:()=>{stop(entry);data.onClose?.();}});
     check(entry);return handle;
    }catch(error){stop(entry);throw error;}
   },

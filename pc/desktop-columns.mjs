@@ -55,22 +55,6 @@ function render() {
     const button=document.getElementById(id);
     if(button)button.setAttribute('aria-disabled',String(!hasClient||button.disabled));
   }
-  const controls=document.querySelector('#cdqPcHomeControls');
-  const firstAction=document.querySelector('#cdqV19OfflineStatus');
-  if(controls&&firstAction&&innerWidth>=900){
-    const area=controls.getBoundingClientRect();
-    const gap=parseFloat(getComputedStyle(controls).columnGap)||8;
-    const taskWidth=1.5*firstAction.getBoundingClientRect().width;
-    const companyStart=taskWidth+gap;
-    const center=innerWidth/2-area.left;
-    const companyWidth=2*(center-companyStart);
-    if(area.width>0&&companyWidth>100){
-      controls.style.setProperty('--cdq-task-width',taskWidth+'px');
-      controls.style.setProperty('--cdq-company-start',companyStart+'px');
-      controls.style.setProperty('--cdq-company-width',companyWidth+'px');
-      controls.style.setProperty('--cdq-search-start',(companyStart+companyWidth+gap)+'px');
-    }
-  }
   const cs=getComputedStyle(box);
   const gutter=Math.max(0,box.offsetWidth-box.clientWidth-parseFloat(cs.borderLeftWidth||0)-parseFloat(cs.borderRightWidth||0));
   header.style.setProperty('--cdq-list-gutter',gutter+'px');

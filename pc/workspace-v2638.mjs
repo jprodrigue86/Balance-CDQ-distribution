@@ -56,7 +56,7 @@ const commercial=createCommercialWorkspace({owner:ownerKey,canRead,canWrite,rpc,
 function measure(){
   const root=document.documentElement;if(!root.classList.contains('cdq-mobile-layout'))return;
   const header=$('#appHeader'),nav=$('.bottom-nav'),top=root.classList.contains('cdq-desktop-v2676')?(parseFloat(getComputedStyle(root).getPropertyValue('--cdq-pc-top'))||152):Math.max(0,Math.ceil(header?.getBoundingClientRect().bottom||0));
-  const h=window.visualViewport?.height||innerHeight,bottom=root.classList.contains('cdq-desktop-v2676')?10:Math.max(0,Math.ceil(h-(nav?.getBoundingClientRect().top||h)));
+  const h=window.visualViewport?.height||innerHeight,bottom=root.classList.contains('cdq-desktop-v2676')?(parseFloat(getComputedStyle(root).getPropertyValue('--m5-edge'))||13):Math.max(0,Math.ceil(h-(nav?.getBoundingClientRect().top||h)));
   const set=(key,value)=>{if(root.style.getPropertyValue(key)!==value)root.style.setProperty(key,value);};
   set('--cdq-workspace-top',top+'px');set('--cdq-workspace-bottom',bottom+'px');
   root.dataset.cdqWorkspaceOwner=ownerKey();
@@ -92,7 +92,7 @@ function syncHeadings(){
     // actual image and tile coordinates into the heading's independent square.
     if(source?.classList.contains('cdq-icon-host-v2514')){
       const sprite=visual.firstElementChild,paint=getComputedStyle(source,'::after');
-      const styles={'background-image':paint.backgroundImage,'background-size':paint.backgroundSize,'background-position':paint.backgroundPosition,'background-repeat':'no-repeat','clip-path':paint.clipPath,filter:paint.filter,'visibility':'visible',width:'56px',height:'56px','min-width':'56px','max-width':'56px','min-height':'56px','max-height':'56px'};
+      const styles={'background-image':paint.backgroundImage,'background-size':paint.backgroundSize,'background-position':paint.backgroundPosition,'background-repeat':'no-repeat','clip-path':paint.clipPath,filter:paint.filter,'visibility':'visible'};
       for(const [property,value]of Object.entries(styles))if(sprite.style.getPropertyValue(property)!==value)sprite.style.setProperty(property,value,'important');
     }
     const original=$(':scope > .cdq-calibration-indicator',layout);if(original)original.setAttribute('hidden','');
@@ -125,7 +125,7 @@ function syncNav(){
   }
   for(const b of $$('.bottom-nav-item',nav))if(['drive','favorites','report','opportunityBoard'].includes(b.dataset.workspaceRoute)||['Drive général','Mon Drive','Favoris','Rapport','Gestion des opportunités'].includes($('small',b)?.textContent.trim()))b.remove();
   syncHome();
-  const theme=iconTheme();document.documentElement.dataset.cdqIconStyle=theme;for(const [selector,key]of [['[data-drive-root] .cdq-drive-action-icon','root'],['[data-drive-refresh] .cdq-drive-action-icon','refresh']])for(const host of $$(selector))if(host.dataset.theme!==theme){host.dataset.theme=theme;host.innerHTML=workspaceIcon(key,theme);}
+  const theme=iconTheme();document.documentElement.dataset.cdqIconStyle=theme;for(const [selector,key]of [['[data-drive-back] .cdq-drive-action-icon','back'],['[data-drive-favorites] .cdq-drive-action-icon','favorite'],['[data-drive-root] .cdq-drive-action-icon','root'],['[data-drive-refresh] .cdq-drive-action-icon','refresh']])for(const host of $$(selector))if(host.dataset.theme!==theme){host.dataset.theme=theme;host.innerHTML=workspaceIcon(key,theme);}
   const overlay=activeOverlay();
   for(const [button,route] of [[nav.querySelector('[data-open-deadlines]'),'deadlines'],[nav.querySelector('#cdqPcSettingsNavV2871'),'settings']]){
     if(!button)continue;
@@ -270,7 +270,7 @@ async function loadDrive(append=false,id=driveState.id,force=false){
 }
 function renderDrive(){
   const p=drivePage(),body=$('.cdq-workspace-body',p),mode=driveState.mode;$('.cdq-workspace-head h2',p).innerHTML=(mode==='favorites'?'Favoris':'Dossiers')+'<small data-cdq-heading-subtitle-v2671>'+esc(mode==='favorites'?'Vos raccourcis personnels':driveState.crumbs.at(-1)?.nom||'Dossiers partagés CDQ')+'</small>';
-  body.innerHTML='<input class="cdq-workspace-search" data-drive-search type="search" aria-label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste" value="'+esc(driveState.query)+'"><div class="cdq-workspace-actions cdq-drive-toolbar"><button type="button" data-drive-back>← Retour</button><button type="button" data-drive-root><span class="cdq-drive-action-icon">'+workspaceIcon('root',iconTheme())+'</span>Racine</button><button type="button" data-drive-favorites aria-pressed="'+(mode==='favorites')+'">★ Favoris</button><button type="button" data-drive-refresh><span class="cdq-drive-action-icon">'+workspaceIcon('refresh',iconTheme())+'</span>Actualiser</button></div><nav class="cdq-workspace-crumbs" aria-label="Chemin du dossier"></nav><div class="cdq-workspace-list" data-drive-list></div><div class="cdq-workspace-actions"><button data-drive-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
+  body.innerHTML='<input class="cdq-workspace-search" data-drive-search type="search" aria-label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste" value="'+esc(driveState.query)+'"><div class="cdq-workspace-actions cdq-drive-toolbar"><button type="button" data-drive-back><span class="cdq-drive-action-icon">'+workspaceIcon('back',iconTheme())+'</span>Retour</button><button type="button" data-drive-root><span class="cdq-drive-action-icon">'+workspaceIcon('root',iconTheme())+'</span>Racine</button><button type="button" data-drive-favorites aria-pressed="'+(mode==='favorites')+'"><span class="cdq-drive-action-icon">'+workspaceIcon('favorite',iconTheme())+'</span>Favoris</button><button type="button" data-drive-refresh><span class="cdq-drive-action-icon">'+workspaceIcon('refresh',iconTheme())+'</span>Actualiser</button></div><nav class="cdq-workspace-crumbs" aria-label="Chemin du dossier"></nav><div class="cdq-workspace-list" data-drive-list></div><div class="cdq-workspace-actions"><button data-drive-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
   $('[data-drive-search]',p).oninput=e=>{driveState.query=e.target.value;renderDriveRows(p);};
   $('[data-drive-back]',p).disabled=mode!=='favorites'&&driveState.crumbs.length<2;$('[data-drive-back]',p).onclick=()=>mode==='favorites'?openDrive('drive'):loadDrive(false,driveState.crumbs.at(-2).id);
   $('[data-drive-favorites]',p).onclick=()=>openDrive('favorites');

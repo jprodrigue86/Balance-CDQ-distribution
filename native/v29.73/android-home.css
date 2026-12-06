@@ -1,0 +1,71 @@
+/* V3-146. Chargée en dernier uniquement par le Selector du paquet Android.
+ * Le bord suit le path vectoriel de découpe existant ; aucun nouveau logo.
+ * On ne modifie ni les pictogrammes, ni leur rendu, ni les cibles des actions. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader.app-header-banner {
+  clip-path:url(#cdqMaterialHeaderClipV2799)!important;
+  border:0!important;border-image:none!important;outline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader > svg.cdq-material-header-frame {
+  display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;z-index:2;pointer-events:none;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body #appHeader > .cdq-material-header-frame > path {
+  fill:none;stroke:#315b85!important;stroke-width:2;vector-effect:non-scaling-stroke;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper),
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  background:transparent!important;border:0!important;border-image:none!important;
+  outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;align-items:stretch!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640) {
+  box-sizing:border-box!important;height:auto!important;min-height:40px!important;max-height:none!important;
+  border:1px solid #315b85!important;border-radius:9px!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640):focus-visible {
+  border-color:#69b6ff!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] {
+  font-size:32px!important;font-weight:600!important;line-height:1!important;padding:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] > .cdq-secondary-icon-v2710 {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] svg {
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+}
+/* Groupe des actions : côtés continus et bas conservés, sans ligne supérieure.
+ * Le motif inférieur de .brand-footer et le bandeau du logo restent inchangés. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  box-sizing:border-box!important;border:1px solid #315b85!important;border-image:none!important;
+  outline:none!important;box-shadow:none!important;margin-inline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204 {
+  border-top-width:0!important;border-bottom-width:0!important;border-radius:0!important;margin-bottom:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  border-top-width:0!important;border-radius:0 0 10px 10px!important;margin-top:0!important;
+}
+/* 29.73 R5 — one shared frame for actions/tasks, no frame around company chooser + add.
+   Keep each chooser button's own border, the header art and shortcut styles. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(.top-bar:has(.company-wrapper),.company-wrapper.company-wrapper){
+  border:0!important;border-image:none!important;outline:0!important;
+  box-shadow:none!important;background:transparent!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(.top-bar:has(.company-wrapper),.company-wrapper.company-wrapper)::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(.top-bar:has(.company-wrapper),.company-wrapper.company-wrapper)::after{
+  content:none!important;border:0!important;box-shadow:none!important;
+}
+/* This is the missing TOP of the existing two-piece outline, not a second frame. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204{
+  border-top:1px solid #315b85!important;border-top-left-radius:10px!important;
+  border-top-right-radius:10px!important;border-bottom-width:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640{
+  border-top-width:0!important;border-bottom-left-radius:10px!important;
+  border-bottom-right-radius:10px!important;
+}

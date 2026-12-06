@@ -10,6 +10,8 @@
 #loading .box img,#loading .loading-title{display:none!important}
 #loading .loading-label{font:600 13px/18px Arial,sans-serif!important;text-align:center!important;color:#fff!important;margin:0!important;text-shadow:0 1px 4px #000!important}
 #loading .loading-bar{margin:10px 0 0!important;width:100%!important;height:4px!important;background:#ffffff30!important}
-#legacy-pdf-reader{left:var(--cdq-pc-shell-left)!important;right:10px!important;top:var(--cdq-pc-shell-top)!important;bottom:10px!important;width:calc(100% - var(--cdq-pc-shell-left) - 10px)!important;height:calc(100dvh - var(--cdq-pc-shell-top) - 10px)!important;border:1px solid #39444f!important;border-radius:10px!important;box-sizing:border-box!important}
-@media(max-width:1149px){:root{--cdq-pc-shell-left:204px;--cdq-pc-shell-top:76px}}
-@media(max-width:899px){:root{--cdq-pc-shell-left:80px}}
+/* Avant la mesure du document source : mêmes bords que layout(), y compris
+   le rail compact un peu plus large que le logo pour garder le pied lisible. */
+:root{--m5-unit:clamp(.8px,.0694444444vw,1.16px);--m5-shell-margin:round(nearest,calc(13 * var(--m5-unit)),1px);--m5-rail:232;--cdq-pc-shell-top:var(--m5-shell-margin);--cdq-pc-shell-left:calc(var(--m5-shell-margin) + round(nearest,calc(var(--m5-rail) * var(--m5-unit)),1px) + round(nearest,calc(12 * var(--m5-unit)),1px))}
+@media(max-width:979px){:root{--m5-rail:108}}
+#legacy-pdf-reader{left:var(--cdq-pc-shell-left)!important;top:var(--cdq-pc-shell-top)!important;right:var(--m5-shell-margin)!important;bottom:var(--m5-shell-margin)!important;width:calc(100% - var(--cdq-pc-shell-left) - var(--m5-shell-margin))!important;height:calc(100dvh - var(--cdq-pc-shell-top) - var(--m5-shell-margin))!important;border:1px solid #315b85!important;border-radius:18px!important;box-sizing:border-box!important}
