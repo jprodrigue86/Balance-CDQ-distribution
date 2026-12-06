@@ -1,0 +1,96 @@
+/* V3-146. Chargée en dernier uniquement par le Selector du paquet Android.
+ * Le bord suit le path vectoriel de découpe existant ; aucun nouveau logo.
+ * On ne modifie ni les pictogrammes, ni leur rendu, ni les cibles des actions. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader.app-header-banner {
+  clip-path:url(#cdqMaterialHeaderClipV2799)!important;
+  border:0!important;border-image:none!important;outline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader > svg.cdq-material-header-frame {
+  display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;z-index:2;pointer-events:none;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body #appHeader > .cdq-material-header-frame > path {
+  fill:none;stroke:#315b85!important;stroke-width:2;vector-effect:non-scaling-stroke;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper),
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  background:transparent!important;border:0!important;border-image:none!important;
+  outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;align-items:stretch!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640) {
+  box-sizing:border-box!important;height:auto!important;min-height:40px!important;max-height:none!important;
+  border:1px solid #315b85!important;border-radius:9px!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640):focus-visible {
+  border-color:#69b6ff!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] {
+  font-size:32px!important;font-weight:600!important;line-height:1!important;padding:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] > .cdq-secondary-icon-v2710 {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] svg {
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+}
+/* Groupe des actions : côtés continus et bas conservés, sans ligne supérieure.
+ * Le motif inférieur de .brand-footer et le bandeau du logo restent inchangés. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  box-sizing:border-box!important;border:1px solid #315b85!important;border-image:none!important;
+  outline:none!important;box-shadow:none!important;margin-inline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204 {
+  border-top-width:0!important;border-bottom-width:0!important;border-radius:0!important;margin-bottom:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  border-top-width:0!important;border-radius:0 0 10px 10px!important;margin-top:0!important;
+}
+/* CDQ 29.74 — correction vérifiable de l'accueil Android.
+   Les deux commandes restent cliquables à pleine surface.
+   Ne pas tracer de cadre commun autour du sélecteur et du bouton +. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper),
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  border:0!important;border-image:none!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;background-image:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper)::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper)::after,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper::after {
+  content:none!important;display:none!important;border:0!important;box-shadow:none!important;
+}
+/* L'ancienne version conservait un cadre sur CHAQUE commande, donnant
+   visuellement un encadrement continu autour de Choisir une compagnie et +.
+   Retirer ces bordures est indispensable; ne pas réduire les hit targets. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > #companyButton,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > #cdqCreateClientV2640 {
+  border:0!important;border-image:none!important;outline:0!important;box-shadow:none!important;
+  background-color:transparent!important;background-image:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640):focus-visible {
+  outline:2px solid #69b6ff!important;outline-offset:2px!important;
+}
+/* Un SEUL grand cadre d'actions sur deux rangées.
+   Sa bordure, y compris la partie du haut au-dessus de Hors ligne,
+   doit être exactement la même nuance bleue #315b85. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  box-sizing:border-box!important;border:1px solid #315b85!important;
+  border-image:none!important;border-color:#315b85!important;
+  outline:0!important;box-shadow:none!important;
+  margin-inline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqTopActionsV2204 {
+  border-top:1px solid #315b85!important;
+  border-bottom:0!important;border-radius:10px 10px 0 0!important;
+  margin-bottom:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqClientActionsV2640 {
+  border-top:0!important;border-radius:0 0 10px 10px!important;margin-top:0!important;
+}
+/* Conserver le bandeau du logo et la bordure individuelle des raccourcis. */
