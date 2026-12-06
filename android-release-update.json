@@ -3,36 +3,36 @@
   "mandatory": false,
   "compatibleReleaseIdentityFrom": "25.15",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "versionName": "29.75",
-  "versionCode": 2975,
-  "scope": "android-home-outline-2975",
-  "sourceCommit": "540b293ca33c36afae85cd496d008f2cc3cb8c34",
-  "publicationCommit": "6cfc525eeab8bda8fdc22ced18e24efc29172d0e",
-  "buildRunId": "47672341140",
+  "versionName": "29.77",
+  "versionCode": 2977,
+  "scope": "android-home-inline-palette-owner-2977",
+  "sourceCommit": "3807f3c521b642a8b87c8d806b42b309fbe8bd64",
+  "publicationCommit": "17698652a86b3718b2931bd4f2f440e2ca3d04b5",
+  "buildRunId": "47682016646",
   "baseProvenance": {
-    "versionName": "29.74",
-    "versionCode": 2974,
-    "sourceCommit": "7af9bee105f78e8be8edf9452121323dc9210271",
-    "sha256": "57b6bcbd80b9b444084013d6aed471bb5492099e59d39edc1f2e1caf17a64bc2"
+    "versionName": "29.75",
+    "versionCode": 2975,
+    "sourceCommit": "540b293ca33c36afae85cd496d008f2cc3cb8c34",
+    "sha256": "4636bd8c90c69aa3c912a419a226b06bf0e5d7c970ffe9af415e2e4f37f67c8c"
   },
   "bytes": 140956979,
-  "sha256": "4636bd8c90c69aa3c912a419a226b06bf0e5d7c970ffe9af415e2e4f37f67c8c",
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.75/Balance-CDQ-Android.apk",
+  "sha256": "b2adcb1676e29d7057a8c9477e9692b6ec52333a86052cb69e392231c3737afe",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.77/Balance-CDQ-Android.apk",
   "runtimeQualificationComplete": true,
   "authenticatedDriveTested": false,
-  "authenticatedDriveCompatibility": "Reuse validated 29.73 QA Drive write with independent SHA and parent; business JS and 14 PDFs unchanged through 29.75. Exact 29.75 reader confirmed on emulator; no new 29.75 Drive write asserted.",
+  "authenticatedDriveCompatibility": "Reuse validated 29.73 QA Drive write with independent SHA and parent; business JS and 14 PDFs unchanged through 29.77. Exact 29.77 reader confirmed on emulator; no new 29.77 Drive write asserted.",
   "nativeWeb": {
     "role": "distribution-mirror",
     "runtimeVirtualOriginChanged": true,
-    "path": "native/v29.75/",
-    "manifestSha256": "d3d3e756f902485d40c7c7c376c7f75b9b3232dff1714b4923bb52dc55229188",
+    "path": "native/v29.77/",
+    "manifestSha256": "a0d5c5a43ac7d906a077a44f667e6bf021e7689ab9064c34677f24022e006e2f",
     "files": 1054,
     "sourceFromSignedApk": true
   },
   "releaseValidation": {
     "status": "qualified",
-    "scope": "29.75 Android approved borders and guard intact; PC 29.73 unchanged",
-    "proofCommit": "6010954e7e5b92e30939d2acf8153cc58817dca5",
+    "scope": "29.77 Android Samsung screenshot acceptance and original guard intact; PC 29.73 unchanged",
+    "proofCommit": "c526443965e3e3038a49b73952d8f6fcdd9488ac",
     "pendingAcceptanceChecks": []
   }
 }
