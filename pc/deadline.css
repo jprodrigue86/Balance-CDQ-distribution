@@ -49,3 +49,29 @@ html.cdq-desktop-v2676 #deadline-panel .deadline-body{
  box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable
 }
 @container (min-width: 720px){.deadline-bands{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* CDQ PC 29.78 — conserver la signification de couleur des 4 échéances sur modèle 5. */
+@layer pcModele5 {
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[data-band=red] {
+  --band:#ff777b;border:2px solid #e85b64!important;
+  background:linear-gradient(135deg,#562329,#2a171a)!important;color:#ffaaa9!important;
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[data-band=orange] {
+  --band:#ffad52;border:2px solid #e99b40!important;
+  background:linear-gradient(135deg,#574023,#2c2317)!important;color:#ffd099!important;
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[data-band=yellow] {
+  --band:#f3db6a;border:2px solid #dfc559!important;
+  background:linear-gradient(135deg,#5c5129,#2c2919)!important;color:#ffed9e!important;
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[data-band=green] {
+  --band:#9bdd87;border:2px solid #79c86a!important;
+  background:linear-gradient(135deg,#2c5430,#182b1b)!important;color:#bff4af!important;
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[aria-pressed=true]{
+  box-shadow:inset 0 0 0 1px var(--band),0 0 0 2px var(--band)!important;
+}
+html.cdq-desktop-v2676 #deadline-panel .deadline-bands button .count-line {
+  color:#fff!important;
+}
+}

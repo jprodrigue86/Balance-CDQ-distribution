@@ -1,3 +1,4 @@
+import {readHistoricalSheet,readHistoricalPdf} from './historical-metadata-v2866.mjs';
 import {createColumnReads as headerCache2972} from './column-reads.mjs';
 import {hasIndicatorRead as completeHeader2972} from './sheet-columns.mjs';
 import {validateReportReadV2729 as checkHeaderSource2972} from './report-conformity-cache-v2727.mjs';
@@ -1082,15 +1083,16 @@ const columnCache2972=headerCache2972({
  known:(file,id)=>equipment.confirmedRead(file,id)||{signature:equipment.confirmedSignature(file,id)},
  visible:(file,s)=>{
    const bound=window.cdqHeaderRows2972?.get(file);
-   if(document.hidden||!bound?.row.isConnected||!['PDF','GOOGLE_SHEETS','application/pdf','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type))return false;
+   const kind=String(file.type||'').toUpperCase(),mime=String(file.mimeType||'').toLowerCase();
+    if(document.hidden||!bound?.row.isConnected||!(['PDF','EXCEL','GOOGLE_SHEETS'].includes(kind)||['application/pdf','application/vnd.google-apps.spreadsheet'].includes(mime)))return false;
    const pos=bound.row.getBoundingClientRect();return pos.height>0&&pos.bottom>0&&pos.top<innerHeight;
  },
  read:async(file,id,owner,guard)=>{
    const rev=String(file.modifiedTime||file.dateModification||file.revision);
-   if(['GOOGLE_SHEETS','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type)){
+   if(file.type==='EXCEL'||file.type==='GOOGLE_SHEETS'||file.mimeType==='application/vnd.google-apps.spreadsheet'){
      let record=await readBalanceSheetV2788(file.id,id,rev);guard();
      checkHeaderSource2972(record,file,{clientId:id,owner,sheet:true});
-     if(record.kind==='cdq-conformity-summary-v2775'&&!completeHeader2972(record.metadata)){
+     if(record.kind==='cdq-conformity-summary-v2775'&&(!completeHeader2972(record.metadata)||(!record.metadata?.indicatorMake&&!record.metadata?.indicatorModel))){
        // A legacy summary may be entirely correct but contain NO indicator
        // fields. Only refetch this visible file, not every sheet in the list.
        record=await call('obtenirSnapshotGoogleSheetHorsLigne',file.id,id);guard();

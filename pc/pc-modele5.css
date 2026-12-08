@@ -122,3 +122,25 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   }
 }
 }
+
+/* CDQ PC 29.78 — un seul contour par commande et pictogrammes plus grands, sans changer les clics. */
+@layer pcModele5 {
+html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls::before{
+  content:none!important;display:none!important;border:0!important;
+}
+html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls {
+  --m5-art:clamp(37px,3.0vw,55px)!important;
+}
+html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
+  :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden]) {
+  outline:0!important;outline-offset:0!important;
+  border:1px solid #315b85!important;box-shadow:none!important;
+}
+html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
+  :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button > :is(svg,img,[data-cdq-home-icon],.cdq-material-client-icon,.cdq-action-art-v2655,span:has(>svg),span:has(>img)){
+  width:var(--m5-art)!important;height:var(--m5-art)!important;
+  min-width:var(--m5-art)!important;min-height:var(--m5-art)!important;
+  max-width:var(--m5-art)!important;max-height:var(--m5-art)!important;
+  flex:0 0 var(--m5-art)!important;object-fit:contain!important;
+}
+}

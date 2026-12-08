@@ -11,7 +11,7 @@ export function createColumnReads({scope,visible,known,read,repaint,now=Date.now
   function lookup(file,client){
     const s=current(); if(!s.id||client!==s.client||!file?.id||String(file.id).startsWith('cdq-local-')||file._cdqPendingSaveV2660||!(file.modifiedTime||file.dateModification||file.revision))return null;
     const r=known(file,client),base=columnValues(r?.metadata,r?.signature);
-    if(hasIndicatorRead(r?.metadata))return base;
+    if(hasIndicatorRead(r?.metadata)&&(r.metadata.indicatorMake||r.metadata.indicatorModel))return base;
     const key=stamp(file),hit=mem.get(key);if(hit&&hit.until>now())return hit.values||base;
     if(active>=2||inflight.has(key)||!visible(file,s))return base;
     const gen=generation,valid=()=>current().id===s.id&&gen===generation&&stamp(file)===key;

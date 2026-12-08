@@ -34,3 +34,9 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body) :is(button,input,textarea,select):disabled {cursor:default!important}
 }
 }
+
+/* CDQ PC 29.78 — les tâches demeurent lisibles même sans identité détaillée du moteur. */
+html.cdq-desktop-v2676 #cdqSendPendingOverlayV20261112 .cdq-pending-meta{
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  line-height:1.45!important;
+}

@@ -29,6 +29,7 @@
       if(rejected){phase='verification';detail='Courriel accepté par '+service+' puis rejeté'+(result.deliveryErrorCode==='SMTP_550_5_7_26'?' (550 5.7.26)':'')+'. Fichiers conservés; aucun renvoi automatique.';}
       else if(result.error==='MAIL_UNCONFIRMED'||result.errorCode==='MAIL_UNCONFIRMED')detail=phaseLabels.verification;
       else if(['CDQ_ENVOI_A_VERIFIER','CDQ_REPEAT_CONFIRMATION_REQUIRED','ALREADY_SENT_REQUIRES_CONFIRMATION','SEND_ALREADY_SENT'].includes(result.errorCode))detail='Courriel non envoyé — vérifier l’envoi précédent.';
+      else if(result.errorCode==='CONFLICT_SOURCE_CHANGED')detail="Une source a changé depuis la préparation. Reprenez la tâche pour vérifier cette source. Les résultats déjà produits sont conservés; aucun renvoi automatique.";
       else detail='Traitement arrêté — voir les tâches en attente.';
     }
     return {schema:2893,clientId:String(result.clientId||''),phase,prepared,total,globalPercent,detail,outcome};

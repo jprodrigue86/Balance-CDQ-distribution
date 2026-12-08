@@ -105,3 +105,27 @@ html.cdq-desktop-v2676 body #cdqPcHomeControls :is([data-client-folder],[data-cl
     border-color:#315b85!important;box-sizing:border-box;
   }
 }
+
+/* CDQ PC 29.78 — icône de type visible avec nom; la case à cocher reste prioritaire en sélection. */
+@media (min-width:900px) {
+html.cdq-desktop-v2676 body .container #filesContainer .file-row > .file-icon {
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;z-index:2!important;pointer-events:none!important;
+  grid-column:1!important;grid-row:1!important;justify-self:start!important;align-items:center!important;
+  width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+  padding:0!important;margin:0!important;overflow:visible!important;
+}
+html.cdq-desktop-v2676 body .container #filesContainer .file-row > .file-icon svg {
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+}
+html.cdq-desktop-v2676 body .container #filesContainer .file-row .file-name {
+  padding-left:39px!important;
+}
+html.cdq-desktop-v2676 body .container #filesContainer .file-row > .file-checkbox:not(:checked) {
+  z-index:1!important;
+}
+html.cdq-desktop-v2676 body .container #filesContainer .file-row:is(.selected,:hover) > .file-checkbox {
+  z-index:3!important;
+}
+}
