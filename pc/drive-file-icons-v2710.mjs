@@ -10,6 +10,11 @@ export function driveFileIconV2710(kind,label=''){
   gallery:'<rect x="5" y="6" width="38" height="36" rx="3" fill="#F5F7FA"/><rect x="9" y="10" width="30" height="26" fill="#78C9F2"/><circle cx="30" cy="17" r="4" fill="#FFD55C"/><path d="m9 32 10-12 8 10 5-6 7 12H9z" fill="#27966F"/>',
   file:page('#71859A','', '<path d="M15 18h17M15 24h17M15 30h12" stroke="white" stroke-width="2"/>')
  };
+ const family=globalThis.window?.cdqIconThemesV2514?.getStyle?.()||'current';
+ if(family!=='current'&&Object.hasOwn(drawings,kind)){
+   const art=window.cdqActionArtworkV2657?.(kind,family,document.documentElement.dataset.cdqPalette);
+   if(art)return art.replace('<svg ','<svg class="cdq-drive-original-v2710" data-file-icon="'+kind+'" data-file-artwork="'+family+'" ');
+ }
  const body=drawings[kind]||drawings.file;
  const art='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'+body+'</svg>';
  return '<svg class="cdq-drive-original-v2710" data-file-icon="'+(drawings[kind]?kind:'file')+'" data-file-artwork="original" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><image width="48" height="48" href="data:image/svg+xml,'+encodeURIComponent(art)+'"/></svg>';

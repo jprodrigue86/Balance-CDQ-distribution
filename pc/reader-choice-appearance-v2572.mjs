@@ -10,7 +10,7 @@ import {compactApprovedFloorToleranceV2739} from './reader-floor-tolerance-v2739
 import {normalizeReportVisualV2736} from './reader-report-visual-v2736.mjs';
 import {applyEquipmentHeaderGapV2736} from './reader-equipment-gap-v2736.mjs';
 import {approvedReportFamilyV2735} from './reader-approved-reports-v2735.mjs';
-import {normalizeCamionDisplayV2741} from './reader-camion-display-v2741.mjs';
+import {normalizeCamionDisplayV2741,repairLegacyCamionDisplayGeometryV2741} from './reader-camion-display-v2741.mjs';
 import {normalizeTableColumnV2737} from './reader-table-column-v2737.mjs';
 import {normalizeReportLayoutV2721} from './reader-report-layout-v2721.mjs';
 import {approvedReportFamilyV2731} from './reader-approved-reports-v2731.mjs';
@@ -76,7 +76,7 @@ export async function normalizeEditableFormOnOpen(bytes,providedLibrary,onPrepar
   const pdf=await PDFDocument.load(data,{updateMetadata:false});
   // Observe this exact repaired document before choosing original bytes or
   // serialization. Only a verified palette-restoration marker forces a save.
-  const prepared=async changed=>{const captions=pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871?false:fitBacklogStatusCaptionsV2868(pdf,L);changed=normalizeConformityV2823(pdf,L)||captions||changed;const observed=typeof onPrepared==='function'?await onPrepared(pdf):null;return changed||observed?.nativeWidgetPaletteRestoredV2755===true?pdf.save({updateFieldAppearances:false,useObjectStreams:true}):data;};
+  const prepared=async changed=>{const camionChanged=repairLegacyCamionDisplayGeometryV2741(pdf,L);changed=camionChanged||changed;const captions=pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871?false:fitBacklogStatusCaptionsV2868(pdf,L);changed=normalizeConformityV2823(pdf,L)||captions||changed;const observed=typeof onPrepared==='function'?await onPrepared(pdf):null;return changed||observed?.nativeWidgetPaletteRestoredV2755===true?pdf.save({updateFieldAppearances:false,useObjectStreams:true}):data;};
   if(pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871)return prepared(false);
   if(pdf.catalog.lookupMaybe(PDFName.of('CDQWeightsV2871'),L.PDFNumber)?.asNumber()===2871&&pdf.getForm().getFieldMaybe('poids_14_06')&&pdf.getForm().getFieldMaybe('classe'))return prepared(false);
   if(pdf.catalog.has(PDFName.of('AcroForm'))&&nativeV34Form(pdf.getForm())||t05Family(pdf,L))return prepared(false);

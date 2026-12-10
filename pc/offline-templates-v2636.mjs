@@ -1,3 +1,4 @@
+import {recordRetirementReceipt,recordLegacyRetirement,retireCanonicalBatch} from './offline-retirement-v186.mjs';
 import {draftKey,exactDiscard} from './draft-origin.mjs';
 import {engineRetryDelayV2967,createRetryDeadlinesV2967,launchSavedCopySyncV2967} from './drive-resume-pc-v2967.mjs';
 import {LAYOUT2950} from './working-layout-2950.mjs';
@@ -215,7 +216,7 @@ export function applyResult(copy,data) {
     c.taskCancellationV2933={...copy.taskCancellationV2933,state:'annule',
       remoteOutcome:data.ok&&c.syncedUploadId===data.uploadId?'confirmed':'unconfirmed'};
   }
-  return c;
+  return recordRetirementReceipt(copy,c,data);
 }
 async function verifyPdf(blob,sha256) {
   if(!validPdf(blob)||await blob.slice(0,5).text()!=='%PDF-')throw new Error('Le fichier reçu n’est pas un PDF valide.');
@@ -348,6 +349,13 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
   const localReaderSessionsV2761=createLocalReaderSessionsV2761({open:openPdfDirect,currentOwner:()=>session?.email||localEmail});
   const openPdf=async data=>{const copy=data.editCopyV2756?await get('copies',data.editCopyV2756.id)||data.editCopyV2756:null;return copy?localReaderSessionsV2761.open(copy,data):openPdfDirect(data);};
   const readers=new Map(),creationDownloads=new Map(),identityDownloads=new Map();
+  window.cdqRetirePreparedBatchV186=(plan,selectorGuard)=>{
+    const current=session,stamp=epoch,access=readAccessVersion;
+    const guard=()=>{selectorGuard();if(!current||current.email!==plan.email||session!==current||epoch!==stamp||access!==readAccessVersion||pendingAccessTransitions||navigator.onLine===false)throw Error('Le compte, l’accès ou la connexion a changé.');};
+    guard();
+    return retireCanonicalBatch(plan,{database,guard,retire:localOnlyRetirementV2755,
+      busy:id=>inflight.has(id)||readers.has(id)||pausedSyncV2740.has(id)||blockedSyncV2819.has(id)||cancelFencesV2933.has(id)});
+  };
   const destinationNames=new Map(),destinationJobs=new Map();
   const nameKey=(email,folderId)=>email+':'+folderId;
   function rememberNames(c){
@@ -498,7 +506,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     notifyRetiredV2749(archived);
     if(archived.engineDeletionV2754)queueMicrotask(()=>sync(false,c.id).catch(()=>{}));
   }
-  function notifyRetiredV2749(c){if(session?.email===c.email&&c.removed&&c.retiredAt)send({type:'CDQ_LOCAL_REPORT_RETIRED_V2714',...reportIdentityV2749(c),driveId:c.filledDriveId||c.driveId||'',retirementReason:c.retirementReason});}
+  function notifyRetiredV2749(c){if(!c.autoRetiredBatchV186&&session?.email===c.email&&c.removed&&c.retiredAt)send({type:'CDQ_LOCAL_REPORT_RETIRED_V2714',...reportIdentityV2749(c),driveId:c.filledDriveId||c.driveId||'',retirementReason:c.retirementReason});}
   function notifyDocument(c){if(resumptionIdentityV2933(c)?.pending)notifyResumptionV2933(c);notifyLocalReportV2713(c);if(session?.email===c?.email&&c?.driveId&&!c.removed)send({type:'CDQ_OFFLINE_DOCUMENT_UPDATED',email:c.email,fileId:c.driveId,localId:c.kind?'':c.id,sourceId:c.kind?c.driveId:'cdq-local-'+c.id,...engineDataV2754(c),blob:c.blob,readerPreparedVersion:c.readerPreparedVersion,equipmentSignature:c.equipmentSignature,revision:c.revision,name:c.name,clientId:c.destination.clientId,clientName:c.destination.name,editVersion:c.editVersion||0,uploadId:c.uploadId,folderId:c.destination.folderId,ancestorIds:c.destination.ancestorIds||[],autoReportName:c.autoReportName===true,offlineSelected:c.kind==='prepared',error:String(c.error||'').slice(0,350),taskCancellationV2933:taskCancellationInfoV2933(c),pending:c.uploadId!==c.syncedUploadId});}
   function button(parent,label,fn) {
     const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -1023,9 +1031,10 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
             const documents=(await all('copies')).filter(c=>c.email===current.email&&c.kind==='prepared'&&!c.removed&&c.destination?.clientId===data.clientId).map(offlineDocumentMetadataV2835);
             reply({ok:true,metadataOnlyV2835:true,clientId:data.clientId,documents});return;
           }
-          const removed=(await all('copies')).filter(c=>c.email===current.email&&c.kind==='prepared'&&c.removed).map(c=>c.driveId);
+          const tombstones=(await all('copies')).filter(c=>c.email===current.email&&c.kind==='prepared'&&c.removed);
+          const removed=tombstones.filter(c=>!c.autoRetiredBatchV186).map(c=>c.driveId),autoRetiredV186=tombstones.filter(c=>c.autoRetiredBatchV186).map(c=>c.driveId);
           const documents=(await all('copies')).filter(c=>c.email===current.email&&c.kind==='prepared'&&!c.removed).map(c=>({fileId:c.driveId,name:c.name,clientId:c.destination.clientId,clientName:c.destination.name,...engineDataV2754(c),revision:c.revision,blob:c.blob,readerPreparedVersion:c.readerPreparedVersion,editVersion:c.editVersion||0,uploadId:c.uploadId,folderId:c.destination.folderId,ancestorIds:c.destination.ancestorIds||[],autoReportName:c.autoReportName===true,offlineSelected:c.kind==='prepared',pending:c.uploadId!==c.syncedUploadId}));
-          if(stamp===epoch)reply({ok:true,offlineSelectionVersion:2664,removed,documents});return;
+          if(stamp===epoch)reply({ok:true,offlineSelectionVersion:2664,removed,autoRetiredV186,documents});return;
         }
         if(!identifier(data.fileId))throw Error('Identifiant PDF invalide.');
         const id='prepared:'+current.email+':'+data.fileId,c=await get('copies',id);
@@ -1051,7 +1060,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           if(c.uploadId!==c.syncedUploadId||inflight.has(id))throw Error('Une autre copie locale contient des modifications. Elles sont conservées; vérifiez la synchronisation de ce PDF.');
           if(c.revision!==data.expectedRevision&&c.revision!==data.revision)throw Error('La révision locale a changé. Préparez de nouveau ce PDF après sa synchronisation.');
           await verifyPdf(data.blob);if(stamp!==epoch||current!==session)return;
-          const updated={...c,blob:data.blob,revision:data.revision,editVersion:(c.editVersion||0)+1};await put('copies',updated);notifyDocument(updated);reply({ok:true});await refresh();return;
+          const updated=recordLegacyRetirement(c,{...c,blob:data.blob,revision:data.revision,editVersion:(c.editVersion||0)+1},data);if(updated!==c)await put('copies',updated);notifyDocument(updated);reply({ok:true});await refresh();return;
         }
         if(c&&(c.uploadId!==c.syncedUploadId||inflight.has(id)))throw Error('Des modifications de ce PDF attendent leur synchronisation dans les documents de l’application.');
         if(data.type==='CDQ_OFFLINE_DOCUMENT_REMOVE'){
@@ -1061,6 +1070,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           await verifyPdf(data.blob);if(stamp!==epoch||current!==session)return;
           if(!identifier(data.clientId)||!data.revision)throw Error('Compagnie ou révision PDF absente.');
           await put('copies',{[COPY_BASE_V2816]:c?.[COPY_BASE_V2816],id,email:current.email,kind:'prepared',driveId:data.fileId,revision:data.revision,blob:data.blob,name:String(data.name||'Rapport.pdf'),
+            retirementBatchV186:data.retirementBatchV186||'',retirementBaselineV186:{revision:data.revision,version:c?(c.editVersion||0)+1:0},
             destination:{clientId:data.clientId,folderId:data.folderId||c?.destination?.folderId||'',ancestorIds:Array.isArray(data.ancestorIds)?data.ancestorIds.filter(identifier).slice(0,100):c?.destination?.ancestorIds||[],name:String(data.clientName||'Compagnie')},createdAt:Date.now(),status:'synced',uploadId:'',syncedUploadId:'',editVersion:c?(c.editVersion||0)+1:0});
           if(warmPdf&&!documentReaderWarmed){documentReaderWarmed=true;warmPdf(data);}
         }

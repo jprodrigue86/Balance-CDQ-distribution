@@ -6,6 +6,21 @@ import {createReportEngineStorageV20261028} from './report-engine-storage-202610
 import {DELETED_REPORT_MESSAGE_V2784,isDeletedReportV2784,recoveryContextV2784,recoveryNameV2784} from './deleted-report-v2784.mjs';
 import {observedReportStateV2784} from './file-observation-v2784.mjs';
 import {prepareReportPdfV2759} from './prepared-report-pdf-v2759.mjs';
+export function reportSaveFailureV2979(error,record){
+  const raw=String(error?.message||error||''),code=/^[A-Z][A-Z0-9_]{2,70}$/.test(error?.code||'')?error.code:/^[A-Z][A-Z0-9_]{2,70}$/.test(raw)?raw:'';
+  const messages={
+    TEMPLATE_UNAPPROVED:'Ce modèle de rapport n’est pas encore accepté par le serveur. Vos réponses sont conservées sur cet appareil.',
+    TEMPLATE_RETIRED:'Le serveur demande une mise à jour du modèle. Vos réponses sont conservées; le rapport ne doit pas être recréé.',
+    TEMPLATE_UNAVAILABLE:'Le modèle du rapport est temporairement indisponible sur le serveur. Vos réponses sont conservées.',
+    TEMPLATE_INTEGRITY:'La vérification du modèle a échoué sur le serveur. Vos réponses sont conservées.'
+  };
+  const message=messages[code]||raw||'La sauvegarde du rapport reste à confirmer. Vos réponses sont conservées.';
+  const details={code:code||'SAVE_UNCONFIRMED',at:Date.now()};
+  for(const [key,value] of Object.entries({reportId:record?.context?.reportId,requestId:record?.payload?.requestId,serverRequestId:error?.requestId,cfRay:error?.cfRay}))if(typeof value==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(value))details[key]=value;
+  const status=error?.httpStatus??error?.status;if(Number.isInteger(status)&&status>=400&&status<=599)details.httpStatus=status;
+  return {message,code:code||String(error?.code||''),details,blocked:['TEMPLATE_UNAPPROVED','TEMPLATE_RETIRED','TEMPLATE_INTEGRITY'].includes(code)};
+}
+
 // V27.54: complete field snapshots are the durable source of a CDQ report.
 // This module never serializes a PDF and never reports Drive success before
 // the publication receipt confirms the same data revision.
@@ -130,6 +145,44 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
     deletionReadsV2760.set(record.key,flight);
     try{return await flight;}finally{if(deletionReadsV2760.get(record.key)===flight)deletionReadsV2760.delete(record.key);}
   }
+  // Only the explicit "Reprendre" action may re-check a template refusal.
+  // The original immutable save identity and the existing send lease survive.
+  const templateRecoveryFlightsV2979=new Map();
+  function templateBlockedV2979(record){
+    if(!record?.pending||record.blocked!==true||record.deleted||record.remoteDeletedV2784||record.dataSaved)return false;
+    const details=record.errorDetailsV2979,code=details?.code||record.error;
+    if(!['TEMPLATE_UNAPPROVED','TEMPLATE_RETIRED','TEMPLATE_INTEGRITY'].includes(code))return false;
+    if(record.error!==code&&record.error!==reportSaveFailureV2979({code,message:code},record).message)return false;
+    if(details&&(details.requestId!==record.payload?.requestId||details.reportId!==record.context?.reportId))return false;
+    return true;
+  }
+  function recoverTemplateBlockedV2979(record){
+    const account=getAccount(),stamp=generation,valid=()=>account===getAccount()&&stamp===generation&&canWrite()&&isOnline();
+    if(!account||record?.account!==account||!valid()||!templateBlockedV2979(record))return Promise.resolve(null);
+    const context=reportContextV2754(record.context),payloadContext=reportContextV2754(record.payload);
+    if(!context||!payloadContext||record.key!==key(account,context.reportId)||!uuid(record.payload?.requestId)||recordTokenV2816(context)!==recordTokenV2816(payloadContext))return Promise.resolve(null);
+    const canonical=value=>value==='cuve3'?'cuve4':value==='tremie3'?'tremie4':value,family=canonical(context.family),template=context.template;
+    if(!/^[a-z][a-z0-9_-]{0,39}$/.test(family)||canonical(template.modeleId)!==family||template.version!==2754||!/^[a-f0-9]{64}$/.test(template.sha256))return Promise.resolve(null);
+    const token=recordTokenV2816(record),prior=templateRecoveryFlightsV2979.get(record.key);
+    if(prior?.stamp===stamp&&prior.token===token)return prior.flight;
+    const flight=Promise.resolve().then(async()=>{
+      if(!valid())return null;
+      const proof=await rpc('templateCompatibility',{family:context.family,template:{...template}});
+      if(!valid())return null;
+      if(!proof||proof.schema!=='cdq-template-compatibility-v1'||proof.family!==family||proof.template?.modeleId!==family||proof.template.version!==template.version||proof.template.sha256!==template.sha256||proof.gateCompatible!==true||proof.creationAllowed!==true||!['public','candidate'].includes(proof.status)||typeof proof.registryVersion!=='string'||!proof.registryVersion||proof.registryVersion.length>100||!/^[a-f0-9]{64}$/.test(proof.registrySha256||'')||proof.storage?.verified!==true||proof.storage.sha256!==template.sha256||!Number.isSafeInteger(proof.storage.bytes)||proof.storage.bytes<8||proof.storage.bytes>32*1024*1024)
+        throw Object.assign(Error('La compatibilité de ce modèle reste à confirmer. Vos réponses sont conservées.'),{code:'TEMPLATE_PREFLIGHT_INVALID'});
+      return serial(record.key,async()=>{
+        const current=await storage.get(record.key);
+        if(!valid()||!templateBlockedV2979(current)||recordTokenV2816(current)!==token)return null;
+        const updated={...current,blocked:false,error:'',errorDetailsV2979:null};
+        try{await storage.commit(updated,true,current);}catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return null;throw error;}
+        if(!valid())return null;
+        notify(updated);return updated;
+      });
+    }).finally(()=>{if(templateRecoveryFlightsV2979.get(record.key)?.flight===flight)templateRecoveryFlightsV2979.delete(record.key);});
+    templateRecoveryFlightsV2979.set(record.key,{stamp,token,flight});return flight;
+  }
+
   function syncRecord(record){
     // Check before deferring: an offline save must not turn into an unrelated
     // automatic upload when the caller reconnects to resume one chosen report.
@@ -214,13 +267,13 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
         }
         const revision=Number(result.revision)||0,confirmed=result.pdf?.status==='confirmed'&&Number(result.pdf.revision)===revision;
         const context={...current.context,baseRevision:revision,fileId:result.pdf?.fileId||current.context.fileId,...(result.pdf?.driveRevision?{expectedDriveRevision:result.pdf.driveRevision}:{})};
-        const updated={...current,context,...(!same?{lineageReceiptV2816:attempt,unresolvedAncestorV20261103:null}:{}),confirmedRequestIdV2816:attempt,serverRevision:revision,dataSaved:same,pdf:result.pdf,listImpactV2970:result.listImpactV2970||null,error:'',pending:!same||!confirmed,payload:same?current.payload:{...current.payload,baseRevision:revision,fileId:context.fileId,...(context.expectedDriveRevision?{expectedDriveRevision:context.expectedDriveRevision}:{})}};
+        const updated={...current,context,...(!same?{lineageReceiptV2816:attempt,unresolvedAncestorV20261103:null}:{}),confirmedRequestIdV2816:attempt,serverRevision:revision,dataSaved:same,pdf:result.pdf,listImpactV2970:result.listImpactV2970||null,error:'',errorDetailsV2979:null,pending:!same||!confirmed,payload:same?current.payload:{...current.payload,baseRevision:revision,fileId:context.fileId,...(context.expectedDriveRevision?{expectedDriveRevision:context.expectedDriveRevision}:{})}};
         await storage.commit(updated,updated.pending,current);notify(updated);
       });
       if(['conflict','error'].includes(result.pdf?.status)){await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.payload.requestId!==attempt||current.deleted&&current.deleteAck&&!current.pending)return;const updated={...current,error:result.pdf.message||'La publication Drive nécessite une vérification.',blocked:result.pdf.status==='conflict',pending:true};await storage.commit(updated,true,current);notify(updated);if(!updated.blocked)schedule(record.key,5000);});}
       else if(deleting||result.deleted){if(result.drivePending!==false)schedule(record.key,1500);}
       else if(result.pdf?.status!=='confirmed')schedule(record.key,1500);
-    }catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return;const remoteDeleted=isDeletedReportV2784(error),conflict=remoteDeleted||/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_/i.test(String(error.code||''));await journal.mark(record.draftKeyV2816,conflict?'conflict':'unconfirmed',error.message);await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.deleted&&current.deleteAck&&!current.pending)return;if(current.payload.requestId!==attempt){if(!current.deleted&&descendantV2816(current,record,record.payload.baseRevision+1)&&!current.unresolvedAncestorV20261103){const held={...current,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(record)};await storage.commit(held,true,current);notify(held);}return;}const updated={...current,...(remoteDeleted?{remoteDeletedV2784:true}:{}),error:remoteDeleted?DELETED_REPORT_MESSAGE_V2784:error.message,blocked:conflict,pending:true};await storage.commit(updated,true,current);notify(updated);if(!conflict)schedule(record.key,5000);}).catch(error=>{if(error?.code!=='LOCAL_EDIT_CONFLICT')throw error;});}
+    }catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return;const failureV2979=reportSaveFailureV2979(error,record);error=Object.assign(Error(failureV2979.message),{code:failureV2979.code});const remoteDeleted=isDeletedReportV2784(error),conflict=failureV2979.blocked||remoteDeleted||/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_/i.test(String(error.code||''));await journal.mark(record.draftKeyV2816,conflict?'conflict':'unconfirmed',error.message);await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.deleted&&current.deleteAck&&!current.pending)return;if(current.payload.requestId!==attempt){if(!current.deleted&&descendantV2816(current,record,record.payload.baseRevision+1)&&!current.unresolvedAncestorV20261103){const held={...current,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(record)};await storage.commit(held,true,current);notify(held);}return;}const updated={...current,...(remoteDeleted?{remoteDeletedV2784:true}:{}),error:remoteDeleted?DELETED_REPORT_MESSAGE_V2784:error.message,errorDetailsV2979:failureV2979.details,blocked:conflict,pending:true};await storage.commit(updated,true,current);notify(updated);if(!conflict)schedule(record.key,5000);}).catch(error=>{if(error?.code!=='LOCAL_EDIT_CONFLICT')throw error;});}
     finally{if(leaseTimer)clearInterval(leaseTimer);if(claimed)await journal.release(record.key,leaseOwner).catch(()=>{});sends.delete(record.key);}
   }
   function schedule(id,delay){if(timers.has(id))return;const stamp=generation;timers.set(id,setTimeout(async()=>{timers.delete(id);if(stamp!==generation)return;const record=await storage.get(id).catch(()=>null);if(record?.pending&&!record.blocked)syncRecord(record);},delay));}
@@ -325,6 +378,7 @@ async remove(context){
     let record=await storage.get(key(account,reportId));
     if(stamp!==generation||account!==getAccount()||!canWrite()||!record?.pending)return;
     if(record.deleted&&record.blocked)record=await reconcileDeletedV2760(record);
+    else if(templateBlockedV2979(record))record=await recoverTemplateBlockedV2979(record);
     if(stamp!==generation||account!==getAccount()||!canWrite()||!record?.pending||record.blocked)return;
     await syncRecord(record);
   },async resume({reportIds}={}){const account=getAccount(),selected=Array.isArray(reportIds)?new Set(reportIds):null;if(!account)return;const records=storage.pending?await storage.pending(account,reportIds):await storage.all(account);for(const record of records)if(record.account===account&&record.pending&&(!selected||selected.has(record.context.reportId))){notify(record);if(record.deleted)reconcileDeletedV2760(record).then(recovered=>{if(recovered?.pending&&!recovered.blocked)syncRecord(recovered);}).catch(()=>{});else if(!record.blocked)syncRecord(record);}},lock(){generation++;editorsV2816.clear();for(const timer of timers.values())clearTimeout(timer);timers.clear();},stats:()=>({inflight:sends.size,queuedTimers:timers.size})};

@@ -57,8 +57,9 @@ function ensureNav(){
     const host=$(':scope > span',b);if(host)host.innerHTML=indicatorSvg(28);
     b.dataset.calTheme=selectedTheme;
   }
-  const label=$('small',b),color='var(--cdq-nav-accent)' ;
-  if(label){setImportant(label,'color','var(--cdq-ink)');setImportant(label,'-webkit-text-fill-color','var(--cdq-ink)');setImportant(label,'text-shadow','none');}
+  // The shared rail owns its label colour; do not alternate inline styles on each paint.
+  const label=$('small',b),color=window.cdqWorkspaceV2638?'var(--cdq-nav-label,var(--cdq-ink))':'var(--cdq-ink)';
+  if(label){setImportant(label,'color',color);setImportant(label,'-webkit-text-fill-color',color);setImportant(label,'text-shadow','none');}
   // Keep all destinations available in clients as well as on the home screen.
   b.hidden=false;
   // The workspace owns the shared rail once installed. Competing reorders

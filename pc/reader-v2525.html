@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-reader-tools="blue"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title>
+<html lang="fr" data-reader-tools="blue"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title><script src="./theme-blue-v2965.js"></script>
 <script src="./runtime-compat-v2658.js"></script>
 <link rel="stylesheet" href="./vendor/pdfjs-6.3.289/web/pdf_viewer.css">
 <style>
@@ -303,12 +303,18 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
    history:'<circle cx="32" cy="34" r="23"/><path class="detail" d="M32 18v17l12 7M9 14V3M9 14h12"/><path class="light" d="M10 14a26 26 0 0 1 44 6"/>',
    import:'<path d="M8 41h48v16H8zM20 6h24v30H20z"/><path class="accent" d="M27 20h10v19h9L32 53 18 39h9z"/>'
   });
-  glyphs.share=glyphs.send;
+  Object.assign(glyphs,window.cdqPersonalIcons.shapes);
+  Object.assign(colors,window.cdqPersonalIcons.colors);
+  window.cdqPersonalIconKeys=Object.freeze(Object.keys(glyphs));
   const tileKeys=['photo','note','rename','copy','move','duplicate','send','favorite','protect','unlock','delete','finish','download','save','cancel','back','settings','search','add','offline'];
   const columns=[18,267,516,765],rows=[100,361,624,896,1168];
   const cache=new Map();
   window.cdqActionArtworkV2657=function(key,id='current',palette='dark'){
-    if(!glyphs[key])key='note';
+    key=window.cdqPersonalIcons.canonical(key);
+    if(id==='metal-music'&&(key==='undo'||key==='redo'))return window.cdqPersonalIcons.historyMetal(key);
+    const approved=window.cdqHdArtworkV2963(key,id);
+    if(approved)return approved;
+    if(!Object.hasOwn(glyphs,key))return '';
     if(!['current','minimal','dark-pro','metal-music','isometric'].includes(id))id='current';
     const signature=key+'|'+id+'|'+palette;if(cache.has(signature))return cache.get(signature);
     let result;
@@ -331,7 +337,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
       const transform=id==='dark-pro'?'translate(9 9) scale(.72)':id==='isometric'?'matrix(.78,-.07,.04,.78,4,2)':'translate(2 2) scale(.94)';
       const style='<style>.drawing path,.drawing rect,.drawing circle{fill:'+face+';stroke:'+rim+';stroke-width:'+(minimal?'2.8':'1.7')+';stroke-linejoin:round;stroke-linecap:round}.drawing .detail{fill:none;stroke:'+(minimal?rim:ink)+';stroke-width:2.5}.drawing .detail-fill{fill:'+ink+';stroke:'+rim+'}.drawing .accent{fill:'+(minimal?'none':color)+';stroke:'+rim+'}.drawing .light{fill:none;stroke:'+(minimal?rim:'#f6fbff')+';stroke-width:1.3;opacity:.8}</style>';
       const extrusion=id==='isometric'?'<g transform="translate(2 4)" opacity=".55">'+body+'</g>':'';
-      const vector='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+defs+style+disc+base+'<g class="drawing" transform="'+transform+'">'+extrusion+body+'</g></svg>';
+      const vector='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+defs+style+disc+base+'<g color="'+(minimal?rim:'#ecf5fc')+'" class="drawing" transform="'+transform+'">'+extrusion+body+'</g></svg>';
       result='<svg data-action-icon="'+key+'" data-icon-theme="'+id+'" data-artwork-version="2710" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><image width="64" height="64" href="data:image/svg+xml,'+encodeURIComponent(vector)+'"/></svg>';
     }
     cache.set(signature,result);return result;
@@ -363,8 +369,28 @@ body #savingMask[hidden]{display:none!important}
 .cdq-save-track-v2812 span{display:block;width:38%;height:100%;border-radius:4px;background:#269dff;animation:cdq-blue-operation-v2767 1.4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.cdq-save-track-v2812 span{animation:none;width:100%}}
 #calibrationHelp[hidden]{display:none!important}
+
+#readerTop #editHistory{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+#readerTop #editHistory button{display:grid;place-items:center;width:40px;min-width:0;min-height:40px;padding:4px}
+#readerTop #editHistory button:disabled{opacity:.38}
+html body.cdq-reader-pc header#readerTop:has(#editHistory){
+  grid-template-areas:"back history name zoom menu"!important;
+  grid-template-columns:auto auto minmax(0,1fr) auto auto!important}
+html body.cdq-reader-mobile:not(.cdq-keyboard-field) header#readerTop:has(#editHistory){
+  grid-template-areas:"back history minus name plus menu"!important;
+  grid-template-columns:44px auto 44px minmax(0,1fr) 44px 44px!important}
+html body.cdq-reader-mobile.cdq-keyboard-field header#readerTop:has(#editHistory){
+  grid-template-areas:"back history name"!important;grid-template-columns:40px auto minmax(0,1fr)!important}
+#readerTop #editHistory{grid-area:history}
+html[data-reader-tools=blue] body #readerTop #editHistory button::before{
+  content:"";width:27px;height:27px;background:url("./assets/reader-controls-2968.webp") 0 0 / 500% 200% no-repeat;pointer-events:none}
+html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(-1)}
+#readerTop #editHistory .reader-icon{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none}
+#readerTop #redoEdit [data-cdq-secondary-icon],#readerTop #redoEdit .cdq-secondary-icon-v2710,
+#readerTop #redoEdit [data-interface-artwork]{transform:scaleX(-1)}
+@media(max-width:440px){#readerTop{gap:3px!important;padding-inline:3px!important}#readerTop #editHistory button{width:34px}}
 </style><link rel="stylesheet" href="./reader-v34-v2819.css"></head><body>
-<header id="readerTop"><button id="back" aria-label="Retour dans CDQ"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Retour</span></button><div id="zoomControls" aria-label="Zoom du PDF"><button id="minus" class="zoom-button" aria-label="Réduire"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom">100 %</span><button id="plus" class="zoom-button" aria-label="Agrandir"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div><button id="menu" aria-label="Options du PDF" aria-expanded="false"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></header>
+<header id="readerTop"><button id="back" aria-label="Retour dans CDQ"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Retour</span></button><div id="editHistory" role="group" aria-label="Historique des modifications"><button type="button" id="undoEdit" aria-label="Annuler la modification" title="Annuler la modification" disabled><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h9a7 7 0 0 1 7 7"/></svg></button><button type="button" id="redoEdit" aria-label="Rétablir la modification" title="Rétablir la modification" disabled><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6M20 11h-9a7 7 0 0 0-7 7"/></svg></button></div><div id="zoomControls" aria-label="Zoom du PDF"><button id="minus" class="zoom-button" aria-label="Réduire"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom">100 %</span><button id="plus" class="zoom-button" aria-label="Agrandir"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div><button id="menu" aria-label="Options du PDF" aria-expanded="false"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></header>
 <div id="more" role="menu" hidden><button id="fit" role="menuitem">Ajuster à la largeur</button><button id="download" role="menuitem">Télécharger</button><button id="save" role="menuitem" class="primary" disabled>Enregistrer</button><button id="cancelMenu" role="menuitem" title="Fermer le menu et continuer la saisie">Annuler</button><button id="quitMenu" role="menuitem">Quitter</button></div><footer id="readerNameBar" aria-label="Nom du rapport"><span id="name">PDF</span></footer>
 <div id="container"><div id="viewer" class="pdfViewer"></div><div id="empty"><label class="action" for="file">Ouvrir un PDF</label></div></div><input id="file" type="file" accept="application/pdf,.pdf"><div id="status" role="status">Chargement du lecteur…</div>
 <nav id="formNav" aria-label="Saisie du formulaire" hidden><button id="previousField">↑ Précédent</button><button id="nextField">Suivant ↓</button><button id="dismissKeyboard" aria-label="Fermer le clavier et regarder le PDF">OK</button><button id="doneFields">Terminer</button></nav>
@@ -373,7 +399,7 @@ body #savingMask[hidden]{display:none!important}
 <script id="cdqInterfaceV2710">(() => {
  'use strict';
  const root=document.documentElement;
- const ids={menu:'settings',back:'back',minus:'minus',plus:'add',fit:'expand',quitMenu:'finish',clientNoteButton:'note',clientPhotoButton:'photo',cdqV19OfflineStatus:'offline',cdqTopDisplayButtonV2204:'settings',cdqCreateClientV2640:'rename',cdqPcFileSearch:'search',cdqImClose:'finish',cdqImBack:'back',cdqImRefresh:'refresh',cdqDiagnosticSettingsButton:'settings',cdqAdminSettingsButton:'settings',cdqInstallShareSettingsButton:'share'};
+ const ids={undoEdit:'back',redoEdit:'back',menu:'settings',back:'back',minus:'minus',plus:'add',fit:'expand',quitMenu:'finish',clientNoteButton:'note',clientPhotoButton:'photo',cdqV19OfflineStatus:'offline',cdqTopDisplayButtonV2204:'settings',cdqCreateClientV2640:'rename',cdqPcFileSearch:'search',cdqImClose:'finish',cdqImBack:'back',cdqImRefresh:'refresh',cdqDiagnosticSettingsButton:'settings',cdqAdminSettingsButton:'settings',cdqInstallShareSettingsButton:'share'};
  const attributes={'data-pc-clear-client':'finish','data-cdq-heading-close-v2671':'finish','data-cdq-heading-back-v2671':'back','data-workspace-close':'finish','data-inv-close':'finish','data-report-close':'finish','data-cal-close':'finish','data-report-back':'back','data-cal-back':'back','data-drive-refresh':'refresh','data-drive-back':'back','data-op-save':'save'};
  const rules=[[/importer|import/i,'import'],[/scanner|code.barres|barcode/i,'scanner'],[/historique|history/i,'history'],[/liste de prix/i,'price'],[/inventaire général/i,'inventory'],[/déprot|unlock/i,'unlock'],[/protég|protect/i,'protect'],[/hors ligne|offline/i,'offline'],[/photo|camera|gallery/i,'photo'],[/renommer|rename|modifier|éditer|edit/i,'rename'],[/dupliquer|duplicate/i,'duplicate'],[/copier|copy/i,'copy'],[/déplacer|move/i,'move'],[/supprimer|delete|trash/i,'delete'],[/annuler|cancel/i,'cancel'],[/fermer|close|finish/i,'finish'],[/retour|revenir|back/i,'back'],[/télécharger|download|export/i,'download'],[/enregistrer|sauvegarder|save/i,'save'],[/rechercher|search/i,'search'],[/réglages|paramètres|settings|display/i,'settings'],[/actualiser|rafraîchir|refresh|reload/i,'refresh'],[/imprimer|print/i,'print'],[/favori|favorite|\bpin\b/i,'favorite'],[/ajouter|nouveau|nouvelle|add|create/i,'add'],[/envoyer|send/i,'send'],[/partager|share/i,'share'],[/note/i,'note'],[/zoom.*moins|réduire|minus/i,'minus'],[/zoom.*plus|agrandir|plus/i,'add'],[/filtrer|filter/i,'filter'],[/déconnexion|logout/i,'logout'],[/connexion|login/i,'login']];
  function theme(){
@@ -384,6 +410,8 @@ body #savingMask[hidden]{display:none!important}
  }
  function palette(){return root.dataset.cdqPalette||root.dataset.readerTheme||'dark'}
  function action(button){
+  const readerId={undoEdit:'undo',redoEdit:'redo',minus:'zoom-out',plus:'zoom-in',download:'download',save:'save',cancelMenu:'cancel',saveClose:'save',discard:'finish',keepEditing:'cancel',previousField:'previous',nextField:'next',dismissKeyboard:'keyboard',doneFields:'check',calibrationHelp:'help'}[button.id];
+  if(readerId)return readerId;
   if(button.id==='cdqCreateClientV2640')return button.dataset.companyAction==='rename'?'rename':'add';
   if(ids[button.id])return ids[button.id];
   if(button.matches('.cdq-im-tile,.cdq-im-scanmini')){const key={list:'inventory',price:'price',scanner:'scanner',history:'history'}[button.dataset.view];if(key)return key;}
@@ -406,9 +434,9 @@ body #savingMask[hidden]{display:none!important}
   icon.classList.add('cdq-secondary-icon-v2710');icon.setAttribute('aria-hidden','true');icon.dataset.secondaryDrawing=signature;
  }
  function paint(){
-  const useBlue=['current','metal-music'].includes(theme());
+  const useBlue=theme()==='metal-music';
   root.dataset.readerTools=useBlue?'blue':'alternate';
-  if(useBlue||!window.cdqActionArtworkV2657)return;
+  if(!window.cdqActionArtworkV2657)return;
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;
@@ -417,6 +445,9 @@ body #savingMask[hidden]{display:none!important}
    if(!icon&&/^[×✕Xx+−–✎⚙★☆↻←]+$/.test(button.textContent.trim())){icon=document.createElement('span');button.replaceChildren(icon);}
    if(!icon&&button.firstChild?.nodeType===Node.TEXT_NODE&&/^\s*[←↻★☆⚙×✕+−–]\s+/.test(button.firstChild.nodeValue)){const label=button.firstChild;label.nodeValue=' '+label.nodeValue.replace(/^\s*[←↻★☆⚙×✕+−–]\s+/,'');icon=document.createElement('span');button.insertBefore(icon,label);}
    if(!icon&&['photo','import','scanner','history','inventory','price'].includes(key)){icon=document.createElement('span');if(button.firstChild?.nodeType===Node.TEXT_NODE)button.firstChild.nodeValue=button.firstChild.nodeValue.replace(/^\s*[📷▧▥◇◷]\s*/u,'');button.prepend(icon);}
+   if(!icon&&button.closest('#readerTop,#more,#closeDialog,#formNav')){
+     icon=document.createElement('span');icon.className='cdq-secondary-icon-v2710';button.prepend(icon);
+   }
    if(icon)paintIcon(icon,key);
   }
   for(const icon of document.querySelectorAll('.cdq-pc-file-search > svg'))paintIcon(icon,'search');

@@ -1,3 +1,4 @@
+import {withRetirementWrite} from './offline-retirement-lock-v186.mjs';
 // Local concurrency is independent of the server's revision and Drive checks.
 // A rejected intent is kept separately; it must never enter the upload queue.
 export function canonicalV2816(value){
@@ -19,7 +20,8 @@ export function editBasisV2816(record){
 export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-report-edits-v2816',now=Date.now}={}){
  const open=()=>new Promise((resolve,reject)=>{const req=factory.open(name,1);let abandoned=false;req.onupgradeneeded=()=>{for(const key of ['drafts','requests','leases'])if(!req.result.objectStoreNames.contains(key))req.result.createObjectStore(key,{keyPath:'key'});};req.onblocked=()=>{abandoned=true;reject(Error('Le stockage des modifications est occupé. Le rapport reste ouvert.'));};req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();if(abandoned)db.close();else resolve(db);};});
  async function tx(stores,mode,run){const db=await open();return new Promise((resolve,reject)=>{let value,t;try{t=db.transaction(stores,mode);run(t,result=>value=result);}catch(error){try{t?.abort();}catch{}db.close();reject(error);return;}t.oncomplete=()=>{db.close();resolve(value);};t.onerror=t.onabort=()=>{db.close();reject(t.error||Error('Conservation locale impossible. Le rapport reste ouvert.'));};});}
- async function preserve(record,editorId){
+ async function preserve(record,editorId){return withRetirementWrite(record.account,()=>preserveLockedV186(record,editorId));}
+ async function preserveLockedV186(record,editorId){
   if(!record?.account||record.key!==record.account+'|'+record.context?.reportId||!record.payload?.requestId||record.name!==record.payload.name||canonicalV2816(record.fields)!==canonicalV2816(record.payload.fields))throw Error('Copie de récupération invalide.');
   const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalV2816(record.payload))))].map(n=>n.toString(16).padStart(2,'0')).join('');
   const requestKey=record.key+'|'+record.payload.requestId,key=requestKey+'|'+digest;

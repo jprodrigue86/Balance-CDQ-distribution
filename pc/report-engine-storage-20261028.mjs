@@ -1,3 +1,4 @@
+import {withRetirementWrite} from './offline-retirement-lock-v186.mjs';
 import {recordTokenV2816,conflictV2816} from './report-edit-guard-v2816.mjs';
 // Keep the deployed v1 database compatible with already-open windows and rollback.
 // Pending lookups hydrate only the outbox; metadata retains one PDF at a time.
@@ -6,7 +7,7 @@ const contextKeys=['engine','reportId','clientId','destinationId','fileId','fami
 export function reportMetadataV20261028(record){
  const context=Object.fromEntries(contextKeys.filter(k=>record.context?.[k]!==undefined).map(k=>[k,record.context[k]]));
  return {key:record.key,account:record.account,context,
-  ...Object.fromEntries(['name','pending','dataSaved','blocked','error','pdf','serverRevision','savedAt','deleted','deleteAck','remoteDeletedV2784','restoredFromReportId','restoredFromRevision'].filter(k=>record[k]!==undefined).map(k=>[k,record[k]])),
+  ...Object.fromEntries(['name','pending','dataSaved','blocked','error','errorDetailsV2979','pdf','serverRevision','savedAt','deleted','deleteAck','remoteDeletedV2784','restoredFromReportId','restoredFromRevision'].filter(k=>record[k]!==undefined).map(k=>[k,record[k]])),
   payload:{requestId:record.payload?.requestId},clientKey:[record.account,context.clientId||''],
   fileKeys:[...new Set([context.fileId,record.pdf?.fileId].filter(Boolean))].map(id=>record.account+'|'+id)};
 }
@@ -47,7 +48,7 @@ export function createReportEngineStorageV20261028({factory=globalThis.indexedDB
    if(Array.isArray(reportIds))read([...new Set(reportIds)].map(id=>account+'|'+id));
    else{const request=tx.objectStore('outbox').getAllKeys(ownerRange(account));request.onsuccess=()=>read(request.result);}
   }),
-  commit:async(record,pending=true,expected)=>{
+  commit:(record,pending=true,expected)=>withRetirementWrite(record.account,async()=>{
    if(expected===undefined)throw conflictV2816('La révision locale à remplacer est manquante. Le rapport reste ouvert.');
    const token=recordTokenV2816(expected),result=await transaction(['reports','outbox'],'readwrite',(tx,done)=>{
     const reports=tx.objectStore('reports'),request=reports.get(record.key);
@@ -55,6 +56,6 @@ export function createReportEngineStorageV20261028({factory=globalThis.indexedDB
      reports.put(record);if(pending)tx.objectStore('outbox').put({key:record.key,requestId:record.payload.requestId});else tx.objectStore('outbox').delete(record.key);done({record});};
    });
    if(result.conflict)throw conflictV2816();return result.record;
-  }
+  })
  };
 }

@@ -56,3 +56,13 @@ html body #cdqDocumentPrepare .modal .cdq-v19-body>button{
 html body #cdqDocumentPrepare .modal input[type=checkbox]{padding:0!important;min-height:24px!important;}
 html body #cdqDocumentPrepare .modal-buttons{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;flex-shrink:0!important;}
 html body #cdqDocumentPrepare .modal-buttons button{width:100%!important;margin:0!important;}
+
+/* The list yields scrolling to the dialog at either end on touch devices. */
+@media (pointer:coarse) {
+  html body #cdqDocumentPrepare .cdq-v19-body {overflow-y:auto!important; min-height:0!important;}
+  html body #cdqDocumentPrepare .cdq26-offline-select {flex:0 0 auto!important; overflow:visible!important;}
+  html body #cdqDocumentPrepare .cdq24-checklist {
+    flex:0 1 auto!important; min-height:0!important; max-height:48dvh!important;
+    overflow-y:auto!important; overscroll-behavior-y:auto!important; touch-action:pan-y pinch-zoom;
+  }
+}

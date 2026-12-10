@@ -645,3 +645,92 @@ html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button:focu
   outline-offset: -2px;
 }
 html[data-reader-tools=blue] body #more #save:not([hidden]) { display: flex !important; }
+
+.cdq-season-card{display:grid;gap:7px;min-width:0;margin:0 0 12px;padding:12px;border:1px solid var(--cdq-line,#345268);border-radius:12px;color:var(--cdq-ink,#eef4f7);background:var(--cdq-surface,#111b24)}
+.cdq-season-card :is(h3,p){margin:0}
+.cdq-season-card :is(p,small){font-size:12px}
+.cdq-season-card [hidden]{display:none!important}
+.cdq-season-card .cdq-season-switch{display:flex;align-items:center;gap:9px;min-height:42px;cursor:pointer;font-weight:600}
+.cdq-season-card .cdq-season-switch input{appearance:auto!important;display:inline-block!important;width:20px!important;height:20px!important;margin:0!important;flex:none;accent-color:#4d9bce}
+.cdq-season-card :is(button,select){display:inline-block;min-height:38px;max-width:100%;margin:3px 3px 0 0;padding:6px 10px;border:1px solid var(--cdq-line,#486679);border-radius:7px;color:var(--cdq-ink,#edf5fa);background:var(--cdq-raised,#182b39);font:inherit}
+.cdq-season-card summary{padding:7px 0;cursor:pointer;font-weight:650}
+.cdq-season-card details{border-top:1px solid var(--cdq-line,#345268);padding-top:2px}
+[data-cdq-season-ticker]{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;max-width:100%;box-sizing:border-box;position:relative;padding:5px 10px;color:var(--cdq-ink,#eff4f8);background:var(--cdq-surface,#121c23);border-top:1px solid var(--cdq-line,#456276);font:500 12px/1.35 system-ui,sans-serif;isolation:isolate}
+[data-cdq-season-ticker] :is(strong,span){min-width:0}
+[data-cdq-season-ticker] strong{white-space:nowrap}
+[data-cdq-season-ticker] [data-quick-stop]{padding:4px 7px;min-height:32px;margin-left:auto;border:1px solid var(--cdq-line,#597285);border-radius:6px;color:inherit;background:transparent;font:inherit;cursor:pointer}
+.cdq-season-scroll{flex:1;display:block;overflow:hidden;white-space:nowrap}
+.cdq-season-scroll>span{display:inline-block;min-width:100%;padding-left:100%;animation:cdq-season-marquee 22s linear infinite}
+@keyframes cdq-season-marquee{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.cdq-season-scroll{white-space:normal}.cdq-season-scroll>span{animation:none;padding-left:0}}
+@media(max-width:600px){[data-cdq-season-ticker]{flex-wrap:wrap;gap:3px 8px}[data-cdq-season-ticker] .cdq-season-scroll{min-width:100%}}
+@media print{[data-cdq-season-ticker],.cdq-season-card{display:none!important}}
+[data-season-general],[data-season-private]{display:grid;gap:6px}
+[data-season-tabs]{display:flex;align-items:center;gap:5px}
+[data-season-tabs] [aria-selected=true],[data-season-private] [aria-pressed=true]{outline:2px solid #79aada;outline-offset:-2px}
+.cdq-season-trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+.cdq-season-trials button{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;text-align:left}
+.cdq-season-swatch{display:block;flex:0 0 33px;width:33px;height:33px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.cdq-season-emblem{pointer-events:none!important;user-select:none!important}
+
+/* Artwork lives in app chrome. Report pages, AcroForms, print and exports have no decoration. */
+:is([data-cdq-season="christmas"],[data-season-art="christmas"]){--fest-x:0%;--fest-y:0%;--fest-ink:#f2d296;--fest-accent:#b94842;--fest-low:#15463b;--fest-edge:#a48250}
+:is([data-cdq-season="new-year"],[data-season-art="new-year"]){--fest-x:33.333333%;--fest-y:0%;--fest-ink:#ffe4a1;--fest-accent:#ded2ad;--fest-low:#3a3156;--fest-edge:#ae9259}
+:is([data-cdq-season="halloween"],[data-season-art="halloween"]){--fest-x:66.666667%;--fest-y:0%;--fest-ink:#ffce90;--fest-accent:#bc732d;--fest-low:#432c50;--fest-edge:#aa6e40}
+:is([data-cdq-season="valentine"],[data-season-art="valentine"]){--fest-x:100%;--fest-y:0%;--fest-ink:#ffcdd8;--fest-accent:#d58a9e;--fest-low:#4f2136;--fest-edge:#ac6177}
+:is([data-cdq-season="easter"],[data-season-art="easter"]){--fest-x:0%;--fest-y:100%;--fest-ink:#e2e9cf;--fest-accent:#b2a0c4;--fest-low:#384940;--fest-edge:#91a487}
+:is([data-cdq-season="quebec"],[data-season-art="quebec"]){--fest-x:33.333333%;--fest-y:100%;--fest-ink:#eef5ff;--fest-accent:#669bda;--fest-low:#173e71;--fest-edge:#608abe}
+:is([data-cdq-season="canada"],[data-season-art="canada"]){--fest-x:66.666667%;--fest-y:100%;--fest-ink:#f7dfcf;--fest-accent:#cb5852;--fest-low:#582d31;--fest-edge:#bd726c}
+:is([data-cdq-season="birthday"],[data-season-art="birthday"]){--fest-x:100%;--fest-y:100%;--fest-ink:#bfdfe3;--fest-accent:#aa83d3;--fest-low:#214c53;--fest-edge:#6b9baf}
+
+@layer cdqSeasonalArt {
+ @media screen {
+  :is(.cdq-season-swatch,.cdq-season-emblem){
+    background-image:url('./assets/themes/seasonal-atlas.webp')!important;
+    background-size:400% 200%!important;background-position:var(--fest-x) var(--fest-y)!important;
+    background-repeat:no-repeat!important;box-sizing:border-box;pointer-events:none;
+  }
+  .cdq-season-swatch{display:block;aspect-ratio:3/4;width:auto;height:clamp(64px,9vw,98px);border-radius:8px;border:1px solid var(--fest-edge)}
+  html[data-cdq-season] .cdq-season-emblem{
+    display:block!important;flex:none;position:absolute;pointer-events:none;inset:auto .8% 2% auto;
+    height:92%;width:auto;aspect-ratio:3/4;max-width:20%;z-index:3;isolation:isolate;
+    mask-image:linear-gradient(to right,transparent 0%,black 13%,black 92%,transparent),linear-gradient(to top,transparent,black 12%,black 95%,transparent);
+    mask-composite:intersect;
+  }
+  html[data-cdq-season] .cdq-workspace-head>.cdq-season-emblem{position:static;max-width:none;flex:0 0 auto;width:28px;height:36px;align-self:center;margin-inline-start:auto}
+  html[data-cdq-season] body :is(#appHeader,.cdq-workspace-head,#readerTop,#readerNameBar,#cdqPcHomeHeading){
+    background-image:linear-gradient(112deg,color-mix(in srgb,var(--fest-low) 78%,#111825),#111923 54%,color-mix(in srgb,var(--fest-low) 69%,#0e1420))!important;
+    box-shadow:inset 0 -2px 0 var(--fest-edge)!important;
+  }
+  html[data-cdq-season] body #appHeader .cdq-material-header-frame>path{stroke:var(--fest-edge)!important}
+  html[data-cdq-season]:not(.cdq-desktop-v2676) body #appHeader::after{
+    inset:10% auto 8% 3%!important;display:block!important;height:auto!important;width:16%!important;
+    background:radial-gradient(circle at 14% 15%,var(--fest-ink) 0 1.4px,transparent 1.8px),radial-gradient(circle at 47% 48%,var(--fest-accent) 0 2px,transparent 2.5px),radial-gradient(circle at 24% 73%,var(--fest-ink) 0 1px,transparent 2px),linear-gradient(35deg,transparent 47%,var(--fest-edge) 48%,transparent 49%)!important;
+    background-size:26px 48px,36px 48px,22px 38px,78px 100%!important;opacity:.83;pointer-events:none;
+  }
+  html.cdq-desktop-v2676[data-cdq-season] body #appHeader img.header-metal-banner{max-width:70%!important;margin-inline-end:17%!important;object-fit:contain!important}
+  html[data-cdq-season] body :is(.bottom-nav,.desktop-sidebar,#filesContainer,.cdq-workspace-list,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqPcFileTools,.cdq-drive-toolbar,#more,#formNav){
+    border-color:var(--fest-edge)!important;
+    box-shadow:inset 0 2px 0 color-mix(in srgb,var(--fest-edge) 75%,transparent)!important;
+  }
+  html[data-cdq-season] body :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button{
+    border-color:var(--fest-edge)!important;
+    background-image:linear-gradient(145deg,color-mix(in srgb,var(--fest-low) 60%,#14202a),#101820 74%)!important;
+    color:#f4f6f7!important;
+  }
+  html[data-cdq-season] body :is(.cdq-workspace-card,.folder-content,.m5-files,.cdq-pc-files){
+    background-image:linear-gradient(90deg,color-mix(in srgb,var(--fest-edge) 39%,transparent),transparent 4px,transparent calc(100% - 4px),color-mix(in srgb,var(--fest-edge) 30%,transparent))!important;
+  }
+  html[data-cdq-season="christmas"] body :is(.bottom-nav,#readerTop){border-image:repeating-linear-gradient(120deg,#b05253 0 8px,#e4cba5 8px 15px,#376150 15px 26px) 1!important}
+  @media (max-width:420px){html[data-cdq-season] .cdq-workspace-head>.cdq-season-emblem{width:19px;height:25px}}
+  @media (forced-colors:active){html[data-cdq-season] .cdq-season-emblem{display:none!important}}
+ }
+}
+@media print{.cdq-season-emblem,.cdq-season-swatch{display:none!important}}
+
+html[data-reader-tools=alternate] body :is(#more,#formNav,#closeDialog) button>.cdq-secondary-icon-v2710{display:inline-grid;place-items:center;vertical-align:middle;width:23px;height:23px;flex:0 0 23px;margin-inline-end:5px}
+html[data-reader-tools=alternate] body :is(#more,#formNav,#closeDialog) .cdq-secondary-icon-v2710>svg{width:100%;height:100%}
+html[data-reader-tools=alternate] body #readerTop #editHistory #redoEdit .cdq-secondary-icon-v2710{transform:none!important}
+html[data-reader-tools=blue] body header#readerTop #editHistory :is(#undoEdit,#redoEdit)::before{content:none!important;display:none!important}
+html[data-reader-tools] body header#readerTop #editHistory :is(#undoEdit,#redoEdit)>.cdq-secondary-icon-v2710{display:block!important;visibility:visible!important;width:27px!important;height:27px!important;flex:0 0 27px!important;margin:0!important;transform:none!important}
+html[data-reader-tools=blue] body #formNav button>.cdq-secondary-icon-v2710{display:inline-grid;width:20px;height:20px;vertical-align:middle;margin-right:4px}

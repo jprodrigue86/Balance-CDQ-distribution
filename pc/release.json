@@ -1,8 +1,8 @@
 {
   "authenticatedDriveCoverage": "",
-  "authenticatedDriveTested": true,
-  "build": "29.78-pc-seven-corrections",
-  "buildRunId": 47756362335,
+  "authenticatedDriveTested": false,
+  "build": "29.80-pc-terrain",
+  "buildRunId": 48659530691,
   "candidateOnly": false,
   "creationCorrection": {
     "issue": "undefined-creation-fields-helper",
@@ -10,8 +10,13 @@
     "previousRelease": "c695f8b96ea276d040f49232401118d63e757a464a74c9a07b050e5a59205cae"
   },
   "derivationBase": {
-    "release": "7a6c4faa86a64ab2a96e73c699752d0ec378cfd2139683aebb61823d2860faf6",
-    "version": "29.73"
+    "archiveSha256": "51199d32a5ec9b9b5a78c362cf435776528dc4988a0cf5c7036912e4f7b5c798",
+    "artifactId": 16350751479,
+    "productSha256": "1264b9040c6bd6f4c8261515467a4941845149482ce3108e9f56f2b115f92fe3",
+    "release": "8e50b7b20eb65b389555506e1dc6cee83bf7012fc55109a296240d84921c1e67",
+    "runId": 48438056996,
+    "sourceCommit": "781eb7ab5e070a1ca085cb9fae96a9216218ea7b",
+    "version": "29.79"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -20,13 +25,17 @@
     "previousPackageSha256": "478fa206ea55af9382b9e85d872f09bd338e057f4421a6ca716732d7767a0446",
     "previousRelease": "ec0a075a70c396c42564b3e55770acbc53348a811c83981328bbd07672e2bf4d"
   },
-  "files": 1075,
+  "files": 1079,
   "frameVisibilityCorrection": {
     "businessCodeChanged": false,
     "chooserPseudoElementsRemainDisabled": true,
     "previousProductSha256": "95e1a8d547db61cd3917d113deac4093937f8e4fcbad2714f2a35ca14ad21175",
     "previousRelease": "ae107885891ccd3579557680da27c2f332f05a55729d8c23684c85467fa9cf65",
     "scope": "remove conflicting display:none on #cdqPcHomeControls::before only"
+  },
+  "historicalSourceMetadata": {
+    "files": 1075,
+    "publicationCommit": "05b9d99c6774d55582c33654181c907c696fadb4"
   },
   "homeFrameCorrection": {
     "nativeOrBusinessChanges": false,
@@ -40,37 +49,81 @@
     "sha256": "b6200338363cad3b4031d860bffc3a59c4fa5c00893376e4f0146ff534de619c"
   },
   "patchScope": {
-    "basePublicCommit": "58ebc764e3d3f8376f3be78b06d7bb8446bd269e",
     "changedSourceFiles": [
       "Selector.html",
-      "balance-list-v2638.mjs",
-      "column-reads.mjs",
-      "creation-destination-v2978.mjs",
-      "cursor-v2721.mjs",
-      "deadline.css",
-      "desktop-columns.css",
+      "assets/themes/seasonal-atlas.webp",
+      "background-v2793.mjs",
+      "commercial-lazy-v2751.mjs",
+      "commercial-v2721.mjs",
+      "drive-file-icons-v2710.mjs",
+      "embedded-rpc.js",
+      "index.html",
       "installer.html",
-      "pc-modele5-etats.css",
-      "pc-modele5.css",
-      "send-progress-v2893.js"
+      "offline-copy-guard-v2816.mjs",
+      "offline-experience-v2819.css",
+      "offline-retirement-lock-v186.mjs",
+      "offline-retirement-v186.mjs",
+      "offline-templates-v2636.mjs",
+      "personal-images.mjs",
+      "reader-bundled-opening-manifest-v2753.mjs",
+      "reader-host-v2525.mjs",
+      "reader-ui-v2572.css",
+      "reader-v2525.html",
+      "reader-v2525.mjs",
+      "report-edit-guard-v2816.mjs",
+      "report-engine-storage-20261028.mjs",
+      "theme-blue-v2965.css",
+      "theme-blue-v2965.js"
     ],
-    "clientDataWrites": false,
-    "pcOnly": true
+    "scope": [
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189
+    ]
   },
-  "pendingAcceptanceChecks": [],
+  "pendingAcceptanceChecks": [
+    "Fin des essais terrain du lot PC sur le paquet publié."
+  ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "7a6c4faa86a64ab2a96e73c699752d0ec378cfd2139683aebb61823d2860faf6",
-    "version": "29.73"
+    "release": "2b8a8bb9c90115088304c8474d95057fb23a683040fd0e9faeffe6ee67607316",
+    "version": "29.78"
   },
-  "publicationCommit": "b2d6e35f10a2b382dba2bbb1821f70eef258b4ca",
+  "publicationCommit": "dc155a10959b85f2b4a9c8ccdc70470398f8f54d",
   "published": true,
-  "qualificationCommit": "9f92e9e9cc947b303f5cb1e4784744a8ed391967",
-  "release": "2b8a8bb9c90115088304c8474d95057fb23a683040fd0e9faeffe6ee67607316",
-  "runtimeQualificationComplete": true,
+  "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
+  "releaseValidation": {
+    "criteria": [],
+    "ownerDecisionSha256": "ad8d473269d6a281f43830fde9f91bcf4294a3b8681207f6071e234b3b107c94",
+    "status": "published-by-owner-field-validation-pending"
+  },
+  "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "c3052a5afe94812a677cb14af3a6edfed5948c55",
-  "version": "29.78",
+  "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
+  "version": "29.80",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

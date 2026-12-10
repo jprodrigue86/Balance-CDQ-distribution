@@ -30,10 +30,14 @@ export function createBundledOpeningV2753({pin,manifest=BUNDLED_OPENING_MANIFEST
  pin=snapshot(pin);manifest=snapshot(manifest);catalog=snapshot(catalog);
  const limit=Math.min(16*1024*1024,Math.max(0,Number(cacheLimit)||0)),cache=new Map(),pending=new Map();let size=0,verified=null;
  async function verify(){
-  if(!record(pin)||!record(manifest)||manifest.version!==2753||typeof pin.build!=='string'||pin.build!==manifest.build||!sha.test(pin.manifestSha256)||!sha.test(pin.normalizerSha256)||pin.normalizerSha256!==manifest.normalizer?.sha256||!record(catalog)||!record(manifest.families)||Object.keys(catalog).length!==12||Object.keys(manifest.families).sort().join()!==Object.keys(catalog).sort().join())return null;
+  if(!record(pin)||!record(manifest)||manifest.version!==2753||typeof pin.build!=='string'||pin.build!==manifest.build||!sha.test(pin.manifestSha256)||!sha.test(pin.normalizerSha256)||pin.normalizerSha256!==manifest.normalizer?.sha256||!record(catalog)||!record(manifest.families)||Object.keys(catalog).length<1||Object.keys(catalog).length>64||Object.keys(manifest.families).sort().join()!==Object.keys(catalog).sort().join())return null;
   if(await hashBytes(encoded(manifest))!==pin.manifestSha256||await hashBytes(encoded(catalog))!==manifest.catalogSha256)return null;
   for(const [family,value]of Object.entries(manifest.families)){
-   const meta=catalog[family];if(!/^[a-z][a-z0-9_-]{0,39}$/.test(family)||!record(value)||value.fixedPoint!==true||!asset(value.source)||!asset(value.normalized)||value.source.path!==meta.path||value.source.bytes!==meta.taille||value.source.sha256!==meta.sha256||!(value.normalized.path===value.source.path&&value.normalized.sha256===value.source.sha256&&value.normalized.bytes===value.source.bytes||new RegExp('^assets/reader-opening-v2753/'+family+'-'+value.normalized.sha256+'\\.pdf$').test(value.normalized.path)))return null;
+   const meta=catalog[family];if(!/^[a-z][a-z0-9_-]{0,39}$/.test(family)||!record(value)||!asset(value.source)||value.source.path!==meta.path||value.source.bytes!==meta.taille||value.source.sha256!==meta.sha256)return null;
+   // Families without an exact emitted-engine fixed point keep the existing
+   // normalizer. Their presence never disables independently qualified families.
+   if(value.fixedPoint===false){if(value.normalized!==null||value.fallback!=='normalization-required')return null;continue;}
+   if(value.fixedPoint!==true||!asset(value.normalized)||!(value.normalized.path===value.source.path&&value.normalized.sha256===value.source.sha256&&value.normalized.bytes===value.source.bytes||new RegExp('^assets/reader-opening-v2753/'+family+'-'+value.normalized.sha256+'\\.pdf$').test(value.normalized.path)))return null;
   }
   return manifest;
  }
@@ -56,7 +60,7 @@ export function createBundledOpeningV2753({pin,manifest=BUNDLED_OPENING_MANIFEST
   const guard=()=>{if(getEpoch()!==epoch)throw Error('Le compte ou l’accès Drive a changé.');checkCurrent();};guard();
   if(!(blob instanceof Blob)||blob.size<8||blob.size>32*1024*1024)return null;
   const index=await trusted();guard();if(!index)return null;
-  const candidates=Object.values(index.families).filter(value=>value.source.bytes===blob.size);if(!candidates.length)return null;
+  const candidates=Object.values(index.families).filter(value=>value.fixedPoint===true&&value.source.bytes===blob.size);if(!candidates.length)return null;
   let bytes;try{bytes=new Uint8Array(await blob.arrayBuffer());}catch{guard();return null;}guard();
   if(!pdf(bytes)||bytes.length!==blob.size)return null;
   let sourceSha;try{sourceSha=await hashBytes(bytes);}catch{guard();return null;}guard();

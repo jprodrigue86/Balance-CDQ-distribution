@@ -1,3 +1,5 @@
+import {acquireRetirementReader} from './offline-retirement-lock-v186.mjs';
+let releaseRetirementReaderV186=()=>{};
 import {isWeightsV6FieldsV2866 as contactWeightForm,weightsCreationIdentityV2866 as contactWeightValues} from './report-field-aliases-v2819.mjs';
 import {LAYOUT2950} from './working-layout-2950.mjs';
 import {LAYOUT2949} from './working-layout-2949.mjs';
@@ -202,8 +204,8 @@ function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraf
   }
   return updates;
 }
-function restoreSnapshotV2754(){
-  for(const {id,name,...state}of snapshotUpdatesV2754){
+function restoreSnapshotV2754(updates=snapshotUpdatesV2754){
+  for(const {id,name,...state}of updates){
     if(state.items)viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail:{id,items:state.items}});
     const definition=cdqFieldDefinitionsV2581(name).find(item=>item.id===id),button=['checkbox','radiobutton'].includes(definition?.type);
     viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail:{id,...state,...(button?{value:state.value?definition.exportValues||'Yes':'Off'}:{}),...(state.noView!==undefined||state.noPrint!==undefined?{display:state.noView?(state.noPrint?1:3):(state.noPrint?2:0)}:{})}});
@@ -519,7 +521,7 @@ function renderReaderSaveProgressV2758(requestId,initial=false){
   readerSaveProgressRequestV2759=requestId;
   status(value);readerSaveProgressV2758.displayed(value);return true;
 }
-function busy(value){saving=value;document.body.classList.toggle('cdq-saving-v2812',value);if(value)$('savingMask').style.setProperty('top',Math.max(0,$('readerTop').getBoundingClientRect().bottom)+'px','important');$('viewer').inert=value||opening||closed;$('savingMask').hidden=!value;for(const id of ['save','saveClose','doneFields','dismissKeyboard','discard','file'])$(id).disabled=value||!doc||opening||readOnly;}
+function busy(value){saving=value;reportHistory.controls();document.body.classList.toggle('cdq-saving-v2812',value);if(value)$('savingMask').style.setProperty('top',Math.max(0,$('readerTop').getBoundingClientRect().bottom)+'px','important');$('viewer').inert=value||opening||closed;$('savingMask').hidden=!value;for(const id of ['save','saveClose','doneFields','dismissKeyboard','discard','file'])$(id).disabled=value||!doc||opening||readOnly;}
 function fail(error){busy(false);status(error.message||String(error));$('closeError').textContent=error.message||String(error);closeAfterSave=false;}
 let cleanSignatureV2782=null,mustSaveV2782=false,userEditedV2783=false;
 function hasChangesV2782(){if(staticDocumentV2788||readOnly)return false;return mustSaveV2782||(userEditedV2783&&(cleanSignatureV2782===null?dirty:reportValueSignatureV2782(capturePreparedReaderFieldsV2759())!==cleanSignatureV2782));}
@@ -561,7 +563,7 @@ async function resetClosedDocumentV2730(){
     await Promise.all([pdfWorker.promise,sandboxReady]);tell({type:'CDQ_READER_READY'});
   }catch{tell({type:'CDQ_READER_RESET_FAILED_V2730'});}
 }
-function close(){if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict)resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
+function close(){releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict)resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
 function validateEchelonV22(field){
   if(!field||field.name!==ECHELON_FIELD_V22)return true;
   const message=echelonErrorV22(field.name,field.value);
@@ -618,6 +620,145 @@ function capturePreparedReaderFieldsV2759(){
   });
   return fields;
 }
+// Undo covers one committed field edit and all values calculated from it.
+// Keep only changed field records for each edit, never an extra PDF or canvas.
+const reportHistory = (() => {
+  let owner = null, baseline = null, field = '', inputKind = '', pendingEdit = false, applying = false;
+  let past = [], future = [], settleTimer, activeSandbox = null;
+  const queued = new Map();
+  const surface = $('viewer'), undo = $('undoEdit'), redo = $('redoEdit');
+  function available() {
+    return !!doc && doc === owner && !closed && !opening && !readOnly && !staticDocumentV2788;
+  }
+  function controls() {
+    const locked = !available() || saving || applying;
+    undo.disabled = locked || !(past.length || pendingEdit);
+    redo.disabled = locked || !future.length;
+  }
+  function reset(current) {
+    clearTimeout(settleTimer);
+    owner = current; baseline = null; field = ''; inputKind = ''; pendingEdit = false; applying = false;
+    activeSandbox = null;
+    if (current && sandboxReady) {
+      const ready = sandboxReady;
+      ready.then(sandbox => {
+        if (owner === current && sandboxReady === ready) activeSandbox = sandbox;
+      }, () => {});
+    }
+    past = []; future = []; controls();
+  }
+  function collect() {
+    if (!pendingEdit || !baseline || !available() || applying) return;
+    const current = capturePreparedReaderFieldsV2759(), before = Object.create(null), after = Object.create(null);
+    for (const name of Object.keys(current)) {
+      if (JSON.stringify(baseline[name]) === JSON.stringify(current[name])) continue;
+      before[name] = baseline[name]; after[name] = current[name];
+    }
+    if (Object.keys(before).length) {
+      past.push({field, before, after});
+      future = [];
+    }
+    baseline = null; field = ''; inputKind = ''; pendingEdit = false; controls();
+  }
+  function begin(event) {
+    if (!available() || saving || applying) return;
+    const target = event.target.closest?.('input,textarea,select,button,[data-element-id]');
+    if (!target || target.disabled || target.readOnly) return;
+    const name = target.name || target.getAttribute('data-element-id') || '';
+    if (!name) return;
+    const kind = event.type === 'beforeinput' ? event.inputType : '';
+    if (pendingEdit && (field !== name || event.type === 'pointerdown' ||
+        (kind && inputKind && (kind !== inputKind || kind === 'insertFromPaste')))) collect();
+    if (!baseline || field !== name) {
+      field = name;
+      baseline = capturePreparedReaderFieldsV2759();
+    }
+    clearTimeout(settleTimer);
+    if (kind) inputKind = kind;
+    if (event.type !== 'focusin') pendingEdit = true;
+    controls();
+  }
+  for (const type of ['focusin','pointerdown','beforeinput','change','input']) surface.addEventListener(type, begin, true);
+  surface.addEventListener('focusout', () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(collect, 160);
+  });
+  // PDF.js normally dispatches field actions on the next task. Retain that
+  // order, but let Undo/Redo finish earlier blur, format and calculation
+  // actions before taking the history snapshot, in the same turn as the click.
+  function dispatch(ready, event) {
+    if (!available() || !activeSandbox || ready !== sandboxReady ||
+        !event.id || event.id === 'doc' || event.id === 'page') {
+      return dispatchReaderSandboxEventV2731(ready, event);
+    }
+    const sandbox = activeSandbox, current = doc, generation = documentGenerationV2730;
+    return new Promise((resolve, reject) => {
+      function run() {
+        if (!queued.delete(run)) return;
+        if (current !== owner || current !== doc || closed ||
+            generation !== documentGenerationV2730 || ready !== sandboxReady) {
+          resolve(); return;
+        }
+        try { resolve(sandbox.dispatchEvent(event)); } catch (error) { reject(error); }
+      }
+      queued.set(run, sandbox);
+      queueMicrotask(() => { if (queued.has(run)) setTimeout(run, 0); });
+    });
+  }
+  function move(forward) {
+    if (!available() || saving || applying) return;
+    clearTimeout(settleTimer);
+    try {
+      commitActive();
+      for (const [run, sandbox] of queued) if (sandbox === activeSandbox) run();
+      collect();
+      const from = forward ? future : past, to = forward ? past : future;
+      const edit = from.at(-1);
+      if (!edit) return;
+      const all = forward ? edit.after : edit.before;
+      applying = true;
+      const primary = all[edit.field];
+      const definition = cdqFieldDefinitionsV2581(edit.field).find(widget => widget.id && !widget.readOnly);
+      if (primary && definition && activeSandbox) {
+        activeSandbox.dispatchEvent({id:definition.id, name:'Keystroke',
+          value:primary.value, willCommit:true, commitKey:1, selStart:0, selEnd:String(primary.value ?? '').length});
+      }
+      const updates = restoreReportFieldsV2754(all, {objects:fieldDefinitions, storage:doc.annotationStorage});
+      for (const update of updates) {
+        if (update.formattedValue === undefined) {
+          formattedFields.delete(update.id);
+          doc.annotationStorage.setValue(update.id, {formattedValue:null});
+        }
+      }
+      restoreSnapshotV2754(updates);
+      // Unscripted AcroForms have no PDF.js sandbox listener on the widget.
+      // Update painted controls as well as storage, including multiple widgets
+      // sharing a field name. Unpainted pages read the same annotation storage.
+      for (const update of updates) {
+        const control = surface.querySelector('[data-element-id="' + CSS.escape(update.id) + '"]');
+        if (!control) continue;
+        if (control.matches('input[type=checkbox],input[type=radio]')) control.checked = update.value === true;
+        else if (control instanceof HTMLSelectElement) {
+          const selected = new Set([].concat(update.value ?? '').map(String));
+          for (const option of control.options) option.selected = selected.has(option.value);
+        } else if (control.matches('input,textarea')) {
+          control.value = String(update.formattedValue ?? update.value ?? '');
+        }
+      }
+      from.pop(); to.push(edit);
+      modified(); readerCalibration?.refresh(); choices?.refresh(); readerEquipmentV2746.changed();
+      visualRefreshV2730.schedule(); scheduleReaderResumeV2767();
+    } catch (error) {
+      status(error.message);
+    } finally {
+      applying = false; controls();
+    }
+  }
+  undo.onclick = () => move(false);
+  redo.onclick = () => move(true);
+  return {reset, controls, dispatch};
+})();
+
 let savePreparationTimerV20261103=null;
 function savePreparationIdentityV20261103(fields=capturePreparedReaderFieldsV2759()){
   const work=pdfWorkV2729(),epoch=work.stats().epoch,annotations=annotationStateKeyV20261103(doc?.annotationStorage);
@@ -747,7 +888,9 @@ async function open(data){
   technicianReaderId=String(data.readerRequestId||'');
   techniciansV2767=normalizeTechniciansV2767(data.techniciansV2767);
   initialValuesV2730=data.initialValues||null;initialAppliedV2730=false;initialUpdatesV2730=[];initialPreparedDraftV2730=data.readerPreparedVersion===2730&&(isCacheableReaderDraftV2730({...data,bytes:blob.size})||isWeightCreationDraftV2872({...data,bytes:blob.size}));
-  $('name').textContent=name;$('empty').style.display='none';status('Ouverture du PDF…');
+  $('name').textContent=name;$('empty').style.display='none';delete $('viewer').dataset.ready;
+  const openingPhaseV2979=(phase,label)=>{$('viewer').dataset.cdqOpeningPhaseV2979=phase;status(label);};
+  openingPhaseV2979('preparing','Préparation du rapport…');
   const preparedBlob=data.preparedBlob instanceof Blob?data.preparedBlob:data.readerPreparedVersion===2730?blob:null;
   readerEquipmentV2746.configure(String(data.readerRequestId||data.readerSession||''));
   readerSaveProgressV2758.open({owner:data.saveProgressOwnerV2758,readerRequestId:String(data.readerRequestId||data.readerSession||''),readerPhaseV2757:data.readerPhaseV2757||0});
@@ -759,6 +902,10 @@ async function open(data){
   // A concurrent close can therefore destroy it through the normal reset.
   if(retained)documentTask=retained.task;
   try{
+    const release=await acquireRetirementReader(data);
+    if(closed||generation!==documentGenerationV2730){release();return;}
+    releaseRetirementReaderV186=release;
+    openingPhaseV2979('verifying','Vérification du document…');
     sourceBytes=await readReaderOpeningBytesV2753({blob,preparedBlob,readerPreparedVersion:data.readerPreparedVersion,readerNormalizedV2730:data.readerNormalizedV2730,preparedEpoch:data.preparedEpoch,work,epoch:workEpoch,checkCurrent:checkLease,onPrepared:preparedInfoV2753});
     checkLease();
     const sourceLength=sourceBytes.byteLength,cacheSource={...data,bytes:sourceLength};
@@ -772,6 +919,7 @@ async function open(data){
       const paintKey=key||await readerSourceKeyV2730(sourceBytes);checkLease();
       preparedPaintV2753=await prepareReaderTemplatePaintV2753({sourceSha256:paintKey,sourceBytesLength:sourceLength,staticArtwork:staticArtworkV2753,preparedEpoch:artworkEpochV2753,epoch:workEpoch,targetPhysicalWidth:$('container').clientWidth*devicePixelRatio,checkCurrent:checkLease});checkLease();
     }
+    openingPhaseV2979('display','Préparation de l’affichage…');
     for(let attempt=0;attempt<2;attempt++){
       let attemptTask=null;
       try{
@@ -806,6 +954,7 @@ async function open(data){
         $('save').hidden=readOnly;$('saveClose').hidden=readOnly;
         // Scripting can initialise fields after the first canvas appears. Input
         // becomes available only after the canvas, widgets and calculations.
+        openingPhaseV2979('fields','Préparation des champs du rapport…');
         const [metadata]=await Promise.all([readReaderMetadataV2724(doc),viewer.firstPagePromise]);checkLease();
         const {fields,actions,typography,firstPageHasAnnotations}=metadata;fieldDefinitions=fields;fieldFontNamesV2871=metadata.fontNames||new Map();
         await hydrateNativeKitV2819(doc,fields);checkLease();
@@ -844,6 +993,7 @@ async function open(data){
         // Its automatic request shares this one sandbox; a retained canvas
         // resolves this wait immediately and keeps its existing startup path.
         await firstPaint.wait(firstPageHasAnnotations);checkLease();
+        openingPhaseV2979('calculations','Initialisation des calculs du rapport…');
         await scripting.setDocument(doc);checkLease();
         if(reuse&&(fields?.size||fields&&Object.keys(fields).length||actions)&&!scripting.ready)throw Error('Les calculs du PDF n’ont pas pu redémarrer.');
         if(fields?.size||fields&&Object.keys(fields).length||actions){const deadline=Date.now()+12000;while(!scripting.ready){checkLease();if(Date.now()>deadline)throw Error('Les calculs du PDF n’ont pas pu démarrer. Fermez le document puis réessayez.');await new Promise(r=>setTimeout(r,25));}await awaitReaderPageActionsV2731(scripting,viewer.currentPageNumber,{pdfjsVersion:api.version,checkLease});}
@@ -853,6 +1003,7 @@ async function open(data){
         cdqRestoreInteractiveFieldsV2581();choices.refresh();
         if(readOnly)for(const field of $('viewer').querySelectorAll('input,textarea,select,button'))field.disabled=true;
         readerCalibration?.refresh();
+        openingPhaseV2979('finishing','Finalisation de l’ouverture…');
         visualRefreshV2730.schedule();
         await visualRefreshV2730.flush();checkLease();
         form.refresh();
@@ -861,7 +1012,7 @@ async function open(data){
         if(canvasCandidateV2730)canvasCandidateV2730.viewport=readerViewportV2730(viewer);
         if(reuse&&!canRetainReaderCanvasV2730(canvasCandidateV2730,{epoch:workEpoch,document:doc,pageView:viewer.getPageView(0),controls:$('viewer').querySelectorAll('input,textarea,select,button').length,viewport:retained.viewport}))throw Error('Le rendu du rapport a changé pendant son ouverture.');
         mustSaveV2782=!readOnly&&(initialPreparedDraftV2730||restoredReaderNeedsSaveV2784(resumeSavedV2767));cleanSignatureV2782=staticDocumentV2788?null:reportValueSignatureV2782(capturePreparedReaderFieldsV2759());userEditedV2783=false;dirty=mustSaveV2782;
-        opening=false;busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';status('');
+        opening=false;reportHistory.reset(doc);busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';openingPhaseV2979('ready','');
         cdqScheduleWidthFitV2753();applyLateIdentity();
         if(resumeSavedV2767?.viewport){const v=resumeSavedV2767.viewport;if(Number.isFinite(v.scale)&&v.scale>=.35&&v.scale<=4)viewer.currentScale=v.scale;viewer.currentPageNumber=Math.max(1,Math.min(viewer.pagesCount,Number(v.page)||1));$('container').scrollLeft=Math.max(0,Number(v.left)||0);$('container').scrollTop=Math.max(0,Number(v.top)||0);}
         if(resumeSavedV2767?.conflict)status('Une version plus récente existe. Votre brouillon local est conservé séparément.');else rememberReaderV2767();
@@ -881,7 +1032,7 @@ async function open(data){
     if(generation!==documentGenerationV2730)return;
     clearReaderTemplatePaintV2753();canvasCandidateV2730=null;closedCanvasV2730=null;await destroyReaderDocumentV2730(documentTask||retained?.task);
     if(generation!==documentGenerationV2730)return;
-    resetDocumentFieldsV2730();opening=false;throw error;
+    releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};resetDocumentFieldsV2730();opening=false;$('viewer').dataset.cdqOpeningPhaseV2979='failed';delete $('viewer').dataset.ready;throw error;
   }
 }
 function menu(hide=false){$('more').hidden=hide?true:!$('more').hidden;$('menu').setAttribute('aria-expanded',String(!$('more').hidden));}
@@ -1027,7 +1178,7 @@ try{
       sandbox.create(data);
       restoreInitialIdentityV2730();restoreSnapshotV2754();
     },
-    dispatchEventInSandbox(event){return dispatchReaderSandboxEventV2731(sandboxReady,event);},
+    dispatchEventInSandbox(event){return reportHistory.dispatch(sandboxReady,event);},
     async destroySandbox(){(await sandboxReady).nukeSandbox();sandboxReady=sandboxModule.QuickJSSandbox(assets+'wasm/');sandboxReady.catch(()=>{});}
   })}});
   serializeReaderScriptingV2730(scripting);

@@ -30,12 +30,12 @@ function clear(slot){
  if(previous){URL.revokeObjectURL(previous.url);urls.delete(slot);}
 }
 export async function displayImage(owner,slot){
- const key=keyFor(owner,slot),version=(versions.get(slot)||0)+1;versions.set(slot,version);
+ const key=selectedImageKey(owner,slot),version=(versions.get(slot)||0)+1;versions.set(slot,version);
  if(urls.get(slot)?.key===key)return;
  clear(slot);
  if(!owner)return;
  try{
-  if(!localStorage.getItem(key))return;
+  if(!key||key===keyFor(owner,slot)&&!localStorage.getItem(key))return;
   const saved=await record(key);
   if(versions.get(slot)!==version||!(saved?.blob instanceof Blob))return;
   const url=URL.createObjectURL(saved.blob),image='url("'+url+'")',fit=saved.fit==='contain'?'contain':'cover';
@@ -110,10 +110,11 @@ function imageControl(slot,user,owner,selectBackground){
    await record(key,value);
    if(value)localStorage.setItem(key,'1');else localStorage.removeItem(key);
    if(!current())return;
-   saved=value;draft=null;clear(slot);
+   localStorage.removeItem(profileImageRef(user,slot));saved=value;draft=null;clear(slot);
    if(slot==='background')selectBackground(value?'personal':'current');
    else await displayImage(user,slot);
    if(!current())return;
+   window.dispatchEvent(new CustomEvent('cdq:personal-image',{detail:{owner:user,slot}}));
    if(!value){fit.value='cover';show(null);}
    status.textContent=value?'Image enregistrée.':'Image retirée.';
   }catch(e){if(current())status.textContent='Enregistrement impossible. '+e.message;}
@@ -140,3 +141,53 @@ export function mountImages(panel,owner,selectBackground){
  for(const slot of slots)section.append(imageControl(slot,user,owner,selectBackground));
  panel.append(section);
 }
+
+// Profile images are immutable copies in the existing IndexedDB images store. Switching
+// a theme moves a reference. The technician's editable image remains in its original slot.
+function profileImageRef(owner,slot){return 'cdq-personal-profile-active:'+slot+':'+owner;}
+function profileImageKey(owner,slot,id){return 'cdq-personal-profile:'+slot+':'+owner+':'+id;}
+function profileImageId(value){return typeof value==='string'&&/^[a-f0-9]{64}-(cover|contain)$/.test(value);}
+function imagePointer(owner,slot){try{return localStorage.getItem(profileImageRef(owner,slot));}catch{return null;}}
+function selectedImageKey(owner,slot){
+ const ref=imagePointer(owner,slot);
+ return ref==='none'?'':profileImageId(ref)?profileImageKey(owner,slot,ref):keyFor(owner,slot);
+}
+async function captureImage(owner,slot,explicit){
+ if(explicit===null)return null;
+ let id=profileImageId(explicit)?explicit:imagePointer(owner,slot);
+ if(id==='none'&&slot!=='background')return null;
+ if(profileImageId(id)&&await record(profileImageKey(owner,slot,id)))return id;
+ if(!localStorage.getItem(keyFor(owner,slot)))return null;
+ const value=await record(keyFor(owner,slot));if(!(value?.blob instanceof Blob))return null;
+ const digest=await crypto.subtle.digest('SHA-256',await value.blob.arrayBuffer());
+ id=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')+'-'+(value.fit==='contain'?'contain':'cover');
+ const target=profileImageKey(owner,slot,id);
+ if(!await record(target))await record(target,value);
+ return id;
+}
+function useProfileImages(owner,photos){
+ const changed=[];
+ if(!owner)return changed;
+ for(const slot of slots){
+  const property=profileImageRef(owner,slot),id=photos?.[slot];
+  const pointer=id===null?'none':profileImageId(id)?id:null;
+  if(imagePointer(owner,slot)===pointer)continue;
+  if(pointer)localStorage.setItem(property,pointer);else localStorage.removeItem(property);
+  clear(slot);changed.push(slot);if(slot==='startup')void displayImage(owner,slot);
+ }
+ return changed;
+}
+window.cdqProfileImages=Object.freeze({
+ validId:profileImageId,
+ async capture(owner,look){
+  return {startup:await captureImage(owner,'startup',look.photos?.startup),
+    background:look.decor==='personal'?await captureImage(owner,'background',look.photos?.background):null};
+ },
+ use:useProfileImages,
+ hasBackground(owner){return !!owner&&(profileImageId(imagePointer(owner,'background'))||!!localStorage.getItem(keyFor(owner,'background')));},
+ async preview(owner,id){
+  const key=profileImageId(id)?profileImageKey(owner,'background',id):keyFor(owner,'background');
+  const value=await record(key);
+  return value?.blob instanceof Blob?{url:URL.createObjectURL(value.blob),fit:value.fit==='contain'?'contain':'cover'}:null;
+ }
+});

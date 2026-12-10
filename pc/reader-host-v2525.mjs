@@ -8,7 +8,7 @@ import {createBundledOpeningV2753} from './reader-bundled-opening-v2753.mjs';
 import {validatedReaderStaticArtworkV2753} from './reader-static-artwork-binding-v2753.mjs';
 
 // Filled only by the final package builder; source checkouts use worker OPEN.
-const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"2026.10.28-v27.92-reader-drive-speed","manifestSha256":"a50a731e3796e5deac245ba2009d1ad5eab6a359144c0d5ce760d5ff47acf56b","normalizerSha256":"472a3946cafcc394cc62ec8652f5f81360aa084dc85d749140af444f1371f4d6"});
+const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"29.80-pc-terrain","manifestSha256":"1077a749649b9137667e30474cced9fd0dc4f55d619cc62d2506fe10eb3c3ec2","normalizerSha256":"9cdf25e2c1afeef7001ef5999b4cf58e678a8ae03e7e9510866fa04e40fd14d0"});
 const bundledOpeningV2753=createBundledOpeningV2753({pin:BUNDLED_OPENING_PIN_V2753});
 
 let active=null;
