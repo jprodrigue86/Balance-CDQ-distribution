@@ -1,0 +1,131 @@
+/* V3-146. Chargée en dernier uniquement par le Selector du paquet Android.
+ * Le bord suit le path vectoriel de découpe existant ; aucun nouveau logo.
+ * On ne modifie ni les pictogrammes, ni leur rendu, ni les cibles des actions. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader.app-header-banner {
+  clip-path:url(#cdqMaterialHeaderClipV2799)!important;
+  border:0!important;border-image:none!important;outline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #appHeader > svg.cdq-material-header-frame {
+  display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;z-index:2;pointer-events:none;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body #appHeader > .cdq-material-header-frame > path {
+  fill:none;stroke:var(--cdq-personal-frame,#315b85)!important;stroke-width:2;vector-effect:non-scaling-stroke;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper),
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  background:transparent!important;border:0!important;border-image:none!important;
+  outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper {
+  grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;align-items:stretch!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640) {
+  box-sizing:border-box!important;height:auto!important;min-height:40px!important;max-height:none!important;
+  border:1px solid var(--cdq-personal-frame,#315b85)!important;border-radius:9px!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640):focus-visible {
+  border-color:#69b6ff!important;outline:0!important;box-shadow:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] {
+  font-size:32px!important;font-weight:600!important;line-height:1!important;padding:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] > .cdq-secondary-icon-v2710 {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper #cdqCreateClientV2640[data-company-action="create"] svg {
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+}
+/* CDQ 29.75 — disposition approuvée le 6 décembre 2026.
+ * Remplace entièrement le bloc erroné 29.74; ne s'empile pas par-dessus lui.
+ * Les vrais éléments restent cliquables. SVG, icônes, PDF, scripts métier inchangés.
+ * Référence : deux blocs distincts, aucun contour parent, contour actions BLEU,
+ * et navigation basse en DEMI-CADRE (haut + côtés seulement).
+ */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper),
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper{
+  border:0!important;border-image:none!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;background-image:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper)::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .top-bar:has(.company-wrapper)::after,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper::after{
+  content:none!important;display:none!important;border:0!important;box-shadow:none!important;
+}
+/* Deux RECTANGLES séparés par un vrai intervalle : ne pas cacher leur bordure.
+ * Les sélecteurs doublent l'ID pour dépasser les anciennes règles métal/gris.
+ */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper.company-wrapper{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;justify-content:stretch!important;
+  gap:9px!important;column-gap:9px!important;overflow:visible!important;
+  padding:0!important;max-width:100%!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > #companyButton#companyButton{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;
+  flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:none!important;
+  min-height:44px!important;height:44px!important;max-height:none!important;
+  margin:0!important;overflow:hidden!important;
+  border:1.5px solid var(--cdq-personal-frame,#315b85)!important;border-image:none!important;
+  border-radius:10px!important;outline:0!important;box-shadow:none!important;
+  background-color:#06090e!important;background-image:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > #cdqCreateClientV2640#cdqCreateClientV2640{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;
+  min-height:44px!important;height:44px!important;max-height:44px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  border:1.5px solid var(--cdq-personal-frame,#315b85)!important;border-image:none!important;
+  border-radius:10px!important;outline:0!important;box-shadow:none!important;
+  background-color:#06090e!important;background-image:none!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container .company-wrapper > :is(#companyButton,#cdqCreateClientV2640):focus-visible{
+  outline:2px solid #69b6ff!important;outline-offset:1px!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container #cdqCreateClientV2640[data-company-action="create"] svg{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+}
+/* The seven buttons and the activity card each draw their own frame. */
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(#cdqTopActionsV2204,#cdqClientActionsV2640) {
+  border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+  padding-inline:0!important;
+}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(#cdqTopActionsV2204,#cdqClientActionsV2640)::before,
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .container :is(#cdqTopActionsV2204,#cdqClientActionsV2640)::after {content:none!important}
+html:root.cdq-mobile-layout:not(.cdq-desktop-v2676) body .bottom-nav.bottom-nav{
+  border-top:1px solid var(--cdq-personal-frame,#315b85)!important;border-left:1px solid var(--cdq-personal-frame,#315b85)!important;
+  border-right:1px solid var(--cdq-personal-frame,#315b85)!important;border-bottom:1px solid var(--cdq-personal-frame,#315b85)!important;
+  border-image:none!important;border-radius:13px 13px 0 0!important;
+  outline:0!important;box-shadow:none!important;
+}
+
+html.cdq-mobile-layout:not(.cdq-desktop-v2676) #cdqDrivePageV2638 .cdq-workspace-list {
+  gap:10px;
+}
+html.cdq-mobile-layout:not(.cdq-desktop-v2676) #cdqDrivePageV2638 .cdq-workspace-row {
+  min-height:62px;
+}
+html.cdq-mobile-layout:not(.cdq-desktop-v2676) #cdqDrivePageV2638 .cdq-workspace-row > .open {
+  gap:20px;
+}
+html.cdq-mobile-layout:not(.cdq-desktop-v2676) #cdqDrivePageV2638 [data-cdq-heading-title-v2671] {
+  font-size:24px!important;
+}
+html.cdq-mobile-layout:not(.cdq-desktop-v2676) #cdqDrivePageV2638 [data-cdq-heading-subtitle-v2671] {
+  font-size:15px!important;
+}
+html.cdq-mobile-layout:not(.cdq-desktop-v2676)[data-cdq-icon-style="metal-music"] #cdqDrivePageV2638 .pin > .cdq-secondary-icon-v2710 {
+  width:30px!important;
+  height:30px!important;
+}
+
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/offline.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(2.811%,2.847%) scale(0.94378)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/note.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(2.843%,1.923%) scale(0.96154)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/photo.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(6.242%,8.064%) scale(0.87866)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/portal.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(5.435%,4.725%) scale(0.89059)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/newfolder.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(-0.791%,-0.750%) scale(1.01744)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/list.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(7.317%,7.760%) scale(0.85366)}
+html.android[data-cdq-icon-style="metal-music"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button svg image[href$="/report.webp"] {transform-box:view-box;transform-origin:0 0;transform:translate(0.339%,-0.334%) scale(0.99244)}

@@ -1,45 +1,44 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.85/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.87/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "51a7f6d8b252eff6cc71cba0fd6b9051825aefe4ec9aa4540686031f62a1af83",
-    "artifactId": 16476252535,
-    "productSha256": "dc3fa88aabfc2473edfd07e28a9bedd88f7f1616432a746265159e6b563cbdbf",
-    "runId": 48690451847,
-    "sourceCommit": "cacd3ea2fc95b15de86f8a400659965cc6ba8845",
-    "version": "29.84"
+    "archiveSha256": "bce39857806213b97ce8b092b849244f852ed5060483f6643122e17592d84349",
+    "artifactId": 16477539121,
+    "productSha256": "2ee1ab21e7cba3f8ede508e07ea6e429b4d7b5d27a52a1146abb5ad5daa39eff",
+    "runId": 48693724493,
+    "sourceCommit": "f52e2c540a20cac521f7aac3871d1266c0e36613",
+    "version": "29.85"
   },
-  "buildRunId": 48693724493,
+  "buildRunId": 48699409632,
   "bytes": 141723507,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Démarrage sur émulateur Android 35 indépendant, contrôles des comptes et des thèmes dans Chromium. À vérifier sur un téléphone Samsung de terrain : formats des gestes, transfert en arrière-plan et délais complets sur Drive."
+    "Rendu sur le téléphone Samsung avec le profil personnel à observer en utilisation normale.",
+    "Aucun nouveau parcours connecté Google/Drive ou Windows n’a été exercé pour ce lot Android de présentation.",
+    "Capture de l’accueil en navigation par gestes à confirmer; les mesures géométriques ont réussi, la capture d’essai est restée sur Chargement."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1059,
-    "manifestSha256": "47396900c8d31cfc6b8123796a0121638b6e40b94f0ad01e1b24226e6dfe5b71",
-    "path": "native/v29.85/",
+    "manifestSha256": "ce8ba7b2507e60fa582633d204ec65c36bde9933a58c035633114efc13d96296",
+    "path": "native/v29.87/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "2015e60996c4fd4e844c775ac955e9afb2e33dd1",
+  "publicationCommit": "44f7428ad7ac7a013e04887f60de18749f77f300",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "21caa60bf3dec25c4156a016605ca38cb62507509e1c2aec4edd795483ccd38b",
+    "ownerDecisionSha256": "2e166f5d7aeed3da988728b78901c38edcc462ad8abf9554d859efd36829e739",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "android-navigation-systeme-et-icones",
-    "android-telechargement-persistant",
-    "android-taches-et-creation-rapport",
-    "ornements-prives-huit-fetes-respect-des-couleurs"
+    "Accueil Android : cadre unique par tuile, taille commune des icônes et navigation au bord système"
   ],
-  "sha256": "2ee1ab21e7cba3f8ede508e07ea6e429b4d7b5d27a52a1146abb5ad5daa39eff",
+  "sha256": "29f6796339874665d0297e74cfc50e4154913c59be84193bd89b2868b7bb8026",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "f52e2c540a20cac521f7aac3871d1266c0e36613",
-  "versionCode": 2985,
-  "versionName": "29.85"
+  "sourceCommit": "b54c01873cb109121144666da18738ea36ef43e8",
+  "versionCode": 2987,
+  "versionName": "29.87"
 }
