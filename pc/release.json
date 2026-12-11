@@ -1,8 +1,8 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "29.80-pc-terrain",
-  "buildRunId": 48659530691,
+  "build": "29.82-pc-terrain",
+  "buildRunId": 48682514574,
   "candidateOnly": false,
   "creationCorrection": {
     "issue": "undefined-creation-fields-helper",
@@ -10,13 +10,13 @@
     "previousRelease": "c695f8b96ea276d040f49232401118d63e757a464a74c9a07b050e5a59205cae"
   },
   "derivationBase": {
-    "archiveSha256": "51199d32a5ec9b9b5a78c362cf435776528dc4988a0cf5c7036912e4f7b5c798",
-    "artifactId": 16350751479,
-    "productSha256": "1264b9040c6bd6f4c8261515467a4941845149482ce3108e9f56f2b115f92fe3",
-    "release": "8e50b7b20eb65b389555506e1dc6cee83bf7012fc55109a296240d84921c1e67",
-    "runId": 48438056996,
-    "sourceCommit": "781eb7ab5e070a1ca085cb9fae96a9216218ea7b",
-    "version": "29.79"
+    "archiveSha256": "950dbe56c541f1b36f2853b5a4cff40ba8235fea16a519ac196b0ccf0de53ef7",
+    "artifactId": 16462536847,
+    "productSha256": "3356cbb3326e7c108c3d2f45bf16768aa445622c2a7855c102659d2a8dd7a878",
+    "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
+    "runId": 48659530691,
+    "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
+    "version": "29.80"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -51,79 +51,39 @@
   "patchScope": {
     "changedSourceFiles": [
       "Selector.html",
-      "assets/themes/seasonal-atlas.webp",
-      "background-v2793.mjs",
-      "commercial-lazy-v2751.mjs",
-      "commercial-v2721.mjs",
-      "drive-file-icons-v2710.mjs",
-      "embedded-rpc.js",
       "index.html",
       "installer.html",
-      "offline-copy-guard-v2816.mjs",
-      "offline-experience-v2819.css",
-      "offline-retirement-lock-v186.mjs",
-      "offline-retirement-v186.mjs",
-      "offline-templates-v2636.mjs",
-      "personal-images.mjs",
       "reader-bundled-opening-manifest-v2753.mjs",
       "reader-host-v2525.mjs",
-      "reader-ui-v2572.css",
-      "reader-v2525.html",
-      "reader-v2525.mjs",
-      "report-edit-guard-v2816.mjs",
-      "report-engine-storage-20261028.mjs",
       "theme-blue-v2965.css",
       "theme-blue-v2965.js"
     ],
     "scope": [
-      164,
-      165,
-      166,
-      167,
-      168,
-      169,
-      170,
-      171,
-      172,
-      173,
-      174,
-      175,
-      176,
-      177,
-      178,
-      179,
-      180,
-      181,
-      182,
-      183,
-      184,
-      185,
-      186,
-      187,
-      188,
-      189
+      "android-interface-post-29.80",
+      "themes-reserves-et-libelles",
+      "navigation-et-icones-android"
     ]
   },
   "pendingAcceptanceChecks": [
-    "Fin des essais terrain du lot PC sur le paquet publié."
+    "Observation sur le poste Windows de terrain. Le parcours des thèmes et la séparation des comptes ont été vérifiés dans Chromium sur les fichiers du paquet PC."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "2b8a8bb9c90115088304c8474d95057fb23a683040fd0e9faeffe6ee67607316",
-    "version": "29.78"
+    "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
+    "version": "29.80"
   },
-  "publicationCommit": "dc155a10959b85f2b4a9c8ccdc70470398f8f54d",
+  "publicationCommit": "0422388bfd55bad63a7359d4badde47bb49aefe4",
   "published": true,
-  "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
+  "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "ad8d473269d6a281f43830fde9f91bcf4294a3b8681207f6071e234b3b107c94",
+    "ownerDecisionSha256": "a92779cb6ffa547e21ad10a9b1f8f8b2239c3235f95572f8cee8c581b9f6c204",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
-  "version": "29.80",
+  "sourceCommit": "3997dade09f00a6d92a6ba95c4e81d13bbf6162e",
+  "version": "29.82",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

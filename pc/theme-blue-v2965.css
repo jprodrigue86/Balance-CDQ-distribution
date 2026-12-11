@@ -183,7 +183,8 @@ button:focus-visible:has(svg[data-action-icon]){outline-offset:2px}
 [data-season-general],[data-season-private]{display:grid;gap:6px}
 [data-season-tabs]{display:flex;align-items:center;gap:5px}
 [data-season-tabs] [aria-selected=true],[data-season-private] [aria-pressed=true]{outline:2px solid #79aada;outline-offset:-2px}
-.cdq-season-trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+.cdq-season-trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:5px}
+.cdq-season-trials button>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .cdq-season-trials button{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;text-align:left}
 .cdq-season-swatch{display:block;flex:0 0 33px;width:33px;height:33px;background-position:center;background-size:contain;background-repeat:no-repeat}
 .cdq-season-emblem{pointer-events:none!important;user-select:none!important}

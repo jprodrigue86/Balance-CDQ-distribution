@@ -658,9 +658,9 @@
     if(priorUser&&priorUser!==owner)clearTrial(priorUser);
     priorUser=owner;
     if(!owner||!engine)return null;
-    const prefs=preferences(owner),allowed=mayPreview(owner);
-    let trial=allowed?safeId(read(sessionStorage,trialKey(owner))):null;
-    if(!allowed)clearTrial(owner);
+    if(!mayPreview(owner)){clearTrial(owner);return null;}
+    const prefs=preferences(owner);
+    let trial=safeId(read(sessionStorage,trialKey(owner)));
     const today=prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
     const actual=safeId(today.theme),period=String(today.period||today.day||'');
     if(trial&&!engine.themes.some(t=>t.id===trial)){clearTrial(owner);trial=null;}
@@ -668,7 +668,7 @@
     const effective=trial||(dismissed?null:actual);
     const peers=trial?(trial==='birthday'?['Camille (aperçu)','Alex (aperçu)']:[]):prefs.enabled&&Array.isArray(today.peers)?today.peers.filter(v=>typeof v==='string'&&v.trim()):[];
     const greeting=trial==='birthday'?'Bonne fête, Jean-Pierre !':(!trial&&effective==='birthday'?String(today.greeting||'Bonne fête !'):'');
-    return {owner,day:dayClock.format(Date.now()),enabled:prefs.enabled,allowed,trial,theme:effective,actual,period,dismissed,greeting,peers};
+    return {owner,day:dayClock.format(Date.now()),enabled:prefs.enabled,allowed:true,trial,theme:effective,actual,period,dismissed,greeting,peers};
   }
   function readerState(){
     let owner='';try{owner=normalize(localStorage.getItem('cdqLastUnlockEmailV2511'));}catch{}
@@ -685,7 +685,7 @@
       }
     }catch{}
     const last=read(sessionStorage,liveKey);if(last?.owner!==owner||last.day!==dayClock.format(Date.now()))return null;
-    if(last.trial&&!mayPreview(owner))return null;
+    if(!mayPreview(owner))return null;
     return last;
   }
   function storageIssue(node){const s=node?.querySelector('[data-season-status]');if(s)s.textContent='Impossible de conserver cette préférence sur l’appareil.';}
@@ -730,6 +730,10 @@
   }
   function controls(){
     if(reader)return;
+    if(!uiState?.allowed){
+      document.querySelector('[data-season-card]')?.remove();
+      return;
+    }
     const section=card();if(!section)return;
     const state=uiState,enabled=!!state?.enabled,sw=section.querySelector('[data-season-switch]');
     sw.checked=enabled;sw.disabled=!state?.owner;
@@ -740,9 +744,6 @@
     if(!period.hidden)period.textContent=state.dismissed?'Réactiver pour cette période':'Masquer pour cette période';
     let privateTab=section.querySelector('[data-season-private]'),tabs=section.querySelector('[data-season-tabs]');
     const general=section.querySelector('[data-season-general]');
-    if(!state?.allowed){
-      privateTab?.remove();tabs?.remove();general.hidden=false;general.removeAttribute('role');general.removeAttribute('aria-labelledby');return;
-    }
     if(!privateTab){
       tabs=el('div',null,{'data-season-tabs':'',role:'tablist','aria-label':'Options des fêtes'});
       privateTab=el('div',null,{'data-season-private':'',id:'cdqSeasonPrivate',role:'tabpanel','aria-labelledby':'cdqSeasonTrialTab'});

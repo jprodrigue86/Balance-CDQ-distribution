@@ -1,5 +1,5 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.81/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.82/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
     "archiveSha256": "fecc27c8d30befe4d4e2593938b2c1fca11b72480565356f65869ae7de95ee9b",
@@ -9,34 +9,36 @@
     "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
     "version": "29.80"
   },
-  "buildRunId": 48677383188,
+  "buildRunId": 48683172844,
   "bytes": 141518555,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Confirmer sur le Samsung connecté le rendu et la persistance des préférences propres au technicien."
+    "Observation sur le téléphone de terrain avec le compte habituel. L’installation et le démarrage ont été vérifiés sur un émulateur Android 35 indépendant. Les parcours et les couleurs ont été vérifiés dans Chromium sur les fichiers du paquet."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1058,
-    "manifestSha256": "f3f6953b5fd1065ee171a79773316cbd11eb33c87d9aca5c8ce33066e22eb88f",
-    "path": "native/v29.81/",
+    "manifestSha256": "9768289de6d61fe7c6f774aab8683def45968401c5b35930fdb9d32ca1278fc3",
+    "path": "native/v29.82/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "b1881c71e6b6dc20402b8844b44b0885f42ad61b",
+  "publicationCommit": "0422388bfd55bad63a7359d4badde47bb49aefe4",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "14900e616702700e28c2d4575116d0532bf23289e47037fb080a22c97cf7b070",
+    "ownerDecisionSha256": "a92779cb6ffa547e21ad10a9b1f8f8b2239c3235f95572f8cee8c581b9f6c204",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "android-interface-post-29.80"
+    "android-interface-post-29.80",
+    "themes-reserves-et-libelles",
+    "navigation-et-icones-android"
   ],
-  "sha256": "61c012e370896d7fc9a43c16c1f04169bef3b8b2c13d775a92b0bc166502057f",
+  "sha256": "7cda3de1267c7d5b82a7ae71a06da98519e591d4ee4cd06a0b0e161eeeb62c8f",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "f6fdbd8cba204dfb47fdf93fff7ee79a287353a2",
-  "versionCode": 2981,
-  "versionName": "29.81"
+  "sourceCommit": "cbc6b5611d194a0d3c1c701809fdfe6b3ebd2c3b",
+  "versionCode": 2982,
+  "versionName": "29.82"
 }
