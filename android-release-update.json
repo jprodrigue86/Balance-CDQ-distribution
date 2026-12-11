@@ -1,5 +1,5 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.87/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.88/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
     "archiveSha256": "bce39857806213b97ce8b092b849244f852ed5060483f6643122e17592d84349",
@@ -9,36 +9,35 @@
     "sourceCommit": "f52e2c540a20cac521f7aac3871d1266c0e36613",
     "version": "29.85"
   },
-  "buildRunId": 48699409632,
+  "buildRunId": 48714702379,
   "bytes": 141723507,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Rendu sur le téléphone Samsung avec le profil personnel à observer en utilisation normale.",
-    "Aucun nouveau parcours connecté Google/Drive ou Windows n’a été exercé pour ce lot Android de présentation.",
-    "Capture de l’accueil en navigation par gestes à confirmer; les mesures géométriques ont réussi, la capture d’essai est restée sur Chargement."
+    "Observation terrain sur le Samsung SM-S938W avec le thème personnel. Le contrôle visuel natif sur émulateur Android 35 est réussi dans les deux modes de navigation; aucun nouveau test Google/Drive authentifié dans ce correctif visuel."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1059,
-    "manifestSha256": "ce8ba7b2507e60fa582633d204ec65c36bde9933a58c035633114efc13d96296",
-    "path": "native/v29.87/",
+    "manifestSha256": "16431b256a27a3e1d3a49e1a75f326d6745143e5430076ab26f13eb5c80a7c43",
+    "path": "native/v29.88/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "44f7428ad7ac7a013e04887f60de18749f77f300",
+  "publicationCommit": "5074058531dd450a264d1ffb9fc26ccf2e82a918",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "2e166f5d7aeed3da988728b78901c38edcc462ad8abf9554d859efd36829e739",
+    "ownerDecisionSha256": "cfc9e6ff5d2b43ef5ce6be94f33f3133dd5b0246cb1bfea198fe6b3e87d25628",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Accueil Android : cadre unique par tuile, taille commune des icônes et navigation au bord système"
+    "Accueil Android : espaces verticaux uniformes de 9 px entre la bannière, la compagnie, les raccourcis et les tâches",
+    "Navigation Android : deux coins inférieurs arrondis, position basse et taille des icônes conservées"
   ],
-  "sha256": "29f6796339874665d0297e74cfc50e4154913c59be84193bd89b2868b7bb8026",
+  "sha256": "e6a41b50649d8dc9e236a6e1334183deda57a9ec848900c4ca9a0f68b1be3778",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "b54c01873cb109121144666da18738ea36ef43e8",
-  "versionCode": 2987,
-  "versionName": "29.87"
+  "sourceCommit": "fd2b6c0fa20ca75ac3a9662e1b9893519399856c",
+  "versionCode": 2988,
+  "versionName": "29.88"
 }
