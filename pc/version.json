@@ -1,8 +1,8 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "29.82-pc-terrain",
-  "buildRunId": 48682514574,
+  "build": "29.85-pc-terrain",
+  "buildRunId": 48692004447,
   "candidateOnly": false,
   "creationCorrection": {
     "issue": "undefined-creation-fields-helper",
@@ -10,13 +10,13 @@
     "previousRelease": "c695f8b96ea276d040f49232401118d63e757a464a74c9a07b050e5a59205cae"
   },
   "derivationBase": {
-    "archiveSha256": "950dbe56c541f1b36f2853b5a4cff40ba8235fea16a519ac196b0ccf0de53ef7",
-    "artifactId": 16462536847,
-    "productSha256": "3356cbb3326e7c108c3d2f45bf16768aa445622c2a7855c102659d2a8dd7a878",
-    "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
-    "runId": 48659530691,
-    "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
-    "version": "29.80"
+    "archiveSha256": "83a69903ce0dbbe088861ac373ec671f622ae00a735bdccefb53071708b69f92",
+    "artifactId": 16470914799,
+    "productSha256": "6efa669c8c90d52df333e838c491dc302297fd358ecfcc74ec888525d663cd82",
+    "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
+    "runId": 48682514574,
+    "sourceCommit": "3997dade09f00a6d92a6ba95c4e81d13bbf6162e",
+    "version": "29.82"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -25,7 +25,7 @@
     "previousPackageSha256": "478fa206ea55af9382b9e85d872f09bd338e057f4421a6ca716732d7767a0446",
     "previousRelease": "ec0a075a70c396c42564b3e55770acbc53348a811c83981328bbd07672e2bf4d"
   },
-  "files": 1079,
+  "files": 1080,
   "frameVisibilityCorrection": {
     "businessCodeChanged": false,
     "chooserPseudoElementsRemainDisabled": true,
@@ -51,39 +51,42 @@
   "patchScope": {
     "changedSourceFiles": [
       "Selector.html",
+      "assets/themes/ornaments-2985.webp",
       "index.html",
       "installer.html",
       "reader-bundled-opening-manifest-v2753.mjs",
       "reader-host-v2525.mjs",
+      "reader-ui-v2572.css",
       "theme-blue-v2965.css",
       "theme-blue-v2965.js"
     ],
     "scope": [
-      "android-interface-post-29.80",
-      "themes-reserves-et-libelles",
-      "navigation-et-icones-android"
+      "android-navigation-systeme-et-icones",
+      "android-telechargement-persistant",
+      "android-taches-et-creation-rapport",
+      "ornements-prives-huit-fetes-respect-des-couleurs"
     ]
   },
   "pendingAcceptanceChecks": [
-    "Observation sur le poste Windows de terrain. Le parcours des thèmes et la séparation des comptes ont été vérifiés dans Chromium sur les fichiers du paquet PC."
+    "Contrôles dans Chromium sur le paquet PC. Observation sur un poste Windows de terrain à effectuer."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "cda21b7c6d9ee6a83abb14008a44a053fb3ddec06baeba2e395251a1c2ad4c88",
-    "version": "29.80"
+    "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
+    "version": "29.82"
   },
-  "publicationCommit": "0422388bfd55bad63a7359d4badde47bb49aefe4",
+  "publicationCommit": "2015e60996c4fd4e844c775ac955e9afb2e33dd1",
   "published": true,
-  "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
+  "release": "2410003fca321c6ce12e5a8beac6d82f5659d4aa6a6dc3cbcc4e39a3aa0a2de4",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "a92779cb6ffa547e21ad10a9b1f8f8b2239c3235f95572f8cee8c581b9f6c204",
+    "ownerDecisionSha256": "21caa60bf3dec25c4156a016605ca38cb62507509e1c2aec4edd795483ccd38b",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "3997dade09f00a6d92a6ba95c4e81d13bbf6162e",
-  "version": "29.82",
+  "sourceCommit": "f794b068abb81bd6d45df027a988c9373412d9c5",
+  "version": "29.85",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

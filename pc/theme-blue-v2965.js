@@ -363,7 +363,7 @@
     card.append(main,status);
     const save=btn('Enregistrer',()=>commit(false),{'data-save-appearance':'',class:'personal-primary'});
     dialog.append(el('header',{},el('h2',{id:'cdqPersonalTitle',text:'Personnaliser le thème'}),btn('Fermer',()=>dialog.close(),{'aria-label':'Fermer la personnalisation'})),card,
-      el('footer',{},btn('Réinitialiser',()=>{draft={...defaults(),photos:{startup:null,background:null}};slot=null;loadPreset('Apparence CDQ par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
+      el('footer',{},btn('Réinitialiser',()=>{draft={...defaults(),icons:draft.icons,photos:{startup:null,background:null}};slot=null;loadPreset('Apparence CDQ par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
     editing={dialog,user};
     function baseline(){
       const now=retrieve(user);if(now.revision!==baseRevision)throw Error('Vos préférences ont changé dans une autre fenêtre. Fermez puis rouvrez la personnalisation.');
@@ -770,17 +770,26 @@
   }
   function emblems(){
     if(reader)return;
-    const visible=node=>node?.getClientRects().length&&getComputedStyle(node).visibility!=='hidden';
-    let host=null;
-    if(uiState?.theme){
-      const banner=document.getElementById('appHeader'),b=banner?.getBoundingClientRect();
-      if(visible(banner)&&b.bottom>0&&b.top<innerHeight)host=banner;
-      if(!host||root.dataset.cdqWorkspace&&root.dataset.cdqWorkspace!=='home'){
-        const options=[...document.querySelectorAll(headingSelector)].filter(n=>n!==banner&&visible(n));host=options.at(-1)||host;
+    const enabled=!!uiState?.theme;
+    const banner=document.getElementById('appHeader');
+    function ornament(host,cls){
+      if(!host.querySelector(':scope>.'+cls.replaceAll(' ','.')))host.append(el('i',null,{class:cls,'aria-hidden':'true'}));
+    }
+    if(enabled&&banner){
+      ornament(banner,'cdq-season-emblem');
+      ornament(banner,'cdq-season-wing is-left');
+      ornament(banner,'cdq-season-wing is-right');
+    }else banner?.querySelectorAll(':scope>.cdq-season-emblem,:scope>.cdq-season-wing').forEach(n=>n.remove());
+    const targets='.bottom-nav-item,[data-cdq-heading-icon-v2675],#cdqTopActionsV2204>button:first-of-type,#cdqClientActionsV2640>button:last-of-type';
+    for(const host of document.querySelectorAll(enabled?targets:'.cdq-season-corner-host')){
+      if(enabled){
+        if(!host.classList.contains('cdq-season-corner-host'))host.classList.add('cdq-season-corner-host');
+        ornament(host,'cdq-season-corner');
+      }else{
+        host.querySelector(':scope>.cdq-season-corner')?.remove();
+        host.classList.remove('cdq-season-corner-host');
       }
     }
-    for(const node of document.querySelectorAll('.cdq-season-emblem'))if(node.parentElement!==host)node.remove();
-    if(host&&!host.querySelector(':scope>.cdq-season-emblem'))host.append(el('i',null,{class:'cdq-season-emblem','aria-hidden':'true'}));
   }
   function hostForTicker(){
     if(reader){
@@ -845,7 +854,7 @@
       function scheduleDecor(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;emblems();showTicker();});}
       document.addEventListener('click',()=>{if(uiState?.theme||ticker)scheduleDecor();},true);
       new MutationObserver(scheduleDecor).observe(root,{attributes:true,attributeFilter:['data-cdq-workspace']});
-      new MutationObserver(records=>{if(!uiState?.theme&&!ticker)return;if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(headingSelector)||n.querySelector(headingSelector)))))scheduleDecor();}).observe(document.body,{subtree:true,childList:true});
+      new MutationObserver(records=>{if(!uiState?.theme&&!ticker)return;if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(headingSelector+',.bottom-nav-item,[data-cdq-heading-icon-v2675]')||n.querySelector(headingSelector+',.bottom-nav-item,[data-cdq-heading-icon-v2675]')))))scheduleDecor();}).observe(document.body,{subtree:true,childList:true});
     }
     window.addEventListener('storage',e=>{if(e.key===liveKey&&reader||!reader&&e.key===key(authenticated())||reader&&e.key==='cdqLastUnlockEmailV2511')refresh();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();else clearTimeout(timer);});

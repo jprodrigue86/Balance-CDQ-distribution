@@ -1,0 +1,266 @@
+/* One common theme contract. Layout dimensions and all touch targets remain
+ * owned by their original Android/PC styles. */
+html[data-cdq-icon-style="metal-music"] {
+  --cdq-section-accent:#2D68AF;
+  --cdq-accent:var(--cdq-section-accent)!important;
+  --cdq-nav-label:var(--cdq-ink,#f5f5f5);
+  --cdq-nav-text-shadow:none;
+  --cdq-nav-indicator-shadow:none;
+  --cdq-decoration-line:#315B85;
+}
+html body svg:is([data-hd-artwork-v2963],[data-close-artwork-v2963]) {
+  filter:none!important;box-shadow:none!important;background:none!important;
+  fill:none!important;stroke:none!important;pointer-events:none;
+}
+html body svg:is([data-hd-artwork-v2963],[data-close-artwork-v2963]) image {
+  image-rendering:auto;pointer-events:none;
+}
+html body svg[data-close-artwork-v2963] {display:block!important;overflow:visible}
+html body button > svg[data-page-cross][data-close-artwork-v2963] {
+  width:88%!important;height:88%!important;flex:0 0 auto!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  margin:0!important;padding:0!important;
+}
+html body button[data-cdq-close-only-v2963] > :is(svg,.cdq-secondary-icon-v2710) {
+  width:32px!important;height:32px!important;flex:0 0 auto!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+  margin:0!important;padding:0!important;
+}
+html body button:is([data-close-drawing-v2963^="metal-music|"],[data-cdq-close-only-v2963]),
+html[data-cdq-icon-style="metal-music"] body #selectionBar #finishSelectionButton {
+  background:transparent!important;background-image:none!important;
+  border-color:transparent!important;box-shadow:none!important;
+}
+html body button:is([data-close-drawing-v2963^="metal-music|"],[data-cdq-close-only-v2963]):focus-visible,
+html[data-cdq-icon-style="metal-music"] body #selectionBar #finishSelectionButton:focus-visible {
+  outline:2px solid var(--cdq-section-accent,#2D68AF)!important;outline-offset:2px!important;
+}
+html[data-cdq-icon-style="metal-music"] body .bottom-nav > .bottom-nav-item > span:first-child:is([data-art-source="hd-v2963"],:has(svg[data-hd-artwork-v2963])) {
+  transform:none!important;transform-origin:50% 50%!important;
+}
+html body svg[data-cdq-minor-v2965] {filter:none!important;box-shadow:none!important;background:none!important}
+html body svg[data-cdq-minor-v2965] g,html body svg[data-cdq-minor-v2965] path {
+  stroke:#2D68AF!important;filter:none!important;
+}
+/* The PC banner has the old red rules baked into its large image. Use the same
+ * unmodified official logo asset already used by Android and draw two rules. */
+html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #appHeader .header-metal-banner {
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #appHeader::before {
+  content:"";position:absolute;z-index:1;inset:4% 22% 6%;
+  background:url('./assets/material-v2799/logo.png') center/contain no-repeat;pointer-events:none;
+}
+html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] body #appHeader::after {
+  content:"";position:absolute;left:2%;right:2%;top:53%;height:1px;
+  background:linear-gradient(90deg,#315B85 0 24%,transparent 24% 76%,#315B85 76% 100%);
+  box-shadow:none;pointer-events:none;
+}
+html[data-cdq-icon-style="metal-music"] body #cdqSettingsModalV2294 .cdq-modal-title {
+  position:relative!important;
+  pointer-events:none;
+}
+html[data-cdq-icon-style="metal-music"] body #cdqSettingsModalV2294 .cdq-settings-heading-art-v2965 {
+  display:grid;place-items:center;position:absolute;left:12px;top:50%;
+  transform:translateY(-50%);width:38px;height:38px;margin:0;padding:0;
+  pointer-events:none;line-height:0;
+}
+html[data-cdq-icon-style="metal-music"] body #cdqSettingsModalV2294 .cdq-settings-heading-art-v2965 > svg {
+  display:block!important;width:100%!important;height:100%!important;
+  margin:0!important;padding:0!important;
+}
+
+html[data-cdq-icon-style="metal-music"] body svg:is([data-hd-artwork-v2963],[data-close-artwork-v2963]) {
+  filter:url(#cdq-icon-detail-2972)!important;
+}
+
+[data-personal-entry]{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px;margin:0 0 12px;border:1px solid var(--cdq-line,#345268);border-radius:12px;background:var(--cdq-surface,#111b24);color:var(--cdq-ink,#eef4f7)}
+[data-personal-entry] :is(h3,p){margin:0}
+[data-personal-entry] :is(p,small){font-size:12px}
+[data-personal-entry] small{grid-column:1/-1;color:var(--cdq-muted,#b2c2d1)}
+[data-personal-entry] button{grid-column:2;grid-row:1/3;min-height:42px;padding:8px 14px;border:1px solid #4879a5;border-radius:8px;background:#173956;color:#f1f7fb;cursor:pointer}
+#cdqPersonalEditor,#cdqPersonalEditor *{box-sizing:border-box}
+#cdqPersonalEditor{position:fixed;inset:0;flex-direction:column;width:min(880px,calc(100vw - 20px));max-height:calc(100dvh - 20px);margin:auto;padding:0;color:#e9f1f6;background:#101820;border:1px solid #42627e;border-radius:15px;box-shadow:0 12px 70px #000b;font:400 14px/1.4 system-ui,sans-serif;color-scheme:dark;overflow:hidden}
+#cdqPersonalEditor[open]{display:flex}
+#cdqPersonalEditor::backdrop{background:#02070dce}
+#cdqPersonalEditor>header,#cdqPersonalEditor>footer{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px;background:#14222f}
+#cdqPersonalEditor>header{justify-content:space-between;border-bottom:1px solid #354c5e}
+#cdqPersonalEditor>footer{justify-content:flex-end;border-top:1px solid #354c5e}
+#cdqPersonalEditor>footer button:first-child{margin-right:auto}
+#cdqPersonalEditor :is(h2,h3){margin:0;color:#f0f5f8;line-height:1.25}
+#cdqPersonalEditor h2{font:650 20px/1.2 system-ui}
+#cdqPersonalEditor h3{margin-bottom:9px;font:650 15px/1.3 system-ui}
+#cdqPersonalEditor :is(button,input,select){min-width:0;width:auto;max-width:100%;min-height:38px;margin:0;padding:7px 10px;border:1px solid #425969;border-radius:7px;background:#1b2b36;color:#f0f4f8;font:inherit;line-height:1.22}
+#cdqPersonalEditor button{cursor:pointer}
+#cdqPersonalEditor button:disabled{opacity:.48;cursor:default}
+#cdqPersonalEditor :is(button,input,select):focus-visible{outline:2px solid #83cafe;outline-offset:2px}
+#cdqPersonalEditor button[aria-pressed=true],#cdqPersonalEditor .personal-primary{border-color:#7ba9cf;background:#254968}
+#cdqPersonalEditor [hidden]{display:none!important}
+#cdqPersonalEditor .personal-editor-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px}
+#cdqPersonalEditor .personal-content{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:start;gap:18px}
+#cdqPersonalEditor .personal-preview-wrap{position:sticky;top:0;min-width:0}
+#cdqPersonalEditor :is(.personal-tools,.personal-controls,.personal-profiles){display:grid;min-width:0;gap:10px}
+#cdqPersonalEditor .personal-tabs,#cdqPersonalEditor .personal-profile-actions{display:flex;flex-wrap:wrap;gap:4px}
+#cdqPersonalEditor .personal-tabs button{min-height:34px;padding:6px 9px;font-size:13px}
+#cdqPersonalEditor .personal-field,#cdqPersonalEditor .personal-picker{display:grid;grid-template-columns:minmax(88px,.8fr) minmax(0,1.2fr);align-items:center;gap:8px;margin:0}
+#cdqPersonalEditor .personal-field :is(select,input){width:100%}
+#cdqPersonalEditor .personal-wheel{position:relative;isolation:isolate;justify-self:center;width:min(100%,146px);aspect-ratio:1;border-radius:50%;border:1px solid #a5b3bf;touch-action:none;cursor:crosshair;overflow:hidden;background:radial-gradient(circle closest-side,#808080,transparent 100%),conic-gradient(red,#ff0,lime,cyan,blue,magenta,red)}
+#cdqPersonalEditor .personal-wheel::before,#cdqPersonalEditor .personal-wheel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:#000;opacity:var(--wheel-light,0)}
+#cdqPersonalEditor .personal-wheel::after{background:#fff;opacity:var(--wheel-white,0)}
+#cdqPersonalEditor .personal-wheel i{position:absolute;z-index:1;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #222;pointer-events:none}
+#cdqPersonalEditor .personal-axes{display:grid;gap:7px}
+#cdqPersonalEditor .personal-axes label{display:grid;grid-template-columns:1fr auto;align-items:center;margin:0;gap:0 5px;font-size:13px}
+#cdqPersonalEditor .personal-axes output{color:#b8cbd9;font-variant-numeric:tabular-nums}
+#cdqPersonalEditor .personal-axes input{grid-column:1/-1;width:100%;min-height:23px;height:23px;accent-color:#89b9de;padding:0;background:none}
+#cdqPersonalEditor :is(.personal-status,.personal-contrast){margin:0;color:#d4e7f8;font-size:13px}
+#cdqPersonalEditor .personal-contrast{color:#ffd993}
+#cdqPersonalEditor .personal-status:not(:empty){margin-top:12px}
+#cdqPersonalEditor :is(.personal-status,.personal-contrast):empty{display:none}
+#cdqPersonalEditor :is(.personal-slot-list,.personal-icon-options){display:grid;gap:5px}
+#cdqPersonalEditor :is(.personal-slot-list,.personal-icon-options) button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left}
+#cdqPersonalEditor .personal-slot-list small{color:#c2d5df}
+#cdqPersonalEditor .personal-icon-strip{display:flex;gap:4px;background:#172028;border-radius:4px;padding:2px}
+#cdqPersonalEditor .personal-icon-strip i,#cdqPersonalEditor .personal-art{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto}
+#cdqPersonalEditor :is(.personal-icon-strip,.personal-art) svg{width:100%;height:100%;filter:none}
+#cdqPersonalEditor .personal-preview{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"banner" "chooser" "tools" "files" "nav";align-content:start;gap:5px;padding:8px;min-width:0;border:1px solid #456273;border-radius:11px;background-color:var(--personal-bg,#000);background-size:cover;background-position:center;overflow:hidden}
+#cdqPersonalEditor .personal-preview[data-decor=brushed]{background-image:url('./assets/material-v3/brushed.webp')}
+#cdqPersonalEditor .personal-preview[data-decor=smoke]{background-image:url('./assets/material-v3/smoke.webp')}
+#cdqPersonalEditor .personal-preview[data-decor=lava]{background-image:url('./assets/material-v2799/lava.png')}
+#cdqPersonalEditor .personal-preview[data-decor=rock]{background-image:url('./assets/material-v2799/rock.png')}
+#cdqPersonalEditor .personal-preview[data-decor=leather]{background-image:url('./assets/material-v3/leather-grain.webp')}
+#cdqPersonalEditor .personal-preview[data-decor=personal]{background-image:var(--cdq-personal-image);background-size:var(--cdq-personal-fit,cover)}
+#cdqPersonalEditor .personal-preview button{height:auto;min-height:24px;padding:2px 3px;min-width:0;border:1px solid var(--pp-line);border-radius:4px;background:#10151ce8;color:var(--pp-ink);font:500 9px/1.2 system-ui;overflow-wrap:anywhere}
+#cdqPersonalEditor .personal-preview.light button{background:#edf2f5ec}
+#cdqPersonalEditor .personal-preview button[data-chosen]{outline:1px dashed #f4e0a3;outline-offset:-3px}
+#cdqPersonalEditor .personal-preview .pp-banner{grid-area:banner;display:grid;place-items:center;min-height:40px}
+#cdqPersonalEditor .pp-banner img{width:auto;height:32px;max-width:80%;object-fit:contain}
+#cdqPersonalEditor .pp-chooser{grid-area:chooser;display:grid;grid-template-columns:26px 1fr;gap:3px}
+#cdqPersonalEditor .pp-chooser button:last-child{text-align:left;padding-left:7px}
+#cdqPersonalEditor .pp-actions{grid-area:tools;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--pp-line);border-radius:6px}
+#cdqPersonalEditor .pp-actions button{grid-column:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#cdqPersonalEditor .pp-actions button:nth-child(n+5){grid-column:span 4}
+#cdqPersonalEditor .personal-art{width:20px;height:20px}
+#cdqPersonalEditor .pp-files{grid-area:files;min-height:57px;display:grid;align-content:start;padding:3px;border:1px solid var(--pp-line);border-radius:5px}
+#cdqPersonalEditor .pp-files button{display:flex;gap:3px;align-items:center;text-align:left;border:0}
+#cdqPersonalEditor .pp-nav{grid-area:nav;display:flex;gap:2px;align-items:stretch;border:1px solid var(--pp-line);border-radius:5px;padding:2px}
+#cdqPersonalEditor .pp-nav button{flex:1;display:grid;justify-items:center;border:0}
+#cdqPersonalEditor .personal-preview.desktop{grid-template-columns:24% minmax(0,1fr);grid-template-areas:"banner chooser" "nav tools" "nav files";min-height:214px}
+#cdqPersonalEditor .personal-preview.desktop .pp-nav{display:grid;align-content:start}
+#cdqPersonalEditor .personal-preview.desktop .pp-nav button{display:flex;align-items:center;gap:2px}
+@media(max-width:680px){#cdqPersonalEditor{width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}#cdqPersonalEditor>header,#cdqPersonalEditor>footer,#cdqPersonalEditor .personal-editor-body{padding:8px 10px}#cdqPersonalEditor .personal-content{grid-template-columns:minmax(0,1fr);gap:10px}#cdqPersonalEditor .personal-preview-wrap{position:static}#cdqPersonalEditor .personal-preview-wrap h3{margin-bottom:4px}#cdqPersonalEditor .personal-preview{gap:2px;padding:4px}#cdqPersonalEditor .personal-preview .pp-banner{min-height:29px}#cdqPersonalEditor .pp-banner img{height:22px}#cdqPersonalEditor .pp-files{min-height:32px;display:flex;gap:4px}#cdqPersonalEditor .pp-actions button{min-height:25px;flex-direction:row;gap:2px}#cdqPersonalEditor .personal-art{width:17px;height:17px}#cdqPersonalEditor .pp-nav button{display:flex;align-items:center;justify-content:center;gap:2px}#cdqPersonalEditor .personal-wheel{max-width:115px}#cdqPersonalEditor :is(.personal-tools,.personal-controls){gap:7px}}
+.deadline-head>.cdq-deadline-art{display:inline-grid;place-items:center;width:44px;height:44px;flex:0 0 44px}
+.deadline-head>.cdq-deadline-art>svg,[data-open-deadlines]>span>svg{display:block;width:100%;height:100%}
+.cdq-personal-folder-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:1.25em;height:1.25em;margin-inline-end:.35em;vertical-align:middle}
+.cdq-personal-folder-icon>svg{width:100%;height:100%}
+button:focus-visible:has(svg[data-action-icon]){outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  button[aria-busy=true] svg[data-action-icon]{animation:cdq-personal-busy 1s ease-in-out infinite alternate}
+  @keyframes cdq-personal-busy{from{opacity:.55}to{opacity:1}}
+}
+
+.cdq-season-card{display:grid;gap:7px;min-width:0;margin:0 0 12px;padding:12px;border:1px solid var(--cdq-line,#345268);border-radius:12px;color:var(--cdq-ink,#eef4f7);background:var(--cdq-surface,#111b24)}
+.cdq-season-card :is(h3,p){margin:0}
+.cdq-season-card :is(p,small){font-size:12px}
+.cdq-season-card [hidden]{display:none!important}
+.cdq-season-card .cdq-season-switch{display:flex;align-items:center;gap:9px;min-height:42px;cursor:pointer;font-weight:600}
+.cdq-season-card .cdq-season-switch input{appearance:auto!important;display:inline-block!important;width:20px!important;height:20px!important;margin:0!important;flex:none;accent-color:#4d9bce}
+.cdq-season-card :is(button,select){display:inline-block;min-height:38px;max-width:100%;margin:3px 3px 0 0;padding:6px 10px;border:1px solid var(--cdq-line,#486679);border-radius:7px;color:var(--cdq-ink,#edf5fa);background:var(--cdq-raised,#182b39);font:inherit}
+.cdq-season-card summary{padding:7px 0;cursor:pointer;font-weight:650}
+.cdq-season-card details{border-top:1px solid var(--cdq-line,#345268);padding-top:2px}
+[data-cdq-season-ticker]{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;max-width:100%;box-sizing:border-box;position:relative;padding:5px 10px;color:var(--cdq-ink,#eff4f8);background:var(--cdq-surface,#121c23);border-top:1px solid var(--cdq-line,#456276);font:500 12px/1.35 system-ui,sans-serif;isolation:isolate}
+[data-cdq-season-ticker] :is(strong,span){min-width:0}
+[data-cdq-season-ticker] strong{white-space:nowrap}
+[data-cdq-season-ticker] [data-quick-stop]{padding:4px 7px;min-height:32px;margin-left:auto;border:1px solid var(--cdq-line,#597285);border-radius:6px;color:inherit;background:transparent;font:inherit;cursor:pointer}
+.cdq-season-scroll{flex:1;display:block;overflow:hidden;white-space:nowrap}
+.cdq-season-scroll>span{display:inline-block;min-width:100%;padding-left:100%;animation:cdq-season-marquee 22s linear infinite}
+@keyframes cdq-season-marquee{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.cdq-season-scroll{white-space:normal}.cdq-season-scroll>span{animation:none;padding-left:0}}
+@media(max-width:600px){[data-cdq-season-ticker]{flex-wrap:wrap;gap:3px 8px}[data-cdq-season-ticker] .cdq-season-scroll{min-width:100%}}
+@media print{[data-cdq-season-ticker],.cdq-season-card{display:none!important}}
+[data-season-general],[data-season-private]{display:grid;gap:6px}
+[data-season-tabs]{display:flex;align-items:center;gap:5px}
+[data-season-tabs] [aria-selected=true],[data-season-private] [aria-pressed=true]{outline:2px solid #79aada;outline-offset:-2px}
+.cdq-season-trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:5px}
+.cdq-season-trials button>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.cdq-season-trials button{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;text-align:left}
+.cdq-season-swatch{display:block;flex:0 0 33px;width:33px;height:33px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.cdq-season-emblem{pointer-events:none!important;user-select:none!important}
+
+/* Artwork lives in app chrome. Report pages, AcroForms, print and exports have no decoration. */
+:is([data-cdq-season="christmas"],[data-season-art="christmas"]){--fest-x:0%;--fest-y:0%;--fest-ink:#f2d296;--fest-accent:#b94842;--fest-low:#15463b;--fest-edge:#a48250}
+:is([data-cdq-season="new-year"],[data-season-art="new-year"]){--fest-x:33.333333%;--fest-y:0%;--fest-ink:#ffe4a1;--fest-accent:#ded2ad;--fest-low:#3a3156;--fest-edge:#ae9259}
+:is([data-cdq-season="halloween"],[data-season-art="halloween"]){--fest-x:66.666667%;--fest-y:0%;--fest-ink:#ffce90;--fest-accent:#bc732d;--fest-low:#432c50;--fest-edge:#aa6e40}
+:is([data-cdq-season="valentine"],[data-season-art="valentine"]){--fest-x:100%;--fest-y:0%;--fest-ink:#ffcdd8;--fest-accent:#d58a9e;--fest-low:#4f2136;--fest-edge:#ac6177}
+:is([data-cdq-season="easter"],[data-season-art="easter"]){--fest-x:0%;--fest-y:100%;--fest-ink:#e2e9cf;--fest-accent:#b2a0c4;--fest-low:#384940;--fest-edge:#91a487}
+:is([data-cdq-season="quebec"],[data-season-art="quebec"]){--fest-x:33.333333%;--fest-y:100%;--fest-ink:#eef5ff;--fest-accent:#669bda;--fest-low:#173e71;--fest-edge:#608abe}
+:is([data-cdq-season="canada"],[data-season-art="canada"]){--fest-x:66.666667%;--fest-y:100%;--fest-ink:#f7dfcf;--fest-accent:#cb5852;--fest-low:#582d31;--fest-edge:#bd726c}
+:is([data-cdq-season="birthday"],[data-season-art="birthday"]){--fest-x:100%;--fest-y:100%;--fest-ink:#bfdfe3;--fest-accent:#aa83d3;--fest-low:#214c53;--fest-edge:#6b9baf}
+
+html[data-cdq-season="christmas"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cg%20stroke%3D%22%23dff6ff%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20transform%3D%22rotate%280%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3Cpath%20transform%3D%22rotate%2860%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3Cpath%20transform%3D%22rotate%28120%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3Cpath%20transform%3D%22rotate%28180%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3Cpath%20transform%3D%22rotate%28240%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3Cpath%20transform%3D%22rotate%28300%2022%2016%29%22%20d%3D%22M22%203V16M18%206L22%2010L26%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%2385b8d7%22%20d%3D%22M1%2021Q4%2013%2011%2014Q16%206%2024%2010Q31%204%2040%2010L47%2014Q44%2020%2038%2016Q33%2014%2031%2019Q28%2024%2026%2018Q22%2015%2018%2018Q13%2022%2011%2019Q6%2018%201%2023Z%22%2F%3E%3Cpath%20fill%3D%22%23f7fdff%22%20d%3D%22M2%2020Q4%2012%2011%2013Q16%205%2024%209Q30%203%2039%209L46%2013Q41%2015%2037%2013Q34%2012%2030%2016Q25%2019%2023%2015Q19%2014%2015%2017Q11%2018%208%2017Z%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="new-year"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke%3D%22%23f4cc7d%22%20stroke-width%3D%221.4%22%3E%3Cpath%20transform%3D%22rotate%280%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2830%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2860%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2890%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28120%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28150%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28180%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28210%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28240%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28270%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28300%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28330%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2216%22%20r%3D%222%22%20fill%3D%22%23fff4c2%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke%3D%22%23f4cc7d%22%20stroke-width%3D%221.4%22%3E%3Cpath%20transform%3D%22rotate%280%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2830%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2860%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%2890%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28120%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28150%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28180%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28210%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28240%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28270%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28300%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3Cpath%20transform%3D%22rotate%28330%2024%2016%29%22%20d%3D%22M24%204v6M24%201v1%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2216%22%20r%3D%222%22%20fill%3D%22%23fff4c2%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="halloween"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20stroke%3D%22%23afa3c5%22%20stroke-width%3D%221%22%20fill%3D%22%232a1a36%22%20d%3D%22M1%208Q10%208%2016%2016L19%2017L21%209L24%2013L28%209L28%2016Q35%206%2047%204Q43%209%2043%2014Q37%2012%2034%2020Q29%2016%2026%2025L23%2028L21%2023Q17%2017%2013%2021Q10%2015%206%2017Q7%2011%201%208Z%22%2F%3E%3Cg%20fill%3D%22%23ffc474%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2216%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2215%22%20r%3D%221%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20stroke%3D%22%23afa3c5%22%20stroke-width%3D%221%22%20fill%3D%22%232a1a36%22%20d%3D%22M1%208Q10%208%2016%2016L19%2017L21%209L24%2013L28%209L28%2016Q35%206%2047%204Q43%209%2043%2014Q37%2012%2034%2020Q29%2016%2026%2025L23%2028L21%2023Q17%2017%2013%2021Q10%2015%206%2017Q7%2011%201%208Z%22%2F%3E%3Cg%20fill%3D%22%23ffc474%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2216%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2215%22%20r%3D%221%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="valentine"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%23c85270%22%20stroke%3D%22%23ffb5c7%22%20stroke-width%3D%221.3%22%20d%3D%22M24%2028L10%2016C0%204%2016-2%2024%209C32-2%2048%204%2038%2016Z%22%2F%3E%3Cpath%20d%3D%22M10%2011q1-5%206-4%22%20fill%3D%22none%22%20stroke%3D%22%23ffe0e7%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%23c85270%22%20stroke%3D%22%23ffb5c7%22%20stroke-width%3D%221.3%22%20d%3D%22M24%2028L10%2016C0%204%2016-2%2024%209C32-2%2048%204%2038%2016Z%22%2F%3E%3Cpath%20d%3D%22M10%2011q1-5%206-4%22%20fill%3D%22none%22%20stroke%3D%22%23ffe0e7%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="easter"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cg%20fill%3D%22%23f5dbec%22%20stroke%3D%22%23ca9fb9%22%20stroke-width%3D%22.8%22%3E%3Cellipse%20transform%3D%22rotate%280%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%2872%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28144%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28216%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28288%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2216%22%20r%3D%223.5%22%20fill%3D%22%23efca69%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cg%20fill%3D%22%23f5dbec%22%20stroke%3D%22%23ca9fb9%22%20stroke-width%3D%22.8%22%3E%3Cellipse%20transform%3D%22rotate%280%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%2872%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28144%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28216%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3Cellipse%20transform%3D%22rotate%28288%2024%2016%29%22%20cx%3D%2224%22%20cy%3D%229%22%20rx%3D%224.6%22%20ry%3D%226.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2216%22%20r%3D%223.5%22%20fill%3D%22%23efca69%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="quebec"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%23f5f9ff%22%20stroke%3D%22%237096c3%22%20stroke-width%3D%22.8%22%20d%3D%22M24%201Q13%2010%2022%2019L23%2022H21Q19%2010%2012%2011Q4%2012%2010%2019Q10%2015%2014%2016Q17%2016%2019%2022H16V25H22Q21%2029%2018%2030Q22%2031%2024%2028Q26%2031%2030%2030Q27%2028%2026%2025H32V22H29Q31%2016%2035%2016Q39%2015%2038%2020Q45%2012%2036%2011Q29%2010%2027%2022H25L26%2019Q35%2010%2024%201Z%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%23f5f9ff%22%20stroke%3D%22%237096c3%22%20stroke-width%3D%22.8%22%20d%3D%22M24%201Q13%2010%2022%2019L23%2022H21Q19%2010%2012%2011Q4%2012%2010%2019Q10%2015%2014%2016Q17%2016%2019%2022H16V25H22Q21%2029%2018%2030Q22%2031%2024%2028Q26%2031%2030%2030Q27%2028%2026%2025H32V22H29Q31%2016%2035%2016Q39%2015%2038%2020Q45%2012%2036%2011Q29%2010%2027%2022H25L26%2019Q35%2010%2024%201Z%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="canada"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20d%3D%22M23%2030l1-9-12%202%202-4L4%2011l7%201%201-4%207%206-3-12%206%204%203-6%203%207%205-4-3%2011%206-5%201%204%207-1-9%208%201%203-10-2-1%209z%22%20fill%3D%22%23da5b4a%22%20stroke%3D%22%23f6b6a3%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20d%3D%22M23%2030l1-9-12%202%202-4L4%2011l7%201%201-4%207%206-3-12%206%204%203-6%203%207%205-4-3%2011%206-5%201%204%207-1-9%208%201%203-10-2-1%209z%22%20fill%3D%22%23da5b4a%22%20stroke%3D%22%23f6b6a3%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="birthday"]{--season-wing:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20d%3D%22M1%204Q24%2018%2047%204%22%20stroke%3D%22%23f3d58d%22%20stroke-width%3D%221.3%22%20fill%3D%22none%22%2F%3E%3Cpath%20fill%3D%22%23df8daa%22%20d%3D%22M4%206l8%204-6%208z%22%2F%3E%3Cpath%20fill%3D%22%2376c8c5%22%20d%3D%22M15%2011l8%201-4%209z%22%2F%3E%3Cpath%20fill%3D%22%23be98d5%22%20d%3D%22M26%2012l8-2-2%2010z%22%2F%3E%3Cpath%20fill%3D%22%23ecd07d%22%20d%3D%22M36%209l8-3-1%2010z%22%2F%3E%3C%2Fsvg%3E");--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%2377b5d6%22%20d%3D%22M5%2027H43L40%2030H8Z%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2216%22%20width%3D%2230%22%20height%3D%2211%22%20rx%3D%222%22%20fill%3D%22%23a05e75%22%2F%3E%3Cpath%20fill%3D%22%23ffdfd3%22%20d%3D%22M9%2017q0-4%204-4h22q4%200%204%204v3q-2%204-4%200q-2-3-4%200q-2%204-4%200q-3-3-5%200q-2%204-5%200q-2-3-4%200q-3%203-4-1z%22%2F%3E%3Cg%20stroke-width%3D%222.6%22%3E%3Cpath%20stroke%3D%22%2375c4dd%22%20d%3D%22M16%2014V8%22%2F%3E%3Cpath%20stroke%3D%22%23ce8ace%22%20d%3D%22M24%2014V7%22%2F%3E%3Cpath%20stroke%3D%22%2393cfbd%22%20d%3D%22M32%2014V8%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23ffcc68%22%3E%3Cpath%20d%3D%22M16%208q-4-1%200-6q4%205%200%206M24%207q-4-1%200-6q4%205%200%206M32%208q-4-1%200-6q4%205%200%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="christmas"] [data-workspace-route="home"]{--season-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20d%3D%22M2%2025L23%205Q25%204%2028%207L46%2023L42%2024L37%2019L35%2020L28%2013Q25%2011%2024%2012L17%2017L14%2017L6%2025Z%22%20fill%3D%22%239ecbe0%22%2F%3E%3Cpath%20d%3D%22M1%2024L22%204Q24%201%2028%205L46%2021L43%2022L35%2016L34%2017L26%2010Q24%208%2022%2011L16%2016L13%2016L6%2023Z%22%20fill%3D%22%23f8ffff%22%2F%3E%3C%2Fsvg%3E")}
+html[data-cdq-season="birthday"] {--season-feature:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2032%22%3E%3Cpath%20fill%3D%22%2377b5d6%22%20d%3D%22M5%2027H43L40%2030H8Z%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2216%22%20width%3D%2230%22%20height%3D%2211%22%20rx%3D%222%22%20fill%3D%22%23a05e75%22%2F%3E%3Cpath%20fill%3D%22%23ffdfd3%22%20d%3D%22M9%2017q0-4%204-4h22q4%200%204%204v3q-2%204-4%200q-2-3-4%200q-2%204-4%200q-3-3-5%200q-2%204-5%200q-2-3-4%200q-3%203-4-1z%22%2F%3E%3Cg%20stroke-width%3D%222.6%22%3E%3Cpath%20stroke%3D%22%2375c4dd%22%20d%3D%22M16%2014V8%22%2F%3E%3Cpath%20stroke%3D%22%23ce8ace%22%20d%3D%22M24%2014V7%22%2F%3E%3Cpath%20stroke%3D%22%2393cfbd%22%20d%3D%22M32%2014V8%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23ffcc68%22%3E%3Cpath%20d%3D%22M16%208q-4-1%200-6q4%205%200%206M24%207q-4-1%200-6q4%205%200%206M32%208q-4-1%200-6q4%205%200%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+@layer cdqSeasonalArt {
+ @media screen {
+  .cdq-season-swatch,.cdq-season-emblem{background-image:url('./assets/themes/ornaments-2985.webp')!important;background-size:400% 200%!important;background-position:var(--fest-x) var(--fest-y)!important;background-repeat:no-repeat!important}
+  .cdq-season-swatch{display:block;flex:none}
+  .cdq-season-emblem,.cdq-season-wing,.cdq-season-corner{display:block;position:absolute;pointer-events:none!important;user-select:none;z-index:2;padding:0;border:none}
+  #appHeader>.cdq-season-emblem{right:3%;top:19%;width:clamp(18px,5.8vw,40px);aspect-ratio:1}
+  html[data-cdq-season="birthday"] #appHeader>.cdq-season-emblem{background:var(--season-feature) center/contain no-repeat!important}
+  .cdq-season-wing{background:var(--season-wing) center/contain no-repeat;width:clamp(17px,6.5vw,38px);aspect-ratio:1.5;top:5%;left:4%}
+  .cdq-season-wing.is-right{left:auto;right:14%;transform:scaleX(-1) rotate(-10deg)}
+  .cdq-season-corner-host{position:relative}
+  .cdq-season-corner{width:16px;height:12px;background:var(--season-icon) center/contain no-repeat;right:2px;top:3px}
+  .bottom-nav-item>.cdq-season-corner{left:calc(50% + 4px);right:auto;top:3px}
+  [data-cdq-heading-icon-v2675]>.cdq-season-corner{right:-1px;top:0}
+  html[data-cdq-season="christmas"] .bottom-nav-item>.cdq-season-corner{left:50%;width:28px;height:11px;transform:translateX(-50%);background-size:100% 160%}
+  html[data-cdq-season="christmas"] [data-workspace-route="home"]>.cdq-season-corner{width:33px;height:20px;background-size:100% 100%}
+  html[data-cdq-season="christmas"] [data-cdq-heading-icon-v2675]>.cdq-season-corner{top:0;left:10%;width:80%;height:22%;background-size:100% 160%}
+  @media(forced-colors:active){.cdq-season-emblem,.cdq-season-wing,.cdq-season-corner{display:none!important}}
+ }
+}
+@media print{.cdq-season-wing,.cdq-season-corner{display:none!important}}
+@media print{.cdq-season-emblem,.cdq-season-swatch{display:none!important}}
+
+
+/* The Android editor fills the WebView. Keep the action bar reachable even
+   with a large font, the software keyboard, or a short landscape viewport. */
+html.android #cdqPersonalEditor {
+  inset:0!important;width:100%!important;max-width:none!important;
+  height:100dvh!important;max-height:100dvh!important;margin:0!important;
+  border:0;border-radius:0;box-shadow:none;
+  padding-inline:var(--cdq-content-safe-left,env(safe-area-inset-left,0px)) var(--cdq-content-safe-right,env(safe-area-inset-right,0px));
+}
+html.android #cdqPersonalEditor>header {padding: max(7px,var(--cdq-content-safe-top,env(safe-area-inset-top,0px))) 12px 7px}
+html.android #cdqPersonalEditor>footer {padding:7px 12px max(7px,var(--cdq-content-safe-bottom,env(safe-area-inset-bottom,0px)))}
+html.android #cdqPersonalEditor .personal-editor-body {flex:1;min-height:0;padding:8px 12px 12px}
+html.android #cdqPersonalEditor .personal-content {gap:10px}
+html.android #cdqPersonalEditor .personal-preview {grid-template-areas:"banner" "chooser" "tools" "files" "signature" "nav";gap:4px;padding:5px}
+html.android #cdqPersonalEditor .pp-banner {min-height:37px}
+html.android #cdqPersonalEditor .pp-banner img {height:32px}
+html.android #cdqPersonalEditor .pp-chooser {grid-template-columns:1fr 30px}
+html.android #cdqPersonalEditor .pp-chooser button:first-child {text-align:left;padding-left:8px}
+html.android #cdqPersonalEditor .pp-chooser button:last-child {text-align:center;padding:2px}
+html.android #cdqPersonalEditor .pp-actions button {min-height:43px;font-size:10px;flex-direction:row;gap:3px}
+html.android #cdqPersonalEditor .personal-art {width:26px;height:26px}
+html.android #cdqPersonalEditor .pp-actions .pp-task {grid-column:1/-1;display:grid;justify-content:start;justify-items:start;gap:1px;min-height:28px;padding:3px 6px}
+html.android #cdqPersonalEditor .pp-task small {font-size:9px}
+html.android #cdqPersonalEditor .pp-files {display:grid;gap:0;min-height:0;padding:0}
+html.android #cdqPersonalEditor .pp-files button {min-height:23px;font-size:10px;gap:4px;padding:2px 6px}
+html.android #cdqPersonalEditor .pp-files button+button {border-top:1px solid var(--pp-line);border-radius:0}
+html.android #cdqPersonalEditor .pp-files .personal-art {width:17px;height:17px}
+html.android #cdqPersonalEditor .pp-signature {grid-area:signature;display:flex;align-items:center;gap:6px;border:0;background:transparent;min-height:20px;font:italic 13px Georgia,serif;outline:0}
+html.android #cdqPersonalEditor .pp-signature::before,html.android #cdqPersonalEditor .pp-signature::after {content:"";flex:1;height:1px;background:var(--pp-line)}
+html.android #cdqPersonalEditor .pp-nav {min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+html.android #cdqPersonalEditor .pp-nav button {flex:0 0 max(58px,calc((100% - 10px)/6));white-space:nowrap;display:flex;flex-direction:column;justify-content:start;gap:1px;font-size:9px}
+html.android #cdqPersonalEditor .pp-nav .personal-art {width:30px;height:30px}
+html.android #cdqPersonalEditor .personal-tabs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+html.android #cdqPersonalEditor .personal-tabs button {min-height:40px;padding:3px;font-size:13px}
+html.android #cdqPersonalEditor .personal-wheel {width:min(100%,137px);max-width:none}
+html.android #cdqPersonalEditor .personal-field {grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr)}
