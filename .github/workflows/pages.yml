@@ -96,7 +96,7 @@ jobs:
             if (!deploymentId) throw Error('Pages did not return a deployment ID');
             const failed = new Set(['deployment_failed', 'deployment_perms_error', 'deployment_content_failed',
               'deployment_cancelled', 'deployment_lost']);
-            const deadline = Date.now() + 600000;
+            const deadline = Date.now() + 25 * 60 * 1000;
             while (Date.now() < deadline) {
               const state = (await github.request('GET /repos/{owner}/{repo}/pages/deployments/{deployment_id}', {
                 owner, repo, deployment_id: deploymentId
