@@ -1,45 +1,45 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.90/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.91/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "bce39857806213b97ce8b092b849244f852ed5060483f6643122e17592d84349",
-    "artifactId": 16477539121,
-    "productSha256": "2ee1ab21e7cba3f8ede508e07ea6e429b4d7b5d27a52a1146abb5ad5daa39eff",
-    "runId": 48693724493,
-    "sourceCommit": "f52e2c540a20cac521f7aac3871d1266c0e36613",
-    "version": "29.85"
+    "archiveSha256": "7fca6ea34c6a7df0ebc87919c6074f7d7774efaefea50b1ef9a4415b5ebd1f7f",
+    "artifactId": 16496377508,
+    "productSha256": "a0aeeb9fe08aab2d17bd36c49a5e5f9cec899ee2eaa4bb59baa7ec14ec27b92a",
+    "runId": 48734659961,
+    "sourceCommit": "bfb766e71efabecec108eccd00aef28bcc05c90a",
+    "version": "29.90"
   },
-  "buildRunId": 48734659961,
-  "bytes": 141731699,
+  "buildRunId": 48792775154,
+  "bytes": 141785826,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "La qualification complète en conditions terrain et les parcours Android connectés à Drive ne sont pas déclarés acquis par cette correction de couleurs."
+    "Mesurer en conditions réelles sur un Samsung connecté à Drive les temps d’ouverture, de saisie, de sauvegarde et de synchronisation; les essais isolés ne valident pas ce parcours."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1059,
-    "manifestSha256": "23532d473f98fabe1f48da2f75c96999472a079e7b8e67ebced12e73b1f5d4bf",
-    "path": "native/v29.90/",
+    "files": 1068,
+    "manifestSha256": "13af828004753f257d001b8fb8d631a592ad98a67447b660c5f53962db491169",
+    "path": "native/v29.91/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "fe9001068947adc62cca147629d928d1f91ee809",
+  "publicationCommit": "544cba35d7cf0d43cf817b5a9cf3f7e727ecf10b",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "91119bf6dc3f3dbf4a3b27b0e587da4b1abfbab58b2726590478a8b860661a50",
+    "ownerDecisionSha256": "6a7379ed8ea3c67684e5942573f8567215eefec079fef27f2031f8e7771f7019",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Accueil Android : cercle des tâches de 28 px à droite, centré en hauteur; contours des raccourcis entièrement visibles.",
-    "Thème Noël : neige sur les icônes du haut, tuques Page client et flocons animés dans la bannière; neige du bas conservée.",
-    "Sauvegarde : relais des preuves existantes de liste inchangée pour éviter une vérification redondante, avec identités et révisions conservées.",
-    "Accueil Android : couleurs des rectangles uniformes lorsque leurs réglages de thème sont identiques."
+    "Noël sur toutes les pages : flocons continus, neige épaisse sur les icônes, branches et glace dans la bannière, deux groupes de trois sapins autour de la devise.",
+    "Une guirlande horizontale sous la devise et les sapins, avec scintillement doux des lumières.",
+    "Lecteur CDQ : réduire le travail visuel redondant pendant la saisie en préservant les calculs, les valeurs, les exports et les modèles.",
+    "Thèmes de l’équipe : activation administrateur pour tous, périodes annuelles mois/jour inclusifs traversant le Nouvel An, essais personnels isolés."
   ],
-  "sha256": "a0aeeb9fe08aab2d17bd36c49a5e5f9cec899ee2eaa4bb59baa7ec14ec27b92a",
+  "sha256": "534d87632a9fd43d6b6539856531a9dbdf67414a1fa2b11d9b48b80079e891b5",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "bfb766e71efabecec108eccd00aef28bcc05c90a",
-  "versionCode": 2990,
-  "versionName": "29.90"
+  "sourceCommit": "73ebefda449190a95be5d42d8f326f6a2e233410",
+  "versionCode": 2991,
+  "versionName": "29.91"
 }

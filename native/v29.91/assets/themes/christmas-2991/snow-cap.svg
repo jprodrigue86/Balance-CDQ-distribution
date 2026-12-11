@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 92"><defs>
+<linearGradient id="snow" x2="0.15" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#f7fdff"/><stop offset=".8" stop-color="#d1e9f5"/><stop offset="1" stop-color="#6d9cb9"/></linearGradient>
+<linearGradient id="fir" x2="1" y2=".7"><stop stop-color="#0a1e1a"/><stop offset=".43" stop-color="#3e6554"/><stop offset=".69" stop-color="#163c31"/><stop offset="1" stop-color="#071c18"/></linearGradient>
+<linearGradient id="needles" x2="1" y2="1"><stop stop-color="#708e6e"/><stop offset=".3" stop-color="#315b40"/><stop offset="1" stop-color="#0c2b22"/></linearGradient>
+<radialGradient id="red" cx=".32" cy=".24"><stop stop-color="#ffccc0"/><stop offset=".27" stop-color="#ec493c"/><stop offset=".66" stop-color="#b41a22"/><stop offset="1" stop-color="#4e0710"/></radialGradient>
+</defs><path d="M4 60Q0 36 24 33Q33 8 61 21Q79 2 102 12Q122-3 143 13Q164 1 184 14Q209 7 224 25Q245 12 261 29Q288 25 301 48Q318 53 315 69Q307 87 297 73Q287 57 273 66Q267 94 256 71Q243 54 224 66Q212 86 202 67Q186 56 168 67Q156 91 147 69Q133 57 116 68Q104 91 94 66Q77 56 60 70Q49 88 41 69Q21 59 15 77Q4 83 4 60Z" fill="#598cae"/>
+<path d="M5 54Q3 34 25 31Q36 8 63 20Q80 1 103 12Q123-1 144 13Q164 2 184 14Q209 7 224 25Q245 12 262 30Q287 24 301 47Q315 53 313 65Q302 74 294 63Q280 49 269 61Q264 80 255 64Q239 48 223 60Q211 76 202 62Q185 48 168 62Q157 79 147 63Q132 51 116 62Q105 80 94 61Q77 49 61 65Q48 79 41 63Q22 50 15 66Q6 70 5 54Z" fill="url(#snow)"/>
+<path d="M16 42Q24 34 34 34M47 24Q55 20 67 26M88 15Q99 11 109 18M130 10Q142 9 151 20M174 13Q184 11 195 22M225 31Q239 22 252 35M269 36Q282 34 291 45" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".95"/></svg>

@@ -1,0 +1,686 @@
+/* Keep the PDF page and its annotation layer on one stable CSS-pixel grid.
+   PDF.js changes its bitmap rounding denominator when the delayed raster
+   starts. Letting that denominator resize the page moves the anchored PDF
+   point after a zoom and shifts every following page. The canvas keeps its
+   existing pixel budget and scales inside the same stable page rectangle. */
+#viewer.pdfViewer .page{--scale-round-x:1px!important;--scale-round-y:1px!important}
+
+:root{--reader-bg:#09121c;--reader-panel:#101f2e;--reader-raised:#1a2e41;--reader-line:#355064;--reader-text:#edf5fc;--reader-accent:#087ab5;--reader-dialog:#101f2e;--reader-choice-line:#355064;color-scheme:dark}
+:root[data-reader-theme=light]{--reader-bg:#e8eef3;--reader-panel:#fff;--reader-raised:#f1f5f8;--reader-line:#b7c8d5;--reader-text:#142a3b;--reader-dialog:#fff;--reader-choice-line:#d3e1e7;color-scheme:light}
+:root[data-reader-theme=metal]{--reader-bg:#050607;--reader-panel:#111317;--reader-raised:#25292e;--reader-line:#535a62;--reader-text:#f5f5f5;--reader-dialog:#111317;--reader-choice-line:#3b3f45;--reader-accent:#3c647e}
+:root[data-reader-theme=electric]{--reader-bg:#071429;--reader-panel:#0b2445;--reader-raised:#123456;--reader-line:#28587d;--reader-dialog:#0b2445;--reader-choice-line:#28587d;--reader-accent:#086dc4}
+:root[data-reader-theme=steel]{--reader-bg:#23282d;--reader-panel:#2d343c;--reader-raised:#3b4550;--reader-line:#66717c;--reader-dialog:#2d343c;--reader-choice-line:#66717c;--reader-accent:#456d86}
+:root[data-reader-theme=violet]{--reader-bg:#140d20;--reader-panel:#20152e;--reader-raised:#302040;--reader-line:#694583;--reader-dialog:#20152e;--reader-choice-line:#513666;--reader-accent:#74429a}
+html,body{background:var(--reader-bg)!important;color:var(--reader-text)!important}
+header#readerTop,#formNav,#status,#more,#closeDialog{background:var(--reader-panel)!important;color:var(--reader-text)!important;border-color:var(--reader-line)!important}
+header#readerTop button,#formNav button,#more button,#more label,#closeDialog button{background:var(--reader-raised)!important;color:var(--reader-text)!important;border-color:var(--reader-line)!important}
+header#readerTop #save,#closeDialog .primary{background:var(--reader-accent)!important;color:#fff!important}
+#back,#menu,#minus,#plus{display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important}
+#back::before{content:none!important;display:none!important}
+.reader-icon{display:block;width:24px;height:24px;flex:0 0 24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#choiceDialog{position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--reader-line);border-radius:12px;background:var(--reader-dialog);color:var(--reader-text);box-shadow:0 12px 40px #0005;overflow:hidden}
+#choiceDialog[open]{display:flex;flex-direction:column}
+#choiceDialog::backdrop{background:#0003}
+#choiceTitle{margin:0;padding:12px 16px;font:700 17px Arial,sans-serif;line-height:1.2;border-bottom:1px solid var(--reader-choice-line);flex-shrink:0}
+#choiceOptions{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 10px;scrollbar-gutter:stable}
+#choiceDialog .choice-row{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:12px;width:100%;min-height:42px;margin:0;padding:8px 9px;border:0;border-bottom:1px solid var(--reader-choice-line);border-radius:0;background:var(--reader-dialog);color:var(--reader-text);font:700 16px Arial,sans-serif;line-height:24px;text-align:center;transform:none;transition:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#choiceDialog .choice-row:hover,#choiceDialog .choice-row:active,#choiceDialog .choice-row[aria-checked=true]{background:var(--reader-dialog);color:var(--reader-text);transform:none;filter:none}
+.choice-text{min-width:0;overflow-wrap:anywhere}
+.choice-check{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--reader-line);font:700 22px Arial,sans-serif;line-height:1}
+.choice-footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;flex-shrink:0;background:var(--reader-dialog)}
+.choice-footer button{min-height:44px;padding:8px;border:1px solid var(--reader-line);border-radius:7px;background:var(--reader-dialog);color:var(--reader-text);font:700 16px Arial,sans-serif}
+.choice-footer button.primary{background:var(--reader-accent);border-color:var(--reader-accent);color:#fff}
+#choiceDialog button:focus-visible{outline:2px solid var(--reader-text);outline-offset:-3px}
+#viewer .choiceWidgetAnnotation select[data-cdq-choice-source],#viewer .textWidgetAnnotation input[data-cdq-choice-source]{visibility:hidden!important;pointer-events:none!important}
+#viewer [name^="_cdq_kits_"]:not([name="_cdq_kits_ouvrir"]){visibility:hidden!important;pointer-events:none!important}
+#viewer [name="_cdq_kits_ouvrir"]{visibility:visible!important;pointer-events:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;opacity:1!important;cursor:pointer!important}
+#viewer [name="_cdq_kits_ouvrir"] [data-canvas-name]{filter:grayscale(1) brightness(0)!important;opacity:1!important}
+#viewer button.cdq-choice-field{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;min-width:0;margin:0;padding:0 9% 0 3%;border:0;border-radius:0;background:transparent!important;background-image:none!important;color:#000!important;font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1;cursor:pointer;opacity:1!important;touch-action:manipulation;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+.cdq-choice-value{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:100%;pointer-events:none}
+.cdq-choice-arrow{position:absolute;right:3%;top:50%;width:0;height:0;border-left:.28em solid transparent;border-right:.28em solid transparent;border-top:.3em solid #000;transform:translateY(-50%);pointer-events:none}
+
+/* CDQ reader fields use their actual PDF rectangles, without browser borders. */
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select),
+#viewer button.cdq-choice-field{background:transparent!important;background-image:none!important;border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important}
+#viewer .annotationLayer :is(input,textarea,select):focus-visible{outline:none!important}
+#viewer button.cdq-choice-field{pointer-events:auto!important;z-index:4;touch-action:pan-x pan-y!important}
+#viewer .cdq-choice-arrow{display:none!important}
+#viewer .annotationLayer section:has([data-cdq-choice]){pointer-events:auto!important;z-index:4}
+#viewer .annotationLayer section.cdq-result-widget{z-index:5!important;pointer-events:none!important}
+#viewer .cdq-result-widget > input,#viewer .cdq-result-widget canvas,#viewer .cdq-result-widget [data-canvas-name]{visibility:hidden!important}
+.cdq-result-indicator{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6%;padding:0 3%;pointer-events:none;color:white;font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1}
+.cdq-result-indicator[hidden]{display:none}
+.cdq-result-indicator.row-result{padding:0;justify-content:center;background:#09b31c}
+.cdq-result-indicator.row-result.bad{background:#ef1717}
+#viewer .annotationLayer .cdq-result-indicator svg{position:static;inset:auto;height:90%;width:13%;flex:none;fill:none;stroke:#12e430;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#viewer .annotationLayer .cdq-result-indicator.bad svg{stroke:#ff1515}
+/* All four controls share the available width, including with the keyboard. */
+body #formNav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;padding:2px 3px!important}
+body #formNav:not([hidden]){display:grid!important;padding:2px 3px!important}
+body.form-navigation #formNav button{width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 2px!important;font-size:clamp(11px,3.4vw,16px)!important;white-space:nowrap;overflow:hidden;flex:1 1 0}
+/* PDF mirror fields paint labels only; they must not intercept a tap on a menu. */
+#viewer .annotationLayer section:has([name^="_cdq_affichage_"]),
+#viewer .annotationLayer [name^="_cdq_affichage_"],
+#viewer .annotationLayer section:has([name^="_cdq_affichage_"]) canvas{pointer-events:none!important}
+#viewer .annotationLayer section:has([data-cdq-choice]){z-index:20!important}
+#viewer .annotationLayer section.cdq-result-widget{z-index:10000!important}
+#viewer .annotationLayer section:has([name^="excentricite_statut_"][name$="_adobe"]){display:none!important;pointer-events:none!important}
+#viewer .annotationLayer{--annotation-unfocused-field-filter:none;--annotation-unfocused-field-background:none}
+/* These PDF-only tint widgets are decorative duplicates, not editable fields. */
+#viewer .annotationLayer section:has([name^="_cdq_v5_teinte"]){display:none!important;pointer-events:none!important}
+
+/* The page owns the single cyan fill and border, including during focus. */
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):is(:focus,:hover,:active){background:transparent!important;border:0!important}
+#viewer .annotationLayer section.cdq-choice-mirror{visibility:hidden!important;pointer-events:none!important}
+/* Optical alignment of capital letters within the original blue header. */
+.cdq-result-indicator:not(.row-result) span{transform:none}
+
+/* Result margins follow the single border already drawn by the PDF. */
+#viewer .annotationLayer section.cdq-result-widget{border:0!important;padding:0!important}
+.cdq-result-indicator{right:auto;bottom:auto;width:100%;height:100%;box-sizing:border-box}
+
+/* V26.56: report name below the page, commands share one menu. */
+#readerNameBar{position:absolute;bottom:30px;left:0;right:0;height:28px;display:flex;align-items:center;justify-content:center;padding:4px 10px;background:var(--reader-panel);color:var(--reader-text);border-top:1px solid var(--reader-line);z-index:41}
+#readerNameBar #name{flex:0 1 auto;min-width:0;text-align:center;font-size:13px;line-height:20px;margin:0}
+header#readerTop #zoomControls{margin-left:auto}
+body #more{max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
+body #more [hidden]{display:none!important}
+body #more #save{display:block!important;margin:4px 0!important}
+body #more #save[hidden]{display:none!important}
+body #container{bottom:58px}
+body.form-navigation #container{bottom:106px}
+body #formNav{bottom:58px}
+@media(max-width:600px){
+  body header#readerTop{grid-template-areas:"back . minus plus menu"!important}
+  body #readerNameBar{bottom:0}
+  body #container{bottom:28px!important}
+  body.form-navigation #container{bottom:74px!important}
+  body #formNav{bottom:28px!important}
+  body.cdq-keyboard-field header#readerTop{grid-template-areas:"back ."!important}
+  body.cdq-keyboard-field #readerNameBar{display:none}
+  body.cdq-keyboard-field #container{bottom:44px!important}
+  body.cdq-keyboard-field #formNav{bottom:0!important}
+}
+/* Equal trailing edge and equal icon positions for both status words. */
+.cdq-reader-pc #readerTop{display:flex!important;position:relative;align-items:center}
+.cdq-reader-pc #readerTop #name{position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 380px);min-width:0;max-width:none;margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;pointer-events:none}
+body.cdq-reader-pc #container{bottom:0!important}
+body.cdq-reader-pc.form-navigation #container{bottom:48px!important}
+body.cdq-reader-pc #formNav{bottom:0!important}
+body.cdq-reader-pc #status{left:50%!important;right:auto!important;bottom:52px!important;width:auto!important;max-width:calc(100% - 24px)!important;height:auto!important;min-height:0!important;padding:6px 10px!important;transform:translateX(-50%);border-radius:8px;background:var(--reader-panel)!important;opacity:0;pointer-events:none;z-index:65}
+body.cdq-reader-pc #status[data-active=true]{opacity:1}
+.cdq-result-indicator:not(.row-result){justify-content:flex-end;gap:6%;padding:0 3%}
+.cdq-result-indicator:not(.row-result) span{text-align:right;white-space:nowrap}
+
+
+/* The PDF page and its annotation supply the actual background and contour. */
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation) :is(input,textarea,select):is(:autofill,:-webkit-autofill) {
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-box-shadow:none!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#viewer .annotationLayer :is(.textWidgetAnnotation,.choiceWidgetAnnotation):has(:is(input,textarea,select):is(:autofill,:-webkit-autofill)) {
+  background-color:var(--cdq-autofill-surface,transparent)!important;
+}
+
+/* V27.38 preview — the existing Suspendue conclusion widget owns its
+   original /MK/BG cyan and /MK/BC border; keep them visible in PDF.js.
+   Do not add another rectangle to the page or affect other report models. */
+#viewer[data-cdq-family="suspendue"] .annotationLayer .textWidgetAnnotation :is(input,textarea)[name="resume_commentaires"],
+#viewer[data-cdq-family="suspendue"] .annotationLayer .textWidgetAnnotation :is(input,textarea)[name="resume_commentaires"]:is(:focus,:hover,:active){
+  background:#99fdfd!important;
+  background-image:none!important;
+  border:1px solid #05d9ef!important;
+  box-shadow:none!important;
+  box-sizing:border-box!important;
+}
+
+/* V27.39 mobile title between minus and plus. The PC reader never receives
+   .cdq-reader-mobile; its centered title and toolbar are unchanged. */
+body.cdq-reader-mobile header#readerTop{
+  display:grid!important;
+  grid-template-columns:44px 36px minmax(0,1fr) 36px 42px!important;
+  grid-template-areas:"back minus name plus menu"!important;
+  grid-template-rows:1fr!important;
+  column-gap:3px!important;
+  align-items:center!important;
+}
+body.cdq-reader-mobile #readerTop #back{grid-area:back!important}
+body.cdq-reader-mobile #readerTop #zoomControls{display:contents!important}
+body.cdq-reader-mobile #readerTop #zoom{display:none!important}
+body.cdq-reader-mobile #readerTop #minus{grid-area:minus!important}
+body.cdq-reader-mobile #readerTop #plus{grid-area:plus!important}
+body.cdq-reader-mobile #readerTop #minus,
+body.cdq-reader-mobile #readerTop #plus{
+  min-width:36px!important;max-width:36px!important;width:36px!important;
+  margin:0!important;padding:0!important
+}
+body.cdq-reader-mobile #readerTop #menu{grid-area:menu!important}
+body.cdq-reader-mobile #readerTop #name{
+  grid-area:name!important;
+  display:-webkit-box!important;
+  width:100%!important;max-width:100%;min-width:0;
+  margin:0!important;padding:0 1px!important;
+  text-align:center!important;white-space:normal!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+  overflow-wrap:anywhere!important;text-wrap:balance;
+  -webkit-box-orient:vertical;-webkit-line-clamp:2;
+  font-size:clamp(11px,3vw,14px)!important;line-height:1.16!important;
+  max-height:2.38em;font-weight:700;pointer-events:none
+}
+body.cdq-reader-mobile #readerNameBar{display:none!important}
+body.cdq-reader-mobile #container{bottom:0!important}
+body.cdq-reader-mobile.form-navigation #container{bottom:46px!important}
+body.cdq-reader-mobile #formNav{bottom:0!important}
+@media(max-width:600px){
+  body.cdq-reader-mobile header#readerTop{
+    padding-left:5px!important;padding-right:5px!important
+  }
+  body.cdq-reader-mobile.cdq-keyboard-field header#readerTop{
+    grid-template-columns:40px minmax(0,1fr)!important;
+    grid-template-areas:"back name"!important
+  }
+  body.cdq-reader-mobile.cdq-keyboard-field #readerTop #zoomControls,
+  body.cdq-reader-mobile.cdq-keyboard-field #readerTop #menu{display:none!important}
+  body.cdq-reader-mobile.cdq-keyboard-field #container{bottom:44px!important}
+  body.cdq-reader-mobile.cdq-keyboard-field #formNav{bottom:0!important}
+}
+
+/* V27.43 trial: one native checked appearance per result widget. */
+#viewer .annotationLayer section[data-cdq-conclusion-suppressed-v2743="true"]{visibility:hidden!important}
+
+/* V27.43 review r2: native fixed Multi head numbers keep the approved point blue. */
+#viewer .annotationLayer .textWidgetAnnotation input[name^="charge_point_"][name$="_numero_tete"][readonly],
+#viewer .annotationLayer .textWidgetAnnotation input[name^="charge_point_"][name$="_numero_tete"]:disabled,
+#viewer .annotationLayer .textWidgetAnnotation textarea[name^="charge_point_"][name$="_numero_tete"][readonly],
+#viewer .annotationLayer .textWidgetAnnotation textarea[name^="charge_point_"][name$="_numero_tete"]:disabled{
+ color:#1d0fde!important;
+ -webkit-text-fill-color:#1d0fde!important;
+}
+
+@font-face{font-family:CDQForm2918;src:url('./assets/fonts/cdq-form-2918.ttf') format('truetype');font-weight:700;font-display:swap}
+
+/* CDQ_R9_PASSIVE_DECORATIONS_V2935: approved readonly visual checkboxes only.
+ * Preserve drawing, layout, values and scripts; let the real field receive input.
+ */
+#viewer .annotationLayer section.buttonWidgetAnnotation.checkBox:has(> input[type="checkbox"]:disabled:is(
+  [name="_cdq_visual_group_apres_green"],
+  [name="_cdq_visual_group_apres_neutral"],
+  [name="_cdq_visual_group_apres_red"],
+  [name="_cdq_visual_group_avant_green"],
+  [name="_cdq_visual_group_avant_neutral"],
+  [name="_cdq_visual_group_avant_red"],
+  [name="_cdq_visual_p0_green"],
+  [name="_cdq_visual_p0_neutral"],
+  [name="_cdq_visual_p0_red"],
+  [name="_cdq_visual_p10_green"],
+  [name="_cdq_visual_p10_neutral"],
+  [name="_cdq_visual_p10_red"],
+  [name="_cdq_visual_p11_green"],
+  [name="_cdq_visual_p11_neutral"],
+  [name="_cdq_visual_p11_red"],
+  [name="_cdq_visual_p12_green"],
+  [name="_cdq_visual_p12_neutral"],
+  [name="_cdq_visual_p12_red"],
+  [name="_cdq_visual_p13_green"],
+  [name="_cdq_visual_p13_neutral"],
+  [name="_cdq_visual_p13_red"],
+  [name="_cdq_visual_p14_green"],
+  [name="_cdq_visual_p14_neutral"],
+  [name="_cdq_visual_p14_red"],
+  [name="_cdq_visual_p15_green"],
+  [name="_cdq_visual_p15_neutral"],
+  [name="_cdq_visual_p15_red"],
+  [name="_cdq_visual_p16_green"],
+  [name="_cdq_visual_p16_neutral"],
+  [name="_cdq_visual_p16_red"],
+  [name="_cdq_visual_p17_green"],
+  [name="_cdq_visual_p17_neutral"],
+  [name="_cdq_visual_p17_red"],
+  [name="_cdq_visual_p18_green"],
+  [name="_cdq_visual_p18_neutral"],
+  [name="_cdq_visual_p18_red"],
+  [name="_cdq_visual_p19_green"],
+  [name="_cdq_visual_p19_neutral"],
+  [name="_cdq_visual_p19_red"],
+  [name="_cdq_visual_p1_green"],
+  [name="_cdq_visual_p1_neutral"],
+  [name="_cdq_visual_p1_red"],
+  [name="_cdq_visual_p20_green"],
+  [name="_cdq_visual_p20_neutral"],
+  [name="_cdq_visual_p20_red"],
+  [name="_cdq_visual_p21_green"],
+  [name="_cdq_visual_p21_neutral"],
+  [name="_cdq_visual_p21_red"],
+  [name="_cdq_visual_p22_green"],
+  [name="_cdq_visual_p22_neutral"],
+  [name="_cdq_visual_p22_red"],
+  [name="_cdq_visual_p23_green"],
+  [name="_cdq_visual_p23_neutral"],
+  [name="_cdq_visual_p23_red"],
+  [name="_cdq_visual_p24_green"],
+  [name="_cdq_visual_p24_neutral"],
+  [name="_cdq_visual_p24_red"],
+  [name="_cdq_visual_p25_green"],
+  [name="_cdq_visual_p25_neutral"],
+  [name="_cdq_visual_p25_red"],
+  [name="_cdq_visual_p26_green"],
+  [name="_cdq_visual_p26_neutral"],
+  [name="_cdq_visual_p26_red"],
+  [name="_cdq_visual_p27_green"],
+  [name="_cdq_visual_p27_neutral"],
+  [name="_cdq_visual_p27_red"],
+  [name="_cdq_visual_p28_green"],
+  [name="_cdq_visual_p28_neutral"],
+  [name="_cdq_visual_p28_red"],
+  [name="_cdq_visual_p29_green"],
+  [name="_cdq_visual_p29_neutral"],
+  [name="_cdq_visual_p29_red"],
+  [name="_cdq_visual_p2_green"],
+  [name="_cdq_visual_p2_neutral"],
+  [name="_cdq_visual_p2_red"],
+  [name="_cdq_visual_p30_green"],
+  [name="_cdq_visual_p30_neutral"],
+  [name="_cdq_visual_p30_red"],
+  [name="_cdq_visual_p31_green"],
+  [name="_cdq_visual_p31_neutral"],
+  [name="_cdq_visual_p31_red"],
+  [name="_cdq_visual_p32_green"],
+  [name="_cdq_visual_p32_neutral"],
+  [name="_cdq_visual_p32_red"],
+  [name="_cdq_visual_p33_green"],
+  [name="_cdq_visual_p33_neutral"],
+  [name="_cdq_visual_p33_red"],
+  [name="_cdq_visual_p34_green"],
+  [name="_cdq_visual_p34_neutral"],
+  [name="_cdq_visual_p34_red"],
+  [name="_cdq_visual_p35_green"],
+  [name="_cdq_visual_p35_neutral"],
+  [name="_cdq_visual_p35_red"],
+  [name="_cdq_visual_p36_green"],
+  [name="_cdq_visual_p36_neutral"],
+  [name="_cdq_visual_p36_red"],
+  [name="_cdq_visual_p37_green"],
+  [name="_cdq_visual_p37_neutral"],
+  [name="_cdq_visual_p37_red"],
+  [name="_cdq_visual_p38_green"],
+  [name="_cdq_visual_p38_neutral"],
+  [name="_cdq_visual_p38_red"],
+  [name="_cdq_visual_p39_green"],
+  [name="_cdq_visual_p39_neutral"],
+  [name="_cdq_visual_p39_red"],
+  [name="_cdq_visual_p3_green"],
+  [name="_cdq_visual_p3_neutral"],
+  [name="_cdq_visual_p3_red"],
+  [name="_cdq_visual_p40_green"],
+  [name="_cdq_visual_p40_neutral"],
+  [name="_cdq_visual_p40_red"],
+  [name="_cdq_visual_p41_green"],
+  [name="_cdq_visual_p41_neutral"],
+  [name="_cdq_visual_p41_red"],
+  [name="_cdq_visual_p42_green"],
+  [name="_cdq_visual_p42_neutral"],
+  [name="_cdq_visual_p42_red"],
+  [name="_cdq_visual_p43_green"],
+  [name="_cdq_visual_p43_neutral"],
+  [name="_cdq_visual_p43_red"],
+  [name="_cdq_visual_p44_green"],
+  [name="_cdq_visual_p44_neutral"],
+  [name="_cdq_visual_p44_red"],
+  [name="_cdq_visual_p45_green"],
+  [name="_cdq_visual_p45_neutral"],
+  [name="_cdq_visual_p45_red"],
+  [name="_cdq_visual_p46_green"],
+  [name="_cdq_visual_p46_neutral"],
+  [name="_cdq_visual_p46_red"],
+  [name="_cdq_visual_p47_green"],
+  [name="_cdq_visual_p47_neutral"],
+  [name="_cdq_visual_p47_red"],
+  [name="_cdq_visual_p48_green"],
+  [name="_cdq_visual_p48_neutral"],
+  [name="_cdq_visual_p48_red"],
+  [name="_cdq_visual_p49_green"],
+  [name="_cdq_visual_p49_neutral"],
+  [name="_cdq_visual_p49_red"],
+  [name="_cdq_visual_p4_green"],
+  [name="_cdq_visual_p4_neutral"],
+  [name="_cdq_visual_p4_red"],
+  [name="_cdq_visual_p50_green"],
+  [name="_cdq_visual_p50_neutral"],
+  [name="_cdq_visual_p50_red"],
+  [name="_cdq_visual_p51_green"],
+  [name="_cdq_visual_p51_neutral"],
+  [name="_cdq_visual_p51_red"],
+  [name="_cdq_visual_p52_green"],
+  [name="_cdq_visual_p52_neutral"],
+  [name="_cdq_visual_p52_red"],
+  [name="_cdq_visual_p53_green"],
+  [name="_cdq_visual_p53_neutral"],
+  [name="_cdq_visual_p53_red"],
+  [name="_cdq_visual_p54_green"],
+  [name="_cdq_visual_p54_neutral"],
+  [name="_cdq_visual_p54_red"],
+  [name="_cdq_visual_p55_green"],
+  [name="_cdq_visual_p55_neutral"],
+  [name="_cdq_visual_p55_red"],
+  [name="_cdq_visual_p5_green"],
+  [name="_cdq_visual_p5_neutral"],
+  [name="_cdq_visual_p5_red"],
+  [name="_cdq_visual_p6_green"],
+  [name="_cdq_visual_p6_neutral"],
+  [name="_cdq_visual_p6_red"],
+  [name="_cdq_visual_p7_green"],
+  [name="_cdq_visual_p7_neutral"],
+  [name="_cdq_visual_p7_red"],
+  [name="_cdq_visual_p8_green"],
+  [name="_cdq_visual_p8_neutral"],
+  [name="_cdq_visual_p8_red"],
+  [name="_cdq_visual_p9_green"],
+  [name="_cdq_visual_p9_neutral"],
+  [name="_cdq_visual_p9_red"]
+)),
+#viewer .annotationLayer section.buttonWidgetAnnotation.checkBox:has(> input[type="checkbox"]:disabled:is(
+  [name="_cdq_visual_group_apres_green"],
+  [name="_cdq_visual_group_apres_neutral"],
+  [name="_cdq_visual_group_apres_red"],
+  [name="_cdq_visual_group_avant_green"],
+  [name="_cdq_visual_group_avant_neutral"],
+  [name="_cdq_visual_group_avant_red"],
+  [name="_cdq_visual_p0_green"],
+  [name="_cdq_visual_p0_neutral"],
+  [name="_cdq_visual_p0_red"],
+  [name="_cdq_visual_p10_green"],
+  [name="_cdq_visual_p10_neutral"],
+  [name="_cdq_visual_p10_red"],
+  [name="_cdq_visual_p11_green"],
+  [name="_cdq_visual_p11_neutral"],
+  [name="_cdq_visual_p11_red"],
+  [name="_cdq_visual_p12_green"],
+  [name="_cdq_visual_p12_neutral"],
+  [name="_cdq_visual_p12_red"],
+  [name="_cdq_visual_p13_green"],
+  [name="_cdq_visual_p13_neutral"],
+  [name="_cdq_visual_p13_red"],
+  [name="_cdq_visual_p14_green"],
+  [name="_cdq_visual_p14_neutral"],
+  [name="_cdq_visual_p14_red"],
+  [name="_cdq_visual_p15_green"],
+  [name="_cdq_visual_p15_neutral"],
+  [name="_cdq_visual_p15_red"],
+  [name="_cdq_visual_p16_green"],
+  [name="_cdq_visual_p16_neutral"],
+  [name="_cdq_visual_p16_red"],
+  [name="_cdq_visual_p17_green"],
+  [name="_cdq_visual_p17_neutral"],
+  [name="_cdq_visual_p17_red"],
+  [name="_cdq_visual_p18_green"],
+  [name="_cdq_visual_p18_neutral"],
+  [name="_cdq_visual_p18_red"],
+  [name="_cdq_visual_p19_green"],
+  [name="_cdq_visual_p19_neutral"],
+  [name="_cdq_visual_p19_red"],
+  [name="_cdq_visual_p1_green"],
+  [name="_cdq_visual_p1_neutral"],
+  [name="_cdq_visual_p1_red"],
+  [name="_cdq_visual_p20_green"],
+  [name="_cdq_visual_p20_neutral"],
+  [name="_cdq_visual_p20_red"],
+  [name="_cdq_visual_p21_green"],
+  [name="_cdq_visual_p21_neutral"],
+  [name="_cdq_visual_p21_red"],
+  [name="_cdq_visual_p22_green"],
+  [name="_cdq_visual_p22_neutral"],
+  [name="_cdq_visual_p22_red"],
+  [name="_cdq_visual_p23_green"],
+  [name="_cdq_visual_p23_neutral"],
+  [name="_cdq_visual_p23_red"],
+  [name="_cdq_visual_p24_green"],
+  [name="_cdq_visual_p24_neutral"],
+  [name="_cdq_visual_p24_red"],
+  [name="_cdq_visual_p25_green"],
+  [name="_cdq_visual_p25_neutral"],
+  [name="_cdq_visual_p25_red"],
+  [name="_cdq_visual_p26_green"],
+  [name="_cdq_visual_p26_neutral"],
+  [name="_cdq_visual_p26_red"],
+  [name="_cdq_visual_p27_green"],
+  [name="_cdq_visual_p27_neutral"],
+  [name="_cdq_visual_p27_red"],
+  [name="_cdq_visual_p28_green"],
+  [name="_cdq_visual_p28_neutral"],
+  [name="_cdq_visual_p28_red"],
+  [name="_cdq_visual_p29_green"],
+  [name="_cdq_visual_p29_neutral"],
+  [name="_cdq_visual_p29_red"],
+  [name="_cdq_visual_p2_green"],
+  [name="_cdq_visual_p2_neutral"],
+  [name="_cdq_visual_p2_red"],
+  [name="_cdq_visual_p30_green"],
+  [name="_cdq_visual_p30_neutral"],
+  [name="_cdq_visual_p30_red"],
+  [name="_cdq_visual_p31_green"],
+  [name="_cdq_visual_p31_neutral"],
+  [name="_cdq_visual_p31_red"],
+  [name="_cdq_visual_p32_green"],
+  [name="_cdq_visual_p32_neutral"],
+  [name="_cdq_visual_p32_red"],
+  [name="_cdq_visual_p33_green"],
+  [name="_cdq_visual_p33_neutral"],
+  [name="_cdq_visual_p33_red"],
+  [name="_cdq_visual_p34_green"],
+  [name="_cdq_visual_p34_neutral"],
+  [name="_cdq_visual_p34_red"],
+  [name="_cdq_visual_p35_green"],
+  [name="_cdq_visual_p35_neutral"],
+  [name="_cdq_visual_p35_red"],
+  [name="_cdq_visual_p36_green"],
+  [name="_cdq_visual_p36_neutral"],
+  [name="_cdq_visual_p36_red"],
+  [name="_cdq_visual_p37_green"],
+  [name="_cdq_visual_p37_neutral"],
+  [name="_cdq_visual_p37_red"],
+  [name="_cdq_visual_p38_green"],
+  [name="_cdq_visual_p38_neutral"],
+  [name="_cdq_visual_p38_red"],
+  [name="_cdq_visual_p39_green"],
+  [name="_cdq_visual_p39_neutral"],
+  [name="_cdq_visual_p39_red"],
+  [name="_cdq_visual_p3_green"],
+  [name="_cdq_visual_p3_neutral"],
+  [name="_cdq_visual_p3_red"],
+  [name="_cdq_visual_p40_green"],
+  [name="_cdq_visual_p40_neutral"],
+  [name="_cdq_visual_p40_red"],
+  [name="_cdq_visual_p41_green"],
+  [name="_cdq_visual_p41_neutral"],
+  [name="_cdq_visual_p41_red"],
+  [name="_cdq_visual_p42_green"],
+  [name="_cdq_visual_p42_neutral"],
+  [name="_cdq_visual_p42_red"],
+  [name="_cdq_visual_p43_green"],
+  [name="_cdq_visual_p43_neutral"],
+  [name="_cdq_visual_p43_red"],
+  [name="_cdq_visual_p44_green"],
+  [name="_cdq_visual_p44_neutral"],
+  [name="_cdq_visual_p44_red"],
+  [name="_cdq_visual_p45_green"],
+  [name="_cdq_visual_p45_neutral"],
+  [name="_cdq_visual_p45_red"],
+  [name="_cdq_visual_p46_green"],
+  [name="_cdq_visual_p46_neutral"],
+  [name="_cdq_visual_p46_red"],
+  [name="_cdq_visual_p47_green"],
+  [name="_cdq_visual_p47_neutral"],
+  [name="_cdq_visual_p47_red"],
+  [name="_cdq_visual_p48_green"],
+  [name="_cdq_visual_p48_neutral"],
+  [name="_cdq_visual_p48_red"],
+  [name="_cdq_visual_p49_green"],
+  [name="_cdq_visual_p49_neutral"],
+  [name="_cdq_visual_p49_red"],
+  [name="_cdq_visual_p4_green"],
+  [name="_cdq_visual_p4_neutral"],
+  [name="_cdq_visual_p4_red"],
+  [name="_cdq_visual_p50_green"],
+  [name="_cdq_visual_p50_neutral"],
+  [name="_cdq_visual_p50_red"],
+  [name="_cdq_visual_p51_green"],
+  [name="_cdq_visual_p51_neutral"],
+  [name="_cdq_visual_p51_red"],
+  [name="_cdq_visual_p52_green"],
+  [name="_cdq_visual_p52_neutral"],
+  [name="_cdq_visual_p52_red"],
+  [name="_cdq_visual_p53_green"],
+  [name="_cdq_visual_p53_neutral"],
+  [name="_cdq_visual_p53_red"],
+  [name="_cdq_visual_p54_green"],
+  [name="_cdq_visual_p54_neutral"],
+  [name="_cdq_visual_p54_red"],
+  [name="_cdq_visual_p55_green"],
+  [name="_cdq_visual_p55_neutral"],
+  [name="_cdq_visual_p55_red"],
+  [name="_cdq_visual_p5_green"],
+  [name="_cdq_visual_p5_neutral"],
+  [name="_cdq_visual_p5_red"],
+  [name="_cdq_visual_p6_green"],
+  [name="_cdq_visual_p6_neutral"],
+  [name="_cdq_visual_p6_red"],
+  [name="_cdq_visual_p7_green"],
+  [name="_cdq_visual_p7_neutral"],
+  [name="_cdq_visual_p7_red"],
+  [name="_cdq_visual_p8_green"],
+  [name="_cdq_visual_p8_neutral"],
+  [name="_cdq_visual_p8_red"],
+  [name="_cdq_visual_p9_green"],
+  [name="_cdq_visual_p9_neutral"],
+  [name="_cdq_visual_p9_red"]
+)) *{
+ pointer-events:none!important;
+}
+/* END_CDQ_R9_PASSIVE_DECORATIONS_V2935 */
+
+/* CDQ reader controls. Positions correspond to the blue artwork sheet. */
+html[data-reader-tools=blue] {
+  --reader-tool-surface: #0b1622;
+  --reader-tool-edge: #335d81;
+  --reader-tool-text: #edf6ff;
+}
+html[data-reader-tools=blue][data-reader-theme=light] {
+  --reader-tool-surface: #f0f6fb;
+  --reader-tool-edge: #457093;
+  --reader-tool-text: #132c43;
+}
+html[data-reader-tools=blue] :is(#readerTop,#more,#closeDialog) button {
+  --reader-tool-x: 0%;
+  --reader-tool-y: 0%;
+}
+html[data-reader-tools=blue] #readerTop #minus { --reader-tool-x: 25%; }
+html[data-reader-tools=blue] #readerTop #plus { --reader-tool-x: 50%; }
+html[data-reader-tools=blue] #readerTop #menu { --reader-tool-x: 75%; }
+html[data-reader-tools=blue] #more #fit { --reader-tool-x: 100%; }
+html[data-reader-tools=blue] :is(#download,#save,#cancelMenu,#quitMenu,#calibrationHelp,#saveClose,#discard,#keepEditing) {
+  --reader-tool-y: 100% !important;
+}
+html[data-reader-tools=blue] :is(#more #save,#closeDialog #saveClose) { --reader-tool-x: 25%; }
+html[data-reader-tools=blue] :is(#more #cancelMenu,#closeDialog #keepEditing) { --reader-tool-x: 50%; }
+html[data-reader-tools=blue] :is(#more #quitMenu,#closeDialog #discard) { --reader-tool-x: 75%; }
+html[data-reader-tools=blue] #more #calibrationHelp { --reader-tool-x: 100%; }
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button:is(#back,#minus,#plus,#menu,#fit,#download,#save,#cancelMenu,#quitMenu,#calibrationHelp,#saveClose,#discard,#keepEditing)::before {
+  content: '' !important;
+  display: inline-block !important;
+  width: var(--reader-tool-size, 34px);
+  height: var(--reader-tool-size, 34px);
+  flex: 0 0 var(--reader-tool-size, 34px);
+  background: url('./assets/reader-controls-2968.webp') var(--reader-tool-x) var(--reader-tool-y) / 500% 200% no-repeat;
+  pointer-events: none;
+}
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button > :is(svg,.cdq-secondary-icon-v2710) {
+  display: none !important;
+}
+html[data-reader-tools=blue] body #readerTop button {
+  --reader-tool-size: 38px;
+  min-height: 44px !important;
+  min-width: 44px !important;
+  border: 1px solid var(--reader-tool-edge) !important;
+  border-radius: 9px !important;
+  background: var(--reader-tool-surface) !important;
+  color: var(--reader-tool-text) !important;
+  padding: 2px !important;
+}
+html[data-reader-tools=blue] body #readerTop #back { gap: 5px; }
+html[data-reader-tools=blue] body.cdq-reader-pc #readerTop #back { padding-right: 9px !important; }
+html[data-reader-tools=blue] body.cdq-reader-mobile:not(.cdq-keyboard-field) #readerTop {
+  grid-template-columns: 44px 44px minmax(0,1fr) 44px 44px !important;
+}
+html[data-reader-tools=blue] body.cdq-reader-mobile #readerTop :is(#back,#minus,#plus,#menu) {
+  width: 44px !important; max-width: 44px !important; min-width: 44px !important;
+}
+html[data-reader-tools=blue] body.cdq-keyboard-field #readerTop #back {
+  --reader-tool-size: 32px;
+  min-height: 36px !important;
+  min-width: 40px !important; width: 40px !important;
+}
+html[data-reader-tools=blue] body :is(#more,#closeDialog) button:not([hidden]) {
+  display: flex !important; align-items: center; justify-content: flex-start;
+  gap: 10px; min-height: 46px; padding: 4px 10px;
+  border: 1px solid var(--reader-tool-edge) !important;
+  border-radius: 8px;
+  color: var(--reader-tool-text) !important;
+  background: var(--reader-tool-surface) !important;
+  text-align: left;
+}
+html[data-reader-tools=blue] body #more button[hidden] { display: none !important; }
+html[data-reader-tools=blue] body #more { max-height: calc(100% - 65px); overflow-y: auto; }
+html[data-reader-tools=blue] body :is(#readerTop,#more,#closeDialog) button:focus-visible {
+  outline: 2px solid #5acaff !important;
+  outline-offset: -2px;
+}
+html[data-reader-tools=blue] body #more #save:not([hidden]) { display: flex !important; }
+
+.cdq-season-card{display:grid;gap:7px;min-width:0;margin:0 0 12px;padding:12px;border:1px solid var(--cdq-line,#345268);border-radius:12px;color:var(--cdq-ink,#eef4f7);background:var(--cdq-surface,#111b24)}
+.cdq-season-card :is(h3,p){margin:0}
+.cdq-season-card :is(p,small){font-size:12px}
+.cdq-season-card [hidden]{display:none!important}
+.cdq-season-card .cdq-season-switch{display:flex;align-items:center;gap:9px;min-height:42px;cursor:pointer;font-weight:600}
+.cdq-season-card .cdq-season-switch input{appearance:auto!important;display:inline-block!important;width:20px!important;height:20px!important;margin:0!important;flex:none;accent-color:#4d9bce}
+.cdq-season-card :is(button,select){display:inline-block;min-height:38px;max-width:100%;margin:3px 3px 0 0;padding:6px 10px;border:1px solid var(--cdq-line,#486679);border-radius:7px;color:var(--cdq-ink,#edf5fa);background:var(--cdq-raised,#182b39);font:inherit}
+.cdq-season-card summary{padding:7px 0;cursor:pointer;font-weight:650}
+.cdq-season-card details{border-top:1px solid var(--cdq-line,#345268);padding-top:2px}
+[data-cdq-season-ticker]{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;max-width:100%;box-sizing:border-box;position:relative;padding:5px 10px;color:var(--cdq-ink,#eff4f8);background:var(--cdq-surface,#121c23);border-top:1px solid var(--cdq-line,#456276);font:500 12px/1.35 system-ui,sans-serif;isolation:isolate}
+[data-cdq-season-ticker] :is(strong,span){min-width:0}
+[data-cdq-season-ticker] strong{white-space:nowrap}
+[data-cdq-season-ticker] [data-quick-stop]{padding:4px 7px;min-height:32px;margin-left:auto;border:1px solid var(--cdq-line,#597285);border-radius:6px;color:inherit;background:transparent;font:inherit;cursor:pointer}
+.cdq-season-scroll{flex:1;display:block;overflow:hidden;white-space:nowrap}
+.cdq-season-scroll>span{display:inline-block;min-width:100%;padding-left:100%;animation:cdq-season-marquee 22s linear infinite}
+@keyframes cdq-season-marquee{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.cdq-season-scroll{white-space:normal}.cdq-season-scroll>span{animation:none;padding-left:0}}
+@media(max-width:600px){[data-cdq-season-ticker]{flex-wrap:wrap;gap:3px 8px}[data-cdq-season-ticker] .cdq-season-scroll{min-width:100%}}
+@media print{[data-cdq-season-ticker],.cdq-season-card{display:none!important}}
+[data-season-general],[data-season-private]{display:grid;gap:6px}
+[data-season-tabs]{display:flex;align-items:center;gap:5px}
+[data-season-tabs] [aria-selected=true],[data-season-private] [aria-pressed=true]{outline:2px solid #79aada;outline-offset:-2px}
+.cdq-season-trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+.cdq-season-trials button{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;text-align:left}
+.cdq-season-swatch{display:block;flex:0 0 33px;width:33px;height:33px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.cdq-season-emblem{pointer-events:none!important;user-select:none!important}
+
+/* Artwork lives in app chrome. Report pages, AcroForms, print and exports have no decoration. */
+:is([data-cdq-season="christmas"],[data-season-art="christmas"]){--fest-x:0%;--fest-y:0%;--fest-ink:#f2d296;--fest-accent:#b94842;--fest-low:#15463b;--fest-edge:#a48250}
+:is([data-cdq-season="new-year"],[data-season-art="new-year"]){--fest-x:33.333333%;--fest-y:0%;--fest-ink:#ffe4a1;--fest-accent:#ded2ad;--fest-low:#3a3156;--fest-edge:#ae9259}
+:is([data-cdq-season="halloween"],[data-season-art="halloween"]){--fest-x:66.666667%;--fest-y:0%;--fest-ink:#ffce90;--fest-accent:#bc732d;--fest-low:#432c50;--fest-edge:#aa6e40}
+:is([data-cdq-season="valentine"],[data-season-art="valentine"]){--fest-x:100%;--fest-y:0%;--fest-ink:#ffcdd8;--fest-accent:#d58a9e;--fest-low:#4f2136;--fest-edge:#ac6177}
+:is([data-cdq-season="easter"],[data-season-art="easter"]){--fest-x:0%;--fest-y:100%;--fest-ink:#e2e9cf;--fest-accent:#b2a0c4;--fest-low:#384940;--fest-edge:#91a487}
+:is([data-cdq-season="quebec"],[data-season-art="quebec"]){--fest-x:33.333333%;--fest-y:100%;--fest-ink:#eef5ff;--fest-accent:#669bda;--fest-low:#173e71;--fest-edge:#608abe}
+:is([data-cdq-season="canada"],[data-season-art="canada"]){--fest-x:66.666667%;--fest-y:100%;--fest-ink:#f7dfcf;--fest-accent:#cb5852;--fest-low:#582d31;--fest-edge:#bd726c}
+:is([data-cdq-season="birthday"],[data-season-art="birthday"]){--fest-x:100%;--fest-y:100%;--fest-ink:#bfdfe3;--fest-accent:#aa83d3;--fest-low:#214c53;--fest-edge:#6b9baf}
+
+@media print{.cdq-season-emblem,.cdq-season-swatch{display:none!important}}
+
+html[data-reader-tools=alternate] body :is(#more,#formNav,#closeDialog) button>.cdq-secondary-icon-v2710{display:inline-grid;place-items:center;vertical-align:middle;width:23px;height:23px;flex:0 0 23px;margin-inline-end:5px}
+html[data-reader-tools=alternate] body :is(#more,#formNav,#closeDialog) .cdq-secondary-icon-v2710>svg{width:100%;height:100%}
+html[data-reader-tools=alternate] body #readerTop #editHistory #redoEdit .cdq-secondary-icon-v2710{transform:none!important}
+html[data-reader-tools=blue] body header#readerTop #editHistory :is(#undoEdit,#redoEdit)::before{content:none!important;display:none!important}
+html[data-reader-tools] body header#readerTop #editHistory :is(#undoEdit,#redoEdit)>.cdq-secondary-icon-v2710{display:block!important;visibility:visible!important;width:27px!important;height:27px!important;flex:0 0 27px!important;margin:0!important;transform:none!important}
+html[data-reader-tools=blue] body #formNav button>.cdq-secondary-icon-v2710{display:inline-grid;width:20px;height:20px;vertical-align:middle;margin-right:4px}
