@@ -1,67 +1,42 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.80/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.81/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "03ed9e8bc5059fcae9c5eda2c893122b20f1454e327d15f0395386018fba3ee9",
-    "artifactId": 16349408979,
-    "productSha256": "fc868c5e812ae51faca78b72688699d04754fd616fabc7e50cb45fd5744c436e",
-    "runId": 48438049966,
-    "sourceCommit": "0aafe33f314c31fa783ef99ddc517c604b96fea4",
-    "version": "29.79"
+    "archiveSha256": "fecc27c8d30befe4d4e2593938b2c1fca11b72480565356f65869ae7de95ee9b",
+    "artifactId": 16462081834,
+    "productSha256": "54ab231be023bc08b67de01aef4177c43aae23e9e8432396c79de3cfc830980f",
+    "runId": 48659530691,
+    "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
+    "version": "29.80"
   },
-  "buildRunId": 48659530691,
+  "buildRunId": 48677383188,
   "bytes": 141518555,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Essai terrain de la version publiée sur Android, incluant la modification, la sauvegarde et la relecture dans Drive."
+    "Confirmer sur le Samsung connecté le rendu et la persistance des préférences propres au technicien."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1058,
-    "manifestSha256": "9bd6659b5a30e916559338dc491aaa3b484610f5b2992e97dd3dd62f3e0be77d",
-    "path": "native/v29.80/",
+    "manifestSha256": "f3f6953b5fd1065ee171a79773316cbd11eb33c87d9aca5c8ce33066e22eb88f",
+    "path": "native/v29.81/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "dc155a10959b85f2b4a9c8ccdc70470398f8f54d",
+  "publicationCommit": "b1881c71e6b6dc20402b8844b44b0885f42ad61b",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "ad8d473269d6a281f43830fde9f91bcf4294a3b8681207f6071e234b3b107c94",
+    "ownerDecisionSha256": "14900e616702700e28c2d4575116d0532bf23289e47037fb080a22c97cf7b070",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    164,
-    165,
-    166,
-    167,
-    168,
-    169,
-    170,
-    171,
-    172,
-    173,
-    174,
-    175,
-    176,
-    177,
-    178,
-    179,
-    180,
-    181,
-    182,
-    183,
-    184,
-    185,
-    186,
-    187,
-    188,
-    189
+    "android-interface-post-29.80"
   ],
-  "sha256": "54ab231be023bc08b67de01aef4177c43aae23e9e8432396c79de3cfc830980f",
+  "sha256": "61c012e370896d7fc9a43c16c1f04169bef3b8b2c13d775a92b0bc166502057f",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "dd857036100527e7c94173c471b054b04671a0e6",
-  "versionCode": 2980,
-  "versionName": "29.80"
+  "sourceCommit": "f6fdbd8cba204dfb47fdf93fff7ee79a287353a2",
+  "versionCode": 2981,
+  "versionName": "29.81"
 }
