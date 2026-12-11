@@ -1,5 +1,5 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.89/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.90/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
     "archiveSha256": "bce39857806213b97ce8b092b849244f852ed5060483f6643122e17592d84349",
@@ -9,37 +9,37 @@
     "sourceCommit": "f52e2c540a20cac521f7aac3871d1266c0e36613",
     "version": "29.85"
   },
-  "buildRunId": 48725534587,
+  "buildRunId": 48734659961,
   "bytes": 141731699,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Contrôle visuel natif réussi sur Android 35, quatre scènes et deux modes de navigation, avec identités de présentation synthétiques. Le parcours complet de création/sauvegarde/réouverture et le gain en secondes du candidat restent à mesurer sur une session Android connectée.",
-    "Diagnostic réel séparé : trois sauvegardes confirmées dans Drive en 19,106 à 24,631 s côté serveur; incompatibilité du calculateur de statut reproduite sur un instantané immuable. Aucun correctif de statut serveur inclus dans cet APK."
+    "La qualification complète en conditions terrain et les parcours Android connectés à Drive ne sont pas déclarés acquis par cette correction de couleurs."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1059,
-    "manifestSha256": "dbcddea03731e6bb8622a6d5c94c38281745265ebf11d08025b6df11a8dd43fa",
-    "path": "native/v29.89/",
+    "manifestSha256": "23532d473f98fabe1f48da2f75c96999472a079e7b8e67ebced12e73b1f5d4bf",
+    "path": "native/v29.90/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "66253cec5689034a46db8f5f197740e046ce9cd7",
+  "publicationCommit": "fe9001068947adc62cca147629d928d1f91ee809",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "c280d836de12b393242a563c7be8a7f8617fd766356eef8eb4950799e958da91",
+    "ownerDecisionSha256": "91119bf6dc3f3dbf4a3b27b0e587da4b1abfbab58b2726590478a8b860661a50",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
     "Accueil Android : cercle des tâches de 28 px à droite, centré en hauteur; contours des raccourcis entièrement visibles.",
     "Thème Noël : neige sur les icônes du haut, tuques Page client et flocons animés dans la bannière; neige du bas conservée.",
-    "Sauvegarde : relais des preuves existantes de liste inchangée pour éviter une vérification redondante, avec identités et révisions conservées."
+    "Sauvegarde : relais des preuves existantes de liste inchangée pour éviter une vérification redondante, avec identités et révisions conservées.",
+    "Accueil Android : couleurs des rectangles uniformes lorsque leurs réglages de thème sont identiques."
   ],
-  "sha256": "906cc3d025d6219158403a876fee68738b22243f160d2233a2bd1fe15ddb5805",
+  "sha256": "a0aeeb9fe08aab2d17bd36c49a5e5f9cec899ee2eaa4bb59baa7ec14ec27b92a",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "b3c13b798ba5b9b37dec5d4078a823e184f602fa",
-  "versionCode": 2989,
-  "versionName": "29.89"
+  "sourceCommit": "bfb766e71efabecec108eccd00aef28bcc05c90a",
+  "versionCode": 2990,
+  "versionName": "29.90"
 }
