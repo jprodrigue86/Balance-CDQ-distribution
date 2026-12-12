@@ -1,22 +1,22 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.01/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.02/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "b0da50509495086aa32e367e7c07d83c149c5834badcb8e638bc4d3779c2f946",
-    "artifactId": 16604492509,
+    "archiveSha256": "a3dd7c306ff4049601ef519a3b031bf08a7618697f613f09dd5b92faf3a7bbdd",
+    "artifactId": 16638850492,
     "nativeQualification": {
-      "archiveSha256": "fb9d77bccc99bf220657ee678be46b94832dcc389b8892872bb8c240e28536fb",
-      "artifactId": 16604916409,
-      "headSha": "812483fe4d31cebf91f70f4ae9dc7dc083c31f47",
-      "runId": 48945687410
+      "archiveSha256": "754140162793d8f7164743e1acfe1c0b621fc97c8a57b0bc7b13156161d86022",
+      "artifactId": 16638949840,
+      "headSha": "46e7488ed83aeda54128569104586a9debaf4b78",
+      "runId": 49026728901
     },
-    "productSha256": "d7bf3e6e185f3193669612d07544922a23427af32c29dbb058a743028c884b70",
-    "runId": 48944643378,
-    "sourceCommit": "a8918c3b67b8604034d7289e59929eaf970e772b",
-    "version": "30.00"
+    "productSha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
+    "runId": 49023865923,
+    "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954",
+    "version": "30.01"
   },
-  "buildRunId": 49023865923,
-  "bytes": 142782786,
+  "buildRunId": 49035532877,
+  "bytes": 143019069,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
@@ -24,37 +24,40 @@
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1085,
-    "manifestSha256": "1a3fabb59defc322323a6eb8aeb346ebd031c3ed5fb45a23e97147fa2bd0da60",
-    "path": "native/v30.01/",
+    "files": 1114,
+    "manifestSha256": "df2743f37ab8082c5f45f372b074b8ac54aac4e2f38343d724eff5383da31f22",
+    "path": "native/v30.02/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "5fc30af638474120a9d208ca53778cf96dcf1a3c",
+  "publicationCommit": "27d6cde4479383fc3fcadc723ba760d879ca7de2",
   "releaseValidation": {
     "criteria": [
-      "14 modèles PDF identiques au parent 30.00",
-      "Retour du rapport témoin sur Android 35",
-      "Dossier refermé et rouvert dans les deux thèmes",
-      "Lecture des trajectoires des chauves-souris et du chevreuil",
-      "Bannière unique animée dans Échéance et Catalogue",
-      "Devise visible sur l’accueil",
-      "Toiles reliées, déplacement de cinq araignées, descente sur fil, battements d’ailes et marche articulée"
+      "14 modèles PDF identiques à la 30.01",
+      "Preuve PDF héritée du parent validé, lecteur et modèles identiques",
+      "Bannière et séparation des menus sur Android 35",
+      "Films des accueils Halloween et Noël",
+      "Couleur personnelle des commandes"
     ],
-    "ownerDecisionSha256": "e3eadf46d12a94497097e85771be78712f814b904c7086c2576d924005ee0a69",
+    "inheritedPdfQualification": {
+      "archiveSha256": "754140162793d8f7164743e1acfe1c0b621fc97c8a57b0bc7b13156161d86022",
+      "artifactId": 16638949840,
+      "headSha": "46e7488ed83aeda54128569104586a9debaf4b78",
+      "productSha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
+      "runId": 49026728901,
+      "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954"
+    },
+    "ownerDecisionSha256": "b14faa7eb8eddde5155c6b831ddf22ebad49826e0c84c864fcb896ba5340e8aa",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Bannière saisonnière unique, logo et découpe de l’application, onglets et menu d’essai conservés.",
-    "Noël : marche du chevreuil avec deux arrêts pour brouter, traîneau devant la lune, aurores, cheminée, guirlande et neige sur les icônes d’origine.",
-    "Halloween : araignée sur son fil, vols en profondeur devant la lune et silhouettes mobiles en plusieurs endroits de la bannière.",
-    "Toiles reliées aux commandes et à la barre de navigation, araignées mobiles avec descente sur fil, ailes articulées et suspension à la branche.",
-    "Marche du chevreuil en quatre temps avec appui au sol, genoux et jarrets articulés, changement de couleur des aurores et fumée de cheminée."
+    "Deux accueils approuvés avec la découpe CDQ originale, animations Halloween et effets de glace et guirlande de Noël.",
+    "Calage des menus sous la bannière mesurée et fond opaque dans les découpes."
   ],
-  "sha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
+  "sha256": "388192080999fae9af0e8e1957e8bb81c7eb8786d300a0ae1bc01f9fb125babf",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954",
-  "versionCode": 3001,
-  "versionName": "30.01"
+  "sourceCommit": "70ba6905ef468cd347d5d16050d1b1c9406ce0a7",
+  "versionCode": 3002,
+  "versionName": "30.02"
 }
