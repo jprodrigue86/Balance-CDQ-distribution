@@ -1,0 +1,104 @@
+/* Keep all decoration outside document surfaces and user content. */
+@media screen {
+  :root[data-cdq-season="christmas"]{--cdq-scene-top:url('./assets/themes/scenes-3000/winter-banner.webp');--cdq-scene-bottom:url('./assets/themes/scenes-3000/winter-river.webp');--cdq-scene-edge:#84bfe0}
+  :root[data-cdq-season="halloween"]{--cdq-scene-top:url('./assets/themes/scenes-3000/october-banner.webp');--cdq-scene-bottom:url('./assets/themes/scenes-3000/october-woods.webp');--cdq-scene-edge:#406a95;--season-wing:none!important;--season-icon:none!important}
+  :root[data-cdq-season="halloween"] :is(.cdq-season-corner,.cdq-season-wing,.cdq-season-emblem),
+  :root[data-cdq-season="christmas"] :is(.cdq-christmas-trees-2991,.cdq-christmas-garland-2991,.cdq-christmas-branch-2991){display:none!important}
+  html[data-cdq-season]:is([data-cdq-season="halloween"],[data-cdq-season="christmas"]) body #appHeader[data-scene-mounted]{
+    isolation:isolate;
+  }
+  #appHeader[data-scene-mounted]>.cdq-landscape-3000{
+    background:var(--cdq-scene-top) center/100% 100% no-repeat;
+  }
+  #appHeader[data-scene-mounted]>.cdq-landscape-3000>.cdq-official-logo-3000{
+    position:absolute;display:block;z-index:5;left:24%;top:5%;width:52%;height:88%;object-fit:contain;opacity:1;visibility:visible;pointer-events:none;
+  }
+  html[data-cdq-season] body #appHeader[data-scene-mounted]::before{visibility:hidden!important}
+  #appHeader[data-scene-mounted] .header-metal-banner{visibility:hidden!important}
+  #appHeader[data-scene-mounted]::after{opacity:0}
+  html[data-cdq-season] body #appHeader[data-scene-mounted] .cdq-material-header-frame{z-index:4;pointer-events:none}
+  .cdq-landscape-3000,.cdq-weather-3000,.cdq-scenic-actor,.cdq-landscape-3000 *,.cdq-weather-3000 *{pointer-events:none!important;user-select:none}
+  .cdq-landscape-3000{display:block;position:absolute;inset:0;overflow:hidden;contain:strict;z-index:2}
+  .cdq-lower-3000{position:fixed;inset:auto;left:0;right:0;background:var(--cdq-scene-bottom) center/cover no-repeat;z-index:0;mask-image:linear-gradient(transparent,black 12%,black 94%,transparent)}
+  .cdq-lower-3000[hidden]{display:none!important}
+  .cdq-scenic-actor{position:absolute;display:block;background:center/contain no-repeat;will-change:transform}
+  .cdq-scenic-actor[data-actor=sleigh]{background-image:url('./assets/themes/scenes-3000/sleigh.webp');width:25%;height:30%}
+  .cdq-scenic-actor[data-actor=buck]{background-image:url('./assets/themes/scenes-3000/buck.webp');width:11%;height:28%}
+  .cdq-scenic-actor[data-actor^=bat]{background-image:url('./assets/themes/scenes-3000/bat.webp');width:7%;height:17%}
+  .cdq-landscape-3000 i,.cdq-weather-3000 i{position:absolute;display:block}
+  .cdq-scene-spider{width:3.3%;height:17%;top:8%;left:3%;background:url('./assets/themes/scenes-3000/spider.webp') center bottom/contain no-repeat;animation:cdq-spider 8s ease-in-out infinite}
+  .cdq-scene-spider::before{content:"";position:absolute;bottom:85%;left:50%;width:1px;height:120px;background:#b3c3d385}
+  .cdq-lower-3000 .cdq-scene-spider{left:auto;right:3%;animation-delay:-3s}
+  .cdq-scene-aurora{inset:0 15% 42%;background:radial-gradient(ellipse at 40% 4%,#33efbc50,transparent 55%);mix-blend-mode:screen;animation:cdq-aurora 16s ease-in-out infinite alternate}
+  .cdq-scene-smoke{left:13%;top:6%;width:2%;height:20%;border-radius:50%;background:linear-gradient(transparent,#dfedf350);filter:blur(2px);animation:cdq-smoke 7s ease-out infinite}
+  .cdq-lower-3000 .cdq-scene-smoke{left:42%;top:33%}
+  .cdq-scene-lamp,.cdq-scene-pumpkin{width:6%;height:19%;background:radial-gradient(ellipse,#ffeab796,#ff932442,transparent 70%);animation:cdq-lamp 4.7s ease-in-out infinite alternate}
+  .cdq-scene-lamp{left:12%;top:57%}.cdq-lower-3000 .cdq-scene-lamp{left:6%;top:48%}
+  .cdq-scene-pumpkin{right:5%;bottom:7%;animation-duration:3.7s}
+  .cdq-scene-window{width:.7%;height:4%;background:#ffd479;border-radius:24%;box-shadow:0 0 3px #ffb447;animation:cdq-window var(--period) ease infinite;animation-delay:var(--delay)}
+  .cdq-scene-shadow{width:8%;height:26%;bottom:9%;left:21%;background:radial-gradient(ellipse at 50% 20%,#030914 0 12%,transparent 15%),radial-gradient(ellipse at 50% 83%,#030914 0 37%,transparent 48%);animation:cdq-shadow 19s ease-in-out infinite}
+  .cdq-weather-3000{position:fixed;inset:0;z-index:3;overflow:hidden;contain:strict}
+  .cdq-weather-3000 i{top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#e6f5fdba;animation:cdq-flurry var(--fall) linear infinite;animation-delay:var(--lag)}
+  html[data-cdq-season="christmas"] .brand-footer em::before,html[data-cdq-season="christmas"] .brand-footer em::after{content:"❧";color:#70a378;text-shadow:1px 1px #a62c2f;margin:0 .35em}
+  html[data-cdq-season="halloween"] .brand-footer em::before,html[data-cdq-season="halloween"] .brand-footer em::after{content:"❧";color:#b36337;margin:0 .35em}
+  html:is([data-cdq-season="halloween"],[data-cdq-season="christmas"]) :is(.cdq-workspace-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.deadline-head,.cdq-settings-head-v2967,#readerTop){
+    background-image:linear-gradient(90deg,#08101beb,#101a26e8),var(--cdq-scene-top)!important;background-size:cover!important;background-position:center!important;color:#f1f6fa!important;
+  }
+  html[data-cdq-season="christmas"] :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button{background-image:linear-gradient(148deg,#d1effe90 0 1px,transparent 3px)!important}
+  [data-scene-paused] :is(.cdq-landscape-3000,.cdq-weather-3000) *{animation-play-state:paused!important}
+  @keyframes cdq-flurry{to{transform:translate(12px,102vh)}}
+  @keyframes cdq-spider{0%,20%,100%{transform:translateY(0)}55%,70%{transform:translateY(65%)}}
+  @keyframes cdq-aurora{from{transform:translateX(-5%);opacity:.35}to{transform:translateX(6%);opacity:.9}}
+  @keyframes cdq-smoke{0%{transform:translate(0,35%) scale(.55);opacity:0}30%{opacity:.75}100%{transform:translate(90%,-45%) scale(1.6);opacity:0}}
+  @keyframes cdq-lamp{0%,48%,100%{opacity:.36}28%,70%{opacity:.85}}
+  @keyframes cdq-window{0%,32%,100%{opacity:.05}40%,75%{opacity:.84}87%{opacity:.23}}
+  @keyframes cdq-shadow{0%,42%,77%,100%{opacity:0}53%,62%{opacity:.8}}
+}
+@media(prefers-reduced-motion:reduce){.cdq-landscape-3000 *,.cdq-weather-3000 *{animation:none!important}.cdq-weather-3000{display:none!important}}
+@media print{.cdq-landscape-3000,.cdq-weather-3000{display:none!important}}
+@media screen {
+  html.cdq-mobile-layout body :is(#cdqOpportunitiesPageV2638,#cdqOpportunityBoardV2721) :is(.cdq-opportunity-tabs,.cdq-commercial-toolbar) [aria-pressed=true],
+  html.cdq-mobile-layout body #cdqCalculPageV2638 .cdq-calcul-tabs-v2668 button[aria-selected=true]{
+    border-color:var(--cdq-command-3000,#398cff)!important;box-shadow:inset 0 -3px var(--cdq-command-3000,#398cff)!important;
+  }
+  html.cdq-mobile-layout body #cdqInvoicePageV2590 :is(button[data-inv-take],button[data-inv-save]){
+    border:1px solid var(--cdq-command-3000,#398cff)!important;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--cdq-command-3000,#398cff) 23%,#16202a),#10161d)!important;
+    color:#f4f8ff!important;box-shadow:inset 0 -2px var(--cdq-command-3000,#398cff)!important;
+  }
+  html.cdq-mobile-layout body #cdqInvoicePageV2590 :is(button[data-inv-take],button[data-inv-save]):disabled{opacity:.55}
+  html.cdq-mobile-layout body #cdqClientActionsV2640 :is([data-new-report-menu],[data-balance-list-menu])>button,
+  html.cdq-mobile-layout body #cdqReportOverlayV2578 .cdq-report-grid-v2578 .cdq-report-choice-v2578{
+    box-sizing:border-box;border:1px solid var(--cdq-choice-frame-3000,#398cff)!important;border-radius:12px!important;
+    background:linear-gradient(155deg,#232527,#16181a)!important;color:#f5f6f7!important;
+  }
+  html.cdq-mobile-layout[data-cdq-palette=light] body #cdqClientActionsV2640 :is([data-new-report-menu],[data-balance-list-menu])>button,
+  html.cdq-mobile-layout[data-cdq-palette=light] body #cdqReportOverlayV2578 .cdq-report-grid-v2578 .cdq-report-choice-v2578{
+    background:linear-gradient(155deg,#f3f4f5,#e2e5e8)!important;color:#17222a!important;
+  }
+}
+.cdq-scenic-actor[data-actor=buck]{width:auto;aspect-ratio:302/270;background:none}
+.cdq-scenic-actor[data-actor=buck] b{position:absolute;inset:0;display:block;background:url('./assets/themes/scenes-3000/buck.webp') center/100% 100% no-repeat}
+.cdq-buck-body{clip-path:polygon(0 0,100% 0,100% 65%,66% 70%,48% 66%,27% 71%,10% 69%,0 78%)}
+.cdq-buck-leg{clip-path:var(--leg);transform-origin:var(--hip) 63%;animation:cdq-stride 1.35s ease-in-out infinite alternate;animation-delay:var(--phase)}
+.cdq-buck-leg:nth-child(2){--leg:polygon(0 65%,15% 64%,13% 82%,9% 100%,0 100%);--hip:13%;--phase:-1.2s}
+.cdq-buck-leg:nth-child(3){--leg:polygon(14% 64%,31% 64%,22% 79%,34% 100%,19% 100%,11% 81%);--hip:24%;--phase:-.1s}
+.cdq-buck-leg:nth-child(4){--leg:polygon(47% 64%,54% 64%,60% 100%,42% 100%);--hip:50%;--phase:-.2s}
+.cdq-buck-leg:nth-child(5){--leg:polygon(54% 64%,68% 63%,63% 80%,73% 100%,58% 100%);--hip:60%;--phase:-1.15s}
+.cdq-scenic-actor[data-resting] .cdq-buck-leg{animation-play-state:paused}
+@keyframes cdq-stride{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+html[data-cdq-season="halloween"] .cdq-lower-3000::before{content:"";position:absolute;right:0;top:0;width:16%;height:27%;opacity:.55;background:repeating-radial-gradient(ellipse at top right,transparent 0 8px,#8b9cac80 8.5px 9px,transparent 9.6px 14px),repeating-conic-gradient(from 180deg at top right,transparent 0deg 15deg,#adb6c383 16deg,transparent 17deg 29deg);mask-image:linear-gradient(150deg,transparent 8%,black 72%)}
+html[data-cdq-season="christmas"] .brand-footer em::before,html[data-cdq-season="christmas"] .brand-footer em::after{content:"";display:inline-block;width:1.6em;height:.85em;vertical-align:middle;background:url('./assets/themes/christmas-2991/garland-sprig.svg') center/contain no-repeat}
+html[data-cdq-season="christmas"] .brand-footer em::after{transform:scaleX(-1)}
+@media screen {
+  html:is([data-cdq-season="halloween"],[data-cdq-season="christmas"]) :is([data-cdq-heading-v2671],#noteModalTitle,.modal-overlay .cdq-v19-title,.modal-overlay .cdq-modal-title,#cdqReportOverlayV2578 header,.cdq-offline-sheet-overlay-v2863 header,#cdqPersonalTitle){
+    background-image:linear-gradient(90deg,#08101be0,#101a26d9),var(--cdq-scene-top)!important;background-position:center!important;background-size:cover!important;color:#f1f6fa!important;
+  }
+  html:is([data-cdq-season="halloween"],[data-cdq-season="christmas"]) :is(.cdq-cal-card,.cdq-workspace-card,.cdq-im-card,.cdq-invoice-panel,.modal-overlay>.modal){border-color:var(--cdq-choice-frame-3000,#398cff)}
+  html[data-cdq-season="christmas"] :is(.cdq-workspace-card,.cdq-invoice-panel,.cdq-cal-section){background-image:linear-gradient(135deg,#d4f1ff85 0px,transparent 3px),linear-gradient(225deg,#aed8f066 0px,transparent 4px);background-repeat:no-repeat}
+  html:has(.cdq-workspace-open) .cdq-lower-3000,.cdq-workspace-open .cdq-lower-3000,.cdq-workspace-reader-open .cdq-lower-3000{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.cdq-snowflake-2991,.cdq-christmas-light-2991{animation:none!important}}
+
+.cdq-lower-3000 .cdq-scenic-actor[data-actor=buck]{height:15%}
+html[data-cdq-season="christmas"] :is(.cdq-christmas-image-snow-2991,[data-cdq-christmas-overlay] image){filter:drop-shadow(0 .65px .4px #25425a)}

@@ -1,56 +1,55 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.99/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.00/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "2a3382e59e34a7bc4c89094a820ef4958169c3f722dfd7fbc7cb1fecc0b8601c",
-    "artifactId": 16599915283,
+    "archiveSha256": "6ff3a0010aca4efd19a99b716e8dbbf4df3c4d5b2a1234c5ae916c70d51d345b",
+    "artifactId": 16601891482,
     "nativeQualification": {
-      "archiveSha256": "ffeb0bc5627b3dfcd5a911569afb117851694ff3d6f720a41c1f9e96d934d9fc",
-      "artifactId": 16600498267,
-      "headSha": "c48a19046e9d840c6c1735e8beb714ed552db732",
-      "runId": 48937198995
+      "archiveSha256": "4cae8e4ac45b4a536538ea9949d44f2dc5974d105e0d2b03576da58912fa44e4",
+      "artifactId": 16603001430,
+      "headSha": "57db195b286b9362dc690403877318c2dd978f97",
+      "runId": 48940704136
     },
-    "productSha256": "47f9adc96a2acaa3d5a83f7ff21f2ac30f5241a6eed0f4348aa9c7b9673fdb12",
-    "runId": 48934122035,
-    "sourceCommit": "548c1a575f169f3ae613417188f480af1d060578",
-    "version": "29.98"
+    "productSha256": "db2b6ecde5fb80b8625fc6dbdbc0a2ef7b23184e093c5c4f5a282b072cd51dd0",
+    "runId": 48939792513,
+    "sourceCommit": "7c88a6e1967e62258dda6514caaa66d51c8ef563",
+    "version": "29.99"
   },
-  "buildRunId": 48939792513,
-  "bytes": 141798508,
+  "buildRunId": 48944643378,
+  "bytes": 142585913,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Essais sur émulateur Android et dans Chromium en session isolée. Pas d’essai sur un téléphone physique, avec un compte Drive connecté ou par courriel."
+    "Essais sur émulateur Android 35 et Chromium en session isolée. Les cinq boutons des menus clients ont une vérification de composant. La saisie de factures et les sous-pages exigeant une session Drive réelle restent à vérifier sur téléphone connecté."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1072,
-    "manifestSha256": "35a19e4b55ab792f09a3e1d7f7fa800060f1186675e9a9523ab27377fb59372a",
-    "path": "native/v29.99/",
+    "files": 1082,
+    "manifestSha256": "51423694b0205e5a0cf138e1c2cadcd001bf140b62fef4b69de97a63b89974a4",
+    "path": "native/v30.00/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "1f85b5582f72457adacc2815405f9b4e68d53205",
+  "publicationCommit": "11d008b0c88c8e423ad67e2fab967da82ab2f9bb",
   "releaseValidation": {
     "criteria": [
-      "14 modèles PDF identiques au parent signé",
-      "Navigation et thème sur Android 35",
-      "Ouverture Camion, champs visibles et retour",
-      "Quatre périodes à 320 et 390 px"
+      "Comparaison des 14 modèles PDF",
+      "Ouverture, champs et retour du rapport camion sur Android 35",
+      "Menus et couleurs personnelles",
+      "Captures et vidéos des deux décors sur Android 35"
     ],
-    "ownerDecisionSha256": "25f546bae4f79e0f9c407c28fa7712c7c8cafeb197c9c11e71c98c0b899d8a0c",
+    "ownerDecisionSha256": "ded6986f07860a149c643baec006de04c2081f9f712c8d14f10d12d0af650245",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Échéance compacte sur une rangée, quatre couleurs et compteurs existants.",
-    "Retour Android par niveau, menus Calibration et Catalogue selon Échéance.",
-    "Calcul conserve Divisions et GRADS et Conversion.",
-    "Retour à l’accueil après Réglages et stabilité du dessin de Réglages au changement de thème."
+    "Calcul : sélection alignée sur Opportunités; Factures : couleurs des commandes Prendre et Enregistrer.",
+    "Contours des choix Nouveau rapport, Balance et Liste de balances selon la couleur personnelle.",
+    "Noël et Halloween : paysages des maquettes approuvées, personnages et éclairages animés, continuité entre la bannière et le bas de l’accueil, adaptation des pages et réduction des mouvements."
   ],
-  "sha256": "db2b6ecde5fb80b8625fc6dbdbc0a2ef7b23184e093c5c4f5a282b072cd51dd0",
+  "sha256": "d7bf3e6e185f3193669612d07544922a23427af32c29dbb058a743028c884b70",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "7c88a6e1967e62258dda6514caaa66d51c8ef563",
-  "versionCode": 2999,
-  "versionName": "29.99"
+  "sourceCommit": "a8918c3b67b8604034d7289e59929eaf970e772b",
+  "versionCode": 3000,
+  "versionName": "30.00"
 }
