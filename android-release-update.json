@@ -1,41 +1,40 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.94/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.95/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "f80641baabad3d43f90288b470440a00475027759e80e15e39291cc278242f61",
-    "artifactId": 16573310007,
+    "archiveSha256": "8799c6f6aff87070c9a89e24c93a85b1ee852962ab683ca90fb7b3ab6a0d817b",
+    "artifactId": 16588584532,
     "nativeQualification": {
-      "archiveSha256": "14bf3c836536fd212d4526c7dffcbcbc9deab3a14bd52602f7bfffede0cb4f39",
-      "artifactId": 16582077758,
-      "headSha": "1d565e72444c69e7d7e8f6740b7365df814c01d3",
-      "runId": 48898744002
+      "archiveSha256": "56be22ec68bf93026fd44264f9e002e03ca4e4aef1d487e9ffc2ddf5ef5c1aec",
+      "artifactId": 16590475856,
+      "headSha": "cff569215ebd5740672159bf24d0994a544b59c4",
+      "runId": 48912165955
     },
-    "productSha256": "4ead3f3fb1f23d48f48fef84c1fe186b0623d750031e93b5767bf3a66a1d2081",
-    "runId": 48882306126,
-    "sourceCommit": "9dba0e35899a3cd9c93413944733c3eb0038f786",
-    "version": "29.93"
+    "productSha256": "22c2d86a3f1c79f52a82dba7687b4311711bef673b183fa32d39cfc16632c75a",
+    "runId": 48912165955,
+    "sourceCommit": "cff569215ebd5740672159bf24d0994a544b59c4",
+    "version": "29.94"
   },
-  "buildRunId": 48912165955,
-  "bytes": 141794302,
+  "buildRunId": 48919182885,
+  "bytes": 141798508,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Mesurer le renommage et la synchronisation des échéances sur un Samsung connecté au compte CDQ, notamment le parcours Sheets et les changements entre techniciens.",
-    "Confirmer l'envoi réel avec plusieurs CC Gmail/Microsoft sur des destinataires et un contenu de recette expressément autorisés. Le transport simulé ne prouve pas la livraison réelle.",
-    "Motifs vectoriels recréés et examinés : non identiques pixel à pixel à la maquette raster."
+    "Limites héritées du lot 29.94 déjà publié : latences réelles de renommage et synchronisation, envois CC authentifiés non qualifiés; aucun changement métier ni serveur dans le lot 29.95.",
+    "Aucun essai Samsung physique de cette retouche. Émulateur Android et Chromium réussis; les pages d’opportunités utilisent une session synthétique sans accès Drive réel."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1071,
-    "manifestSha256": "24402899f2f749d495132be78059137f801e10f1849888aff98400d75ae4785a",
-    "path": "native/v29.94/",
+    "files": 1072,
+    "manifestSha256": "63ac966da87894a374b52e19e16f034a8d4375dca66f7f21127ee1e36a351640",
+    "path": "native/v29.95/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "48f19cb41d6c2c6fe411701a45e2707e965f3925",
+  "publicationCommit": "ff96242c82bd08d77e39404b3c02a30b9b74ccce",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "5b588aad28089a9b1cbc14cdb33bcd9d82087779054f9f1dd96458feafce9961",
+    "ownerDecisionSha256": "c72c06d3ef97cbd635a43b5ec01e1f4af9e41c41a1edce5f6e231f9f0649c80d",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
@@ -46,11 +45,12 @@
     "Convertir et envoyer : destinataire principal À, ajout et retrait de plusieurs CC, validation des adresses et conservation de la demande jusqu'au transport.",
     "Fin du mode sélection dès le reçu durable du serveur; préserver la nouvelle sélection, les annulations, le dossier et la position.",
     "Sapins et glace : reconstruction vectorielle détaillée de la maquette selon la méthode de fabrication antérieure, non identique pixel à pixel.",
-    "Calendrier des thèmes : champ Jour agrandi pour début et fin, disposition adaptée au texte agrandi."
+    "Calendrier des thèmes : champ Jour agrandi pour début et fin, disposition adaptée au texte agrandi.",
+    "Noël : neige adaptée à la pente et à la pointe de l’icône Opportunités, dans les en-têtes, la navigation et toutes les représentations de ce même dessin métallique."
   ],
-  "sha256": "22c2d86a3f1c79f52a82dba7687b4311711bef673b183fa32d39cfc16632c75a",
+  "sha256": "f916805eb7dc19c81416b36757540b48aed4092396fc87ffad474c518ed631b6",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "cff569215ebd5740672159bf24d0994a544b59c4",
-  "versionCode": 2994,
-  "versionName": "29.94"
+  "sourceCommit": "a09888d2468ea9a2f2a44e659a59d24359380cc0",
+  "versionCode": 2995,
+  "versionName": "29.95"
 }
