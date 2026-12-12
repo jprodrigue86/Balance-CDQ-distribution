@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="92" viewBox="0 0 320 92">
+ <defs>
+  <linearGradient id="bank" x1="0" y1="0" x2=".08" y2="1"><stop stop-color="#fff"/><stop offset=".33" stop-color="#f3f9fc"/><stop offset=".67" stop-color="#cadce9"/><stop offset=".89" stop-color="#9bb9cf"/><stop offset="1" stop-color="#637e96"/></linearGradient>
+  <radialGradient id="powder" cx=".32" cy=".23" r=".78"><stop stop-color="white"/><stop offset=".44" stop-color="#f7fbfe"/><stop offset=".79" stop-color="#d5e4ee"/><stop offset="1" stop-color="#9eb8ce"/></radialGradient>
+  <path id="edge" d="M5 56Q7 36 23 31Q28 17 49 18Q62 8 82 14Q101 3 124 11Q143 0 160 9Q184 5 198 16Q220 7 238 22Q263 16 279 29Q297 25 305 43Q322 52 313 72Q310 83 303 85Q294 88 290 71Q286 61 273 64Q260 78 251 68Q242 58 234 66Q220 88 209 78Q202 72 198 62Q187 59 181 65Q172 83 157 76Q144 62 132 65Q123 81 114 78Q105 77 101 64Q92 57 80 64Q64 84 53 70Q46 56 34 64Q28 67 22 79Q8 88 5 65Z"/>
+  <clipPath id="rim"><use href="#edge"/></clipPath>
+ </defs>
+ <use href="#edge" transform="translate(0 4)" fill="#446680" opacity=".77"/>
+ <use href="#edge" fill="url(#bank)"/>
+ <g clip-path="url(#rim)" fill="url(#powder)">
+  <path d="M-6 60Q-3 31 28 29Q37 12 66 17Q79 36 56 48Q35 45 27 65Q13 78-6 60Z"/>
+  <path d="M43 37Q47 11 81 11Q101 0 117 16Q128 36 101 47Q87 40 76 52Q57 62 43 37Z"/>
+  <path d="M98 26Q109 7 132 10Q161-4 179 15Q184 36 164 43Q148 37 134 45Q111 48 98 26Z"/>
+  <path d="M162 28Q175 6 198 14Q221 6 238 23Q244 44 221 53Q207 44 193 49Q173 52 162 28Z"/>
+  <path d="M221 36Q235 16 259 20Q281 20 292 37Q297 57 279 62Q264 53 251 58Q229 63 221 36Z"/>
+  <path d="M277 48Q294 27 310 43Q326 60 315 79Q306 84 300 65Q284 72 277 48Z"/>
+ </g>
+</svg>

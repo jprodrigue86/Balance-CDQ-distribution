@@ -1,0 +1,39 @@
+/* Christmas 29.91 — the personal palette, control geometry and PDF stay intact. */
+[data-cdq-christmas-v2991],[data-cdq-christmas-v2991] *{pointer-events:none!important;user-select:none!important}
+:where(.cdq-christmas-header-2991){position:relative}
+[data-cdq-christmas-v2991="header"]{display:block;position:absolute;inset:1px;overflow:hidden;border-radius:inherit;z-index:3;contain:paint}
+#appHeader>[data-cdq-christmas-v2991="header"]{clip-path:url(#cdqMaterialHeaderClipV2799)}
+.cdq-christmas-branch-2991,.cdq-christmas-ice-2991{position:absolute;display:block;background-position:left top;background-repeat:no-repeat;background-size:contain;z-index:2}
+.cdq-christmas-branch-2991{left:0;top:0;width:clamp(37px,12vw,91px);height:clamp(28px,9vw,69px);background-image:url('./assets/themes/christmas-2991/branch.svg')}
+.cdq-christmas-ice-2991{left:0;bottom:12%;width:clamp(40px,14.7vw,125px);height:auto;aspect-ratio:125/67;background-position:left bottom;background-image:url('./assets/themes/christmas-2994/ice.svg')}
+:is(.cdq-christmas-branch-2991,.cdq-christmas-ice-2991)[data-side="right"]{left:auto;right:0;transform:scaleX(-1)}
+.cdq-snow-field-2991{position:absolute;display:block;inset:0;overflow:hidden;pointer-events:none!important;contain:paint;z-index:1}
+.cdq-snowflake-2991{display:block;position:absolute;left:var(--flake-x);top:0;width:var(--flake-size);height:100%;opacity:0;animation:cdq-snow-fall-2991 var(--flake-time) var(--flake-delay) linear infinite;will-change:transform,opacity}
+.cdq-snowflake-2991::before{content:"";display:block;width:var(--flake-size);height:var(--flake-size);background:url('./assets/themes/christmas-2991/snowflake.svg') center/contain no-repeat;transform:rotate(var(--flake-turn))}
+@keyframes cdq-snow-fall-2991{0%{opacity:0;transform:translate3d(0,-14px,0)}12%{opacity:.78}82%{opacity:.62}100%{opacity:0;transform:translate3d(var(--flake-drift),100%,0)}}
+.cdq-christmas-image-host-2991{position:relative}
+.cdq-christmas-image-snow-2991{position:absolute;display:block;top:0;left:9%;width:82%;height:29%;background:url('./assets/themes/christmas-2991/snow-cap.svg') center/100% 100% no-repeat;z-index:3}
+:where(.cdq-christmas-sprite-host-2991){position:relative}
+.cdq-christmas-sprite-snow-2991{display:block!important;position:absolute!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important;overflow:visible!important;transform:none!important;background:none!important;z-index:4}
+.cdq-christmas-sprite-snow-2991[hidden]{display:none!important}
+.cdq-christmas-sprite-snow-2991>svg{display:block!important;position:static!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;overflow:visible!important;transform:none!important;filter:none!important}
+.brand-footer.cdq-christmas-footer-2991{position:relative;padding-bottom:26px!important;overflow:visible!important}
+.brand-footer.cdq-christmas-footer-2991>span{position:relative;overflow:visible!important}
+.cdq-christmas-trees-2991{display:block;position:absolute;left:0;right:0;bottom:-9px;height:clamp(35px,10vw,66px);background:url('./assets/themes/christmas-2994/fir-group.svg') center bottom/contain no-repeat;z-index:2}
+.brand-footer>.cdq-christmas-garland-2991{display:block;position:absolute;left:0;right:0;bottom:-2px;height:26px;margin:0;padding:0;overflow:visible;z-index:2}
+.cdq-christmas-garland-sprig-2991{display:block;position:absolute;left:var(--sprig-x);top:0;width:clamp(22px,6vw,38px);height:26px;background:url('./assets/themes/christmas-2991/garland-sprig.svg') center/contain no-repeat;transform:rotate(16deg);z-index:0}
+.cdq-christmas-wire-2991{display:block;width:100%;height:20px;position:absolute;inset:0;overflow:visible}
+.cdq-christmas-light-2991{display:block;position:absolute;left:var(--light-x);top:var(--light-y);width:4px;height:5px;border-radius:45%;background:var(--lamp-color,#ff4148);box-shadow:0 0 4px 1px var(--lamp-glow,#fa152c),0 0 9px 2px var(--lamp-glow,#fa152c);opacity:.85;animation:cdq-light-glow-2991 var(--light-time) var(--light-delay) ease-in-out infinite;will-change:opacity}
+@keyframes cdq-light-glow-2991{0%,100%{opacity:.5}46%{opacity:1}70%{opacity:.8}}
+html[data-cdq-season-hidden] :is(.cdq-snowflake-2991,.cdq-christmas-light-2991),[data-cdq-christmas-v2991="header"][data-outside] .cdq-snowflake-2991,.cdq-christmas-garland-2991[data-outside] .cdq-christmas-light-2991,html:is(.cdq-workspace-open,.cdq-workspace-reader-open) .brand-footer .cdq-christmas-light-2991{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.cdq-snowflake-2991{animation:none!important;top:var(--flake-rest);height:var(--flake-size);opacity:.5;transform:none;will-change:auto}.cdq-christmas-light-2991{animation:none!important;opacity:.86;will-change:auto}}
+@media(forced-colors:active){[data-cdq-christmas-v2991]{display:none!important}}
+@media print{[data-cdq-christmas-v2991]{display:none!important}.brand-footer.cdq-christmas-footer-2991{padding-bottom:0!important}}
+
+/* The logo banner is the only snow field. Other page titles remain undecorated. */
+[data-cdq-christmas-v2991="header"]{isolation:isolate;overflow:hidden!important}
+#appHeader>[data-cdq-christmas-v2991="header"]{clip-path:url(#cdqMaterialHeaderClipV2799);contain:strict}
+
+/* One registered overlay for the rising Opportunities arrow, no generic horizontal cap. */
+.cdq-christmas-image-snow-2991[data-cdq-snow-kind="opportunities"]{background-image:url('./assets/themes/christmas-2991/opportunity-snow.svg');background-size:100% 100%}
+.cdq-christmas-image-snow-2991[data-cdq-snow-kind="opportunities"][hidden]{display:none!important}

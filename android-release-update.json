@@ -1,55 +1,60 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.00/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.01/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "6ff3a0010aca4efd19a99b716e8dbbf4df3c4d5b2a1234c5ae916c70d51d345b",
-    "artifactId": 16601891482,
+    "archiveSha256": "b0da50509495086aa32e367e7c07d83c149c5834badcb8e638bc4d3779c2f946",
+    "artifactId": 16604492509,
     "nativeQualification": {
-      "archiveSha256": "4cae8e4ac45b4a536538ea9949d44f2dc5974d105e0d2b03576da58912fa44e4",
-      "artifactId": 16603001430,
-      "headSha": "57db195b286b9362dc690403877318c2dd978f97",
-      "runId": 48940704136
+      "archiveSha256": "fb9d77bccc99bf220657ee678be46b94832dcc389b8892872bb8c240e28536fb",
+      "artifactId": 16604916409,
+      "headSha": "812483fe4d31cebf91f70f4ae9dc7dc083c31f47",
+      "runId": 48945687410
     },
-    "productSha256": "db2b6ecde5fb80b8625fc6dbdbc0a2ef7b23184e093c5c4f5a282b072cd51dd0",
-    "runId": 48939792513,
-    "sourceCommit": "7c88a6e1967e62258dda6514caaa66d51c8ef563",
-    "version": "29.99"
+    "productSha256": "d7bf3e6e185f3193669612d07544922a23427af32c29dbb058a743028c884b70",
+    "runId": 48944643378,
+    "sourceCommit": "a8918c3b67b8604034d7289e59929eaf970e772b",
+    "version": "30.00"
   },
-  "buildRunId": 48944643378,
-  "bytes": 142585913,
+  "buildRunId": 49023865923,
+  "bytes": 142782786,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Essais sur émulateur Android 35 et Chromium en session isolée. Les cinq boutons des menus clients ont une vérification de composant. La saisie de factures et les sous-pages exigeant une session Drive réelle restent à vérifier sur téléphone connecté."
+    "Vérifié dans Chromium et sur émulateur Android 35 avec un profil de présentation. Le rendu sur les téléphones des techniciens et les opérations Drive authentifiées restent à confirmer sur le terrain."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1082,
-    "manifestSha256": "51423694b0205e5a0cf138e1c2cadcd001bf140b62fef4b69de97a63b89974a4",
-    "path": "native/v30.00/",
+    "files": 1085,
+    "manifestSha256": "1a3fabb59defc322323a6eb8aeb346ebd031c3ed5fb45a23e97147fa2bd0da60",
+    "path": "native/v30.01/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "11d008b0c88c8e423ad67e2fab967da82ab2f9bb",
+  "publicationCommit": "5fc30af638474120a9d208ca53778cf96dcf1a3c",
   "releaseValidation": {
     "criteria": [
-      "Comparaison des 14 modèles PDF",
-      "Ouverture, champs et retour du rapport camion sur Android 35",
-      "Menus et couleurs personnelles",
-      "Captures et vidéos des deux décors sur Android 35"
+      "14 modèles PDF identiques au parent 30.00",
+      "Retour du rapport témoin sur Android 35",
+      "Dossier refermé et rouvert dans les deux thèmes",
+      "Lecture des trajectoires des chauves-souris et du chevreuil",
+      "Bannière unique animée dans Échéance et Catalogue",
+      "Devise visible sur l’accueil",
+      "Toiles reliées, déplacement de cinq araignées, descente sur fil, battements d’ailes et marche articulée"
     ],
-    "ownerDecisionSha256": "ded6986f07860a149c643baec006de04c2081f9f712c8d14f10d12d0af650245",
+    "ownerDecisionSha256": "e3eadf46d12a94497097e85771be78712f814b904c7086c2576d924005ee0a69",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Calcul : sélection alignée sur Opportunités; Factures : couleurs des commandes Prendre et Enregistrer.",
-    "Contours des choix Nouveau rapport, Balance et Liste de balances selon la couleur personnelle.",
-    "Noël et Halloween : paysages des maquettes approuvées, personnages et éclairages animés, continuité entre la bannière et le bas de l’accueil, adaptation des pages et réduction des mouvements."
+    "Bannière saisonnière unique, logo et découpe de l’application, onglets et menu d’essai conservés.",
+    "Noël : marche du chevreuil avec deux arrêts pour brouter, traîneau devant la lune, aurores, cheminée, guirlande et neige sur les icônes d’origine.",
+    "Halloween : araignée sur son fil, vols en profondeur devant la lune et silhouettes mobiles en plusieurs endroits de la bannière.",
+    "Toiles reliées aux commandes et à la barre de navigation, araignées mobiles avec descente sur fil, ailes articulées et suspension à la branche.",
+    "Marche du chevreuil en quatre temps avec appui au sol, genoux et jarrets articulés, changement de couleur des aurores et fumée de cheminée."
   ],
-  "sha256": "d7bf3e6e185f3193669612d07544922a23427af32c29dbb058a743028c884b70",
+  "sha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "a8918c3b67b8604034d7289e59929eaf970e772b",
-  "versionCode": 3000,
-  "versionName": "30.00"
+  "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954",
+  "versionCode": 3001,
+  "versionName": "30.01"
 }
