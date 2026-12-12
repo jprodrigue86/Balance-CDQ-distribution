@@ -1,45 +1,56 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.91/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.94/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "7fca6ea34c6a7df0ebc87919c6074f7d7774efaefea50b1ef9a4415b5ebd1f7f",
-    "artifactId": 16496377508,
-    "productSha256": "a0aeeb9fe08aab2d17bd36c49a5e5f9cec899ee2eaa4bb59baa7ec14ec27b92a",
-    "runId": 48734659961,
-    "sourceCommit": "bfb766e71efabecec108eccd00aef28bcc05c90a",
-    "version": "29.90"
+    "archiveSha256": "f80641baabad3d43f90288b470440a00475027759e80e15e39291cc278242f61",
+    "artifactId": 16573310007,
+    "nativeQualification": {
+      "archiveSha256": "14bf3c836536fd212d4526c7dffcbcbc9deab3a14bd52602f7bfffede0cb4f39",
+      "artifactId": 16582077758,
+      "headSha": "1d565e72444c69e7d7e8f6740b7365df814c01d3",
+      "runId": 48898744002
+    },
+    "productSha256": "4ead3f3fb1f23d48f48fef84c1fe186b0623d750031e93b5767bf3a66a1d2081",
+    "runId": 48882306126,
+    "sourceCommit": "9dba0e35899a3cd9c93413944733c3eb0038f786",
+    "version": "29.93"
   },
-  "buildRunId": 48792775154,
-  "bytes": 141785826,
+  "buildRunId": 48912165955,
+  "bytes": 141794302,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Mesurer en conditions réelles sur un Samsung connecté à Drive les temps d’ouverture, de saisie, de sauvegarde et de synchronisation; les essais isolés ne valident pas ce parcours."
+    "Mesurer le renommage et la synchronisation des échéances sur un Samsung connecté au compte CDQ, notamment le parcours Sheets et les changements entre techniciens.",
+    "Confirmer l'envoi réel avec plusieurs CC Gmail/Microsoft sur des destinataires et un contenu de recette expressément autorisés. Le transport simulé ne prouve pas la livraison réelle.",
+    "Motifs vectoriels recréés et examinés : non identiques pixel à pixel à la maquette raster."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1068,
-    "manifestSha256": "13af828004753f257d001b8fb8d631a592ad98a67447b660c5f53962db491169",
-    "path": "native/v29.91/",
+    "files": 1071,
+    "manifestSha256": "24402899f2f749d495132be78059137f801e10f1849888aff98400d75ae4785a",
+    "path": "native/v29.94/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "544cba35d7cf0d43cf817b5a9cf3f7e727ecf10b",
+  "publicationCommit": "48f19cb41d6c2c6fe411701a45e2707e965f3925",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "6a7379ed8ea3c67684e5942573f8567215eefec079fef27f2031f8e7771f7019",
+    "ownerDecisionSha256": "5b588aad28089a9b1cbc14cdb33bcd9d82087779054f9f1dd96458feafce9961",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Noël sur toutes les pages : flocons continus, neige épaisse sur les icônes, branches et glace dans la bannière, deux groupes de trois sapins autour de la devise.",
-    "Une guirlande horizontale sous la devise et les sapins, avec scintillement doux des lumières.",
-    "Lecteur CDQ : réduire le travail visuel redondant pendant la saisie en préservant les calculs, les valeurs, les exports et les modèles.",
-    "Thèmes de l’équipe : activation administrateur pour tous, périodes annuelles mois/jour inclusifs traversant le Nouvel An, essais personnels isolés."
+    "Thème Noël : neige bombée, sapins vert foncé et boules rouges, cristaux inclinés, guirlande horizontale moins enneigée avec lumières rouge/vert/bleu; flocons exclusivement dans la bannière Balance CDQ.",
+    "Renommage : aperçu local marqué en synchronisation, reçu Drive réel avant succès; conservation des protections.",
+    "Échéances : actualisation ciblée après ouverture/retour de Sheets et confirmations PDF/renommage; deltas de l’index partagé et suivi du client actif.",
+    "Convertir et envoyer : destinataire principal À, ajout et retrait de plusieurs CC, validation des adresses et conservation de la demande jusqu'au transport.",
+    "Fin du mode sélection dès le reçu durable du serveur; préserver la nouvelle sélection, les annulations, le dossier et la position.",
+    "Sapins et glace : reconstruction vectorielle détaillée de la maquette selon la méthode de fabrication antérieure, non identique pixel à pixel.",
+    "Calendrier des thèmes : champ Jour agrandi pour début et fin, disposition adaptée au texte agrandi."
   ],
-  "sha256": "534d87632a9fd43d6b6539856531a9dbdf67414a1fa2b11d9b48b80079e891b5",
+  "sha256": "22c2d86a3f1c79f52a82dba7687b4311711bef673b183fa32d39cfc16632c75a",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "73ebefda449190a95be5d42d8f326f6a2e233410",
-  "versionCode": 2991,
-  "versionName": "29.91"
+  "sourceCommit": "cff569215ebd5740672159bf24d0994a544b59c4",
+  "versionCode": 2994,
+  "versionName": "29.94"
 }
