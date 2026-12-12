@@ -1,40 +1,39 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.95/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v29.98/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "8799c6f6aff87070c9a89e24c93a85b1ee852962ab683ca90fb7b3ab6a0d817b",
-    "artifactId": 16588584532,
+    "archiveSha256": "20759931fee48c940a0c0483467b0f0a79586222a72337a25b3107fad74ce7f0",
+    "artifactId": 16592398994,
     "nativeQualification": {
-      "archiveSha256": "56be22ec68bf93026fd44264f9e002e03ca4e4aef1d487e9ffc2ddf5ef5c1aec",
-      "artifactId": 16590475856,
-      "headSha": "cff569215ebd5740672159bf24d0994a544b59c4",
-      "runId": 48912165955
+      "archiveSha256": "21638bda39a39316eb98197d4fcefb0e8a3fda1787e673b9efe56ef549ec5267",
+      "artifactId": 16592234284,
+      "headSha": "a09888d2468ea9a2f2a44e659a59d24359380cc0",
+      "runId": 48919182885
     },
-    "productSha256": "22c2d86a3f1c79f52a82dba7687b4311711bef673b183fa32d39cfc16632c75a",
-    "runId": 48912165955,
-    "sourceCommit": "cff569215ebd5740672159bf24d0994a544b59c4",
-    "version": "29.94"
+    "productSha256": "f916805eb7dc19c81416b36757540b48aed4092396fc87ffad474c518ed631b6",
+    "runId": 48919182885,
+    "sourceCommit": "a09888d2468ea9a2f2a44e659a59d24359380cc0",
+    "version": "29.95"
   },
-  "buildRunId": 48919182885,
-  "bytes": 141798508,
+  "buildRunId": 48934122035,
+  "bytes": 141802604,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Limites héritées du lot 29.94 déjà publié : latences réelles de renommage et synchronisation, envois CC authentifiés non qualifiés; aucun changement métier ni serveur dans le lot 29.95.",
-    "Aucun essai Samsung physique de cette retouche. Émulateur Android et Chromium réussis; les pages d’opportunités utilisent une session synthétique sans accès Drive réel."
+    "Essais visuels sur émulateur Android et Chromium avec données de présentation. Aucun essai terrain Samsung ni opération Drive ou envoi de courriel réel pour cette livraison."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1072,
-    "manifestSha256": "63ac966da87894a374b52e19e16f034a8d4375dca66f7f21127ee1e36a351640",
-    "path": "native/v29.95/",
+    "manifestSha256": "5ec9315b7dfb73452550e5c6fa7ce6751d736afc3957d32dd1ec18fa892a9e0f",
+    "path": "native/v29.98/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "ff96242c82bd08d77e39404b3c02a30b9b74ccce",
+  "publicationCommit": "2b93b0ab23a2d1a2d5e9084e3d0b200b1d595fde",
   "releaseValidation": {
     "criteria": [],
-    "ownerDecisionSha256": "c72c06d3ef97cbd635a43b5ec01e1f4af9e41c41a1edce5f6e231f9f0649c80d",
+    "ownerDecisionSha256": "3f71808389cf9554645b121c005931f996f28ceef32dbf54087ec5722b58fabd",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
@@ -46,11 +45,14 @@
     "Fin du mode sélection dès le reçu durable du serveur; préserver la nouvelle sélection, les annulations, le dossier et la position.",
     "Sapins et glace : reconstruction vectorielle détaillée de la maquette selon la méthode de fabrication antérieure, non identique pixel à pixel.",
     "Calendrier des thèmes : champ Jour agrandi pour début et fin, disposition adaptée au texte agrandi.",
-    "Noël : neige adaptée à la pente et à la pointe de l’icône Opportunités, dans les en-têtes, la navigation et toutes les représentations de ce même dessin métallique."
+    "Noël : neige adaptée à la pente et à la pointe de l’icône Opportunités, dans les en-têtes, la navigation et toutes les représentations de ce même dessin métallique.",
+    "Dossiers : contours des lignes, de la recherche et des commandes conformes aux couleurs actives; Calibration : suppression du trait extérieur au-dessus de la carte Actualiser les appareils des clients. Aucun changement des fonds, actions ou dimensions.",
+    "Catalogue Android : catégories individuelles selon les cartes Échéance (quatre contours personnalisés, arrondi 12 px, espacement 4 px et dégradé gris, chevron). Noms, nombres de modèles, recherche et navigation inchangés; fabricants, produits et PC hors périmètre.",
+    "Neige des icônes en volume, relief des branches des trois sapins et application de la couleur personnelle aux cadres structurels des autres onglets."
   ],
-  "sha256": "f916805eb7dc19c81416b36757540b48aed4092396fc87ffad474c518ed631b6",
+  "sha256": "47f9adc96a2acaa3d5a83f7ff21f2ac30f5241a6eed0f4348aa9c7b9673fdb12",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "a09888d2468ea9a2f2a44e659a59d24359380cc0",
-  "versionCode": 2995,
-  "versionName": "29.95"
+  "sourceCommit": "548c1a575f169f3ae613417188f480af1d060578",
+  "versionCode": 2998,
+  "versionName": "29.98"
 }
