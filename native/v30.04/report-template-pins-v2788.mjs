@@ -1,0 +1,28 @@
+import {REPORT_TEMPLATES, bundledFamily, bundledTemplate} from './report-templates-v2636.mjs';
+
+export function pinnedReportTemplateV2788(expected,{family=expected?.modeleId}={}) {
+  const key = bundledFamily(family);
+  const model = Object.hasOwn(REPORT_TEMPLATES,key) ? REPORT_TEMPLATES[key] : null;
+  if (!model || expected?.modeleId !== key || expected.version !== 2754 || expected.sha256 !== model.sha256) {
+    throw Error('Cette version du formulaire a été retirée. Créez un rapport avec le modèle actuel.');
+  }
+  return Object.freeze({modeleId:key, version:2754, sha256:model.sha256, taille:model.taille, path:model.path, url:new URL('./'+model.path,import.meta.url).href});
+}
+
+export async function authenticatePinnedReportBlobV2788(blob,expected,{family=expected?.modeleId,checkCurrent=()=>{}}={}) {
+  const meta = pinnedReportTemplateV2788(expected,{family});
+  checkCurrent();
+  if (!(blob instanceof Blob) || blob.type !== 'application/pdf' || blob.size !== meta.taille) return null;
+  const bytes = await blob.arrayBuffer();
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), b=>b.toString(16).padStart(2,'0')).join('');
+  checkCurrent();
+  return digest === meta.sha256 && new TextDecoder().decode(bytes.slice(0,5)) === '%PDF-' ? blob : null;
+}
+
+export async function loadPinnedReportTemplateV2788(expected,{family=expected?.modeleId,checkCurrent=()=>{},fetchPdf=fetch,blob=null}={}) {
+  const meta = pinnedReportTemplateV2788(expected,{family});
+  const supplied = await authenticatePinnedReportBlobV2788(blob,expected,{family,checkCurrent});
+  const result = supplied || (await bundledTemplate(meta.modeleId,{fetchPdf})).blob;
+  checkCurrent();
+  return Object.freeze({...meta,blob:result});
+}
