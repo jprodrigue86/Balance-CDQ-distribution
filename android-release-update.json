@@ -1,22 +1,22 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.02/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.03/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "a3dd7c306ff4049601ef519a3b031bf08a7618697f613f09dd5b92faf3a7bbdd",
-    "artifactId": 16638850492,
+    "archiveSha256": "e7be2b65c767fbe4c1a8f04f1b39adb6ce7db06a87bde43180df80b9b73b5908",
+    "artifactId": 16642229706,
     "nativeQualification": {
-      "archiveSha256": "754140162793d8f7164743e1acfe1c0b621fc97c8a57b0bc7b13156161d86022",
-      "artifactId": 16638949840,
-      "headSha": "46e7488ed83aeda54128569104586a9debaf4b78",
-      "runId": 49026728901
+      "archiveSha256": "4d378a490cfc4c3c8c3a64e2b34030b6394324cb7d5b9f1ab651cd102696e085",
+      "artifactId": 16643183756,
+      "headSha": "70ba6905ef468cd347d5d16050d1b1c9406ce0a7",
+      "runId": 49035532877
     },
-    "productSha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
-    "runId": 49023865923,
-    "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954",
-    "version": "30.01"
+    "productSha256": "388192080999fae9af0e8e1957e8bb81c7eb8786d300a0ae1bc01f9fb125babf",
+    "runId": 49035532877,
+    "sourceCommit": "70ba6905ef468cd347d5d16050d1b1c9406ce0a7",
+    "version": "30.02"
   },
-  "buildRunId": 49035532877,
-  "bytes": 143019069,
+  "buildRunId": 49044250075,
+  "bytes": 143245787,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
@@ -24,40 +24,33 @@
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1114,
-    "manifestSha256": "df2743f37ab8082c5f45f372b074b8ac54aac4e2f38343d724eff5383da31f22",
-    "path": "native/v30.02/",
+    "files": 1129,
+    "manifestSha256": "053a3654226a562d93426d248a4e78d2b4c30178a4f998f2dfc272158542bc4c",
+    "path": "native/v30.03/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "27d6cde4479383fc3fcadc723ba760d879ca7de2",
+  "publicationCommit": "b3f68d4fd9cb1303daf21162fda03015ad57f0a9",
   "releaseValidation": {
     "criteria": [
-      "14 modèles PDF identiques à la 30.01",
-      "Preuve PDF héritée du parent validé, lecteur et modèles identiques",
-      "Bannière et séparation des menus sur Android 35",
-      "Films des accueils Halloween et Noël",
-      "Couleur personnelle des commandes"
+      "14 modèles PDF conservés",
+      "Ouverture Camion et retour sur le candidat",
+      "Description multiligne et cercle animé dans les deux thèmes",
+      "Quatre périodes sélectionnables dans Échéance",
+      "Captures et films des deux thèmes sur Android 35"
     ],
-    "inheritedPdfQualification": {
-      "archiveSha256": "754140162793d8f7164743e1acfe1c0b621fc97c8a57b0bc7b13156161d86022",
-      "artifactId": 16638949840,
-      "headSha": "46e7488ed83aeda54128569104586a9debaf4b78",
-      "productSha256": "39589945769af2ea9d24532b43fe6955e9bf67d5be3a95411d58ab0131a4df7a",
-      "runId": 49026728901,
-      "sourceCommit": "f2f175bc7b11b29fc8ad61e1924a932ccb264954"
-    },
-    "ownerDecisionSha256": "b14faa7eb8eddde5155c6b831ddf22ebad49826e0c84c864fcb896ba5340e8aa",
+    "ownerDecisionSha256": "de281f5f870898cff7f3537ef98b22a6f17cbaff5950f6bf1819c827ed176c54",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Deux accueils approuvés avec la découpe CDQ originale, animations Halloween et effets de glace et guirlande de Noël.",
-    "Calage des menus sous la bannière mesurée et fond opaque dans les découpes."
+    "Proportions des raccourcis des deux accueils, contours de Noël extraits de la maquette et fils d’Halloween raccordés aux icônes.",
+    "En-têtes simples et sélection visible des quatre périodes dans Échéance.",
+    "Un seul fantôme mobile plus lumineux. Dans Tâches en cours, texte multiligne et cercle animé à droite."
   ],
-  "sha256": "388192080999fae9af0e8e1957e8bb81c7eb8786d300a0ae1bc01f9fb125babf",
+  "sha256": "54de95a9f8a0d71efce2f6c3183917208942b143d05ced54deb0283788f23738",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "70ba6905ef468cd347d5d16050d1b1c9406ce0a7",
-  "versionCode": 3002,
-  "versionName": "30.02"
+  "sourceCommit": "5f01b2ee996ba4f25451334759a2b9999715dc25",
+  "versionCode": 3003,
+  "versionName": "30.03"
 }
