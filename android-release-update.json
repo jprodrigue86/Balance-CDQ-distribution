@@ -1,22 +1,22 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.04/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.05/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "078c19cdd8257e5c2345bb85252dc95055c26bde731fd40e6365513970cf549b",
-    "artifactId": 16646149487,
+    "archiveSha256": "23a3b57c4baed390e9efb838e1dcc842afe419e3def086283df3a8798c4c5804",
+    "artifactId": 16647889647,
     "nativeQualification": {
-      "archiveSha256": "b017fae4f03f74a395001d0dd91b0f81cf7bf3d375bc34041301eb43417a6e8e",
-      "artifactId": 16646812897,
-      "headSha": "5f01b2ee996ba4f25451334759a2b9999715dc25",
-      "runId": 49044250075
+      "archiveSha256": "b28ffaad5df6203ff38f11a22ba303b797516eb501e78259b6923bf85706fdc8",
+      "artifactId": 16649224376,
+      "headSha": "7c604effe1886888889f0dc4dacbf79e8eb154cb",
+      "runId": 49050656486
     },
-    "productSha256": "54de95a9f8a0d71efce2f6c3183917208942b143d05ced54deb0283788f23738",
-    "runId": 49044250075,
-    "sourceCommit": "5f01b2ee996ba4f25451334759a2b9999715dc25",
-    "version": "30.03"
+    "productSha256": "1cc7e9960a5e9bc93c6210c97725bb7e1a1ac87c7c115203b32a038eece1d2d4",
+    "runId": 49049135618,
+    "sourceCommit": "33a4ba81482a1bbacc8684f6a3fa3a339f11738b",
+    "version": "30.04"
   },
-  "buildRunId": 49049135618,
-  "bytes": 143524926,
+  "buildRunId": 49064140666,
+  "bytes": 143725902,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
@@ -24,39 +24,33 @@
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1135,
-    "manifestSha256": "016e14f597273b339a12d36c37eb4d2613930464b68367330d827d5310a716d0",
-    "path": "native/v30.04/",
+    "files": 1138,
+    "manifestSha256": "b534e97dfbe4145d68b645bdb6980986bc7ddeb9ed5e89061d776b4fd258e3ea",
+    "path": "native/v30.05/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "73a710aa3618f64a326e67d4ea2e79e3b4e6dec1",
+  "publicationCommit": "c06c393832db8c20827d004c86842a3a50c5a902",
   "releaseValidation": {
     "criteria": [
-      "Formulaire Opportunités et changement vers la gestion sur Android 35",
-      "Cinq icônes givrées après défilement",
-      "Terrain sous le logo Halloween",
-      "Texte et cercle des tâches",
-      "14 modèles et lecteur identiques au parent 30.03"
+      "Sauvegarde de la dernière frappe et réouverture du PDF sur Android 35",
+      "Annuler et rétablir sur le rapport",
+      "Pincement et centrage des champs",
+      "Glyphes sur 13 modèles embarqués à cinq zooms",
+      "Encadrés et sélection des thèmes",
+      "Échéance, Factures, Réglages et Opportunités"
     ],
-    "inheritedPdfQualification": {
-      "archiveSha256": "b017fae4f03f74a395001d0dd91b0f81cf7bf3d375bc34041301eb43417a6e8e",
-      "artifactId": 16646812897,
-      "headSha": "5f01b2ee996ba4f25451334759a2b9999715dc25",
-      "productSha256": "54de95a9f8a0d71efce2f6c3183917208942b143d05ced54deb0283788f23738",
-      "runId": 49044250075,
-      "sourceCommit": "5f01b2ee996ba4f25451334759a2b9999715dc25"
-    },
-    "ownerDecisionSha256": "07f751e187aeaf83cbbd2a0e312c743b5f20e823f03d60f18c9077329619f61f",
+    "ownerDecisionSha256": "97ca6b3efe1b213340ffa566017ec9e6e315e4d6c448679e24a52dca8b7afcfa",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Givre limité aux bords des formulaires, décor des onze icônes de navigation et continuité du sol feuillu dans la bannière Halloween."
+    "Cadrage de Noël et pose du chevreuil, givre des encadrés et commandes, sélection des périodes et des réglages, boutons Factures et géométrie originale des menus.",
+    "Lecteur PDF : double geste de zoom, centrage des chiffres, historique, réglages et sauvegarde au crochet sans fermer."
   ],
-  "sha256": "1cc7e9960a5e9bc93c6210c97725bb7e1a1ac87c7c115203b32a038eece1d2d4",
+  "sha256": "2e9cd09860a6f7667cd6b4ffabce93eca31a5daa11370a1cc3b2ebae6a1ac082",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "33a4ba81482a1bbacc8684f6a3fa3a339f11738b",
-  "versionCode": 3004,
-  "versionName": "30.04"
+  "sourceCommit": "148fe92312f005e32f62e042649e72016cd2d0a1",
+  "versionCode": 3005,
+  "versionName": "30.05"
 }
