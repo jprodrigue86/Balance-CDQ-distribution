@@ -1,56 +1,54 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.05/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.06/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "23a3b57c4baed390e9efb838e1dcc842afe419e3def086283df3a8798c4c5804",
-    "artifactId": 16647889647,
+    "archiveSha256": "366d70b5ad4116248a0aca6e35eccd44f300f4367a28f0b9c498820c0687dfff",
+    "artifactId": 16655048845,
     "nativeQualification": {
-      "archiveSha256": "b28ffaad5df6203ff38f11a22ba303b797516eb501e78259b6923bf85706fdc8",
-      "artifactId": 16649224376,
-      "headSha": "7c604effe1886888889f0dc4dacbf79e8eb154cb",
-      "runId": 49050656486
+      "archiveSha256": "d6fb9ced93dc595c0ce4b28c8cfb14cb575a252a5a454d9973f820ee31a009ee",
+      "artifactId": 16655884466,
+      "headSha": "123c504a2a7b87d7f7c34633ce2a569e94a72ade",
+      "runId": 49066472552
     },
-    "productSha256": "1cc7e9960a5e9bc93c6210c97725bb7e1a1ac87c7c115203b32a038eece1d2d4",
-    "runId": 49049135618,
-    "sourceCommit": "33a4ba81482a1bbacc8684f6a3fa3a339f11738b",
-    "version": "30.04"
+    "productSha256": "2e9cd09860a6f7667cd6b4ffabce93eca31a5daa11370a1cc3b2ebae6a1ac082",
+    "runId": 49064140666,
+    "sourceCommit": "148fe92312f005e32f62e042649e72016cd2d0a1",
+    "version": "30.05"
   },
-  "buildRunId": 49064140666,
-  "bytes": 143725902,
+  "buildRunId": 49070934464,
+  "bytes": 143729998,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Vérifié dans Chromium et sur émulateur Android 35 avec un profil de présentation. Le rendu sur les téléphones des techniciens et les opérations Drive authentifiées restent à confirmer sur le terrain."
+    "Parcours de saisie et de réouverture vérifié sur émulateur Android 35, avec sauvegarde locale. Le téléphone physique et le transfert dans Drive relèvent du suivi terrain."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1138,
-    "manifestSha256": "b534e97dfbe4145d68b645bdb6980986bc7ddeb9ed5e89061d776b4fd258e3ea",
-    "path": "native/v30.05/",
+    "manifestSha256": "143b1a3dbe57241944ee95820e1e4284b18f6ce900a8e89bae51a3086c757215",
+    "path": "native/v30.06/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "c06c393832db8c20827d004c86842a3a50c5a902",
+  "publicationCommit": "a861420006bd79d834a2766b6c0d8ae5d7858ae7",
   "releaseValidation": {
     "criteria": [
-      "Sauvegarde de la dernière frappe et réouverture du PDF sur Android 35",
-      "Annuler et rétablir sur le rapport",
-      "Pincement et centrage des champs",
-      "Glyphes sur 13 modèles embarqués à cinq zooms",
-      "Encadrés et sélection des thèmes",
-      "Échéance, Factures, Réglages et Opportunités"
+      "Toiles des pages Halloween et araignées en mouvement",
+      "Historique à gauche, nom centré, réglages à droite",
+      "OK sauvegarde la dernière frappe, Terminer ferme le rapport",
+      "Réouverture du PDF et centrage de la saisie à cinq zooms sur treize formulaires"
     ],
-    "ownerDecisionSha256": "97ca6b3efe1b213340ffa566017ec9e6e315e4d6c448679e24a52dca8b7afcfa",
+    "ownerDecisionSha256": "addf5c0d47b49ef309c0b2481428c8dbd0b0b2cb6a9d7e551d7375317bb03039",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Cadrage de Noël et pose du chevreuil, givre des encadrés et commandes, sélection des périodes et des réglages, boutons Factures et géométrie originale des menus.",
-    "Lecteur PDF : double geste de zoom, centrage des chiffres, historique, réglages et sauvegarde au crochet sans fermer."
+    "Halloween : toiles continues et araignées mobiles sur les pages, retrait des petites toiles de coin.",
+    "Lecteur PDF : historique à gauche, nom centré, réglages à droite, OK près de Terminer."
   ],
-  "sha256": "2e9cd09860a6f7667cd6b4ffabce93eca31a5daa11370a1cc3b2ebae6a1ac082",
+  "sha256": "61e3031d0a31f0c53959b6682656c4563b5083609be607392fae36d4108bd20f",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "148fe92312f005e32f62e042649e72016cd2d0a1",
-  "versionCode": 3005,
-  "versionName": "30.05"
+  "sourceCommit": "161e129e511c54eaf55ff2c491523bc712c9daab",
+  "versionCode": 3006,
+  "versionName": "30.06"
 }
