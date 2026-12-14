@@ -10909,6 +10909,12 @@ const LINE_JOIN_STYLES = ["miter", "round", "bevel"];
 const NORMAL_CLIP = {};
 const EO_CLIP = {};
 class CanvasGraphics {
+  // CDQ 30.07: the page can draw the same large photograph through
+  // hundreds of clips. Only the reduction is independent of the clip.
+  // The original graphics state, coordinates, filtering and composition
+  // are still applied by PDF.js for every occurrence.
+  #cdqReduced = [];
+
   static #SCALE_MATRIX = null;
   #knockoutGroupLevel = 0;
   #knockoutElementDepth = 0;
@@ -11079,6 +11085,8 @@ class CanvasGraphics {
     }
   }
   endDrawing() {
+    for (const entry of this.#cdqReduced) this.canvasFactory.destroy(entry.scaled.tmpCanvas);
+    this.#cdqReduced.length = 0;
     this.#restoreInitialState();
     for (const canvas of this.smaskGroupCanvases) {
       this.canvasFactory.destroy(canvas);
@@ -12989,7 +12997,7 @@ class CanvasGraphics {
       warn("Dependent image isn't ready yet");
       return;
     }
-    this.paintInlineImageXObject(opIdx, imgData);
+    this.paintInlineImageXObject(opIdx, imgData, objId);
   }
   paintImageXObjectRepeat(opIdx, objId, scaleX, scaleY, positions) {
     if (!this.contentVisible) {
@@ -13044,7 +13052,7 @@ class CanvasGraphics {
       canvasEntry: tmpCanvas
     };
   }
-  paintInlineImageXObject(opIdx, imgData) {
+  paintInlineImageXObject(opIdx, imgData, sourceId = null) {
     if (!this.contentVisible) {
       return;
     }
@@ -13062,24 +13070,53 @@ class CanvasGraphics {
     ctx.scale(1 / width, -1 / height);
     let imgToPaint;
     let inlineImgCanvas = null;
-    if (imgData.bitmap) {
-      const result = this.applyTransferMapsToBitmap(imgData);
-      imgToPaint = result.img;
-      inlineImgCanvas = result.canvasEntry;
+    // getCurrentTransformInverse produces a fresh matrix. An exact match of
+    // both norms gives precisely the same halving steps in _scaleImage.
+    const inverse = getCurrentTransformInverse(ctx);
+    const eligible = typeof sourceId === "string" && (
+      (typeof ImageBitmap === "function" && imgData.bitmap instanceof ImageBitmap &&
+        imgData.bitmap.width === width && imgData.bitmap.height === height) ||
+      (typeof VideoFrame === "function" && imgData.bitmap instanceof VideoFrame &&
+        imgData.bitmap.displayWidth === width && imgData.bitmap.displayHeight === height)) &&
+      this.current.transferMaps === "none" && width * height >= 131072;
+    const sx = eligible ? Math.hypot(inverse[0], inverse[1]) : 0;
+    const sy = eligible ? Math.hypot(inverse[2], inverse[3]) : 0;
+    const mayReuse = eligible && (sx > 2 || sy > 2);
+    let kept = mayReuse && this.#cdqReduced.find(item =>
+      item.sourceId === sourceId && item.source === imgData && item.bitmap === imgData.bitmap &&
+      item.width === width && item.height === height && item.kind === imgData.kind &&
+      item.sx === sx && item.sy === sy);
+    let scaled;
+    if (kept) {
+      scaled = kept.scaled;
     } else {
-      const tmpCanvas = this.canvasFactory.create(width, height);
-      putBinaryImageData(tmpCanvas.context, imgData);
-      imgToPaint = this.applyTransferMapsToCanvas(tmpCanvas.context);
-      inlineImgCanvas = tmpCanvas;
+      if (imgData.bitmap) {
+        const result = this.applyTransferMapsToBitmap(imgData);
+        imgToPaint = result.img;
+        inlineImgCanvas = result.canvasEntry;
+      } else {
+        const tmpCanvas = this.canvasFactory.create(width, height);
+        putBinaryImageData(tmpCanvas.context, imgData);
+        imgToPaint = this.applyTransferMapsToCanvas(tmpCanvas.context);
+        inlineImgCanvas = tmpCanvas;
+      }
+      scaled = this._scaleImage(imgToPaint, inverse);
+      // At most 8 MiB of extra RGBA pixels for this graphics instance.
+      if (mayReuse && scaled.tmpCanvas && scaled.paintWidth * scaled.paintHeight <= 1048576) {
+        if (this.#cdqReduced.length === 2) {
+          this.canvasFactory.destroy(this.#cdqReduced.shift().scaled.tmpCanvas);
+        }
+        kept = {sourceId, source: imgData, bitmap: imgData.bitmap, width, height, kind: imgData.kind, sx, sy, scaled};
+        this.#cdqReduced.push(kept);
+      }
     }
-    const scaled = this._scaleImage(imgToPaint, getCurrentTransformInverse(ctx));
     ctx.imageSmoothingEnabled = getImageSmoothingEnabled(getCurrentTransform(ctx), imgData.interpolate);
     if (this.dependencyTracker) {
       this.dependencyTracker.resetBBox(opIdx).recordBBox(opIdx, ctx, 0, width, -height, 0).recordDependencies(opIdx, Dependencies.imageXObject).recordOperation(opIdx);
       this.imagesTracker?.record(ctx, width, height, this.dependencyTracker.clipBox);
     }
     drawImageAtIntegerCoords(ctx, scaled.img, 0, 0, scaled.paintWidth, scaled.paintHeight, 0, -height, width, height);
-    if (scaled.tmpCanvas) {
+    if (scaled.tmpCanvas && !kept) {
       this.canvasFactory.destroy(scaled.tmpCanvas);
     }
     if (inlineImgCanvas) {

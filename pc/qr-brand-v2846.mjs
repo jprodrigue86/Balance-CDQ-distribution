@@ -17,10 +17,10 @@ export async function renderBrandedQrV2846(holder, privateUrl, label='Code QR du
   if (!svg) throw Error('CDQ_QR_RENDER_FAILED');
   const ns='http://www.w3.org/2000/svg';
   const side=moduleCount*6+48;
-  const badgeWidth=Math.min(144,side*0.275);
-  const badgeHeight=badgeWidth*73/182;
+  const badgeWidth=Math.min(144,side*0.18);
+  const badgeHeight=badgeWidth*350/666;
   const badgeX=(side-badgeWidth)/2;
-  const badgeY=(side-badgeHeight)/2;
+  const badgeY=side*.382-badgeHeight/2;
   const rect=document.createElementNS(ns,'rect');
   rect.setAttribute('x',String(badgeX));
   rect.setAttribute('y',String(badgeY));

@@ -1,3 +1,19 @@
+// Local to a single synchronous appearance pass. Fields can change values,
+// flags and widgets here, but these adapters never add or rename fields.
+// Return the native first match and native errors for missing required fields.
+function appearanceFields3007(form){
+  const fields=form.getFields(), first=new Map();
+  for(const field of fields){
+    const name=field.getName();
+    if(!first.has(name))first.set(name,field);
+  }
+  return {
+    acroForm:form.acroForm,
+    getFields:()=>fields.slice(),
+    getFieldMaybe:name=>first.get(name),
+    getField:name=>first.get(name)??form.getField(name)
+  };
+}
 import {approvedReportFamilyV2735} from './reader-approved-reports-v2735.mjs';
 
 // Presentation provenance only. Does not authorize data, cache or Drive access.
@@ -30,7 +46,7 @@ function authoredTableGeometry(pdf,L){
 
 export function prepareT05Save(pdf,L){
   const family=t05Family(pdf,L);if(!family)return false;
-  const N=L.PDFName.of,form=pdf.getForm();
+  const N=L.PDFName.of,form=['precision','cuve','tremie','table'].includes(family)?appearanceFields3007(pdf.getForm()):pdf.getForm();
   // PDF.js does not serialize push-button visibility; retain the selected
   // native plateau image in the saved PDF, including passive PDF viewers.
   if(family==='precision'&&pdf.catalog.has(N('CDQVisual20261026'))){

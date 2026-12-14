@@ -8,7 +8,14 @@ const INHERITED_PAGE_KEYS=['Resources','MediaBox','CropBox','Rotate'];
 const INHERITED_FIELD_KEYS=['FT','Ff','DA','Q','DR','MaxLen'];
 const NONVISUAL_PAGE_KEYS=new Set(['Parent','Annots','LastModified','Metadata','PieceInfo','StructParents','ID','AF']);
 const NONVISUAL_CATALOG_KEYS=new Set(['Pages','AcroForm','Metadata','PieceInfo','StructTreeRoot','MarkInfo','Dests','Outlines','PageLabels','SpiderInfo','Legal','Collection','AF','Perms','URI']);
-const hex=bytes=>Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+const digits=Array.from({length:256},(_,v)=>v.toString(16).padStart(2,'0'));
+function hex(bytes){
+ if(typeof Uint8Array.prototype.toHex==='function' && bytes instanceof Uint8Array)
+   return Uint8Array.prototype.toHex.call(bytes);
+ let out='';
+ for(let i=0;i<bytes.length;i++)out+=digits[bytes[i]];
+ return out;
+}
 async function defaultDigest(bytes){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));}
 export async function staticArtworkFingerprintV2753(pdf,L,{pageIndex=0,digest=defaultDigest,...options}={}){
  const fail=message=>{throw Error('STATIC_ARTWORK_UNSUPPORTED_V2753: '+message);};
@@ -35,7 +42,15 @@ export async function staticArtworkFingerprintV2753(pdf,L,{pageIndex=0,digest=de
    if(dict.has(N(key)))return resolve(dict.get(N(key)));dict=get(dict,'Parent');if(dict===L.PDFNull)dict=undefined;
   }
  }
- const entries=dict=>dict.entries().map(([key,value])=>[key.decodeText(),value]).sort(([a],[b])=>a<b?-1:a>b?1:0);
+ // PDFName instances are immutable. Discard this table with this graph.
+ const keys=new WeakMap();
+ function keyText(key){
+  if(!(key instanceof L.PDFName))return key.decodeText();
+  let text=keys.get(key);
+  if(text===undefined){text=key.decodeText();keys.set(key,text);}
+  return text;
+ }
+ const entries=dict=>dict.entries().map(([key,value])=>[keyText(key),value]).sort(([a],[b])=>a<b?-1:a>b?1:0);
  function fieldEntries(dict){
   // PDF.js timestamps saved Widgets with /M. That annotation date has no
   // effect on static drawing; every other field/annotation key stays audited.

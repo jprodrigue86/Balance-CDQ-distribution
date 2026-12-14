@@ -10,6 +10,223 @@ function email(){try{return String(utilisateurCourantEmail||'').trim().toLowerCa
 function userRole(){try{return String(utilisateurCourantRole||'').trim().toLowerCase()}catch(_){return ''}}
 function tech(){if(serverTech)return serverTech;try{var n=String(utilisateurCourantNomRapport||'').replace(/\s+/g,' ').trim();if(n)return n}catch(_){}var e=email();return e?e.split('@')[0]:'Technicien'}
 function rpc(name,args){var invoiceWriteV2631=/^cdq(?:Enregistrer|Supprimer)Facture/.test(name);if(invoiceWriteV2631){invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();}var ownerV2631=email()+'|'+userRole(),epochV2631=invoiceEpochV2631;return new Promise(function(resolve,reject){try{var r=cdqApiRun().withSuccessHandler(function(result){if(ownerV2631!==email()+'|'+userRole()||epochV2631!==invoiceEpochV2631||!invoiceAllowedV2631()){reject(Error('Le compte a changé.'));return;}if(invoiceWriteV2631){invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();}resolve(result)}).withFailureHandler(reject);r[name].apply(r,args||[])}catch(e){reject(e)}})}
+// Separate database: old versions keep their original invoice idempotency journal.
+// Commit both records in one transaction. Never mark a locally queued photo as sent.
+const invoiceQueue3007=(()=>{
+ const NAME='cdq-invoice-outbox-3007';
+ let timer=0,running=false,again=false,paintId=0,access=0;
+ const scope=()=>email()+'|'+userRole();
+ const usable=()=>invoiceAllowedV2631()&&['admin','technicien'].includes(userRole())&&
+    (!window.cdqDriveEntryV2632||window.cdqDriveEntryV2632.canRead());
+ const active=()=>({owner:email(),who:scope(),access});
+ const current=s=>s.access===access&&s.who===scope()&&usable();
+ function guard(s){if(!current(s))throw Error('Session de facturation modifiée.');}
+ function transact(mode,work){
+  return new Promise((resolve,reject)=>{
+   const request=indexedDB.open(NAME,1);
+   let abandoned=false;
+   request.onupgradeneeded=()=>{
+    request.result.createObjectStore('jobs',{keyPath:'key'}).createIndex('account','owner');
+    request.result.createObjectStore('photos');
+   };
+   request.onblocked=()=>{abandoned=true;reject(Error('Stockage local indisponible.'))};
+   request.onerror=()=>reject(request.error);
+   request.onsuccess=()=>{
+    const db=request.result;
+    if(abandoned){db.close();return;}
+    let tx,answer,reason;
+    try{
+     const names=['jobs','photos'];
+     try{tx=db.transaction(names,mode,{durability:'strict'})}catch(e){if(!(e instanceof TypeError))throw e;tx=db.transaction(names,mode)}
+     tx.oncomplete=()=>{db.close();resolve(answer)};
+     tx.onabort=()=>{db.close();reject(reason||tx.error||Error('Copie locale non confirmée.'))};
+     function fail(e){reason=e;try{tx.abort()}catch{db.close();reject(e)}}
+     const watch=(r,fn)=>{r.onsuccess=()=>{try{fn(r.result)}catch(e){fail(e)}}};
+     try{work(tx.objectStore('jobs'),tx.objectStore('photos'),watch,x=>{answer=x})}catch(e){fail(e)}
+    }catch(e){db.close();reject(e)}
+   };
+  });
+ }
+ const list=s=>transact('readonly',(jobs,photos,watch,done)=>{
+   guard(s);watch(jobs.index('account').getAll(s.owner),rows=>done(rows.sort((a,b)=>a.at-b.at)));
+ });
+ const edit=(s,key,mutate)=>transact('readwrite',(jobs,photos,watch,done)=>{
+  guard(s);
+  watch(jobs.get(key),row=>{
+   guard(s);if(!row||row.owner!==s.owner)return;
+   const v=mutate(row);if(v===false)return;
+   if(v===null){jobs.delete(key);photos.delete(key)}else jobs.put(row);
+   done(row);
+  });
+ });
+ const getPhoto=(s,key)=>transact('readonly',(jobs,photos,watch,done)=>{
+   guard(s);watch(jobs.get(key),row=>{guard(s);if(row?.owner===s.owner)watch(photos.get(key),done)});
+ });
+ async function enqueue(input,issued,check){
+   const s=active();guard(s);check();
+   const {invoiceFingerprints}=await import('./invoice-replay.mjs');
+   const {key,intent}=await invoiceFingerprints(s.owner,input);
+   guard(s);check();
+   const tech=serverTech,revision=serverStorageRevision;
+   if(!tech||revision<2904||input.montant>1000000)throw Error('Vérifiez le classement mensuel et le montant.');
+   const row={key,intent,issued,tech,revision,owner:s.owner,role:userRole(),at:Date.now(),state:'waiting',attempt:0,next:0};
+   const {dataUrl:photo,...fields}=input;
+   await transact('readwrite',(jobs,photos,watch,done)=>{
+    watch(jobs.get(key),prior=>{
+     guard(s);check();
+     if(prior){
+       if(prior.owner!==s.owner||prior.tech!==tech||prior.intent!==intent||prior.issued!==issued)
+         throw Error('Cette photo correspond à une autre opération.');
+       throw Error('Cette facture figure déjà dans les classements en attente. Vérifiez son suivi.');
+     }
+     jobs.add({...row,fields});photos.add(photo,key);done(true);
+    });
+   });
+   kick();
+ }
+ function receipt(row,result){
+   return result?.ok===true&&typeof result.id==='string'&&!!result.id&&typeof result.nom==='string'&&!!result.nom&&
+    (result.requestId==null||result.requestId===row.issued)&&result.technicien===row.tech&&
+    result.storageRevision===row.revision&&result.mois===row.fields.date.slice(0,7)&&result.categorie===row.fields.categorie;
+ }
+ function call(s,name,params,ms){
+   return new Promise((resolve,reject)=>{
+    let ended=false;
+    const finish=(cb,v)=>{if(ended)return;ended=true;clearTimeout(t);cb(v)};
+    const t=setTimeout(()=>finish(reject,Error('Réponse non reçue.')),ms);
+    try{
+     guard(s);
+     const runner=cdqApiRun().withSuccessHandler(v=>finish(resolve,v)).withFailureHandler(e=>finish(reject,e));
+     runner[name](...params);
+    }catch(e){finish(reject,e)}
+   });
+ }
+ function wake(delay){
+   clearTimeout(timer);
+   timer=setTimeout(kick,Math.min(180000,Math.max(delay,150)));
+ }
+ function kick(){
+   if(running){again=true;return}
+   void process().catch(()=>{if(usable()){void paint();wake(30000)}});
+ }
+ async function process(){
+   if(!usable())return;
+   running=true;
+   const s=active();
+   try{
+    clearTimeout(timer);
+    const rows=await list(s);guard(s);
+    void paint(rows);
+    if(navigator.onLine===false)return;
+    const due=rows.filter(r=>r.role===userRole()&&r.state!=='review').sort((a,b)=>a.next-b.next||a.at-b.at);
+    if(!due.length)return;
+    if(due[0].next>Date.now()){wake(due[0].next-Date.now());return}
+    const id=uid(),now=Date.now();
+    const row=await edit(s,due[0].key,r=>{
+      if(r.role!==userRole()||r.state==='review'||r.next>now||r.issued!==due[0].issued)return false;
+      r.lock=id;r.next=now+180000;r.state='sending';r.attempt++;
+    });
+    if(!row){wake(2000);return}
+    void paint();
+    const update=fn=>edit(s,row.key,x=>x.lock===id&&x.issued===row.issued?fn(x):false);
+    let review=false;
+    try{
+     const dataUrl=await getPhoto(s,row.key);guard(s);
+     const {invoiceFingerprints}=await import('./invoice-replay.mjs');
+     const input={...row.fields,dataUrl};
+     if(!dataUrl||(await invoiceFingerprints(s.owner,input)).intent!==row.intent){review=true;throw Error('Copie à vérifier.')}
+     guard(s);
+     if(navigator.onLine===false)throw Error('Hors ligne.');
+     // The live context already verified this user and destination during capture.
+     // A new page or an old pending job must obtain a fresh confirmation first.
+     if(!(row.attempt===1&&Date.now()-row.at<30000&&invoiceScopeV2631===s.who&&
+          serverStorageMode==='mensuel'&&serverStorageRevision===row.revision&&serverTech===row.tech)){
+       const info=await call(s,'cdqContexteFactureV2590',[],20000);
+       guard(s);
+       if(info?.ok!==true||info.classement!=='mensuel'||info.technicien!==row.tech||info.storageRevision!==row.revision||
+           String(info.email||'').trim().toLowerCase()!==s.owner){review=true;throw Error('Destination à vérifier.')}
+     }
+     guard(s);
+     if(navigator.onLine===false)throw Error('Hors ligne.');
+     const result=await call(s,'cdqEnregistrerFactureV2590',[{...input,requestId:row.issued}],105000);
+     guard(s);
+     if(!receipt(row,result)){review=true;throw Error('Reçu de classement à vérifier.')}
+     if(await update(()=>null)){
+       if(!current(s))return;
+       invoiceHistoryRead++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();
+       if(page&&!page.hidden){
+         if(!dataUrlInForm3007()&&!busy)status('Facture classée dans Drive.','ok');
+         void refreshSaved(true).catch(()=>{});
+       }
+     }
+    }catch(e){
+     if(!current(s))return;
+     const hold=review||row.attempt>=4||/DENIED|CONFLICT|INVALID|UNAUTHORIZED|FORBIDDEN|REFUS/i.test(String(e?.code||'')+' '+String(e?.message||''));
+     await update(x=>{x.state=hold?'review':'waiting';x.lock='';x.next=Date.now()+Math.min(120000,4000*2**(x.attempt-1))});
+    }
+    again=true;
+   }finally{
+    running=false;
+    if(again){again=false;wake(200)}
+   }
+ }
+ // Use only text nodes. Do not copy photos or payment details into the task list.
+ function dataUrlInForm3007(){return !!dataUrl}
+ function clear(){paintId++;page?.querySelector('[data-queue-3007]')?.remove()}
+ async function paint(rows){
+   const stamp=++paintId;
+   if(!page||page.hidden||!usable())return;
+   const s=active();
+   try{
+    rows=rows||await list(s);
+    if(stamp!==paintId||!current(s)||!page||page.hidden)return;
+    const old=page.querySelector('[data-queue-3007]');
+    if(!rows.length){old?.remove();return}
+    const box=document.createElement('section');box.setAttribute('data-queue-3007','1');
+    box.setAttribute('aria-live','polite');box.className='cdq-invoice-panel';
+    const title=document.createElement('h3');title.textContent='Classement en attente ('+rows.length+')';box.append(title);
+    for(const row of rows){
+     const card=document.createElement('article');card.className='cdq-invoice-saved-card';card.style.flexWrap='wrap';
+     const label=document.createElement('span');label.style.overflowWrap='anywhere';
+     label.textContent=row.fields.date+' · '+displayMoney(row.fields.montant)+' · '+row.fields.categorie+' · '+
+      (row.state==='review'||row.role!==userRole()?'À vérifier':row.state==='sending'?'Confirmation en attente':navigator.onLine===false?'Sur cet appareil':'En attente de Drive');
+     card.append(label);
+     const button=(label,action)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      b.onclick=async()=>{if(!current(s)||b.disabled)return;b.disabled=true;
+        try{await action()}catch{if(current(s))status('Impossible de terminer cette action. La copie en attente est conservée.','error')}
+        finally{b.disabled=false;if(current(s))void paint()}
+      };card.append(b);
+     };
+     button('Photo',async()=>{
+       const photo=await getPhoto(s,row.key);guard(s);
+       const {invoiceFingerprints}=await import('./invoice-replay.mjs');
+       if(!photo||!/^data:image\/(jpeg|png|webp);/.test(photo)||(await invoiceFingerprints(s.owner,{...row.fields,dataUrl:photo})).intent!==row.intent)throw Error();
+       guard(s);const link=document.createElement('a');link.download='facture-'+row.fields.date+'.'+(photo.startsWith('data:image/png')?'png':photo.startsWith('data:image/webp')?'webp':'jpg');link.href=photo;link.click();
+     });
+     if(row.state!=='sending'&&row.role===userRole()){
+      button('Reprendre',async()=>{await edit(s,row.key,r=>{if(r.issued!==row.issued||r.state==='sending')return false;r.state='waiting';r.next=0;r.attempt=0});kick()});
+     }
+     if(row.state==='review')button('Retirer la copie',async()=>{
+       if(confirm('Avez-vous vérifié le classement ou gardé une copie de la photo ? Retirer la copie locale de cette facture ?'))await edit(s,row.key,r=>r.issued===row.issued&&r.state==='review'?null:false);
+     });
+     box.append(card);
+    }
+    if(old)old.replaceWith(box);else page.querySelector('[data-inv-status]')?.after(box);
+   }catch{if(stamp===paintId&&current(s)&&page&&!page.hidden)status('Suivi local des factures indisponible.','error')}
+ }
+ function resetScope(){access++;clearTimeout(timer);clear()}
+ function start(){
+   window.addEventListener('cdq:access-ready',()=>{resetScope();wake(700)});
+   window.addEventListener('cdq:access-state-v2527',e=>{if(e.detail!=='ready')resetScope()});
+   window.addEventListener('online',()=>wake(400));
+   window.addEventListener('offline',()=>void paint());
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(650)});
+   if(usable())wake(1100);
+ }
+ return {enqueue,receipt,paint,kick,clear,start};
+})();
+
 function uid(){try{return crypto.randomUUID()}catch(_){return 'invoice-'+Date.now()+'-'+Math.random().toString(36).slice(2)}}
 function today(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function numberMoney(v){var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/\$/g,'');if(!s)return NaN;if(s.indexOf(',')>=0&&s.indexOf('.')>=0){s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')}else s=s.replace(',','.');return Number(s)}
@@ -713,7 +930,7 @@ function renderSaved(){
 }
 var invoiceScopeV2631='',invoiceEpochV2631=0,invoicePendingV2631=new Map(),invoiceReadCacheV2724=new Map();
 function invoiceAllowedV2631(){return !!email()&&(typeof cdqAccessState==='undefined'||cdqAccessState==='ready')}
-function resetInvoiceCacheV2631(){invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();savedRows=[];serverTech='';serverStorageMode='checking';serverStorageRevision=0;invoiceScopeV2631=email()+'|'+userRole();if(page){renderSaved();reset()}}
+function resetInvoiceCacheV2631(){invoiceQueue3007.clear();invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();savedRows=[];serverTech='';serverStorageMode='checking';serverStorageRevision=0;invoiceScopeV2631=email()+'|'+userRole();if(page){renderSaved();reset()}}
 function syncInvoiceScopeV2631(){if(invoiceScopeV2631!==email()+'|'+userRole())resetInvoiceCacheV2631()}
 function invoiceReadV2631(name,args,force){
   syncInvoiceScopeV2631();
@@ -721,12 +938,13 @@ function invoiceReadV2631(name,args,force){
   // Only these idempotent reads use a short memory cache. Photos, OCR and
   // writes keep their existing path and are never replayed from this cache.
   if(name!=='cdqContexteFactureV2590'&&name!=='cdqListerFacturesV2590')return rpc(name,args);
-  var key=name+'|'+JSON.stringify(args||[]),owner=invoiceScopeV2631,epoch=invoiceEpochV2631;
+  var key=name+'|'+JSON.stringify(args||[])+(name==='cdqListerFacturesV2590'?'|'+invoiceMonth(Date.now()):''),owner=invoiceScopeV2631,epoch=invoiceEpochV2631;
+  if(force&&name==='cdqListerFacturesV2590')invoiceReadCacheV2724.delete(key);
   var cached=invoiceReadCacheV2724.get(key);
   if(!force&&cached&&Date.now()-cached.at<30000)return Promise.resolve(cached.value);
-  var p=invoicePendingV2631.get(key);if(p)return p;
+  var p=invoicePendingV2631.get(key);if(p&&!force)return p;
   p=rpc(name,args).then(value=>{
-    if(owner===email()+'|'+userRole()&&epoch===invoiceEpochV2631&&invoiceAllowedV2631()){
+    if(invoicePendingV2631.get(key)===p&&owner===email()+'|'+userRole()&&epoch===invoiceEpochV2631&&invoiceAllowedV2631()){
       if(name==='cdqListerFacturesV2590'?Array.isArray(value):value&&value.ok===true)invoiceReadCacheV2724.set(key,{at:Date.now(),value});
     }
     return value;
@@ -734,17 +952,53 @@ function invoiceReadV2631(name,args,force){
   invoicePendingV2631.set(key,p);return p;
 }
 
+const invoiceCalendar = new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'});
+let invoiceHistoryMonth='',invoiceMonthTimer=0,invoiceHistoryRead=0;
+function invoiceMonth(time){return invoiceCalendar.format(time)}
+function scheduleInvoiceMonth(){
+  clearTimeout(invoiceMonthTimer);
+  if(!page||page.hidden||document.hidden)return;
+  const now=Date.now(),current=invoiceMonth(now);
+  let low=now,high=now+32*86400000;
+  while(high-low>1000){
+    const middle=Math.floor((low+high)/2);
+    if(invoiceMonth(middle)===current)low=middle;else high=middle;
+  }
+  invoiceMonthTimer=setTimeout(checkInvoiceMonth,Math.min(high-now+5,2147483647));
+}
+function checkInvoiceMonth(){
+  if(!page||page.hidden||document.hidden)return;
+  if(invoiceHistoryMonth!==invoiceMonth(Date.now()))void refreshSaved(true);
+  else scheduleInvoiceMonth();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clearTimeout(invoiceMonthTimer);else checkInvoiceMonth();
+});
 async function refreshSaved(force=false){
   if(!page||!email())return;
-  syncInvoiceScopeV2631();var owner=invoiceScopeV2631,epoch=invoiceEpochV2631;var list=$('[data-inv-saved-list]',page);if(savedRows.length)renderSaved();else if(list)list.innerHTML='<div class="cdq-invoice-saved-empty">Chargement des factures…</div>';
-  try{var rows=await invoiceReadV2631('cdqListerFacturesV2590',[100],force===true);if(owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;savedRows=Array.isArray(rows)?rows:[];renderSaved()}
-  catch(e){if(epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(savedRows.length)return;savedRows=[];if(list)list.innerHTML='<div class="cdq-invoice-saved-empty">Historique disponible après activation du service Factures V25.90.</div>'}
+  syncInvoiceScopeV2631();
+  const owner=invoiceScopeV2631,epoch=invoiceEpochV2631,read=++invoiceHistoryRead;
+  const month=invoiceMonth(Date.now()),list=$('[data-inv-saved-list]',page);
+  if(invoiceHistoryMonth!==month){savedRows=[];invoiceHistoryMonth=month;force=true;}
+  scheduleInvoiceMonth();
+  if(savedRows.length)renderSaved();
+  else if(list)list.textContent='Chargement des factures…';
+  try{
+    const rows=await invoiceReadV2631('cdqListerFacturesV2590',[100],force);
+    if(read!==invoiceHistoryRead||owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;
+    if(month!==invoiceMonth(Date.now())){void refreshSaved(true);return;}
+    if(!Array.isArray(rows))throw Error('Réponse de facturation invalide.');
+    savedRows=rows;renderSaved();
+  }catch(error){
+    if(read!==invoiceHistoryRead||owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;
+    if(!savedRows.length&&list)list.textContent='Impossible de charger les factures du mois. Vérifiez la connexion puis rouvrez Factures.';
+  }
 }
 async function deleteSaved(item){
   if(busy||userRole()==='lecture'||!item||!item.id)return;
   if(!confirm('Supprimer cette facture ?\n\n'+String(item.nom||'')))return;
   setBusy(true,'Suppression de la facture…');
-  try{await rpc('cdqSupprimerFactureV2590',[String(item.id)]);status('Facture supprimée.','ok');await refreshSaved()}
+  try{await rpc('cdqSupprimerFactureV2590',[String(item.id)]);status('Facture supprimée.','ok');await refreshSaved(true)}
   catch(e){status(e&&e.message?e.message:String(e),'error')}
   finally{setBusy(false)}
 }
@@ -923,7 +1177,9 @@ window.cdqNativeReceiptOcrV2590=function(id,ok,text,msg,layout){
   }
   return finishInvoiceOcrV2801(run,true,text,'',layout,reading);
 };
-async function context(force=false){syncInvoiceScopeV2631();serverStorageRevision=0;if(!email()){serverStorageMode='legacy';return}var owner=email()+'|'+userRole(),epoch=invoiceEpochV2631;serverStorageMode='checking';try{var c=await invoiceReadV2631('cdqContexteFactureV2590',[],force===true);if(owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(c&&c.ok){serverTech=String(c.technicien||'').trim();serverStorageMode=String(c.classement||'legacy').trim().toLowerCase();serverStorageRevision=Number(c.storageRevision)||0;update();return}}catch(_){}if(owner===email()+'|'+userRole()&&epoch===invoiceEpochV2631&&invoiceAllowedV2631())serverStorageMode='legacy'}
+async function context(force=false){syncInvoiceScopeV2631();serverStorageRevision=0;if(!email()){serverStorageMode='legacy';return}var owner=email()+'|'+userRole(),epoch=invoiceEpochV2631;serverStorageMode='checking';try{var c=await invoiceReadV2631('cdqContexteFactureV2590',[],force===true);if(owner!==email()+'|'+userRole()||epoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(c&&c.ok){
+   if(c.email&&String(c.email).trim().toLowerCase()!==email())throw Error('Le technicien ne correspond pas au compte.');
+   serverTech=String(c.technicien||'').trim();serverStorageMode=String(c.classement||'legacy').trim().toLowerCase();serverStorageRevision=Number(c.storageRevision)||0;update();return}}catch(_){}if(owner===email()+'|'+userRole()&&epoch===invoiceEpochV2631&&invoiceAllowedV2631())serverStorageMode='legacy'}
 async function save(){if(busy)return;if(userRole()==='lecture'){status('Le rôle Lecture seule ne peut pas enregistrer de facture.','error');return}const saveOwner=email()+'|'+userRole(),saveEpoch=invoiceEpochV2631;if(serverStorageMode!=='mensuel'||serverStorageRevision<2732)await context(true);if(saveOwner!==email()+'|'+userRole()||saveEpoch!==invoiceEpochV2631||!invoiceAllowedV2631())return;if(busy)return;if(serverStorageMode!=='mensuel'||serverStorageRevision<2732){status('Le classement mensuel n’a pas pu être confirmé. Votre reçu est conservé à l’écran. Vérifiez la connexion et réessayez.','error');return}if(!dataUrl){status('Prenez une photo du reçu avant d’enregistrer.','error');return}var amount=numberMoney($('#cdqInvoiceAmountV2590',page).value),date=$('#cdqInvoiceDateV2590',page).value,shop=$('#cdqInvoiceMerchantV2590',page).value.trim();if(!Number.isFinite(amount)||amount<0){status('Vérifiez le montant de la facture.','error');return}if(!invoiceValidDateV2791(date)){status('Vérifiez la date de la facture.','error');return}if(!category){status('Choisissez une catégorie de dépense.','error');return}const input2972={dataUrl,montant:amount,date,commercant:shop,description:'',categorie:category};
  const photo2972=photoSequence,owner2972=email(),proposed2972=requestId;
  const live2972=()=>saveOwner===email()+'|'+userRole()&&photo2972===photoSequence&&invoiceAllowedV2631()&&userRole()!=='lecture';
@@ -935,12 +1191,23 @@ async function save(){if(busy)return;if(userRole()==='lecture'){status('Le rôle
  try{
    const {reserveInvoice}=await import('./invoice-replay.mjs');beforeIssue2972();
    const issued=await reserveInvoice(owner2972,input2972,proposed2972,globalThis.indexedDB,beforeIssue2972);beforeIssue2972();
+   if(serverStorageRevision>=2904){
+     await invoiceQueue3007.enqueue(input2972,issued,beforeIssue2972);
+     if(!live2972())return;
+     reset();status('Copie conservée sur cet appareil. Classement dans Drive en attente.','ok');
+     void invoiceQueue3007.paint();
+     return;
+   }
+   // Older servers still require their synchronous receipt.
    const r=await rpc('cdqEnregistrerFactureV2590',[{...input2972,requestId:issued}]);if(!live2972())return;
    if(r?.ok!==true||r.requestId!=null&&r.requestId!==issued)throw Error(r?.message||'Reçu de classement non confirmé.');
    serverTech=String(r.technicien||serverTech||'').trim();update();status('Facture enregistrée : '+String(r.nom||filename()),'ok');
    if(typeof afficherMessage==='function')afficherMessage('Facture enregistrée.',true);
-   await refreshSaved(true);if(!live2972())return;
+   // The confirmed receipt ends the write. History owns its separate
+   // read generation and cannot reset a newer photo or report a write error.
+   if(!live2972())return;
    reset();status('Facture enregistrée. Vous pouvez en ajouter une autre ou supprimer une facture ci-dessous.','ok');
+   void refreshSaved(true).catch(()=>{});
  }catch(e){if(live2972())status(e?.message||'Classement non confirmé. Vérifiez le reçu puis reprenez la même demande.','error');}
  finally{if(live2972())setBusy(false);}
 }
@@ -955,11 +1222,11 @@ function open(){syncInvoiceScopeV2631();
       var preview=page.querySelector('[data-preview-v2632]');if(!preview){preview=document.createElement('section');preview.dataset.previewV2632='';preview.className='cdq-invoice-panel';preview.innerHTML='<h2>Lecture seule</h2><p>Les données et les modifications restent indisponibles sans permission Drive.</p>';page.querySelector('.cdq-invoice-shell').append(preview)}
       page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();return;
     }
-    if(page){delete page.dataset.cdqPreviewV2632;page.querySelector('[data-preview-v2632]')?.remove()}if(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready'){if(typeof afficherMessage==='function')afficherMessage('Connectez-vous avant d’ouvrir Factures.',false);return}ensurePage();serverStorageMode='checking';reset();page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();invoiceNav()?.classList.add('cdq-section-open-v2206');context();refreshSaved()}
-function close(){if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
+    if(page){delete page.dataset.cdqPreviewV2632;page.querySelector('[data-preview-v2632]')?.remove()}if(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready'){if(typeof afficherMessage==='function')afficherMessage('Connectez-vous avant d’ouvrir Factures.',false);return}ensurePage();if(!busy&&!dataUrl){serverStorageMode='checking';reset();}page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();invoiceNav()?.classList.add('cdq-section-open-v2206');if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}
+function close(){clearTimeout(invoiceMonthTimer);if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
 function toggle(){page&&!page.hidden?close():open()}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;ensureNav();position()})}
-function start(){ensureNav();window.ouvrirFacturesCDQ=open;window.fermerFacturesCDQ=close;window.cdqFacturesV2590={open:open,close:close,toggle:toggle,resume:()=>{if(!page||!window.cdqDriveEntryV2632?.canRead()||invoiceScopeV2631!==email()+'|'+userRole()||page.dataset.cdqPreviewV2632)return open();page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();context();refreshSaved()}};new MutationObserver(function(rows){if(rows.some(function(r){return r.addedNodes.length||r.removedNodes.length}))schedule()}).observe(document.body,{subtree:true,childList:true});addEventListener('resize',schedule,{passive:true});try{visualViewport?.addEventListener('resize',schedule,{passive:true})}catch(_){}window.addEventListener('cdq:access-ready',function(){resetInvoiceCacheV2631();schedule()});window.addEventListener('cdq:access-state-v2527',function(e){if(e.detail!=='ready'){resetInvoiceCacheV2631();close();}});document.addEventListener('click',function(e){var nav=$('.bottom-nav');if(!nav||!page||page.hidden)return;var b=e.target.closest('.bottom-nav-item');if(b&&b!==invoiceNav())close()},true)}
+function start(){invoiceQueue3007.start();ensureNav();window.ouvrirFacturesCDQ=open;window.fermerFacturesCDQ=close;window.cdqFacturesV2590={open:open,close:close,toggle:toggle,resume:()=>{if(!page||!window.cdqDriveEntryV2632?.canRead()||invoiceScopeV2631!==email()+'|'+userRole()||page.dataset.cdqPreviewV2632)return open();page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}};new MutationObserver(function(rows){if(rows.some(function(r){return r.addedNodes.length||r.removedNodes.length}))schedule()}).observe(document.body,{subtree:true,childList:true});addEventListener('resize',schedule,{passive:true});try{visualViewport?.addEventListener('resize',schedule,{passive:true})}catch(_){}window.addEventListener('cdq:access-ready',function(){resetInvoiceCacheV2631();schedule()});window.addEventListener('cdq:access-state-v2527',function(e){if(e.detail!=='ready'){resetInvoiceCacheV2631();close();}});document.addEventListener('click',function(e){var nav=$('.bottom-nav');if(!nav||!page||page.hidden)return;var b=e.target.closest('.bottom-nav-item');if(b&&b!==invoiceNav())close()},true)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 

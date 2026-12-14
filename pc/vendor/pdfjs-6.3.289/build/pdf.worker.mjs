@@ -54533,6 +54533,21 @@ class WidgetAnnotation extends Annotation {
       }
       [defaultAppearance, fontSize, lineHeight] = this._computeFontSize(totalHeight - 2 * defaultPadding, totalWidth - 2 * defaultHPadding, value, font, lineCount);
     }
+    // CDQ 30.07 M. Keep the original field value, font resources, default
+    // size and alignment. Only resize this appearance if it would be clipped.
+    if (!encodingError && !this.data.multiLine && !this.data.comb &&
+        /^(?:essai_cdq_)?client_(?:nom|adresse|ville)$/.test(this.data.fieldName) &&
+        /^(?:FUniform|FRCB)$/.test(this.data.defaultAppearanceData.fontName) &&
+        fontSize > 0 && totalWidth > 6 && encodedLines[0]) {
+      const advance = this._getTextWidth(encodedLines[0], font);
+      if (Number.isFinite(advance) && advance * fontSize > totalWidth - 6) {
+        const fitted = Math.floor(100 * (totalWidth - 6) / advance) / 100;
+        if (fitted > 0 && fitted < fontSize) {
+          fontSize = fitted;
+          defaultAppearance = createDefaultAppearance({ ...this.data.defaultAppearanceData, fontSize });
+        }
+      }
+    }
     let descent = font.descent;
     if (isNaN(descent)) {
       descent = BASELINE_FACTOR * lineHeight;
@@ -55405,6 +55420,50 @@ class ButtonWidgetAnnotation extends WidgetAnnotation {
   }
 }
 class ChoiceWidgetAnnotation extends WidgetAnnotation {
+  // Match only the authored CDQ list. Combo boxes, problem lists, external
+  // forms, and any future layout have their original PDF.js behavior.
+  _isCDQKit3007() {
+    const d = this.data;
+    if (d.combo || !d.multiSelect ||
+        !["etalon_utilise", "essai_cdq_etalon_utilise"].includes(d.fieldName) ||
+        d.defaultAppearanceData?.fontName !== "FUniform" ||
+        d.defaultAppearanceData.fontSize !== 9.5) return false;
+    const labels = ["Kit X","X1-X10","Kit Y","Y1-Y10","Kit Z","Z1-Z10","C1-C50",
+                    "CDQ1882020","CDQ1882022","B1-B20","Kit CDQ2-1"];
+    return labels.length === d.options.length && d.options.every((o,i) =>
+      o.exportValue === labels[i] && o.displayValue === labels[i]);
+  }
+  _cdqIndices3007(values) {
+    const selected = new Set(values);
+    const indices = [];
+    this.data.options.forEach((o,i) => {
+      if (selected.has(o.exportValue)) indices.push(i);
+    });
+    if (indices.length !== values.length) throw Error("Sélection d’étalons non reconnue.");
+    return indices;
+  }
+  _cdqKitPrint3007(values, width, height, font) {
+    const labels = this._cdqIndices3007(values).map(i => this.data.options[i].displayValue);
+    if (!labels.length) return "/Tx BMC q Q EMC";
+    const advance = text => this._getTextWidth(text, font);
+    const size = this.data.defaultAppearanceData.fontSize;
+    let lines = [labels.join(" + ")];
+    let best = Math.min(size, (width - 6) / advance(lines[0]), height - 2);
+    for (let i = 1; i < labels.length && best < size; ++i) {
+      const pair = [labels.slice(0,i).join(" + ") + " +", labels.slice(i).join(" + ")];
+      const fit = Math.min(size,(height - 2) / 2.2,(width - 6) / Math.max(...pair.map(advance)));
+      if (fit > best) { best = fit; lines = pair; }
+    }
+    if (!(best > 0 && Number.isFinite(best))) throw Error("Taille des étalons invalide.");
+    const ops = ["/Tx BMC q", "1 1 " + (width-2) + " " + (height-2) + " re W n"];
+    for (let i = 0; i < lines.length; ++i) {
+      const y = (height-best)/2 + best*.22 + ((lines.length-1)/2-i)*best*1.10;
+      const hex = Array.from(lines[i], c => c.charCodeAt(0).toString(16).padStart(2,"0")).join("");
+      ops.push("BT /FUniform " + best.toFixed(4) + " Tf 0 g 1 0 0 1 3 " + y.toFixed(4) + " Tm <" + hex + "> Tj ET");
+    }
+    ops.push("Q EMC");
+    return ops.join("\n");
+  }
   constructor(params) {
     super(params);
     const {
@@ -55451,11 +55510,19 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     }
     this.data.combo = this.hasFieldFlag(AnnotationFieldFlag.COMBO);
     this.data.multiSelect = this.hasFieldFlag(AnnotationFieldFlag.MULTISELECT);
+    // A single empty /V string without /I is a blank selection, not an
+    // option. Normalize before exposing either annotations or form fields.
+    // Never discard an explicit index (including index zero) or any label.
+    if (!this.hasIndices && this.data.fieldValue.length === 1 &&
+        this.data.fieldValue[0] === "" && this._isCDQKit3007()) {
+      this.data.fieldValue = [];
+    }
     this._hasText = true;
   }
   getFieldObject() {
     const type = this.data.combo ? "combobox" : "listbox";
-    const value = this.data.fieldValue.length > 0 ? this.data.fieldValue[0] : null;
+    const value = this._isCDQKit3007() ? [...this.data.fieldValue] :
+      this.data.fieldValue.length > 0 ? this.data.fieldValue[0] : null;
     return {
       id: this.data.id,
       value,
@@ -55476,6 +55543,14 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     };
   }
   amendSavedDict(annotationStorage, dict) {
+    if (this._isCDQKit3007()) {
+      const v = annotationStorage?.get(this.data.id)?.value;
+      if (v === undefined) return;
+      const indices = this._cdqIndices3007(Array.isArray(v) ? v : [v]);
+      if (indices.length) dict.set("I", indices);
+      else dict.delete("I");
+      return;
+    }
     if (!this.hasIndices) {
       return;
     }
@@ -55536,6 +55611,9 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
       this.data.defaultAppearanceData = parseDefaultAppearance(this._defaultAppearance = "/Helvetica 0 Tf 0 g");
     }
     const font = await WidgetAnnotation._getFontData(evaluator, task, this.data.defaultAppearanceData, this._fieldResources.mergedResources);
+    if (this._isCDQKit3007()) {
+      return this._cdqKitPrint3007(exportedValue, totalWidth, totalHeight, font);
+    }
     let defaultAppearance;
     let {
       fontSize

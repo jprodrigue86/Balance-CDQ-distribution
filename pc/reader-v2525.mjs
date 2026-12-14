@@ -1,3 +1,37 @@
+// Prepare the PDF library only after this editable document is ready.
+// No field, document bytes, validation, or acknowledgement are sent here.
+function prepareFirstSave3007(work,workEpoch,generation){
+  if(readOnly||staticDocumentV2788||typeof Worker!=='function')return;
+  const opened=doc;
+  function idle(){
+    try{
+      if(!opened||doc!==opened||generation!==documentGenerationV2730||opening||closed||saving||readOnly||
+         staticDocumentV2788||document.hidden||resumeSavedV2767?.conflict||touch?.active)return;
+      const status=work.stats();
+      if(status.epoch!==workEpoch||status.worker||status.pending)return;
+      void work.warm().catch(()=>{});
+    }catch{/* The ordinary save path can initialize independently. */}
+  }
+  try{
+    if(typeof requestIdleCallback==='function')requestIdleCallback(idle,{timeout:1800});
+    else setTimeout(idle,500);
+  }catch{/* An unavailable scheduler must not affect opening. */}
+}
+// Bounded durations only. No client, file, field, email, URL or document data.
+const timing3007=[];
+let lastPhase3007='',phaseStart3007=0,openingStart3007=0;
+function phase3007(next){
+  const now=performance.now();
+  if(next==='preparing'){lastPhase3007='';openingStart3007=now;}
+  if(lastPhase3007)timing3007.push({phase:lastPhase3007,ms:Math.round(now-phaseStart3007)});
+  if(next==='ready'){
+    timing3007.push({phase:'ready',ms:Math.round(now-openingStart3007)});
+    lastPhase3007='';
+  }else lastPhase3007=next;
+  phaseStart3007=now;
+  if(timing3007.length>64)timing3007.splice(0,timing3007.length-64);
+}
+window.cdqReaderTimings3007=()=>timing3007.map(v=>({...v}));
 import {acquireRetirementReader} from './offline-retirement-lock-v186.mjs';
 let releaseRetirementReaderV186=()=>{};
 import {isWeightsV6FieldsV2866 as contactWeightForm,weightsCreationIdentityV2866 as contactWeightValues} from './report-field-aliases-v2819.mjs';
@@ -75,8 +109,22 @@ const $=id=>document.getElementById(id),hosted=parent!==window;
 installAutofillPaletteV2871($('viewer'));
 let parentOrigin='',autoReportName=false;
 const formattedFields=new Map(),fieldTypography=new Map();
-function fitTrialTextFieldV4(field){
-  const spec=authoredUniformTrialTextSpecV2935(cdqTrialTextSpecV4(field.name),fieldFontNamesV2871.get(field.name),fieldTypography.get(field.name));
+// Measure only populated identity fields. Work in PDF coordinates instead
+// of forcing a layout for each widget during a refresh. No value is cached.
+function identitySize3007(field,base){
+  if(!field.value||field.tagName!=='INPUT'||
+     !/^(?:essai_cdq_)?client_(?:nom|adresse|ville)$/.test(field.name)||
+     !/^(?:FUniform|FRCB)$/.test(fieldFontNamesV2871.get(field.name)))return base;
+  const rect=cdqFieldDefinitionsV2581(field.name)[0]?.rect;
+  if(rect?.length!==4)return base;
+  const available=Math.abs(rect[2]-rect[0])-6;
+  const width=cdqTrialDomTextWidthV2935(field,field.value,base,
+      {cssFontWeight:'700',cssFontFamily:'CDQForm2918, sans-serif'});
+  if(!(available>0 && Number.isFinite(width) && width>available))return base;
+  const size=Math.floor(100*base*available/width)/100;
+  return size>0?size:base;
+}
+function fitTrialTextFieldV4(field,spec){
   if(!spec||!field.matches('input,textarea'))return false;
   const definition=cdqFieldDefinitionsV2581(field.name)[0],rect=definition?.rect;
   const height=rect?.length===4?Math.abs(rect[3]-rect[1]):spec.height;
@@ -113,10 +161,10 @@ function applyFieldTypography(){
     if(field.name===ECHELON_FIELD_V22)field.inputMode='decimal';
     const authoredText=authoredUniformTrialTextSpecV2935(cdqTrialTextSpecV4(field.name),fieldFontNamesV2871.get(field.name),fieldTypography.get(field.name));
     if(authoredText?.authoredUniform){field.dataset.cdqAuthoredTextFont='FUniform';field.dataset.cdqAuthoredTextBase=String(authoredText.base);}else{delete field.dataset.cdqAuthoredTextFont;delete field.dataset.cdqAuthoredTextBase;}
-    if(fitTrialTextFieldV4(field))continue;
+    if(authoredText&&fitTrialTextFieldV4(field,authoredText))continue;
     if(field.matches('button.cdq-choice-field[name="essai_cdq_probleme_constate"]')&&$('viewer').querySelector('select[name="essai_cdq_probleme_constate"]')?.multiple)continue;
     if(!fieldTypography.has(field.name)||field.name.startsWith('_')||/statut/i.test(field.name)||tableColumnV2737?.isSans()&&field.name.startsWith('indicateur_'))continue;
-    const size=fieldTypography.get(field.name);
+    const size=identitySize3007(field,fieldTypography.get(field.name));
     const desired='calc('+size+'px * var(--total-scale-factor))';
     if(field.style.getPropertyValue('font-size')!==desired||field.style.getPropertyPriority('font-size')!=='important')field.style.setProperty('font-size',desired,'important');
     fields.push(field);
@@ -339,7 +387,7 @@ function cdqRefreshProblemLocksV2819(){
 // PDF.js 6.3.289 exposes only the first choice in getFieldObjects().
 // Recover the native V34 kit array before sandbox creation and snapshot restore.
 const nativeKitHydrationV2819=new WeakMap();
-function hydrateNativeKitV2819(document,objects){
+function hydrateNativeKitV2819(document,objects,displayPages){
   const definitions=objects?.get?.('essai_cdq_etalon_utilise')||objects?.essai_cdq_etalon_utilise;
   const marker=objects?.get?.('essai_cdq__recalcul')||objects?.essai_cdq__recalcul;
   if(!marker||!Array.isArray(definitions)||!definitions.some(d=>d.multipleSelection))return Promise.resolve();
@@ -347,8 +395,7 @@ function hydrateNativeKitV2819(document,objects){
   const pending=(async()=>{
     for(const definition of definitions){
       if(!definition.multipleSelection||!Number.isInteger(definition.page)||definition.page<0)continue;
-      const page=await document.getPage(definition.page+1);
-      const annotations=await page.getAnnotations({intent:'display'});
+      const annotations=displayPages?.[definition.page]??await (await document.getPage(definition.page+1)).getAnnotations({intent:'display'});
       const native=annotations.find(a=>a.id===definition.id&&a.fieldName==='essai_cdq_etalon_utilise'&&a.multiSelect);
       if(!native||!Array.isArray(native.fieldValue))throw Error('Les kits du rapport ne peuvent pas être restaurés.');
       definition.value=[...native.fieldValue];
@@ -889,7 +936,7 @@ async function open(data){
   techniciansV2767=normalizeTechniciansV2767(data.techniciansV2767);
   initialValuesV2730=data.initialValues||null;initialAppliedV2730=false;initialUpdatesV2730=[];initialPreparedDraftV2730=data.readerPreparedVersion===2730&&(isCacheableReaderDraftV2730({...data,bytes:blob.size})||isWeightCreationDraftV2872({...data,bytes:blob.size}));
   $('name').textContent=name;$('empty').style.display='none';delete $('viewer').dataset.ready;
-  const openingPhaseV2979=(phase,label)=>{$('viewer').dataset.cdqOpeningPhaseV2979=phase;status(label);};
+  const openingPhaseV2979=(phase,label)=>{phase3007(phase);$('viewer').dataset.cdqOpeningPhaseV2979=phase;status(label);};
   openingPhaseV2979('preparing','Préparation du rapport…');
   const preparedBlob=data.preparedBlob instanceof Blob?data.preparedBlob:data.readerPreparedVersion===2730?blob:null;
   readerEquipmentV2746.configure(String(data.readerRequestId||data.readerSession||''));
@@ -957,7 +1004,7 @@ async function open(data){
         openingPhaseV2979('fields','Préparation des champs du rapport…');
         const [metadata]=await Promise.all([readReaderMetadataV2724(doc),viewer.firstPagePromise]);checkLease();
         const {fields,actions,typography,firstPageHasAnnotations}=metadata;fieldDefinitions=fields;fieldFontNamesV2871=metadata.fontNames||new Map();
-        await hydrateNativeKitV2819(doc,fields);checkLease();
+        await hydrateNativeKitV2819(doc,fields,metadata.displayPages);checkLease();
         $('viewer').dataset.cdqV34=String(cdqFieldDefinitionsV2581('essai_cdq__recalcul').length>0);
         staticDocumentV2788=(fields instanceof Map?fields.size:Object.keys(fields||{}).length)===0;
         if(staticDocumentV2788){
@@ -999,6 +1046,21 @@ async function open(data){
         if(fields?.size||fields&&Object.keys(fields).length||actions){const deadline=Date.now()+12000;while(!scripting.ready){checkLease();if(Date.now()>deadline)throw Error('Les calculs du PDF n’ont pas pu démarrer. Fermez le document puis réessayez.');await new Promise(r=>setTimeout(r,25));}await awaitReaderPageActionsV2731(scripting,viewer.currentPageNumber,{pdfjsVersion:api.version,checkLease});}
         if(initialAppliedV2730){restoreInitialIdentityV2730();dirty=true;version++;}
         if(reportSnapshotV2754||engineDefaultsAppliedV2754)restoreSnapshotV2754();
+        else if(reportEngineV2754?.family==='multitete'&&authoredTemplateV2935){
+          // Use PDF.js's existing disabled text widgets for these fixed numbers.
+          // Unlike identity defaults, this display update never marks a new entry.
+          const labels=[];
+          for(let n=1;n<=14;n++){
+            const name='charge_point_'+n+'_numero_tete',defs=cdqFieldDefinitionsV2581(name);
+            if(defs.length!==1||!defs[0].id)break;
+            const state=cdqStoredFieldStateV2581(name);
+            if(!state.readOnly||String(state.value)!==String(n)||
+               (state.formattedValue!=null&&String(state.formattedValue)!==String(n)))break;
+            labels.push({id:defs[0].id,value:state.value,readOnly:true});
+          }
+          if(labels.length===14)for(const detail of labels)
+            viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail});
+        }
         if(engineDefaultsAppliedV2754&&!readOnly){dirty=true;version++;}
         cdqRestoreInteractiveFieldsV2581();choices.refresh();
         if(readOnly)for(const field of $('viewer').querySelectorAll('input,textarea,select,button'))field.disabled=true;
@@ -1016,7 +1078,7 @@ async function open(data){
         cdqScheduleWidthFitV2753();applyLateIdentity();
         if(resumeSavedV2767?.viewport){const v=resumeSavedV2767.viewport;if(Number.isFinite(v.scale)&&v.scale>=.35&&v.scale<=4)viewer.currentScale=v.scale;viewer.currentPageNumber=Math.max(1,Math.min(viewer.pagesCount,Number(v.page)||1));$('container').scrollLeft=Math.max(0,Number(v.left)||0);$('container').scrollTop=Math.max(0,Number(v.top)||0);}
         if(resumeSavedV2767?.conflict)status('Une version plus récente existe. Votre brouillon local est conservé séparément.');else rememberReaderV2767();
-        tell({type:'CDQ_READER_OPENED',readerRequestId:data.readerRequestId,reportEngineV2754});scheduleSavePreparationV20261103();return;
+        tell({type:'CDQ_READER_OPENED',readerRequestId:data.readerRequestId,reportEngineV2754});scheduleSavePreparationV20261103();prepareFirstSave3007(work,workEpoch,generation);return;
       }catch(error){
         if(generation!==documentGenerationV2730)return;
         if(!reuse||attempt!==0||work.stats().epoch!==workEpoch)throw error;

@@ -193,7 +193,7 @@
           latest=await response.json();
           if(!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
-        if(await waiting())return;
+        if(await finishActive3007()||await waiting())return;
         if(reuse && !reg.installing && !reg.waiting && reg.active) {
           try { await reg.update(); }
           catch (error) {
@@ -203,7 +203,7 @@
             observeRegistration(reg);
           }
         }
-        if(await waiting())return;
+        if(await finishActive3007()||await waiting())return;
         if(latest.release===current)status('Version PC '+version+' à jour. Vérifiée à '+new Date().toLocaleTimeString('fr-CA')+'.');
         else status('Préparation de la mise à jour PC… Vous pouvez continuer à travailler.');
       }catch(error){latest=null;installFailed=true;status(error?.message||'Vérification impossible. Réessayez.');}
@@ -216,13 +216,21 @@
     if(pdfOpen()){status('Fermez le PDF avant de relancer la mise à jour.',true);return;}
     if(legacyPath){location.href=canonicalBase.href;return;}
     if(!automatic)await check(true);
+    if(await finishActive3007())return;
     if(!reg?.waiting||!latest||latest.release===current){await waiting();return;}
     if(!(await waiting()))return;
     if(pdfOpen()){status('Fermez le PDF avant de relancer la mise à jour.',true);return;}
     if(automatic&&(!safeIdle()||!await transfersIdle())){scheduleAutomatic();return;}
     if(!automatic&&!confirm('Enregistrez et fermez vos documents avant la mise à jour.\n\nRedémarrer CDQ maintenant ?'))return;
     applying=true;status('Installation de la mise à jour PC…',false,true);
-    reg.waiting.postMessage({type:'CDQ_PC_ACTIVATE',release:latest.release});
+    try{
+      reg.waiting.postMessage({type:'CDQ_PC_ACTIVATE',release:latest.release});
+      setTimeout(async()=>{
+        if(applying&&!await finishActive3007()){
+          applying=false;status('Activation non confirmée. Nouvelle vérification en cours.');void check(true);
+        }
+      },12000);
+    }catch{applying=false;status('Activation interrompue. Réessayez.',true);}
   }
   // Registered before the legacy updater, only for the real same-origin Selector.
   window.addEventListener('message',e=>{
@@ -234,7 +242,34 @@
     else if(['CDQ_PC_APPLY','CDQ_FORCE_UPDATE','CDQ_OPEN_SCRIPT_MANAGER'].includes(type)){e.stopImmediatePropagation();void apply();}
     else if(type==='CDQ_SELECTOR_READY'){trackFrame();post();if(!startupPending)void check();}
   },true);
-  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(applying){if(pdfOpen()){applying=false;status('Mise à jour prête. Fermez le PDF avant de relancer.',true);return;}location.reload();}});
+  // Another window can activate the new worker, or the PDF can be opened while
+// activation is in flight. An active worker no longer appears in reg.waiting.
+let reloadCheck3007=false;
+async function finishActive3007(){
+  if(reloadCheck3007||startupPending||!latest||latest.release===current)return false;
+  reloadCheck3007=true;
+  const expected=latest.release;
+  try{
+    if(!(await activeTarget()))return false;
+    if(!safeIdle()||!await transfersIdle()||!safeIdle()){
+      applying=false;
+      status('Mise à jour installée. CDQ redémarrera après la fermeture des documents et la fin des tâches.',true);
+      return true;
+    }
+    if(latest?.release!==expected||!(await activeTarget())||!safeIdle())return false;
+    applying=false;
+    if(!reloadVerifiedTarget())status('Mise à jour installée. Rouvrez CDQ pour terminer.');
+    return true;
+  }catch{applying=false;return false;}
+  finally{reloadCheck3007=false;}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',async()=>{
+  if(startupPending)return;
+  if(!await finishActive3007()&&applying){
+    applying=false;
+    status('Vérification de la version active…',true);
+  }
+});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void check();});
   window.addEventListener('online',()=>{void check(true);});
   window.addEventListener('load',()=>{if(!startupPending)void check();},{once:true});

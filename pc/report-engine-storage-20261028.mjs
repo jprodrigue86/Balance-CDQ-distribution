@@ -31,6 +31,41 @@ export function createReportEngineStorageV20261028({factory=globalThis.indexedDB
    tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error(mode==='readwrite'?'Enregistrement local impossible. Le rapport reste ouvert.':'Lecture locale impossible.'));};
   });
  }
+// A bounded session-only hint. Never cache a missing draft, never return the
+// hint as data. Read and validate the durable row in this transaction.
+const fileHints=new Map();
+const hintKey=(account,id)=>JSON.stringify([account,id]);
+function rememberFile(row){
+ if(!row?.key||!row.account)return;
+ for(const file of new Set([row.context?.fileId,row.pdf?.fileId])){
+  if(!file)continue;
+  const id=hintKey(row.account,file);
+  if(fileHints.size>=1024&&!fileHints.has(id))fileHints.delete(fileHints.keys().next().value);
+  fileHints.set(id,row.key);
+ }
+}
+function readByFile(account,fileId){
+ return transaction(['reports'],'readonly',(tx,done)=>{
+  const table=tx.objectStore('reports'),id=hintKey(account,fileId),key=fileHints.get(id);
+  const matches=v=>v?.account===account&&(v.context?.fileId===fileId||v.pdf?.fileId===fileId);
+  function scan(){
+   const cur=table.openCursor(ownerRange(account));
+   cur.onsuccess=()=>{
+    const item=cur.result;
+    if(!item){done(null);return;}
+    const record=item.value;
+    if(matches(record)){rememberFile(record);done(record);return;}
+    item.continue();
+   };
+  }
+  if(!key){scan();return;}
+  const req=table.get(key);
+  req.onsuccess=()=>{
+   if(matches(req.result)){done(req.result);return;}
+   fileHints.delete(id);scan();
+  };
+ });
+}
  const ownerRange=account=>ranges.bound(account+'|',account+'|\uffff');
  return {
   get:key=>transaction(['reports'],'readonly',(tx,done)=>{const request=tx.objectStore('reports').get(key);request.onsuccess=()=>done(request.result||null);}),
@@ -39,10 +74,7 @@ export function createReportEngineStorageV20261028({factory=globalThis.indexedDB
    const result=[];done(result);const request=tx.objectStore('reports').openCursor(ownerRange(account));
    request.onsuccess=()=>{const row=request.result;if(!row)return;const record=row.value;if(record.account===account&&(!clientId||record.context?.clientId===clientId))result.push(reportMetadataV20261028(record));row.continue();};
   }),
-  byFileId:(account,fileId)=>transaction(['reports'],'readonly',(tx,done)=>{
-   done(null);const request=tx.objectStore('reports').openCursor(ownerRange(account));
-   request.onsuccess=()=>{const row=request.result;if(!row)return;const record=row.value;if(record.account===account&&(record.context?.fileId===fileId||record.pdf?.fileId===fileId)){done(record);return;}row.continue();};
-  }),
+  byFileId:readByFile,
   pending:(account,reportIds)=>transaction(['outbox','reports'],'readonly',(tx,done)=>{
    const result=[];done(result);const read=keys=>{for(const key of keys){const request=tx.objectStore('reports').get(key);request.onsuccess=()=>{const record=request.result;if(record?.account===account&&record.pending)result.push(record);};}};
    if(Array.isArray(reportIds))read([...new Set(reportIds)].map(id=>account+'|'+id));
@@ -55,7 +87,7 @@ export function createReportEngineStorageV20261028({factory=globalThis.indexedDB
     request.onsuccess=()=>{if(recordTokenV2816(request.result||null)!==token){done({conflict:true});return;}
      reports.put(record);if(pending)tx.objectStore('outbox').put({key:record.key,requestId:record.payload.requestId});else tx.objectStore('outbox').delete(record.key);done({record});};
    });
-   if(result.conflict)throw conflictV2816();return result.record;
+   if(result.conflict)throw conflictV2816();rememberFile(result.record);return result.record;
   })
  };
 }

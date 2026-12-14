@@ -1,3 +1,19 @@
+// Local to a single synchronous appearance pass. Fields can change values,
+// flags and widgets here, but these adapters never add or rename fields.
+// Return the native first match and native errors for missing required fields.
+function appearanceFields3007(form){
+  const fields=form.getFields(), first=new Map();
+  for(const field of fields){
+    const name=field.getName();
+    if(!first.has(name))first.set(name,field);
+  }
+  return {
+    acroForm:form.acroForm,
+    getFields:()=>fields.slice(),
+    getFieldMaybe:name=>first.get(name),
+    getField:name=>first.get(name)??form.getField(name)
+  };
+}
 import {conclusionRows} from './conclusion-detail-2946.mjs';
 import {authoredUniformPdfTextStyleV2935} from './reader-authored-text-v2935.mjs';
 import {isCorrectionReadingV2736} from './reader-measurements-v2736.mjs';
@@ -140,4 +156,4 @@ function repairV34KitAppearanceV2871(pdf,form,L){
 }
 
 export function nativeV34Form(form){return form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()===true&&!!form.getFieldMaybe('essai_cdq__recalcul')&&!!form.getFieldMaybe('essai_cdq_client_nom');}
-export function prepareV34Save(pdf,L){const form=pdf.getForm();if(form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()!==true||!form.getFieldMaybe('essai_cdq__recalcul'))return false;persistTrialProblemReadOnlyV2(form);repairV34KitIndices(pdf,form,L);fitTrialTextAppearancesV4(pdf,form,L);repairV34KitAppearanceV2871(pdf,form,L);form.acroForm.dict.set(L.PDFName.of('NeedAppearances'),pdf.context.obj(false));return nativeV34Form(form);}
+export function prepareV34Save(pdf,L){const form=appearanceFields3007(pdf.getForm());if(form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()!==true||!form.getFieldMaybe('essai_cdq__recalcul'))return false;persistTrialProblemReadOnlyV2(form);repairV34KitIndices(pdf,form,L);fitTrialTextAppearancesV4(pdf,form,L);repairV34KitAppearanceV2871(pdf,form,L);form.acroForm.dict.set(L.PDFName.of('NeedAppearances'),pdf.context.obj(false));return nativeV34Form(form);}

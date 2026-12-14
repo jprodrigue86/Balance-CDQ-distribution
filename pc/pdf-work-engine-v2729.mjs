@@ -35,7 +35,11 @@ export function createPdfWorkEngineV2729({limit=96*1024*1024,worker=false}={}){
   // PDFDocument.getForm() can remove XFA or create an AcroForm. A summary
   // observed before serialization must never change those output bytes.
   const dict=pdf.catalog.lookupMaybe(L.PDFName.of('AcroForm'),L.PDFDict),form=dict?L.PDFForm.of(L.PDFAcroForm.fromDict(dict),pdf):{getFields:()=>[],getFieldMaybe:()=>undefined};
-  return formSummary(form);
+  // Extract the summary from one traversal of this read-only form.
+  // getFieldMaybe must return the first match, even for duplicate names.
+  const fields=form.getFields(), first=new Map();
+  for(const f of fields){const key=f.getName();if(!first.has(key))first.set(key,f);}
+  return formSummary({getFields:()=>fields.slice(),getFieldMaybe:key=>first.get(key)});
  };
  async function summary(bytes,L){return loadedSummary(await L.PDFDocument.load(bytes,{updateMetadata:false}),L);}
  async function run(type,payload){

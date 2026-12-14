@@ -1,3 +1,9 @@
+function decodeReport3007(base64){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(base64);
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
 // Deletion and sending share the same report identity/revision as the data
 // engine. A cached blank template is never a deliverable attachment.
 export function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},sendGuard=()=>{},post=()=>{},readLocal=async()=>null,getTree=()=>null,prepareListSend=async()=>null,listSendState=()=>null,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),attempts=50}={}){
@@ -130,7 +136,7 @@ export function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>
       if(read.pdf.status!=='confirmed'||Number(read.pdf.revision)!==Number(read.revision)){await wait(1200);verify();continue;}
       let result;try{result=await engine.call('export',payload);}catch(error){if(error.code==='PDF_PENDING'){await wait(1200);verify();continue;}throw error;}verify();
       if(!result?.ok||result.engine!==2754||result.kind!=='list'||result.reportId!==list.reportId||result.clientId!==list.clientId||result.fileId!==fileId||!Number.isSafeInteger(result.revision)||result.revision<read.revision||typeof result.driveRevision!=='string'||!result.driveRevision||result.mimeType!=='application/pdf'||typeof result.base64!=='string'||!/^[a-f0-9]{64}$/i.test(result.sha256||''))throw failure('Le PDF reçu ne confirme pas la dernière liste.','INVALID_EXPORT');
-      const bytes=Uint8Array.from(atob(result.base64),char=>char.charCodeAt(0));
+      const bytes=decodeReport3007(result.base64);
       if(bytes.length!==result.size||bytes.length>32*1024*1024||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw failure('PDF reçu incomplet.','INVALID_EXPORT');
       const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(value=>value.toString(16).padStart(2,'0')).join('');verify();if(hash!==result.sha256.toLowerCase())throw failure('Empreinte du PDF reçu invalide.','INVALID_EXPORT');
       const latest=listSendState(list.clientId);verify();if(!latest?.ready||latest.stamp!==prepared.stamp||await pendingLocal()){await wait(1200);verify();continue;}
@@ -167,7 +173,7 @@ export function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>
       if(latest?.deleted)throw failure('Ce rapport a été supprimé.','REPORT_DELETED');
       if(saves.get(reportId)!==desired||latest?.pending&&!latest.dataSaved&&latest.payload?.requestId!==snapshot.requestId){await wait(1200);continue;}
       if(!result.ok||result.reportId!==reportId||result.fileId!==fileId||Number(result.revision)<Number(read.revision)||typeof result.base64!=='string'||!/^[a-f0-9]{64}$/i.test(result.sha256||''))throw failure('Le PDF reçu ne confirme pas la dernière révision.','INVALID_EXPORT');
-      const bytes=Uint8Array.from(atob(result.base64),char=>char.charCodeAt(0));
+      const bytes=decodeReport3007(result.base64);
       if(bytes.length!==result.size||bytes.length>32*1024*1024||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw failure('PDF reçu incomplet.','INVALID_EXPORT');
       const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(value=>value.toString(16).padStart(2,'0')).join('');verify();if(hash!==result.sha256.toLowerCase())throw failure('Empreinte du PDF reçu invalide.','INVALID_EXPORT');
       return Object.freeze({blob:new Blob([bytes],{type:'application/pdf'}),nom:String(result.name||local?.nom||'Rapport.pdf'),reportId,revision:result.revision,driveRevision:result.driveRevision});

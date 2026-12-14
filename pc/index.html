@@ -1,13 +1,13 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="29.85" data-cdq-pc-release="2410003fca321c6ce12e5a8beac6d82f5659d4aa6a6dc3cbcc4e39a3aa0a2de4">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.07" data-cdq-pc-release="25bfb8ae0a9817258a79d875cb5bb1849f5752a737ecb4df3f555593992f46ab">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 html{background:#000}
-html:not([data-cdq-startup-handed-off]){background:#000 linear-gradient(#0002,#0002) center/cover no-repeat}
-@media(max-width:899px){html:not([data-cdq-startup-handed-off]){background-image:linear-gradient(#0002,#0002),url("./assets/music-wall-android-v2667.webp");background-size:100% 100%;background-attachment:fixed}}
-@media(min-width:900px){html:not([data-cdq-startup-handed-off]){background-image:linear-gradient(#0002,#0002),url("./assets/music-wall-pc-v2521.webp");background-size:100% 100%;background-attachment:fixed}}
+html:not([data-cdq-startup-handed-off])::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#000 center/contain no-repeat;filter:grayscale(1) contrast(1.04)}
+@media(max-width:899px){html:not([data-cdq-startup-handed-off])::before{background-image:linear-gradient(#0002,#0002),url("./assets/music-wall-android-v2667.webp");background-size:contain;background-attachment:fixed}}
+@media(min-width:900px){html:not([data-cdq-startup-handed-off])::before{background-image:linear-gradient(#0002,#0002),url("./assets/music-wall-pc-v2521.webp");background-size:contain;background-attachment:fixed}}
 </style>
 <link rel="preload" as="image" href="./assets/music-wall-android-v2667.webp" media="(max-width:899px)" fetchpriority="high">
 <link rel="preload" as="image" href="./assets/music-wall-pc-v2521.webp" media="(min-width:900px)" fetchpriority="high">
@@ -32,7 +32,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
 <script src="https://accounts.google.com/gsi/client" defer></script>
 <script src="./direct-startup-v2645.js"></script>
 <script src="./embedded-rpc.js"></script>
-<link rel="icon" href="./icons/icon-heavy-v3-192.png">
+<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=affdcb958fc85b5a">
 
 
 <meta name="theme-color" content="#000000">
@@ -433,7 +433,11 @@ moins de groupes mais des noms plus lisibles.
  @media(orientation:landscape){#loading .music-wall-image{background-size:contain!important}}
  </style><link rel="stylesheet" href="./desktop-shell-v2688.css">
 <script type="module" src="./cursor-v2721.mjs"></script>
-</head>
+<style id="cdq-wall-3007">
+#loading .music-wall-image:not([style*="background-image"]){
+  background-size:contain!important;filter:grayscale(1) contrast(1.04) brightness(.91)!important
+}
+</style></head>
 <body>
 <div id="cdq-auth-bottom-mask-v2507" aria-hidden="true"></div>
 <div id="loading">
@@ -481,7 +485,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '29.85-pc-terrain';
+const CDQ_PWA_BUILD = '30.07-pc-terrain';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';

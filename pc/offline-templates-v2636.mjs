@@ -418,8 +418,11 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     return (openingCurrent=()=>true)=>serialCopy(c.id,async()=>{
       const latest=await get('copies',c.id);
       if(exactDiscard(opened,latest,{current:openingCurrent()&&isCurrent(),owner:currentOwner,inflight:inflight.has(c.id),sent:sentJobsV2740.has(c.id)},unsubmittedReport)){
+        // The pristine draft has no readerRequestId. It was never a visible
+        // saved report. Retirement persists it and notifies this exact local ID.
+        // A second, global reconciliation could fail after the reader is closed.
         await retireCopyV2714(latest,'discarded-draft');
-        if(isCurrent()){await notifySnapshotV2714();refresh().catch(()=>{});}
+        if(isCurrent())refresh().catch(()=>{});
       }
     },true);
   }

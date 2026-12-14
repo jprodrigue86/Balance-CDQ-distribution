@@ -9,8 +9,8 @@ const record=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const snapshot=value=>{try{return JSON.parse(JSON.stringify(value));}catch{return null;}};
 const asset=value=>record(value)&&Number.isSafeInteger(value.bytes)&&value.bytes>=8&&value.bytes<=32*1024*1024&&sha.test(value.sha256)&&typeof value.path==='string';
 
-async function loadAsset(path,expectedBytes,{signal}={}){
- const response=await fetch(new URL(path,import.meta.url),{cache:'force-cache',credentials:'same-origin',redirect:'error',signal});
+async function loadAsset(path,expectedBytes,{signal,reload}={}){
+ const response=await fetch(new URL(path,import.meta.url),{cache:reload?'reload':'force-cache',credentials:'same-origin',redirect:'error',signal});
  if(!response.ok)throw Error('Bundled opening asset unavailable');
  const length=response.headers?.get('content-length'),encoding=response.headers?.get('content-encoding');if(length&&(!encoding||encoding==='identity')&&Number(length)!==expectedBytes)throw Error('Bundled opening asset size changed');
  if(!response.body?.getReader)return new Uint8Array(await response.arrayBuffer());
@@ -42,24 +42,38 @@ export function createBundledOpeningV2753({pin,manifest=BUNDLED_OPENING_MANIFEST
   return manifest;
  }
  const trusted=()=>verified??=(verify().catch(()=>null));
- async function derivative(meta,budgetMs=fetchBudgetMs){
+ async function derivative(meta,budgetMs=fetchBudgetMs,reload=false){
   const key=meta.sha256,hit=cache.get(key);if(hit){cache.delete(key);cache.set(key,hit);return hit.blob;}
   if(pending.has(key))return pending.get(key);
   // A missing service-worker asset must never turn a local report opening
   // into an unbounded download. Fall back to the existing worker repair.
   const controller=new AbortController();let timer;
   const job=Promise.resolve().then(async()=>{try{
-   const received=await Promise.race([Promise.resolve().then(()=>loadBytes(meta.path,meta.bytes,{signal:controller.signal})),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Bundled opening asset timed out'));},Math.min(1000,Math.max(1,Number(budgetMs)||200)));})]),bytes=received instanceof Uint8Array?received.slice():null;if(!pdf(bytes)||bytes.length!==meta.bytes||await hashBytes(bytes)!==meta.sha256)return null;
+   const received=await Promise.race([Promise.resolve().then(()=>loadBytes(meta.path,meta.bytes,{signal:controller.signal,reload})),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Bundled opening asset timed out'));},Math.min(1000,Math.max(1,Number(budgetMs)||200)));})]),bytes=received instanceof Uint8Array?received.slice():null;if(!pdf(bytes)||bytes.length!==meta.bytes||await hashBytes(bytes)!==meta.sha256)return null;
    const blob=new Blob([bytes],{type:'application/pdf'});
    if(blob.size<=limit){cache.set(key,{blob,bytes:blob.size});size+=blob.size;while(size>limit&&cache.size){const oldest=cache.keys().next().value;size-=cache.get(oldest).bytes;cache.delete(oldest);}}
    return blob;
   }catch{controller.abort();return null;}finally{clearTimeout(timer);pending.delete(key);}});pending.set(key,job);return job;
  }
- return {async prepare(blob,{epoch,getEpoch,checkCurrent=()=>{},fetchBudgetMs:requestBudgetMs}={}){
+ return {async prepare(blob,{epoch,getEpoch,checkCurrent=()=>{},fetchBudgetMs:requestBudgetMs,requireEdition=false}={}){
   if(!Number.isInteger(epoch)||epoch<0||typeof getEpoch!=='function')return null;
   const guard=()=>{if(getEpoch()!==epoch)throw Error('Le compte ou l’accès Drive a changé.');checkCurrent();};guard();
   if(!(blob instanceof Blob)||blob.size<8||blob.size>32*1024*1024)return null;
-  const index=await trusted();guard();if(!index)return null;
+  const index=await trusted();guard();
+  const unavailable=()=>Error('Le modèle CDQ 05 est indisponible. Rouvrez le rapport pour réessayer.');
+  if(!index){
+    // An invalid display manifest never authorizes a source substitution.
+    // Existing reports must still be readable, including files with the same name.
+    if(requireEdition){
+      // Plancher has no readerPreparedVersion. Check the catalog itself.
+      const originals=Object.values(REPORT_TEMPLATES).filter(x=>x.taille===blob.size);
+      if(originals.length){
+        const originalSha=await digest(new Uint8Array(await blob.arrayBuffer()));guard();
+        if(originals.some(x=>x.sha256===originalSha))throw unavailable();
+      }
+    }
+    return null;
+  }
   const candidates=Object.values(index.families).filter(value=>value.fixedPoint===true&&value.source.bytes===blob.size);if(!candidates.length)return null;
   let bytes;try{bytes=new Uint8Array(await blob.arrayBuffer());}catch{guard();return null;}guard();
   if(!pdf(bytes)||bytes.length!==blob.size)return null;
@@ -71,7 +85,13 @@ export function createBundledOpeningV2753({pin,manifest=BUNDLED_OPENING_MANIFEST
   if(match.normalized.path===match.source.path&&match.normalized.sha256===sourceSha&&match.normalized.bytes===bytes.length){
    guard();return {blob,normalized:true,preparedEpoch:epoch,sourceSha256:sourceSha,normalizedSha256:sourceSha};
   }
-  const normalized=await derivative(match.normalized,requestBudgetMs);guard();
+  let normalized=await derivative(match.normalized,requestBudgetMs);guard();
+  // Only a proven blank reaches this branch. Retry once without the HTTP cache.
+  // Never let a missing edition silently turn into a report with the former logo.
+  if(requireEdition&&!normalized){
+    normalized=await derivative(match.normalized,1000,true);guard();
+    if(!normalized)throw unavailable();
+  }
   return normalized?{blob:normalized,normalized:true,preparedEpoch:epoch,sourceSha256:sourceSha,normalizedSha256:match.normalized.sha256}:null;
  }};
 }

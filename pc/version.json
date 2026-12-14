@@ -1,8 +1,8 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "29.85-pc-terrain",
-  "buildRunId": 48692004447,
+  "build": "30.07-pc-terrain",
+  "buildRunId": 49396786774,
   "candidateOnly": false,
   "creationCorrection": {
     "issue": "undefined-creation-fields-helper",
@@ -10,13 +10,13 @@
     "previousRelease": "c695f8b96ea276d040f49232401118d63e757a464a74c9a07b050e5a59205cae"
   },
   "derivationBase": {
-    "archiveSha256": "83a69903ce0dbbe088861ac373ec671f622ae00a735bdccefb53071708b69f92",
-    "artifactId": 16470914799,
-    "productSha256": "6efa669c8c90d52df333e838c491dc302297fd358ecfcc74ec888525d663cd82",
-    "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
-    "runId": 48682514574,
-    "sourceCommit": "3997dade09f00a6d92a6ba95c4e81d13bbf6162e",
-    "version": "29.82"
+    "archiveSha256": "2283076fd73d3220bc11c44840490b214439919cddaf54bcce3f9943066e3c89",
+    "artifactId": 16478270185,
+    "productSha256": "d7612d0134023b8c97341fdeff0b2ecbe2be57b26a37bd1b8f6a6350e8055d3a",
+    "release": "2410003fca321c6ce12e5a8beac6d82f5659d4aa6a6dc3cbcc4e39a3aa0a2de4",
+    "runId": 48692004447,
+    "sourceCommit": "f794b068abb81bd6d45df027a988c9373412d9c5",
+    "version": "29.85"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -25,7 +25,7 @@
     "previousPackageSha256": "478fa206ea55af9382b9e85d872f09bd338e057f4421a6ca716732d7767a0446",
     "previousRelease": "ec0a075a70c396c42564b3e55770acbc53348a811c83981328bbd07672e2bf4d"
   },
-  "files": 1080,
+  "files": 1094,
   "frameVisibilityCorrection": {
     "businessCodeChanged": false,
     "chooserPseudoElementsRemainDisabled": true,
@@ -50,43 +50,88 @@
   },
   "patchScope": {
     "changedSourceFiles": [
+      "Installer-PC-plein-ecran.cmd",
       "Selector.html",
-      "assets/themes/ornaments-2985.webp",
+      "assets/material-v2799/source.json",
+      "assets/reader-opening-v2753/camion-274ff0aa849f99c5557143c4e135ba35a94cfa0037f50fe4a96df06d0778116b.pdf",
+      "assets/reader-opening-v2753/chariot-bcd41abd78f89a8ac696e10fb65636f131e245cc16002157a702ad138787125d.pdf",
+      "assets/reader-opening-v2753/convoyeur-fa294e35669a3fe25ddc09749f1eeb4ea45031fc35bef530fbf9ace2c0c2bd9a.pdf",
+      "assets/reader-opening-v2753/cuve4-c49ec6575f3b9310860d256936a227491fd2b95b2b50251aa8d4fd7222ab5145.pdf",
+      "assets/reader-opening-v2753/multitete-c3614b561455754b3b092a29a0fc311b9262bc10ba25a5c6a7e499b1c1363d9b.pdf",
+      "assets/reader-opening-v2753/plancher-040294410a71debdc694ae7671d76c0423307e7ff95a23a08227efcd1b3e2b68.pdf",
+      "assets/reader-opening-v2753/poids-d3528bb153775b49ac7385dfa643bc5a0b475bc187266d1a04f9f7e48fc5d7d2.pdf",
+      "assets/reader-opening-v2753/precision-bafca21dfb45bb5180e3341a628bd0fff6ce96f32aeeeeae2f321100078f057a.pdf",
+      "assets/reader-opening-v2753/suspendue-38694034b8af8038180f1e9cc9fad1cd6e324a898b63cfeff539da70b796279c.pdf",
+      "assets/reader-opening-v2753/table-8015e2c32118b6683f0aaa51844483d62fcaf9d951acb4f1d4804b9576b66071.pdf",
+      "assets/reader-opening-v2753/trackscale-8b95857c69ae4ab62cb678c37583a7b9a66384f10de84de285ea548515c806fc.pdf",
+      "assets/reader-opening-v2753/train-c47f4dcfcc60dd5d6f42d6f484dd42fbb34b79827e8649e0bdb2f724805cc6b2.pdf",
+      "assets/reader-opening-v2753/tremie4-9bf3fd31e8a7f9e32002767f79052b56aa6ff958e62215d85807ca1cd5ae9fbc.pdf",
+      "assets/report-brand-v2864/logo.svg",
+      "balance-list-live-v2746.mjs",
+      "balance-list-v2638.mjs",
+      "deadline-focus-2992.mjs",
+      "deadline-ui.mjs",
+      "embedded-rpc.js",
+      "icons/icon-heavy-v3-192.png",
+      "icons/icon-heavy-v3-512.png",
       "index.html",
       "installer.html",
+      "invoice-ui-v2590.js",
+      "manifest.webmanifest",
+      "offline-templates-v2636.mjs",
+      "pc-update.js",
+      "pdf-fill-client-v2523.mjs",
+      "pdf-metadata-v2724.mjs",
+      "pdf-work-engine-v2729.mjs",
+      "prepared-report-pdf-v2759.mjs",
+      "qr-brand-v2846.mjs",
+      "reader-authored-table-geometry-v2935.mjs",
       "reader-bundled-opening-manifest-v2753.mjs",
+      "reader-bundled-opening-v2753.mjs",
+      "reader-conformity-v2823.mjs",
       "reader-host-v2525.mjs",
-      "reader-ui-v2572.css",
-      "theme-blue-v2965.css",
-      "theme-blue-v2965.js"
+      "reader-t05.mjs",
+      "reader-v2525.mjs",
+      "reader-v34-appearance-v2819.mjs",
+      "report-conformity-cache-v2727.mjs",
+      "report-conformity-v2727.mjs",
+      "report-engine-actions-v2754.mjs",
+      "report-engine-storage-20261028.mjs",
+      "static-artwork-fingerprint-v2753.mjs",
+      "vendor/pdfjs-6.3.289/build/pdf.mjs",
+      "vendor/pdfjs-6.3.289/build/pdf.worker.mjs"
     ],
     "scope": [
-      "android-navigation-systeme-et-icones",
-      "android-telechargement-persistant",
-      "android-taches-et-creation-rapport",
-      "ornements-prives-huit-fetes-respect-des-couleurs"
+      "Ouverture, préparation et sauvegarde des rapports sur Android et PC",
+      "Réglages, navigation et mur de musique monochrome",
+      "Reprise et installation des mises à jour sur Android"
     ]
   },
   "pendingAcceptanceChecks": [
-    "Contrôles dans Chromium sur le paquet PC. Observation sur un poste Windows de terrain à effectuer."
+    "Surveiller la confirmation Drive et la réouverture des rapports en utilisation courante."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "2be7e1a5016ba10b35484b1da94ec15bbe1eb807ddf55e62077a8a2752d273b5",
-    "version": "29.82"
+    "release": "2410003fca321c6ce12e5a8beac6d82f5659d4aa6a6dc3cbcc4e39a3aa0a2de4",
+    "version": "29.85"
   },
-  "publicationCommit": "2015e60996c4fd4e844c775ac955e9afb2e33dd1",
+  "publicationCommit": "720927f59eb6f3832763814783b3d232d35a4888",
   "published": true,
-  "release": "2410003fca321c6ce12e5a8beac6d82f5659d4aa6a6dc3cbcc4e39a3aa0a2de4",
+  "release": "25bfb8ae0a9817258a79d875cb5bb1849f5752a737ecb4df3f555593992f46ab",
   "releaseValidation": {
-    "criteria": [],
-    "ownerDecisionSha256": "21caa60bf3dec25c4156a016605ca38cb62507509e1c2aec4edd795483ccd38b",
+    "criteria": [
+      "Intégrité du lecteur, des 27 PDF et des éléments de marque",
+      "Conservation des valeurs et reprise des listes",
+      "Moteur de rapports en ligne vérifié",
+      "14 numéros Multitête en bleu à trois zooms dans Edge"
+    ],
+    "ownerDecisionSha256": "155eab21048e8946ee95fd9f881c36869480efbd7ed3590847451368f2115671",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "f794b068abb81bd6d45df027a988c9373412d9c5",
-  "version": "29.85",
+  "sourceCommit": "cb20d579ca0378ec36b9d33c2fca6265c2b8f42c",
+  "version": "30.07",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

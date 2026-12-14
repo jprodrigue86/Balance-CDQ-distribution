@@ -1,3 +1,4 @@
+import './deadline-focus-2992.mjs';
 import {describeDue,indexedRows,localDay} from './deadline-model.mjs';
 import {calibrationRpc} from './calibration-feedback-v2566.mjs';
 
@@ -299,7 +300,7 @@ document.addEventListener('click',e=>{
 },true);
 field('close').onclick=close;panel.addEventListener('cancel',close);
 field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
-for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed']){
+for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed','cdq:deadline-focus-confirmed']){
  window.addEventListener(type,event=>{if(event.detail?.clientId&&available())refresh();});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&available()&&!loading)refresh();});

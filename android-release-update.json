@@ -1,54 +1,55 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.06/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.07/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "366d70b5ad4116248a0aca6e35eccd44f300f4367a28f0b9c498820c0687dfff",
-    "artifactId": 16655048845,
+    "archiveSha256": "595f346e0f53c42459142af9bf336b933bcf6180a71ea1c8bb1faf2f9bf42dee",
+    "artifactId": 16658661483,
     "nativeQualification": {
-      "archiveSha256": "d6fb9ced93dc595c0ce4b28c8cfb14cb575a252a5a454d9973f820ee31a009ee",
-      "artifactId": 16655884466,
-      "headSha": "123c504a2a7b87d7f7c34633ce2a569e94a72ade",
-      "runId": 49066472552
+      "archiveSha256": "ca268dc11b482c3652aa74f0d950ddde90a31598c73c5453cdcf3a6992faefeb",
+      "artifactId": 16659710380,
+      "headSha": "0c934abebbfecf9a795b3b92f4011965005c3707",
+      "runId": 49073697751
     },
-    "productSha256": "2e9cd09860a6f7667cd6b4ffabce93eca31a5daa11370a1cc3b2ebae6a1ac082",
-    "runId": 49064140666,
-    "sourceCommit": "148fe92312f005e32f62e042649e72016cd2d0a1",
-    "version": "30.05"
+    "productSha256": "61e3031d0a31f0c53959b6682656c4563b5083609be607392fae36d4108bd20f",
+    "runId": 49070934464,
+    "sourceCommit": "161e129e511c54eaf55ff2c491523bc712c9daab",
+    "version": "30.06"
   },
-  "buildRunId": 49070934464,
-  "bytes": 143729998,
+  "buildRunId": 49396786774,
+  "bytes": 154156466,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Parcours de saisie et de réouverture vérifié sur émulateur Android 35, avec sauvegarde locale. Le téléphone physique et le transfert dans Drive relèvent du suivi terrain."
+    "Surveiller la confirmation Drive et la réouverture des rapports en utilisation courante.",
+    "Surveiller les animations saisonnières en utilisation courante. La comparaison a interrompu leur enregistrement initial."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1138,
-    "manifestSha256": "143b1a3dbe57241944ee95820e1e4284b18f6ce900a8e89bae51a3086c757215",
-    "path": "native/v30.06/",
+    "files": 1151,
+    "manifestSha256": "aece441b2998f15d1b2504058dff234c1abd600d59cb839656ffd2eb2e7b8653",
+    "path": "native/v30.07/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "a861420006bd79d834a2766b6c0d8ae5d7858ae7",
+  "publicationCommit": "720927f59eb6f3832763814783b3d232d35a4888",
   "releaseValidation": {
     "criteria": [
-      "Toiles des pages Halloween et araignées en mouvement",
-      "Historique à gauche, nom centré, réglages à droite",
-      "OK sauvegarde la dernière frappe, Terminer ferme le rapport",
-      "Réouverture du PDF et centrage de la saisie à cinq zooms sur treize formulaires"
+      "Intégrité du lecteur, des 27 PDF et des éléments de marque",
+      "Conservation des valeurs et reprise des listes",
+      "Moteur de rapports en ligne vérifié"
     ],
-    "ownerDecisionSha256": "addf5c0d47b49ef309c0b2481428c8dbd0b0b2cb6a9d7e551d7375317bb03039",
+    "ownerDecisionSha256": "155eab21048e8946ee95fd9f881c36869480efbd7ed3590847451368f2115671",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Halloween : toiles continues et araignées mobiles sur les pages, retrait des petites toiles de coin.",
-    "Lecteur PDF : historique à gauche, nom centré, réglages à droite, OK près de Terminer."
+    "Ouverture, préparation et sauvegarde des rapports sur Android et PC",
+    "Réglages, navigation et mur de musique monochrome",
+    "Reprise et installation des mises à jour sur Android"
   ],
-  "sha256": "61e3031d0a31f0c53959b6682656c4563b5083609be607392fae36d4108bd20f",
+  "sha256": "7c5be18610e432708ff2eeb401c7c100057ad5f480397eb3458d42d8e3dc1a1e",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "161e129e511c54eaf55ff2c491523bc712c9daab",
-  "versionCode": 3006,
-  "versionName": "30.06"
+  "sourceCommit": "cb20d579ca0378ec36b9d33c2fca6265c2b8f42c",
+  "versionCode": 3007,
+  "versionName": "30.07"
 }

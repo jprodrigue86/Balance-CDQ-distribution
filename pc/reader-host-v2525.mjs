@@ -8,7 +8,7 @@ import {createBundledOpeningV2753} from './reader-bundled-opening-v2753.mjs';
 import {validatedReaderStaticArtworkV2753} from './reader-static-artwork-binding-v2753.mjs';
 
 // Filled only by the final package builder; source checkouts use worker OPEN.
-const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"29.85-pc-terrain","manifestSha256":"b8499d7d05139d05a533900186960d8fbf18d5ddcb55f7917d0f100bab331a3c","normalizerSha256":"9cdf25e2c1afeef7001ef5999b4cf58e678a8ae03e7e9510866fa04e40fd14d0"});
+const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"30.07-pc-terrain","manifestSha256":"a92ffa2aa28ccefdbf00d212bf4ff5aba15a1b8b1c31addd6870945a232c4206","normalizerSha256":"c6c180c95f6708f545451785e8e2b7c0799f105a326f6a737414586305199d21"});
 const bundledOpeningV2753=createBundledOpeningV2753({pin:BUNDLED_OPENING_PIN_V2753});
 
 let active=null;
@@ -115,7 +115,7 @@ async function openReaderInternal(data,context){
   // rather than starting this only after the iframe's READY round trip.
   const {work,workEpoch}=context,route=readerRouteV2730(data,sourceBlob);
   const pdfPreparation=(async()=>{
-    const derived=await bundledOpeningV2753.prepare(sourceBlob,{epoch:workEpoch,getEpoch:()=>work?.stats().epoch,checkCurrent:guardContext,...(data.reportEngineV2754&&data.reportSnapshotV2754?{fetchBudgetMs:1000}:{})});guardContext();
+    const derived=await bundledOpeningV2753.prepare(sourceBlob,{epoch:workEpoch??0,getEpoch:()=>work?.stats().epoch??0,checkCurrent:guardContext,fetchBudgetMs:1000,requireEdition:true});guardContext();
     if(derived)return {blob:derived.blob,preparedVersion:2730,normalized:true};
     if(data.readerPreparedVersion===2730)return {blob:sourceBlob,preparedVersion:2730};
     // Only the packaged catalog can establish missing local provenance. A

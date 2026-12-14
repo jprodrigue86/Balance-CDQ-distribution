@@ -20,7 +20,7 @@ export async function readReaderMetadataV2724(doc){
     typography.set(annotation.fieldName,Number(annotation.defaultAppearanceData.fontSize)||11.25);
     fontNames.set(annotation.fieldName,annotation.defaultAppearanceData.fontName);
   }
-  return {fields,actions,typography,fontNames,t05:pages.some(list=>list.some(a=>a.defaultAppearanceData?.fontName==='Roboto850')),firstPageHasAnnotations:!!pages[0]?.length};
+  return {displayPages:pages,fields,actions,typography,fontNames,t05:pages.some(list=>list.some(a=>a.defaultAppearanceData?.fontName==='Roboto850')),firstPageHasAnnotations:!!pages[0]?.length};
 }
 
 export async function readCalculationMetadataV2724(doc){

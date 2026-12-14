@@ -30,15 +30,23 @@ export function transformConformitySourceV2823(source){
 // Change JavaScript actions only. Every field, appearance, image and page
 // resource remains owned by the exact approved v28.22 document.
 export function normalizeConformityV2823(pdf,L){
- const N=L.PDFName.of,seen=new Set();let changed=false;
+ const N=L.PDFName.of,seen=new Set(),actions=new WeakMap();let changed=false;
  const read=j=>{if(!(j instanceof L.PDFRawStream))return j?.decodeText?.()||'';const b=L.decodePDFRawStream(j).decode();return b[0]===254&&b[1]===255?new TextDecoder('utf-16be').decode(b.subarray(2)):new TextDecoder().decode(b);};
  function visit(o){
   if(o instanceof L.PDFRef)o=pdf.context.lookup(o);
   if(!o||seen.has(o))return;seen.add(o);
   if(o instanceof L.PDFDict){
    if(o.get(N('S'))===N('JavaScript')){
-    const source=read(o.lookup(N('JS'))),next=transformConformitySourceV2823(source);
-    if(next!==source){o.set(N('JS'),L.PDFHexString.fromText(next));changed=true;}
+    // A shared JavaScript stream may be referenced by hundreds of widgets.
+    // Decode it once per normalization. Always update each distinct action.
+    const js=o.lookup(N('JS'));
+    let next=actions.get(js);
+    if(next===undefined){
+      const source=read(js),result=transformConformitySourceV2823(source);
+      next=result===source?null:result;
+      if(js && typeof js==='object')actions.set(js,next);
+    }
+    if(next!==null){o.set(N('JS'),L.PDFHexString.fromText(next));changed=true;}
    }
    for(const[,v]of o.entries())visit(v);
   }else if(o instanceof L.PDFArray)for(const v of o.asArray())visit(v);

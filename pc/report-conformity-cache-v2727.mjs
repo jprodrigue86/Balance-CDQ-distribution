@@ -3,7 +3,7 @@ import {loadedReportSourcesV2895} from './report-source-tree-v2895.mjs';
 import {pdfReportConformitySnapshotV2727,reportConformityFieldsV2770} from './report-conformity-v2727.mjs';
 import {sheetReportConformityV2727} from './sheet-report-conformity-v2727.mjs';
 
-const statuses=new Set(['nonconforming','conforming','unknown']);
+const statuses=new Set(['nonconforming','conforming','incomplete','unknown']);
 // An unknown summary is not proof that the embedded PDF/Sheet was inspected.
 // Keep valid conformity results, but recheck unknown outcomes after a bounded
 // interval instead of permanently suppressing red badges.
@@ -67,6 +67,23 @@ export function createReportConformityTrackerV2727({identity,library,loadPdf,loa
   if(!record)return false;
   if(record.local)return !data.saves[record.saveId]?.retired;
   if(!record.verifiedReadV2729)return false;
+  if(record.confirmed&&record.engineReportId&&Number.isSafeInteger(record.engineRevision)){
+   const listed=text(file?.modifiedTime||file?.dateModification||file?.revision);
+   const saved=text(record.metadata?.modifiedTime||record.metadata?.dateModification||record.metadata?.revision);
+   if(!listed||listed!==saved)return false;
+   const additions={};
+   for(const name of ['version','md5Checksum','sha256Checksum']){
+    const observed=text(file?.[name]),remembered=text(record.metadata?.[name]);
+    if(observed&&remembered&&observed!==remembered)return false;
+    if(observed&&!remembered)additions[name]=observed;
+   }
+   if(Object.keys(additions).length){
+    record.metadata={...record.metadata,...additions};
+    record.stamp=reportConformityStampV2727(record.metadata);
+    persist();
+   }
+   return true;
+  }
   const version=reportConformityStampV2727(file);if(record.stamp===version||record.metadata&&reportConformityStampV2727(record.metadata)===version||record.confirmed&&(record.sourceStamp===version||Array.isArray(record.sourceStamps)&&record.sourceStamps.includes(version)))return true;
   const listed=Date.parse(file?.modifiedTime||file?.dateModification||''),confirmed=Date.parse(record.metadata?.modifiedTime||record.metadata?.dateModification||'');
   return !!record.confirmed&&Number.isFinite(listed)&&Number.isFinite(confirmed)&&listed<confirmed;
@@ -76,6 +93,7 @@ export function createReportConformityTrackerV2727({identity,library,loadPdf,loa
   if(currentRecord(record,file)){
    // Never override an unsaved local edit with an older server/list indicator.
    if(record.local)return statuses.has(record.state)?record.state:'unknown';
+   if(record.state==='incomplete')return 'incomplete';
    if(record.state==='nonconforming'||record.state==='conforming')return record.state;
   }
   // An old verified 'unknown' may represent a timed-out legacy scan, not
@@ -84,6 +102,7 @@ export function createReportConformityTrackerV2727({identity,library,loadPdf,loa
  }
  function failedState(file,clientId){
   sync();if(!owner||!text(clientId)||!text(file?.id))return '';
+  if(state(file,clientId)==='incomplete')return '';
   const f=failures.get(key(clientId,file.id));return f?.stamp===reportConformityStampV2727(file)?f.retryAt?'retry':'manual':'';
  }
  function retryFailed(files,clientId){
@@ -104,7 +123,7 @@ export function createReportConformityTrackerV2727({identity,library,loadPdf,loa
   sync();const d=detail||{},clientId=text(d.clientId),fileId=text(d.sourceId),saveId=text(d.saveId);
   if(!owner||email(d.owner)!==owner||!clientId||!fileId||!saveId||d.localDurable!==true||d.pending!==true||!Number.isFinite(d.savedAt)||!d.fields)return false;
   const k=key(clientId,fileId),old=data.reports[k];if(old?.engineLocalAt>d.savedAt||old?.engineReportId&&old.engineReportId!==d.reportId&&old.local)return false;
-  data.reports[k]={...old,state:reportConformityFieldsV2770(d.fields),local:true,saveId,engineReportId:d.reportId,engineLocalAt:d.savedAt,at:now()};changed();return true;
+  data.reports[k]={...old,state:reportConformityFieldsV2770(d.fields,true),local:true,saveId,engineReportId:d.reportId,engineLocalAt:d.savedAt,at:now()};changed();return true;
  }
  function engineConfirmed(detail){
   sync();const d=detail||{},pdf=d.pdf,clientId=text(d.clientId),fileId=text(pdf?.fileId);
@@ -113,7 +132,8 @@ export function createReportConformityTrackerV2727({identity,library,loadPdf,loa
   if(old?.local&&!(old.engineReportId===d.reportId&&old.saveId===text(d.saveId))||old?.engineReportId===d.reportId&&Number.isSafeInteger(old.engineRevision)&&old.engineRevision>pdf.revision)return false;
   const before=Date.parse(old?.metadata?.modifiedTime||old?.metadata?.dateModification||old?.metadata?.revision||''),after=Date.parse(driveRevision);
   if(Number.isFinite(before)&&Number.isFinite(after)&&before>after)return false;
-  const meta={modifiedTime:driveRevision},state=reportConformityFieldsV2770(d.fields),stamp=reportConformityStampV2727(meta);
+  const sameReceipt=old?.confirmed&&old.engineReportId===d.reportId&&old.engineRevision===pdf.revision&&text(old.metadata?.modifiedTime||old.metadata?.dateModification||old.metadata?.revision)===driveRevision;
+  const meta={...(sameReceipt?old.metadata:{}),modifiedTime:driveRevision},state=reportConformityFieldsV2770(d.fields,true),stamp=reportConformityStampV2727(meta);
   if(old?.stamp===stamp&&old.state===state&&old.engineRevision===pdf.revision)return true;
   data.reports[k]={state,stamp,metadata:meta,confirmed:true,verifiedReadV2729:true,engineReportId:d.reportId,engineRevision:pdf.revision,at:now()};failures.delete(k);changed();return true;
  }

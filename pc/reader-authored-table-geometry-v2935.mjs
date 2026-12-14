@@ -46,7 +46,11 @@ export function applyAuthoredTableGeometryV2935(pdf,L){
   if(typeof js?.decodeText==='function')sources.push(js.decodeText());
  }
  const geometry=authoredTableGeometryV2935(sources);if(!geometry)return false;
- const type=form.getFieldMaybe('type_balance')?.getSelected?.()?.[0];
+ // Index only after a supported layout was positively identified.
+ // The move loop updates widget rectangles, never the field collection.
+ const first=new Map();
+ for(const f of form.getFields()){const key=f.getName();if(!first.has(key))first.set(key,f);}
+ const type=first.get('type_balance')?.getSelected?.()?.[0];
  const mode=type==='Balance compteuse'?'Sans':choice.getSelected()[0]==='Avec'?'Avec':'Sans';
  let changed=false;
  const move=(field,rect)=>{
@@ -57,9 +61,9 @@ export function applyAuthoredTableGeometryV2935(pdf,L){
    }
   }
  };
- for(const row of geometry.rows){const {name,rect}=authoredTableRectV2935(row,mode);move(form.getFieldMaybe(name),rect);}
+ for(const row of geometry.rows){const {name,rect}=authoredTableRectV2935(row,mode);move(first.get(name),rect);}
  for(const [prefix,group]of Object.entries(geometry.groups))for(const suffix of group.suffixes){
-  const field=form.getFieldMaybe(prefix+'_'+suffix);
+  const field=first.get(prefix+'_'+suffix);
   for(const widget of field?.acroField.getWidgets()||[]){
    const old=widget.getRectangle(),y=group[mode];
    if(Math.abs(old.y-y)>0.00001){widget.setRectangle({...old,y});changed=true;}

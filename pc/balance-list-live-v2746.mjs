@@ -1,3 +1,45 @@
+// localStorage can lag behind a successful setItem when Chrome stops abruptly.
+// Keep a second, strictly committed record per account and client. No PDF or draft.
+let database3007=null;
+function openProjection3007(){
+ if(database3007)return database3007;
+ const pending=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('cdq-balance-list-state-3007',1);
+  let stopped=false;
+  req.onupgradeneeded=()=>req.result.createObjectStore('views');
+  req.onblocked=()=>{stopped=true;reject(Error('blocked'))};
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result;
+   if(stopped){db.close();return}
+   db.onversionchange=()=>{db.close();if(database3007===pending)database3007=null};
+   db.onclose=()=>{if(database3007===pending)database3007=null};
+   resolve(db);
+  };
+ });
+ database3007=pending;
+ pending.catch(()=>{if(database3007===pending)database3007=null});
+ return pending;
+}
+async function copyProjection3007(key,value){
+ const db=await openProjection3007();
+ return new Promise((resolve,reject)=>{
+  let tx;
+  if(value){
+   try{tx=db.transaction('views','readwrite',{durability:'strict'})}
+   catch(e){if(!(e instanceof TypeError))throw e;tx=db.transaction('views','readwrite')}
+  }else tx=db.transaction('views','readonly');
+  const store=tx.objectStore('views'),req=store.get(key);
+  let row=null;
+  req.onsuccess=()=>{
+   row=req.result;
+   if(value&&(!row||!Number.isSafeInteger(row.stamp)||row.stamp<value.stamp))store.put(value,key);
+  };
+  tx.oncomplete=()=>resolve(row);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+
 import {pdfSerialV2876,cleanSerialV2876} from './serial-number-v2876.mjs';
 import {balanceSourceRowsV2751,balanceDisplayRowsV2751} from './balance-list-index-v2751.mjs';
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -23,9 +65,65 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
  const account=()=>String(identity()?.email??identity()??'').trim().toLowerCase();
  function sync(){const next=account();if(next!==owner){owner=next;clients.clear();serial=0;}return owner;}
  const storageKey=id=>'cdqBalanceListProjectionV2746:'+owner+'|'+id;
- function state(id){sync();id=String(id);if(!clients.has(id)){const result={drafts:new Map(),saved:new Map(),deleted:new Map(),aliases:new Map()};clients.set(id,result);try{const old=JSON.parse(storage?.getItem(storageKey(id))||'null');if(old?.owner===owner&&old.clientId===id){for(const row of old.saved||[])if(row?.sourceId&&row.saveId&&equipmentSignatureRowV2746(row.signature,{id:row.sourceId}))result.saved.set(row.sourceId,row);for(const row of old.deleted||[])if(row?.id&&typeof row.pending==='boolean')result.deleted.set(row.id,row);for(const row of old.aliases||[])if(Array.isArray(row)&&row.length===2&&row.every(value=>typeof value==='string'&&value))result.aliases.set(row[0],row[1]);}}catch{}}return clients.get(id);}
+ function snapshot3007(record,id){
+  if(!record||record.owner!==owner||record.clientId!==id||!Array.isArray(record.saved)||
+     !Array.isArray(record.deleted)||!Array.isArray(record.aliases))return null;
+  const saved=new Map(),deleted=new Map(),aliases=new Map();
+  for(const row of record.saved)if(row?.sourceId&&row.saveId&&equipmentSignatureRowV2746(row.signature,{id:row.sourceId}))saved.set(row.sourceId,row);
+  for(const row of record.deleted)if(row?.id&&typeof row.pending==='boolean')deleted.set(row.id,row);
+  for(const row of record.aliases)if(Array.isArray(row)&&row.length===2&&row.every(value=>typeof value==='string'&&value))aliases.set(row[0],row[1]);
+  return {saved,deleted,aliases,stamp:Number.isSafeInteger(record.stamp)?record.stamp:0};
+ }
+ function state(id){
+  sync();id=String(id);
+  if(clients.has(id))return clients.get(id);
+  const who=owner,key=storageKey(id);
+  const s={drafts:new Map(),saved:new Map(),deleted:new Map(),aliases:new Map(),stamp:0};
+  clients.set(id,s);
+  let initial=null;
+  try{initial=storage?.getItem(key)??null;Object.assign(s,snapshot3007(JSON.parse(initial),id))}catch{}
+  if(!who||!id||typeof indexedDB==='undefined')return s;
+  s.loading=true;
+  const current=()=>who===owner&&account()===who&&clients.get(id)===s;
+  s.ready=copyProjection3007(key).then(row=>{
+   if(!current()||s.changed||!row||!Number.isSafeInteger(row.stamp)||row.stamp<=s.stamp)return;
+   const next=snapshot3007(row,id);if(!next)return;
+   // A concurrent tab or a previous version may have already updated the fast copy.
+   try{
+    if((storage?.getItem(key)??null)!==initial)return;
+    if(initial!==null&&s.stamp===0)return;
+    storage?.setItem(key,JSON.stringify(row));
+   }catch{}
+   Object.assign(s,next);s.recovered=true;
+  }).catch(()=>{}).finally(()=>{
+   s.loading=false;
+   if(!current())return;
+   const base=s.confirmedDuringRead;delete s.confirmedDuringRead;
+   if(s.recovered){
+    if(base)confirmed(id,base.rows,base.index);
+    changed(id);
+   }else if(s.waitingForCheck&&!s.changed)changed(id);
+  });
+  return s;
+ }
+ function persist(id){
+  const s=state(id),key=storageKey(id);
+  s.changed=true;
+  s.stamp=Math.max(s.stamp+1,Date.now()*1000);
+  const row={owner,clientId:String(id),stamp:s.stamp,saved:[...s.saved.values()],deleted:[...s.deleted.values()],aliases:[...s.aliases]};
+  let data;try{data=JSON.stringify(row);storage?.setItem(key,data)}catch{}
+  if(data&&owner&&typeof indexedDB!=='undefined'){
+   // Snapshot immediately. Subsequent receipts may mutate the row in place.
+   s.written=copyProjection3007(key,JSON.parse(data)).then(()=>true,()=>false);
+  }
+ }
+ async function settled3007(id){
+  const s=state(id);
+  if(s.ready)await s.ready;
+  if(s.written)return await s.written;
+  return false;
+ }
  function valid(detail){sync();return !!owner&&detail?.owner===owner&&typeof detail.clientId==='string'&&!!detail.clientId&&typeof detail.sourceId==='string'&&!!detail.sourceId;}
- function persist(id){const value=state(id);try{storage?.setItem(storageKey(id),JSON.stringify({owner,clientId:String(id),saved:[...value.saved.values()],deleted:[...value.deleted.values()],aliases:[...value.aliases]}));}catch{}}
  function changed(id){onChange(String(id));}
  function target(s,id){let result=String(id);for(let i=0;i<8&&s.aliases.has(result);i++){const next=s.aliases.get(result);if(next===result)break;result=next;}return result;}
  function savedFor(s,sourceId,saveId){const exact=s.saved.get(target(s,sourceId))||s.saved.get(sourceId);if(exact)return exact.saveId===saveId?exact:null;const matches=[...s.saved.values()].filter(row=>row.saveId===saveId);return matches.length===1?matches[0]:null;}
@@ -39,13 +137,14 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
   if(!moved&&!savedMoved&&old?.readerSession===detail.readerSession&&old.signature===signature&&old.numeroSerie===numeroSerie){old.sequence=detail.sequence;return false;}
   s.drafts.set(sourceId,{sourceId,localId:String(detail.localId||''),readerSession:detail.readerSession,sequence:detail.sequence,signature,numeroSerie,name:detail.name||'',at:now(),order:++serial});changed(detail.clientId);return true;
  }
+ function sameSerial(a,b){return cleanSerialV2876(a)===cleanSerialV2876(b);}
  function saved(detail){if(!valid(detail)||typeof detail.saveId!=='string'||!detail.saveId||!equipmentSignatureRowV2746(detail.equipmentSignature,{id:detail.sourceId}))return false;
   const s=state(detail.clientId),sourceId=target(s,detail.id||detail.fileId||detail.sourceId),old=savedFor(s,detail.sourceId,detail.saveId),moved=!!old&&old.sourceId!==sourceId;
   if(detail.sourceId!==sourceId)s.aliases.set(detail.sourceId,sourceId);
   if(old?.signature===detail.equipmentSignature&&old.numeroSerie===detail.numeroSerie&&!moved)return false;
   if(moved)moveSaved(s,old,sourceId);
   s.saved.set(sourceId,{...(old?.saveId===detail.saveId?old:{}),sourceId,localId:String(detail.localId||old?.localId||''),saveId:detail.saveId,signature:detail.equipmentSignature,numeroSerie:cleanSerialV2876(detail.numeroSerie),name:detail.name||old?.name||'',at:old?.saveId===detail.saveId?old.at:now(),order:old?.saveId===detail.saveId?old.order:++serial});
-  for(const [file,draft]of s.drafts)if(target(s,file)===sourceId&&draft.signature===detail.equipmentSignature)s.drafts.delete(file);persist(detail.clientId);changed(detail.clientId);return true;
+  for(const [file,draft]of s.drafts)if(target(s,file)===sourceId&&draft.signature===detail.equipmentSignature&&sameSerial(draft.numeroSerie,detail.numeroSerie))s.drafts.delete(file);persist(detail.clientId);changed(detail.clientId);return true;
  }
  function acknowledge(detail){if(!valid(detail)||!detail.saveId)return false;const s=state(detail.clientId),old=savedFor(s,detail.sourceId,detail.saveId);if(!old)return false;
   const destination=target(s,detail.id||detail.fileId||detail.sourceId),existing=s.saved.get(destination);if(existing&&existing!==old&&existing.saveId!==detail.saveId)return false;
@@ -70,7 +169,7 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
   }
   return affected;
  }
- function confirmed(id,rows,index=null){const s=state(id),ids=new Set((rows||[]).map(row=>String(row.id)));let removed=false;for(const[file,row]of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}for(const[file,row]of s.saved)if(row.acknowledged){const source=index?.sources?.find(source=>source.id===file),matched=source?source.revision===row.revision&&source.signature===row.signature:(rows||[]).some(source=>source.id===file&&JSON.stringify([source.fabricant,source.modele,source.capacite,source.echelon,source.identification,source.conformity])===row.signature);if(matched){s.saved.delete(file);removed=true;}}if(removed)persist(id);}
+ function confirmed(id,rows,index=null){const s=state(id);if(s.loading)s.confirmedDuringRead={rows,index};const ids=new Set((rows||[]).map(row=>String(row.id)));let removed=false;for(const[file,row]of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}for(const[file,row]of s.saved)if(row.acknowledged){const source=index?.sources?.find(source=>source.id===file),matched=source?source.revision===row.revision&&source.signature===row.signature&&sameSerial(source.metadata?.numeroSerie,row.numeroSerie):(rows||[]).some(source=>source.id===file&&sameSerial(source.numeroSerie,row.numeroSerie)&&JSON.stringify([source.fabricant,source.modele,source.capacite,source.echelon,source.identification,source.conformity])===row.signature);if(matched){s.saved.delete(file);removed=true;}}if(removed)persist(id);}
  function project(id,base){const s=state(id),rows=new Map((balanceSourceRowsV2751(base?.sourceIndexV2751)||base?.rows||[]).map(row=>[String(row.id),{...row}]));let at=0;
   for(const [sourceId]of s.aliases)if(target(s,sourceId)!==sourceId)rows.delete(sourceId);
   for(const row of s.deleted.values()){rows.delete(row.id);at=Math.max(at,row.at||0);}
@@ -78,6 +177,6 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
   const sorted=balanceDisplayRowsV2751([...rows.values()]);
   const localPending=s.drafts.size>0||s.saved.size>0||s.deleted.size>0;return {...(base||{status:'local',clientId:String(id)}),rows:sorted,count:sorted.length,localPending,localUpdatedAt:at?new Date(at).toISOString():'',unsaved:s.drafts.size>0,durablePending:s.saved.size>0||[...s.deleted.values()].some(row=>row.pending),complete:base?.status==='ready',projectionStamp:JSON.stringify([base?.digest||'',sorted,localPending,at])};
  }
- function sendPending(id,accepted=[]){const s=state(id),tokens=new Set(accepted);return s.drafts.size>0||[...s.saved.values()].some(row=>!tokens.has(row.saveId))||[...s.deleted.values()].some(row=>row.pending);}
- return {edit,saved,acknowledge,ended,retire,deletion,restored,confirmed,project,sendPending,reset(){owner='';clients.clear();serial=0;}};
+ function sendPending(id,accepted=[]){const s=state(id),tokens=new Set(accepted);if(s.loading&&!s.changed){s.waitingForCheck=true;return true}return s.drafts.size>0||[...s.saved.values()].some(row=>!tokens.has(row.saveId))||[...s.deleted.values()].some(row=>row.pending);}
+ return {settled3007,edit,saved,acknowledge,ended,retire,deletion,restored,confirmed,project,sendPending,reset(){owner='';clients.clear();serial=0;}};
 }

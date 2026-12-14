@@ -1,3 +1,9 @@
+function decodeReport3007(base64){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(base64);
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
 // A prepared PDF is a durable companion to the exact field snapshot. The
 // server still owns authorization, revision ordering and the Drive receipt.
 const MAX_BYTES=16*1024*1024;
@@ -8,20 +14,29 @@ export function canonicalReportFieldsV2759(value){
   if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonicalReportFieldsV2759(value[key])]));
   return value;
 }
+function encodePreparedPdf(bytes){
+  if(typeof bytes.toBase64==='function')return bytes.toBase64();
+  const parts=[];
+  for(let i=0;i<bytes.length;i+=12288)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+12288))));
+  return parts.join('');
+}
 export async function prepareReportPdfV2759(payload,source){
   if(source==null)return null;
   if(!payload?.requestId||!payload.reportId||!payload.template?.sha256||!payload.fields)throw Error('Le PDF préparé doit correspondre à une sauvegarde précise.');
+  const identity=()=>JSON.stringify([payload.requestId,payload.reportId,payload.clientId,payload.destinationId,payload.baseRevision,payload.expectedDriveRevision,payload.template]);
+  const fields=()=>JSON.stringify(canonicalReportFieldsV2759(payload.fields));
+  const bound=identity(),fieldText=fields();
+  if((source instanceof Blob?source.size:source.byteLength)>MAX_BYTES)throw Error('PDF préparé trop volumineux.');
   let bytes;
   if(source instanceof Blob)bytes=new Uint8Array(await source.arrayBuffer());
-  else if(source instanceof Uint8Array)bytes=source.slice();
+  else if(source instanceof Uint8Array)bytes=new Uint8Array(source);
   else if(source instanceof ArrayBuffer)bytes=new Uint8Array(source.slice(0));
   else throw Error('Le contenu du PDF préparé est invalide.');
   if(bytes.length<8||bytes.length>MAX_BYTES||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw Error('La taille ou la signature du PDF préparé est invalide.');
-  let binary='';for(let at=0;at<bytes.length;at+=16384)binary+=String.fromCharCode(...bytes.subarray(at,at+16384));
-  const [sha256,fieldsSha256]=await Promise.all([digest(bytes),digest(new TextEncoder().encode(JSON.stringify(canonicalReportFieldsV2759(payload.fields))))]);
-  return {base64:btoa(binary),size:bytes.length,sha256,requestId:payload.requestId,reportId:payload.reportId,templateSha256:payload.template.sha256,fieldsSha256};
+  const [sha256,fieldsSha256]=await Promise.all([digest(bytes),digest(new TextEncoder().encode(fieldText))]);
+  if(bound!==identity()||fieldText!==fields())throw Object.assign(Error('Les réponses ont changé pendant la préparation du PDF.'),{code:'STALE_SAVE_PREPARATION'});
+  return {base64:encodePreparedPdf(bytes),size:bytes.length,sha256,requestId:payload.requestId,reportId:payload.reportId,templateSha256:payload.template.sha256,fieldsSha256};
 }
-
 
 // Recovery downloads must use the exact saved artifact, never a template Blob
 // which can precede the latest durable field snapshot.
@@ -44,7 +59,7 @@ export async function recoveryCopyPdfV2792(copy,owner){
   if(typeof prepared.base64!=='string'||prepared.base64.length>Math.ceil(MAX_BYTES/3)*4+4||
     !Number.isSafeInteger(prepared.size)||prepared.size<8||prepared.size>MAX_BYTES||!/^[a-f0-9]{64}$/.test(prepared.sha256||'')||!/^[a-f0-9]{64}$/.test(prepared.fieldsSha256||''))
     fail('Le PDF de récupération est incomplet. Les réponses restent conservées.','INVALID_RECOVERY_PDF');
-  let bytes;try{bytes=Uint8Array.from(atob(prepared.base64),value=>value.charCodeAt(0));}catch{fail('Le PDF de récupération est illisible. Les réponses restent conservées.','INVALID_RECOVERY_PDF');}
+  let bytes;try{bytes=decodeReport3007(prepared.base64);}catch{fail('Le PDF de récupération est illisible. Les réponses restent conservées.','INVALID_RECOVERY_PDF');}
   let verified;try{verified=await prepareReportPdfV2759(payload,bytes);}catch{fail('Le PDF de récupération est invalide. Les réponses restent conservées.','INVALID_RECOVERY_PDF');}
   if(verified.size!==prepared.size||verified.sha256!==prepared.sha256||verified.fieldsSha256!==prepared.fieldsSha256)
     fail('Le PDF de récupération ne confirme pas les réponses conservées. Ouvrez la copie dans le lecteur.','INVALID_RECOVERY_BINDING');
