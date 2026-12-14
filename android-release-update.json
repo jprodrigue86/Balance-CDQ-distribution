@@ -1,55 +1,55 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.07/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.08/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "595f346e0f53c42459142af9bf336b933bcf6180a71ea1c8bb1faf2f9bf42dee",
-    "artifactId": 16658661483,
+    "archiveSha256": "bc32f8af99a49650184fbfcc660a5a70fb6001b8b32364ad3ba1e6997ae1e035",
+    "artifactId": 16811841369,
     "nativeQualification": {
-      "archiveSha256": "ca268dc11b482c3652aa74f0d950ddde90a31598c73c5453cdcf3a6992faefeb",
-      "artifactId": 16659710380,
-      "headSha": "0c934abebbfecf9a795b3b92f4011965005c3707",
-      "runId": 49073697751
+      "archiveSha256": "811bba0cfe8021fd800228c6845f05c5b7ba4f4457621c677b10cdd129a0884f",
+      "artifactId": 16811303800,
+      "headSha": "e694f9070e576852c8f5ed6bdeea891657fe1176",
+      "runId": 49399670263
     },
-    "productSha256": "61e3031d0a31f0c53959b6682656c4563b5083609be607392fae36d4108bd20f",
-    "runId": 49070934464,
-    "sourceCommit": "161e129e511c54eaf55ff2c491523bc712c9daab",
-    "version": "30.06"
+    "productSha256": "7c5be18610e432708ff2eeb401c7c100057ad5f480397eb3458d42d8e3dc1a1e",
+    "proofSha256": "2c23f8d1b5b60f5556ac82fa42ac8cf5078068f2eed1f9a87313fe18b6efebdf",
+    "runId": 49396786774,
+    "sourceCommit": "cb20d579ca0378ec36b9d33c2fca6265c2b8f42c",
+    "version": "30.07"
   },
-  "buildRunId": 49396786774,
-  "bytes": 154156466,
+  "buildRunId": 49405777380,
+  "bytes": 154160562,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Surveiller la confirmation Drive et la réouverture des rapports en utilisation courante.",
-    "Surveiller les animations saisonnières en utilisation courante. La comparaison a interrompu leur enregistrement initial."
+    "Vérifier la disparition de l’ancienne demande à la première ouverture en ligne. Si la version ne peut pas être confirmée, la demande reste suspendue."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1151,
-    "manifestSha256": "aece441b2998f15d1b2504058dff234c1abd600d59cb839656ffd2eb2e7b8653",
-    "path": "native/v30.07/",
+    "manifestSha256": "1c8a9e4b8c902188f631c95b3fff485c3d3954e935e2d51541ea95500fa69f3e",
+    "path": "native/v30.08/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "720927f59eb6f3832763814783b3d232d35a4888",
+  "publicationCommit": "bbbe87d6abe1fd930b93554ad5e317eb6e5c7b73",
   "releaseValidation": {
     "criteria": [
-      "Intégrité du lecteur, des 27 PDF et des éléments de marque",
-      "Conservation des valeurs et reprise des listes",
-      "Moteur de rapports en ligne vérifié"
+      "Ouverture Android et icône adaptative",
+      "Mur musical plein écran",
+      "Fin de la suppression obsolète et protection du fichier modifié en simulation"
     ],
-    "ownerDecisionSha256": "155eab21048e8946ee95fd9f881c36869480efbd7ed3590847451368f2115671",
+    "ownerDecisionSha256": "7f9309b10cca7ea63b8de897e5f84a02e4df18e435e9b12d4c45df01732129fd",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Ouverture, préparation et sauvegarde des rapports sur Android et PC",
-    "Réglages, navigation et mur de musique monochrome",
-    "Reprise et installation des mises à jour sur Android"
+    "Mur musical plein écran au démarrage Android",
+    "Lettrage agrandi dans les deux icônes adaptatives Android",
+    "Arrêt des suppressions en boucle quand la révision du rapport a changé"
   ],
-  "sha256": "7c5be18610e432708ff2eeb401c7c100057ad5f480397eb3458d42d8e3dc1a1e",
+  "sha256": "4d40c596fc54c79ae8bb5b815c14a3fc50e3815ecd6cb5d786b1972c08fccea2",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "cb20d579ca0378ec36b9d33c2fca6265c2b8f42c",
-  "versionCode": 3007,
-  "versionName": "30.07"
+  "sourceCommit": "14f982f8a39bf95844fa795d297e3d3e361d6d0e",
+  "versionCode": 3008,
+  "versionName": "30.08"
 }
