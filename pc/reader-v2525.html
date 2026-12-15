@@ -408,37 +408,84 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
  html:root body #formNav[hidden]{display:none!important}
  html:root body #savingMask{opacity:0!important}
  html:root body :is(#formNav button,#undoEdit,#redoEdit) :is(.cdq-christmas-sprite-snow-2991,.cdq-season-corner,[data-cdq-christmas-overlay]){display:none!important}
- html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > :not(.tool09):is(svg,span.cdq-secondary-icon-v2710){display:none!important}
- .tool09{display:none!important}
- html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > svg.tool09{
-   display:block!important;width:31px!important;height:31px!important;flex:none!important;pointer-events:none
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > :is(svg,.cdq-secondary-icon-v2710){
+   display:none!important
  }
- html:root[data-reader-tools=blue][data-cdq-season=christmas] body svg.tool09{filter:drop-shadow(0 -1px 0 #c4f5ff) drop-shadow(0 1px 2px #47c6ff)!important}
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > .cdq-metal-tool{
+   display:inline-flex!important;flex:none!important;align-items:center!important;justify-content:center!important;
+   width:37px!important;height:37px!important;margin:0!important;pointer-events:none
+ }
+ html:root[data-reader-tools=blue] body #readerTop #editHistory button>.cdq-metal-tool{
+   width:30px!important;height:30px!important
+ }
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > .cdq-metal-tool>svg{
+   width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+   display:block!important;overflow:hidden!important;fill:none;stroke:none;filter:none!important
+ }
+ html:root[data-reader-tools=blue] body #readerTop #editHistory button:disabled,
+ html:root[data-reader-tools=blue] body.form-navigation #formNav button:disabled{opacity:.54!important}
  @media(max-width:615px){
   html:root body.form-navigation #formNav>button{flex-direction:column!important;gap:1px!important}
-  html:root body.form-navigation #formNav>button :is(svg,.cdq-secondary-icon-v2710){max-height:27px!important;max-width:30px!important}
+  html:root[data-reader-tools=blue] body.form-navigation #formNav>button>.cdq-metal-tool{
+    width:31px!important;height:min(31px,calc(var(--bar09) - 27px))!important
+  }
+  html:root body.form-navigation #formNav>button>:is(svg,.cdq-secondary-icon-v2710){max-height:27px!important;max-width:30px!important}
  }
  @media(max-height:340px) and (orientation:landscape){html:root{--bar09:46px}}
 }
 </style>
 <script>(() => {
   const root=document.documentElement;
+  // Reuse the authentic curved arrow and the chrome relief of the Metal CDQ set.
+  // The label, button, click handler, disabled state and PDF form remain native.
   const paths={
-    undoEdit:'M3 15 15 3v7c16 1 22 8 22 23-5-9-11-12-22-12v7Z',
-    redoEdit:'M37 15 25 3v7C9 11 3 18 3 33c5-9 11-12 22-12v7Z',
-    previousField:'M2 19 20 2l18 17H27v17H13V19Z',
-    nextField:'M2 21 20 38l18-17H27V4H13v17Z',
-    dismissKeyboard:'M3 9Q3 5 7 5H33Q37 5 37 9V30Q37 34 33 34H7Q3 34 3 30Z',
-    doneFields:'M2 21 8 15 16 23 32 5 38 11 16 36Z'
+    undoEdit:null,redoEdit:null,
+    previousField:'M50 5 90 45H65V91H35V45H10Z',
+    nextField:'M50 93 90 53H65V7H35V53H10Z',
+    dismissKeyboard:'M6 32 11 26H31Q34 26 35 21C39 5 61 5 65 21Q66 26 69 26H89L94 32V83L88 89H12L6 83Z',
+    doneFields:'M6 49 19 36 39 56 80 12 94 25 39 84Z'
   };
+  function artwork(id,d){
+    const frame='<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ';
+    if(!d)return frame+'viewBox="0 0 176 176"><defs><clipPath id="crop-'+id+'"><rect width="176" height="176"/></clipPath></defs><g clip-path="url(#crop-'+id+')"><image href="./assets/reader-controls-2968.webp" width="880" height="352"'+(id==='redoEdit'?' transform="translate(176 0) scale(-1 1)"':'')+'/></g></svg>';
+    const key='metal-'+id+'-', ref=name=>'url(#'+key+name+')';
+    const gradient=(name,stops,axes='x2="100%" y2="0%"')=>
+      '<linearGradient id="'+key+name+'" '+axes+'>'+stops.map(([at,c])=>'<stop offset="'+at+'%" stop-color="#'+c+'"/>').join('')+'</linearGradient>';
+    const rim=gradient('rim',[[0,'001a69'],[8,'008aff'],[14,'93f6ff'],[20,'0371ff'],[31,'002dba'],[41,'026fff'],[47,'9cf8ff'],[52,'0082ff'],[66,'002b91'],[81,'008aff'],[90,'99faff'],[95,'046cf6'],[100,'001d65']],'x1="4%" y1="0%" x2="80%" y2="92%"');
+    const core=gradient('core',[[0,'080b14'],[17,'353943'],[32,'14151a'],[48,'47484d'],[59,'222329'],[91,'0b0c11'],[100,'30313b']],'x1="0%" y1="0%" x2="76%" y2="100%"');
+    const steel=gradient('key',[[0,'ffffff'],[22,'a4a8b2'],[47,'f1ede9'],[79,'aaaab6'],[100,'676b74']],'x1="0%" y1="5%" x2="71%" y2="100%"');
+    const bolt='<radialGradient id="'+key+'bolt" cx=".38" cy=".28" r=".72"><stop stop-color="white"/><stop offset=".55" stop-color="#bbbbc2"/><stop offset=".82" stop-color="#373846"/><stop offset="1" stop-color="#969dad"/></radialGradient>';
+    const path=(stroke,width,fill,dy=0)=>'<path d="'+d+'" transform="translate(0 '+dy+')" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
+    const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+ref('bolt')+'" stroke="#060b11"/><circle cx="'+x+'" cy="'+y+'" r="1.2" fill="#161620"/>';
+    const cap=(x,y,w)=>'<rect x="'+x+'" y="'+(y+1.7)+'" rx="1.8" width="'+w+'" height="10" fill="#606068" stroke="#070710" stroke-width="2"/><rect x="'+x+'" y="'+y+'" rx="1.8" width="'+w+'" height="9" fill="'+ref('key')+'" stroke="#efeef3" stroke-width=".7"/>';
+    const keyboard=id==='dismissKeyboard';
+    const [x,y,w]=({previousField:[50,39,27],nextField:[50,59,27],dismissKeyboard:[50,23,21],doneFields:[39,62,25]})[id];
+    const skull='<svg x="'+(x-w/2)+'" y="'+(y-w*.75)+'" width="'+w+'" height="'+(w*1.5)+'" viewBox="162 91 120 180"><clipPath id="'+key+'relief"><path d="M165 153C163 78 280 75 278 153L273 172L278 197L259 214L242 249L232 262H210L197 249L182 214L165 197L170 172Z"/></clipPath><image clip-path="'+ref('relief')+'" href="./assets/theme-blue-2965/download.webp" width="444" height="444"/></svg>';
+    let detail='';
+    if(keyboard){
+      for(let i=0;i<5;i++)detail+=cap(17+i*14,40,11);
+      for(let i=0;i<6;i++)detail+=cap(12+i*13,54,10);
+      detail+=cap(20,68,60)+screw(13,33)+screw(87,33)+screw(13,82)+screw(87,82);
+    }else if(id==='doneFields')detail+=screw(19,49)+screw(80,25);
+    else detail+=screw(50,16)+screw(50,82);
+    return frame+'viewBox="0 0 100 100"><defs>'+rim+core+steel+bolt+'</defs>'+
+      path('#02091b',10,'#04113b',2)+path('#002878',9,'#001459',1.5)+
+      path(ref('rim'),8,'#020d2b')+path('#4dbaff',1.1,ref('core'))+
+      detail+skull+'</svg>';
+  }
   function decorate(){
+    const show=root.dataset.readerTools==='blue';
     for(const [id,d] of Object.entries(paths)){
       const button=document.getElementById(id);
-      if(!button||button.querySelector('.tool09'))continue;
-      const key='steel09'+id;
-      const origin={undoEdit:[18,15],redoEdit:[22,15],previousField:[20,17],nextField:[20,22],doneFields:[17,26]}[id]||[20,19];
-      const keyboard=id==='dismissKeyboard'?'<path d="M7 12h5m16 0h5M7 18h5m16 0h5M7 24h5m16 0h5M12 29h16" stroke="#bce6ff" stroke-width="2.5"/>':'';
-      button.insertAdjacentHTML('beforeend','<svg class="tool09" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="#f3fcff"/><stop offset=".3" stop-color="#1377cb"/><stop offset=".55" stop-color="#082760"/><stop offset=".8" stop-color="#1560ad"/><stop offset="1" stop-color="#a8e6ff"/></linearGradient></defs><path d="'+d+'" stroke="#9bdcff" stroke-width="1.4" stroke-linejoin="round" fill="url(#'+key+')"/>'+keyboard+'<g transform="translate('+origin.join(' ')+')"><path d="M-7 1Q-9-8 0-8T7 1L4 4V7H-4V4Z" fill="#deedf5" stroke="#040714" stroke-width="1.5"/><path d="M-6-3-1-1Q-3 4-6-3M6-3 1-1Q3 4 6-3M0 0-1.5 3H1.5Z" fill="#030720"/><path d="M-2 5v2m2-2v2m2-2v2" stroke="#1b2635"/></g></svg>');
+      if(!button)continue;
+      const current=button.querySelector(':scope > .cdq-metal-tool');
+      if(!show){current?.remove();continue}
+      if(current)continue;
+      const slot=document.createElement('span');
+      slot.className='cdq-metal-tool';
+      slot.setAttribute('aria-hidden','true');
+      slot.innerHTML=artwork(id,d);
+      button.append(slot);
     }
   }
   const vv=window.visualViewport;
@@ -454,6 +501,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   vv?.addEventListener('scroll',adjust);
   window.addEventListener('DOMContentLoaded',()=>{
     const observer=new MutationObserver(decorate);
+    observer.observe(root,{attributes:true,attributeFilter:['data-reader-tools']});
     for(const id of Object.keys(paths)){
       const b=document.getElementById(id);
       if(b)observer.observe(b,{childList:true});
@@ -513,8 +561,9 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;
+   if(useBlue&&button.matches('#previousField,#nextField,#dismissKeyboard,#doneFields,#undoEdit,#redoEdit'))continue;
    const key=action(button);if(!key)continue;
-   let icon=button.querySelector(':scope > svg:not([data-file-artwork],.tool09),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
+   let icon=button.querySelector(':scope > svg:not([data-file-artwork]),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
    if(!icon&&/^[×✕Xx+−–✎⚙★☆↻←]+$/.test(button.textContent.trim())){icon=document.createElement('span');button.replaceChildren(icon);}
    if(!icon&&button.firstChild?.nodeType===Node.TEXT_NODE&&/^\s*[←↻★☆⚙×✕+−–]\s+/.test(button.firstChild.nodeValue)){const label=button.firstChild;label.nodeValue=' '+label.nodeValue.replace(/^\s*[←↻★☆⚙×✕+−–]\s+/,'');icon=document.createElement('span');button.insertBefore(icon,label);}
    if(!icon&&['photo','import','scanner','history','inventory','price'].includes(key)){icon=document.createElement('span');if(button.firstChild?.nodeType===Node.TEXT_NODE)button.firstChild.nodeValue=button.firstChild.nodeValue.replace(/^\s*[📷▧▥◇◷]\s*/u,'');button.prepend(icon);}

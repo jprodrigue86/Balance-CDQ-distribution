@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.09" data-cdq-pc-release="fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435">
+<html data-cdq-pc-version="30.10" data-cdq-pc-release="1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7">
 <head><style>@layer cdqSeasonalArt,cdqPersonalColors;</style>
 <script src="./desktop-boot-v2676.js"></script>
 <link rel="stylesheet" href="./pc-modele5.css">
@@ -964,7 +964,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.09-pc-terrain">
+<meta name="cdq-package-build" content="30.10-pc-terrain">
 
 
 <script id="cdqBridgeV23">
@@ -1019,7 +1019,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.09-pc-terrain'
+    build:'30.10-pc-terrain'
   });
 }
 
@@ -1032,7 +1032,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.09-pc-terrain'
+        build:'30.10-pc-terrain'
       });
     }
   } catch(e) {}
@@ -2051,9 +2051,6 @@ body.light .drive-trash-button{
   justify-content:space-between;
 
   background:#272b30;
-
-  border-radius:11px;
-
   padding:13px 15px;
 
   cursor:pointer;
@@ -2108,8 +2105,7 @@ html.android .folder-delete-button{
 .folder-content{
   display:none;
 
-  padding-left:12px;
-  padding-top:8px;
+  padding:0;
 }
 
 .folder.open > .folder-content{
@@ -2980,7 +2976,7 @@ body{background:linear-gradient(180deg,#071421 0%,#081a28 100%);color:var(--pro-
 .file-tools{display:flex;gap:7px;margin:8px 0;align-items:center;}.file-search-wrap{flex:1;min-width:0;position:relative;}.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:21px;color:#9fb6cc;pointer-events:none;}.file-search-input,.file-filter{width:100%;height:44px;border:1px solid #31516a;border-radius:12px;background:#10273b;color:#fff;font-size:14px;}.file-search-input{padding:0 12px 0 38px;}.file-filter{width:92px;padding:0 8px;}.recent-filter-button{height:44px;padding:0 10px;border:1px solid #31516a;border-radius:12px;background:#10273b;color:#d9e7f3;font-weight:700;}.recent-filter-button.active{background:#0b5fb4;border-color:#168cff;color:white;}
 .selection-bar{min-height:44px!important;padding:7px 9px!important;border-radius:11px!important;margin:7px 0!important;background:#0d2133!important;border:1px solid #28465f!important;}.select-all-label{font-size:13px!important;gap:7px!important;}.file-count{font-size:12px!important;color:#a9bfd3!important;}
 #filesContainer{border:1px solid #24445d;border-radius:13px;overflow:hidden;background:#081b2a;}.file-row{min-height:54px!important;padding:5px 7px!important;margin:0!important;border-radius:0!important;border:0!important;border-bottom:1px solid #1d3b52!important;background:#0a1e2e!important;gap:7px!important;}.file-row:last-child{border-bottom:0!important;}.file-icon{width:31px!important;min-width:31px!important;height:31px!important;}.file-info{min-width:0!important;}.file-name{font-size:13px!important;line-height:1.15!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.file-date{font-size:10.5px!important;margin-top:2px!important;color:#8fa7bb!important;}.file-actions{gap:3px!important;flex-shrink:0!important;}.action-button{width:36px!important;min-width:36px!important;height:36px!important;padding:0!important;border-radius:9px!important;display:grid!important;place-items:center!important;background:#10283b!important;border:1px solid #284b67!important;color:#dbe9f5!important;}.action-label{display:none!important;}.action-icon{font-size:17px!important;line-height:1!important;}.file-check{width:20px!important;height:20px!important;min-width:20px!important;}
-.folder{margin:0!important;border-top:1px solid #24445d!important;}.folder-header{min-height:46px!important;padding:8px 10px!important;background:#10283b!important;font-size:13px!important;}.folder-content{background:#071a29!important;}
+.folder{margin:0!important;}.folder-header{min-height:46px!important;padding:8px 10px!important;background:#10283b!important;font-size:13px!important;}.folder-content{background:#071a29!important;}
 .send-area{position:sticky;bottom:74px;z-index:100;margin:10px 0 4px!important;}.send-button{min-height:76px!important;border-radius:13px!important;font-size:16px!important;font-weight:900!important;background:linear-gradient(180deg,#1593ff,#006be6)!important;box-shadow:0 8px 24px rgba(0,107,230,.32)!important;}.send-summary{padding:10px 12px;margin-bottom:10px;border:1px solid #31516a;border-radius:11px;background:#0e2538;color:#dce9f4;font-size:13px;}.send-summary strong{font-size:15px;color:white;}.send-summary ul{margin:6px 0 0 18px;padding:0;max-height:130px;overflow:auto;}
 .bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:500;width:min(100%,1080px);height:68px;padding:6px 8px max(6px,var(--cdq-content-safe-bottom,env(safe-area-inset-bottom)));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:rgba(5,18,29,.96);border-top:1px solid #2a465e;backdrop-filter:blur(14px);}.bottom-nav-item{border:0;border-radius:10px;background:transparent;color:#b9cad8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;}.bottom-nav-item small{font-size:10px;}.bottom-nav-item.active{background:#0d4f8f;color:#fff;}.brand-footer{display:flex;align-items:center;gap:8px;justify-content:center;color:#f6f6f6;margin:12px 0 4px;font-size:12px;}.brand-footer span{height:2px;flex:1;max-width:100px;background:#ed1b2f;}.brand-footer em{font-family:cursive;font-style:italic;white-space:nowrap;}.message{margin-bottom:8px!important;}
 @media(max-width:600px){.container{padding:8px 8px 88px!important;}.app-header{grid-template-columns:66px 1fr auto;gap:8px;padding:8px;border-radius:15px;}.cdq-header-logo{width:60px;height:60px;}.app-header-copy h1{font-size:20px;}.app-subtitle{font-size:11px;}.header-actions{display:none;}.top-bar{grid-template-columns:minmax(0,1fr) 112px;gap:6px;}.open-client-folder-button{padding:0 7px;font-size:11.5px;}.company-reset-button{width:42px!important;min-width:42px!important;}.quick-buttons{gap:5px!important;}.quick-button{min-height:56px!important;padding:5px 2px!important;}.quick-icon{font-size:19px!important;height:21px!important;line-height:21px!important;}.quick-icon svg{width:21px!important;height:21px!important;}.quick-name{font-size:10px!important;}.file-tools{gap:5px;}.file-filter{width:76px;font-size:12px;}.recent-filter-button{padding:0 7px;font-size:11px;}.action-button{width:32px!important;min-width:32px!important;height:32px!important;}.action-icon{font-size:15px!important;}.file-row{min-height:50px!important;}.file-name{font-size:12.5px!important;}.client-info-bar{padding:7px 8px;}.client-stats{font-size:10.5px;}}
@@ -6659,17 +6655,39 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 @layer cdqPersonalColors {
  #filesContainer :is(.folder-name,.folder-name-text,.file-name) {min-width:0;overflow-wrap:anywhere}
  #filesContainer .cdq-opening-spinner-v2781 {display:none!important}
- #cdqUndoToast {display:none!important}
- #cdqSendPendingRowV2892:has(#cdqUndoToast.show){display:grid!important;grid-template-columns:minmax(0,1fr);position:relative}
- #cdqSendPendingRowV2892 #cdqUndoToast.show {
-   display:flex!important;position:static!important;width:100%!important;max-width:none!important;margin:0!important;
-   transform:none!important;align-items:center!important;gap:6px;justify-content:space-between!important;
-   font:600 13px/1.24 system-ui!important;padding:0 9px 5px!important;box-sizing:border-box!important;order:3;
-   background:transparent!important;box-shadow:none!important;border:0!important;pointer-events:auto
+ /* The undo action and the open-tasks button are siblings with separate hits. */
+ #cdqUndoToast,#cdqUndoText {display:none!important}
+ #cdqSendPendingRowV2892 {position:relative!important;--undo-width:78px}
+ html:root body #cdqSendPendingRowV2892>#cdqUndoToast.show {
+   display:flex!important;position:absolute!important;inset:4px 6px 4px auto!important;
+   width:var(--undo-width)!important;height:auto!important;min-height:0!important;max-width:none!important;
+   margin:0!important;padding:0!important;align-items:center!important;justify-content:center!important;
+   box-sizing:border-box!important;border:0!important;box-shadow:none!important;background:none!important;
+   pointer-events:auto!important;transform:none!important;opacity:1!important;z-index:3!important;transition:none!important
  }
- #cdqSendPendingRowV2892 #cdqUndoToast.show button {width:auto!important;min-width:70px!important;flex:0 0 auto!important;padding:5px 9px!important}
- #cdqSendPendingRowV2892 #cdqUndoText {flex:1 1 auto!important;min-width:0!important;font-size:13px!important}
- #cdqSendPendingRowV2892:has(#cdqUndoToast.show) :is(.cdq-task-idle-v2967,#cdqGlobalProgressV2293){display:none!important}
+ html:root body #cdqSendPendingRowV2892>#cdqUndoToast.show button{
+   background:color-mix(in srgb,var(--cdq-personal-frame,#1639c6) 24%,#101722)!important;
+   border:1px solid var(--cdq-personal-frame,#315b85)!important;border-radius:8px!important;
+   padding:0 4px!important;margin:0!important;box-sizing:border-box!important;
+   height:100%!important;min-height:0!important;max-height:44px!important;width:100%!important;
+   min-width:0!important;color:var(--cdq-ink,#fff)!important;font:700 13px/1.15 system-ui!important;
+   white-space:nowrap!important;cursor:pointer
+ }
+ html:root body #cdqSendPendingRowV2892:has(>#cdqUndoToast.show)>#cdqSendPendingOpenV20261112{
+   padding-inline-end:calc(var(--undo-width) + 12px)!important;
+   grid-template-columns:minmax(0,1fr) auto!important
+ }
+ html:root body #cdqSendPendingRowV2892:has(>#cdqUndoToast.show)>#cdqSendPendingOpenV20261112[data-working=true]{
+   padding-inline-end:calc(var(--undo-width) + 38px)!important
+ }
+ html:root body #cdqSendPendingRowV2892:has(>#cdqUndoToast.show)>#cdqSendPendingOpenV20261112[data-working=true]::after{
+   right:calc(var(--undo-width) + 12px)!important;width:20px!important;height:20px!important;box-sizing:border-box!important
+ }
+ html:root body #cdqSendPendingRowV2892:has(>#cdqUndoToast.show) :is(.cdq-task-idle-v2967,.cdq-progress-label){
+   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important
+ }
+ #filesContainer .file-row:has(.file-pending-v2708:not([hidden])) .file-date{display:none!important}
+ #filesContainer .file-row:has(.file-pending-v2708:not([hidden])) .file-actions:empty{display:none!important}
  #cdqSendPendingRowV2892 .cdq-task-idle-v2967:not([hidden]),#cdqSendPendingRowV2892 .cdq-progress-label{
    white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;max-height:none!important
  }
@@ -6684,9 +6702,6 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 
 @layer cdqPersonalColors{
  #cdqSendPendingRowV2892[data-authorized="false"]{display:none!important}
- #cdqSendPendingRowV2892:has(#cdqUndoToast.show) #cdqSendPendingOpenV20261112{min-height:26px!important;padding-block:3px!important}
- #cdqSendPendingRowV2892:has(#cdqUndoToast.show) #cdqSendPendingOpenV20261112::after{display:none!important}
- #cdqSendPendingRowV2892 #cdqUndoToast.show button{margin-inline-start:auto!important}
 
 }
 @layer cdqPersonalColors {
@@ -6756,12 +6771,31 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
   & #cdqCatalogPageV2721 .cdq-compact-row small{margin-inline-start:auto;font-size:.88em!important}
   & #cdqCatalogPageV2721 .cdq-compact-row::after{content:"›";font-size:21px;line-height:1}
   & #cdq-settings-panel-appearance:not([hidden]){
-    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))!important;
-    grid-auto-flow:row dense!important;gap:14px!important;align-items:start!important
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important
   }
-  & #cdq-settings-panel-appearance>*{margin:0!important;min-width:0!important;max-width:none!important;grid-column:auto!important}
-  & #cdq-settings-panel-appearance>[data-cursor-options]{grid-column:1/-1!important}
-  & .cdq-cursor-choices{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  & #cdq-settings-panel-appearance>*{
+    margin:0!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;
+    max-width:none!important;flex:0 0 auto!important
+  }
+  & #cdq-settings-panel-appearance>.cdq-appearance-tabs{
+    display:flex!important;flex-wrap:wrap;gap:7px;padding:3px!important;border:0!important;
+    box-shadow:none!important;background:none!important
+  }
+  & .cdq-appearance-tabs>button{
+    flex:1 1 auto!important;min-height:40px!important;width:auto!important;height:auto!important;
+    padding:9px 13px!important;border:1px solid var(--pc-controls)!important;
+    background:#101010!important;color:var(--cdq-ink,#fff)!important;border-radius:9px!important;
+    font:600 14px/1.25 system-ui!important;white-space:normal!important;cursor:pointer
+  }
+  & .cdq-appearance-tabs>button:is(:hover,[aria-selected=true]){
+    background:color-mix(in srgb,var(--pc-controls) 30%,#101010)!important
+  }
+  & #cdq-settings-panel-appearance>[data-appearance-panel][hidden]{display:none!important}
+  & .cdq-cursor-choices{
+    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))!important;
+    gap:10px!important;align-items:stretch!important
+  }
+  & .cdq-cursor-choices>button{min-width:0!important;width:100%!important;height:auto!important;white-space:normal!important}
   & #cdqPcHomeControls #cdqSendPendingRowV2892:not([hidden]){
     grid-area:1/1/2/3!important;min-width:0!important;max-width:none!important;
     width:100%!important;justify-self:stretch!important;align-self:center!important;margin:0!important;height:auto!important
@@ -6780,7 +6814,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
     display:grid!important;grid-template-columns:var(--cdq-columns)!important;
     align-items:center!important;padding-inline:10px!important;gap:5px!important;box-sizing:border-box!important
   }
-  & #cdqPcFileColumns{margin-right:var(--list-scroll09,0px)!important}
+  & #cdqPcFileColumns{padding-inline-end:calc(10px + var(--cdq-list-gutter,0px))!important}
   & #cdqPcFileColumns>button:not(:first-child),& #filesContainer :is([data-cdq-column],.file-date,.cdq-pc-file-type){
     text-align:center!important;justify-self:stretch!important;justify-content:center!important;min-width:0!important;width:auto!important;
     margin:0!important;padding-inline:0!important;white-space:normal!important;overflow-wrap:anywhere!important
@@ -6807,11 +6841,9 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
  }
  html.cdq-desktop-v2676 body #filesContainer .file-row>.cdq-file-state-v2782>.cdq-save-slot-v2782{grid-column:1!important}
  html.cdq-desktop-v2676 #cdqPcHomeHeading [data-pc-clear-client]{align-self:center!important;width:var(--head-art09)!important;height:var(--head-art09)!important;margin-block:0!important}
- html.cdq-desktop-v2676 body #cdqPcFileColumns{width:calc(100% - var(--list-scroll09,0px))!important}
  html.cdq-desktop-v2676 #cdqPcFileColumns>span:not(:first-child){text-align:center!important}
  html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingOpenV20261112[data-working=true]::after{display:block!important;pointer-events:none}
  html.cdq-desktop-v2676 #cdqPcHomeControls #cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-label{white-space:normal!important;line-height:1.22!important}
- html.cdq-desktop-v2676 body #cdqSendPendingRowV2892:has(#cdqUndoToast.show){grid-template-rows:auto auto!important}
  @media(max-width:900px){
   html.cdq-desktop-v2676 body #filesContainer{--step:22px}
   html.cdq-desktop-v2676 body .container{--cdq-columns:minmax(115px,1fr) repeat(2,minmax(49px,10%)) minmax(48px,9%) minmax(44px,8%) minmax(68px,12%) minmax(44px,8%) 34px!important}
@@ -6832,6 +6864,21 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
    }
  }
 }
+
+@layer cdqSeasonalArt {
+ @media(min-width:641px) and (max-width:1160px) {
+  html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
+  :is(#cdqTopActionsV2204,#cdqClientActionsV2640) >
+  button:is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):not([hidden]) {
+    flex-direction:column!important;gap:2px!important;padding:3px 1px!important;
+    --tile-icon09:29px!important;--m5-art:29px!important;
+    &>span:last-child:not(:first-child){
+      width:100%!important;inline-size:100%!important;max-width:100%!important;max-inline-size:100%!important;
+      font:700 11px/1.1 Arial,sans-serif!important;text-align:center!important;text-wrap:balance!important
+    }
+  }
+ }
+}
 </style>
 <script>(() => {
  const start=()=>{
@@ -6845,9 +6892,9 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
    const refresh=()=>{
      frame=0;
      const desktop=document.documentElement.classList.contains('cdq-desktop-v2676');
-     const width=files.clientWidth, limit=desktop?Math.max(64,width*.35-125):Math.max(52,width*.32);
+     const width=files.clientWidth, limit=desktop?Math.max(130,width*.35-88):Math.max(52,width*.32);
      const cols=document.getElementById('cdqPcFileColumns');
-     if(cols)set(cols,'--list-scroll09',Math.max(0,files.offsetWidth-width-2)+'px');
+     if(cols)set(cols,'--cdq-list-gutter',Math.max(0,files.offsetWidth-width)+'px');
      const rows=new Map(), active=new Set();
      for(const el of files.querySelectorAll('.folder')){
        const group=el.parentElement, parent=group.matches('.folder-content')?group.parentElement:null;
@@ -10683,8 +10730,8 @@ function creerLigneFichier(fichier){
 
   const date = document.createElement("div");
   date.className = "file-date";
-  if (fichier.dateModification || fichier._cdqPendingSaveV2660&&fichier._cdqLocalSavedAtV2772) {
-    date.textContent = fichier._cdqPendingSaveV2660&&fichier._cdqLocalSavedAtV2772 ? "Sur cet appareil — " + new Date(fichier._cdqLocalSavedAtV2772).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}) + " · en attente Drive" : "Modifié le " + formaterDate(fichier.dateModification);
+  if (fichier.dateModification && !fichier._cdqPendingSaveV2660) {
+    date.textContent = "Modifié le " + formaterDate(fichier.dateModification);
   }
   info.appendChild(nom);
   info.appendChild(date);
@@ -12842,7 +12889,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.09-pc-terrain";
+  const CDQ_BUILD = "30.10-pc-terrain";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -12894,9 +12941,9 @@ function changerMode(){
       const t=document.createElement("div");
       t.id="cdqUndoToast";
       t.className="cdq-undo-toast";
-      t.innerHTML='<span id="cdqUndoText">Élément supprimé.</span><button type="button">ANNULER</button>';
+      t.innerHTML='<span id="cdqUndoText">Élément supprimé.</span><button type="button" aria-label="Annuler la dernière suppression">Annuler</button>';
       t.querySelector("button").onclick=cdqUndoDelete;
-      document.body.appendChild(t);
+      (document.getElementById("cdqSendPendingRowV2892")||document.body).appendChild(t);
     }
 
     cdqCreateModal("cdqFavoritesModal","★ Favoris");
@@ -16060,7 +16107,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.09-pc-terrain";
+const CDQ_V19_BUILD = "30.10-pc-terrain";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19012,10 +19059,10 @@ function installPendingReportMenuV2731(row, options){
  const document=row.ownerDocument,host=document.defaultView,actions=row.querySelector('.file-actions');
  if(!actions)return null;
  let current=options,menu=null;
- const button=document.createElement('button');button.type='button';button.className='cdq-pending-menu-button-v2731';button.textContent='⋮';button.title='Actions du rapport en attente';button.setAttribute('aria-label',button.title);button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');
- function close(focus=false){if(!menu)return;menu.remove();menu=null;button.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keydown,true);host.removeEventListener('resize',hide);host.removeEventListener('scroll',hide,true);host.removeEventListener('cdq:access-state-v2527',hide);host.removeEventListener('cdq:drive-cleared-v2632',hide);if(focus&&button.isConnected)button.focus();}
+ const cloud=()=>row.querySelector('.file-pending-v2708');
+ function close(focus=false){if(!menu)return;menu.remove();menu=null;cloud()?.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',keydown,true);host.removeEventListener('resize',hide);host.removeEventListener('scroll',hide,true);host.removeEventListener('cdq:access-state-v2527',hide);host.removeEventListener('cdq:drive-cleared-v2632',hide);if(focus)row.querySelector('.file-pending-v2708:not([hidden])')?.focus();}
  const hide=()=>close();
- function outside(event){if(!menu?.contains(event.target)&&!button.contains(event.target))close();}
+ function outside(event){if(!menu?.contains(event.target)&&!cloud()?.contains(event.target))close();}
  function keydown(event){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close(true);}}
  function show(event){
   event?.preventDefault();event?.stopImmediatePropagation();
@@ -19025,15 +19072,15 @@ function installPendingReportMenuV2731(row, options){
   menu=document.createElement('div');menu.className='cdq-pending-menu-v2731';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Actions du rapport en attente');menu.cdqClosePendingV2731=close;
   const retire=document.createElement('button');retire.type='button';retire.textContent=row.dataset.cdqLocalReportV2713?'Retirer le rapport en attente':'Retirer du hors ligne';retire.setAttribute('role','menuitem');retire.setAttribute('aria-label',retire.textContent);
   retire.onclick=event=>{event.preventDefault();event.stopPropagation();const action=current;close();Promise.resolve().then(()=>{if(action.canWrite()&&row.isConnected)return action.retire();}).catch(action.reportError);};
-  menu.append(retire);document.body.append(menu);button.setAttribute('aria-expanded','true');
-  const rect=button.getBoundingClientRect(),width=menu.getBoundingClientRect().width||240,height=menu.getBoundingClientRect().height||52;
+  menu.append(retire);document.body.append(menu);cloud()?.setAttribute('aria-expanded','true');
+  const rect=(row.querySelector('.file-pending-v2708:not([hidden])')||row).getBoundingClientRect(),width=menu.getBoundingClientRect().width||240,height=menu.getBoundingClientRect().height||52;
   menu.style.left=Math.max(8,Math.min(rect.right-width,host.innerWidth-width-8))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+4,host.innerHeight-height-8))+'px';
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',keydown,true);host.addEventListener('resize',hide);host.addEventListener('scroll',hide,true);host.addEventListener('cdq:access-state-v2527',hide);host.addEventListener('cdq:drive-cleared-v2632',hide);retire.focus();
  }
  function context(event){if(!current.canWrite())return;show(event);}
  function keyboard(event){if(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey)show(event);}
- button.onclick=show;row.addEventListener('contextmenu',context,true);row.addEventListener('keydown',keyboard,true);actions.append(button);
- const api={update(value){current=value;button.hidden=!current.canWrite();if(button.hidden)close();},remove(){close();button.remove();row.removeEventListener('contextmenu',context,true);row.removeEventListener('keydown',keyboard,true);delete row.cdqPendingMenuV2731;}};
+ row.addEventListener('contextmenu',context,true);row.addEventListener('keydown',keyboard,true);
+ const api={show,update(value){current=value;if(!current.canWrite())close();},remove(){close();row.removeEventListener('contextmenu',context,true);row.removeEventListener('keydown',keyboard,true);delete row.cdqPendingMenuV2731;}};
  row.cdqPendingMenuV2731=api;api.update(options);return api;
 }
 
@@ -20683,7 +20730,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.09-pc-terrain";
+const CDQ_V20_BUILD = "30.10-pc-terrain";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -21536,7 +21583,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.09-pc-terrain";
+const CDQ_V21_BUILD = "30.10-pc-terrain";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -25442,6 +25489,78 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     }, true);
   }
 
+// The outer settings panel is rebuilt on each opening. Keep its live controls and handlers.
+function organizeAppearance(panel) {
+  const sections = [
+    ['personal','Personnaliser','[data-personal-entry]'],
+    ['calendar','Fêtes et anniversaires','[data-season-card]'],
+    ['palette','Thème','.cdq-display-group'],
+    ['background','Fond de l’application','.cdq-background-picker-v2793'],
+    ['pointer','Curseur de souris','[data-cursor-options]']
+  ];
+  const bar=document.createElement('div');
+  bar.className='cdq-appearance-tabs';
+  bar.setAttribute('role','tablist');
+  bar.setAttribute('aria-label','Réglages du thème');
+  panel.prepend(bar);
+  let current='personal', interacted=false;
+  function select(key,focus=false) {
+    current=key;
+    for(const button of bar.children){
+      const chosen=button.dataset.appearanceTab===key;
+      button.setAttribute('aria-selected',String(chosen));
+      button.tabIndex=chosen?0:-1;
+      const content=panel.querySelector('#'+button.getAttribute('aria-controls'));
+      if(content)content.hidden=!chosen;
+      if(chosen&&focus)button.focus({preventScroll:true});
+    }
+    panel.scrollTop=0;
+  }
+  function reconcile() {
+    // Only an already-authorized calendar card can supply the corresponding tab.
+    const present=sections.map(([key,title,selector])=>[key,title,panel.querySelector(':scope > '+selector)]).filter(row=>row[2]);
+    const keys=present.map(row=>row[0]);
+    if(!keys.length)return;
+    if(panel.firstElementChild!==bar)panel.prepend(bar);
+    const signature=keys.join(' ');
+    const changed=bar.dataset.panels!==signature;
+    const focused=bar.contains(document.activeElement);
+    if(changed){bar.replaceChildren();bar.dataset.panels=signature}
+    for(const [key,title,node] of present){
+      const id=node.id||'cdq-appearance-'+key;
+      node.id=id;
+      node.dataset.appearancePanel=key;
+      node.setAttribute('role','tabpanel');
+      node.setAttribute('aria-labelledby',id+'-tab');
+      if(changed){
+        const button=document.createElement('button');
+        button.id=id+'-tab';
+        button.type='button';
+        button.textContent=title;
+        button.dataset.appearanceTab=key;
+        button.setAttribute('role','tab');
+        button.setAttribute('aria-controls',id);
+        button.onclick=()=>{interacted=true;select(key)};
+        bar.append(button);
+      }
+      node.hidden=key!==current;
+    }
+    if(changed||!keys.includes(current))select(interacted&&keys.includes(current)?current:keys[0],focused);
+  }
+  bar.onkeydown=e=>{
+    const buttons=Array.from(bar.children), i=buttons.indexOf(e.target);
+    if(i<0)return;
+    const n=buttons.length, target={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key];
+    if(!Number.isInteger(target))return;
+    e.preventDefault();interacted=true;
+    select(buttons[target].dataset.appearanceTab,true);
+  };
+  // Personalization, calendar, wallpaper and cursor are mounted independently.
+  // Observe the immediate children only and do not move the cards themselves.
+  new MutationObserver(reconcile).observe(panel,{childList:true});
+  queueMicrotask(reconcile);
+}
+
   window.cdqOrganizeSettings = function (modal) {
     const container = modal.querySelector('.cdq-settings-v2294');
     const accountCard = modal.querySelector('#cdqDefaultGoogleStatusV2294').closest('section');
@@ -25511,6 +25630,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
       if (note) note.textContent = text;
     });
 
+    organizeAppearance(panels.appearance);
     tabs.firstChild.click();
     modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-label', 'Réglages');
     if (!modal.dataset.cdqCategoryNavigation) {
@@ -26017,7 +26137,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.09-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='30.10-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -27459,6 +27579,12 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
    badge.onclick=e=>{e.preventDefault();e.stopPropagation();retry();};if(!badge.cdqRetryGuardV2784){badge.cdqRetryGuardV2784=true;for(const event of ['pointerdown','keydown'])badge.addEventListener(event,e=>e.stopPropagation());}
    badge.hidden=!(pending||error);
    if(pending||error)window.cdqInstallPendingReportMenuV2731?.(row,id);else row.cdqPendingMenuV2731?.remove();
+   const canOpen=pending&&!error&&row.cdqPendingMenuV2731&&['admin','technicien'].includes(utilisateurCourantRole);
+   if(canOpen){
+     badge.tabIndex=0;badge.setAttribute('role','button');badge.setAttribute('aria-haspopup','menu');
+     badge.setAttribute('aria-label',badge.title+' Actions du rapport en attente');
+     badge.onclick=event=>row.cdqPendingMenuV2731?.show(event);
+   }else badge.removeAttribute('aria-haspopup');
    const green=$('.file-today-done-badge',row);if(green)green.hidden=pending||!!error||!(cdqFichierModifieAujourdhui(found?.dateModification)||cdqFichierModifieAujourdhui(found?._cdqSavedAtV2708));
    cdqFileStateSlotV2782(row);window.cdqRowLoading23?.paint(row,id);
   }
@@ -28122,7 +28248,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 <style id="cdqSendPendingStyleV20261112">
 /* The same blue frame as the task strip, limited to the seven client actions. */
 :root body :is(#cdqTopActionsV2204, #cdqClientActionsV2640) > :is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]){
-  border-color:#315b85!important;outline:1px solid #315b85;outline-offset:-1px;
+  border-color:var(--pc-controls)!important;
 }
 :root body :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > :is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):focus-visible{outline:2px solid #69b6ff;outline-offset:2px}
 #cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968{display:grid;gap:4px;margin:8px 0 9px}

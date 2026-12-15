@@ -9,7 +9,6 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & #cdqPcHomeControls :where(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not(:disabled):not([aria-disabled=true]):hover {background-color:#1b1b1b!important;border-color:#407fba!important}
   & #cdqPcHomeControls :where(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:is(:disabled,[aria-disabled=true]) {opacity:.72!important;cursor:default!important}
   & #cdqPcHomeControls :where(#cdqTopActionsV2204,#cdqClientActionsV2640)>button>span:last-child:not(:first-child){max-width:87px!important}
-  & .m5-files {background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--cdq-pc-row-min) - 1px),#222426 calc(var(--cdq-pc-row-min) - 1px) var(--cdq-pc-row-min));background-position:0 41px}
   /* applyRowsV2631 publie le padding/gap inline via ces variables. Le gabarit des
      colonnes et celui des lignes doivent avoir la même origine, y compris après tri. */
   & #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row) {--cdq-row-rowMin-v2631:var(--cdq-pc-row-min)!important;--cdq-row-rowLeft-v2631:15px!important;--cdq-row-rowRight-v2631:15px!important;--cdq-row-rowGap-v2631:9px!important}

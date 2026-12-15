@@ -1,13 +1,13 @@
 {
-  "authenticatedDriveCoverage": "Rapport Plancher fictif sous Windows avant la retouche visuelle des dossiers, révision 1 confirmée, réouverture et relecture indépendante dans Drive.",
-  "authenticatedDriveTested": true,
-  "build": "30.09-pc-terrain",
-  "buildRunId": 49455177561,
+  "authenticatedDriveCoverage": "",
+  "authenticatedDriveTested": false,
+  "build": "30.10-pc-terrain",
+  "buildRunId": 49467208922,
   "candidateOnly": false,
   "derivationBase": {
-    "archiveSha256": "49c125d49d1dbb7f780a11b82126dacfee237acfb230f7e72af5f6b8cb56337f",
-    "release": "25bfb8ae0a9817258a79d875cb5bb1849f5752a737ecb4df3f555593992f46ab",
-    "version": "30.07"
+    "archiveSha256": "fddccd7699baf51a85d79b3bd8064b27744101b06c2d9075853d5ca230d60573",
+    "release": "fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435",
+    "version": "30.09"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -41,92 +41,50 @@
   },
   "patchScope": {
     "changedSourceFiles": [
-      "Installer-PC-plein-ecran.cmd",
       "Selector.html",
-      "assets/reader-opening-v2753/camion-eb5d1831c700c5504475569259659b4fe2135fb1e9cab525709029e931bc1f1d.pdf",
-      "assets/reader-opening-v2753/chariot-a76c3b0137a7293e0a449d785e229e78f2e95659011a7790d06b889786d34cba.pdf",
-      "assets/reader-opening-v2753/convoyeur-ee925e3e6c6a7e2e02cbe65c05aac2e751a33cb01f718a8dbf78611fe5f4b20d.pdf",
-      "assets/reader-opening-v2753/cuve4-8eb1087988f626a5dbf37c74704771cc9189d96ab37ed463f900c589db60964e.pdf",
-      "assets/reader-opening-v2753/multitete-9860b8fa5a0d6fa33eb8a405be747b161a5146f3ceb4205c8f3e8b84183b4766.pdf",
-      "assets/reader-opening-v2753/plancher-f2574ffc4c1ef04d36e89772f1a3bdd98180a0cf010e790eb45a2a3c7d104276.pdf",
-      "assets/reader-opening-v2753/poids-c36c1032d81ad0c3b147974331499905e820cf2fb1dea721e31340deeef50f8f.pdf",
-      "assets/reader-opening-v2753/precision-7b5906bfc97565d784ef98a6a492381a55f821b9e63775b09b92989d72367202.pdf",
-      "assets/reader-opening-v2753/suspendue-ac2ec3674e472625a972370284c28c1a7caea8482dc3b07cf27e67a5e6d3904c.pdf",
-      "assets/reader-opening-v2753/table-deaa4c1c8bf09aef559dbf1bb976c6946aa8b97db98b60a9da1cf7c38f5164e8.pdf",
-      "assets/reader-opening-v2753/trackscale-526375977552e456e1db3f85defeaf5c499d53881624060602322fc21a8df4bc.pdf",
-      "assets/reader-opening-v2753/train-b97b2d464c2be711c949613eb641c9724672d195d98c2d2c4fae56f3f10a6d96.pdf",
-      "assets/reader-opening-v2753/tremie4-dd32d85cb84bfc370997162eec134b25be3b508b680bbceefd9e0a4b74e708c0.pdf",
-      "assets/themes/home-3002/frost-corner.webp",
-      "assets/themes/home-3003/silk-actions.webp",
-      "assets/themes/home-3003/silk-dock.webp",
-      "assets/themes/scenes-3000/spider.webp",
-      "icons/icon-heavy-v3-192.png",
-      "icons/icon-heavy-v3-512.png",
+      "desktop-columns.mjs",
+      "desktop-workspace-v2688.css",
       "index.html",
       "installer.html",
-      "manifest.webmanifest",
-      "offline-templates-v2636.mjs",
-      "pdf-fill-client-v2523.mjs",
-      "reader-bundled-opening-manifest-v2753.mjs",
-      "reader-host-v2525.mjs",
-      "reader-interactions-v2525.mjs",
+      "pc-modele5-etats.css",
+      "pc-modele5.css",
       "reader-v2525.html",
-      "reader-v2525.mjs",
-      "theme-blue-v2965.js"
+      "theme-blue-v2965.js",
+      "workspace-v2638.css"
     ],
-    "removedFiles": [
-      "assets/music-wall-android-v2523.webp",
-      "assets/music-wall-android-v2662.webp",
-      "assets/music-wall-android-v2663.webp",
-      "assets/music-wall-v2662-retouche.txt",
-      "assets/music-wall-v2663-retouche.txt",
-      "assets/music-wall-v2667-retouche.txt",
-      "assets/reader-opening-v2753/camion-274ff0aa849f99c5557143c4e135ba35a94cfa0037f50fe4a96df06d0778116b.pdf",
-      "assets/reader-opening-v2753/chariot-bcd41abd78f89a8ac696e10fb65636f131e245cc16002157a702ad138787125d.pdf",
-      "assets/reader-opening-v2753/convoyeur-fa294e35669a3fe25ddc09749f1eeb4ea45031fc35bef530fbf9ace2c0c2bd9a.pdf",
-      "assets/reader-opening-v2753/cuve4-c49ec6575f3b9310860d256936a227491fd2b95b2b50251aa8d4fd7222ab5145.pdf",
-      "assets/reader-opening-v2753/multitete-c3614b561455754b3b092a29a0fc311b9262bc10ba25a5c6a7e499b1c1363d9b.pdf",
-      "assets/reader-opening-v2753/plancher-040294410a71debdc694ae7671d76c0423307e7ff95a23a08227efcd1b3e2b68.pdf",
-      "assets/reader-opening-v2753/poids-d3528bb153775b49ac7385dfa643bc5a0b475bc187266d1a04f9f7e48fc5d7d2.pdf",
-      "assets/reader-opening-v2753/precision-bafca21dfb45bb5180e3341a628bd0fff6ce96f32aeeeeae2f321100078f057a.pdf",
-      "assets/reader-opening-v2753/suspendue-38694034b8af8038180f1e9cc9fad1cd6e324a898b63cfeff539da70b796279c.pdf",
-      "assets/reader-opening-v2753/table-8015e2c32118b6683f0aaa51844483d62fcaf9d951acb4f1d4804b9576b66071.pdf",
-      "assets/reader-opening-v2753/trackscale-8b95857c69ae4ab62cb678c37583a7b9a66384f10de84de285ea548515c806fc.pdf",
-      "assets/reader-opening-v2753/train-c47f4dcfcc60dd5d6f42d6f484dd42fbb34b79827e8649e0bdb2f724805cc6b2.pdf",
-      "assets/reader-opening-v2753/tremie4-9bf3fd31e8a7f9e32002767f79052b56aa6ff958e62215d85807ca1cd5ae9fbc.pdf"
-    ],
+    "removedFiles": [],
     "scope": [
-      "Tâches et reprise locale",
-      "Accueil et arborescence A",
-      "Lecteur et en-têtes 05B",
-      "Thèmes et démarrage"
+      "Mur musical pleine largeur au démarrage Android et PC",
+      "PC • cadres, liste des dossiers, onglets des thèmes",
+      "Lecteur Android et PC • six commandes Métal CDQ",
+      "Annulation de suppression dans la barre des tâches et suivi des sauvegardes par icône",
+      "Accueil Android • proportions des sept illustrations Métal CDQ"
     ]
   },
   "pendingAcceptanceChecks": [
-    "Contrôler les sept tâches signalées dans le profil concerné et la reprise après une interruption. Conserver les copies en attente tant que les confirmations sont absentes.",
-    "La sélection avec l’ancien fichier fictif du 6 décembre reste à vérifier avec un témoin actif."
+    "À confirmer dans le profil habituel, y compris la sélection des fichiers, la réouverture après sauvegarde, la reprise en cas de coupure et l’annulation après suppression. Conserver toute copie sans confirmation."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "25bfb8ae0a9817258a79d875cb5bb1849f5752a737ecb4df3f555593992f46ab",
-    "version": "30.07"
+    "release": "fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435",
+    "version": "30.09"
   },
-  "publicationCommit": "a6726de4083c5a80bbb93bf961aec00107897141",
+  "publicationCommit": "36ac79fd1ab436f11f2453be5c3a8bee87695b1a",
   "published": true,
-  "release": "fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435",
+  "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
   "releaseValidation": {
     "criteria": [
-      "Treize modèles par lecteur, en-têtes 05B et champs conservés",
-      "Dossiers en affichage PC. Sauvegarde et réouverture Windows confirmées dans Drive avant la retouche visuelle des dossiers."
+      "27 modèles identiques à la 30.09. Commandes du lecteur, écran de démarrage et barre des tâches examinés en environnement isolé.",
+      "Accueil Windows vérifié. Dans Edge, contrôle du thème, des onglets et des dimensions de la liste."
     ],
-    "ownerDecisionSha256": "503a4378b920e5169a40c5166c3794b73b0de6ce5923e433ab2ada8972f2beac",
+    "ownerDecisionSha256": "666b2ade02af0693fc5987487e5c526f98680c855917660e2f14f0e6a74d931a",
     "status": "published-by-owner-field-validation-pending"
   },
-  "reviewedInputsSha256": "0f40812a1bf73e73135481fe122c74f96f622e9c356958d8c19eace784fb1b21",
+  "reviewedInputsSha256": "d2d8d8fd4095d17f603d2e74dd6d15f43257bc7d6b0696572dc663906e1e01c2",
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "7e093e416eb8a64d7b5ba05a160eef63581cb86e",
-  "version": "30.09",
+  "sourceCommit": "95eee95b3f613eacd1d03bdb5573233127d81c66",
+  "version": "30.10",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

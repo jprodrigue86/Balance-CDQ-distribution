@@ -69,7 +69,7 @@ function render() {
       header.append(b);
     }
   }
-  const reference=box.querySelector('.file-row');
+  const reference=Array.from(box.querySelectorAll('.file-row,.folder-header')).find(row=>row.getClientRects().length);
   if(reference){
     const layout=getComputedStyle(reference);
     header.style.setProperty('grid-template-columns',layout.gridTemplateColumns,'important');

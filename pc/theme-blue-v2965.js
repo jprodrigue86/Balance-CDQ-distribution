@@ -220,6 +220,15 @@
   function renderColors(look){
     const c=look?.colors||{},rules=[];
     function rule(sel,styles){rules.push(sel+'{'+styles+'}');}
+    const desktop=!reader&&root.classList.contains('cdq-desktop-v2676');
+    if(desktop){
+      // Publish one set of values. A local choice replaces its inherited value.
+      const frame=c.frame||defaults().colors.frame;
+      const palette={frame,banner:c.banner||frame,files:c.files||frame,nav:c.nav||frame,
+        controls:c.controls||frame,actions:c.actions||frame,chooser:c.chooser||frame};
+      rule('html:root',Object.entries(palette).map(([k,value])=>'--pc-'+k+':'+value).join(';')
+        +';--tree-ink:color-mix(in srgb,var(--pc-files) 60%,#b7edff);--cdq-command-3000:var(--pc-controls);--deadline-line:var(--pc-files)');
+    }else{
     if(c.frame){
       const value=c.frame;
       rule('html:root','--tree-ink:color-mix(in srgb,'+value+' 60%,#b7edff);--cdq-personal-frame:'+value+'!important;--cdq-command-3000:'+(c.controls||value)+'!important;--cdq-row-border:'+value+'!important;--deadline-line:'+value+'!important;--m5-line:1px solid '+value+'!important');
@@ -234,6 +243,7 @@
         rule('.cdq-pc-banner-lines::before,.cdq-pc-banner-lines::after','background-color:'+color+'!important');
       }
     }
+    }
     const background=c.background||(look?.decor==='current'&&look.palette==='metal'?'#000000':null);
     if(background){
       rule('html','--cdq-bg-base-v2793:'+background+'!important;--cdq-page:'+background+'!important');
@@ -242,7 +252,7 @@
     if(look?.decor&&look.decor!=='current'&&!reader){
       rule('html.cdq-desktop-v2676 body,html.cdq-desktop-v2676 .cdq-workspace-page','background-image:var(--cdq-bg-v2793)!important;background-size:var(--cdq-personal-fit,cover)!important;background-position:center!important');
     }
-    if(c.controls||c.actions||c.frame){
+    if(!desktop&&(c.controls||c.actions||c.frame)){
       const v=c.controls||c.actions||c.frame;
       rule('#cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button','--cdq-personal-frame:'+v+'!important;--m5-line:1px solid '+v+'!important;border-color:'+v+'!important');
     }
@@ -447,6 +457,12 @@
       preview.onclick=e=>{if(e.target===preview)setZone('background');};
     }
     function drawColors(){
+      function setColor(value){
+        if(zone==='frame'&&!reader&&root.classList.contains('cdq-desktop-v2676')){
+          for(const part of frameParts)delete draft.colors[part];
+        }
+        draft.colors[zone]=value;
+      }
       const g=groups[section],picker=select(g.parts,zone,'Zone à modifier',setZone);
       const wheel=el('div',{class:'personal-wheel',role:'group','aria-label':'Roue de teinte et saturation'});
       const marker=el('i',{'aria-hidden':'true'});wheel.append(marker);
@@ -462,11 +478,11 @@
         contrastText.textContent=bad.length?'Contraste faible sur le fond uni · '+bad.map(([k])=>groups.text.parts[k]).join(', '):'';
         drawPreview();
       }
-      function changeHsl(i,value){hsl[i]=value;draft.colors[zone]=hslToHex(...hsl);reflect();}
+      function changeHsl(i,value){hsl[i]=value;setColor(hslToHex(...hsl));reflect();}
       function point(e){
         const box=wheel.getBoundingClientRect(),dx=e.clientX-box.left-box.width/2,dy=e.clientY-box.top-box.height/2;
         if(hsl[2]===0||hsl[2]===100)hsl[2]=50;
-        hsl[0]=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;hsl[1]=Math.min(100,Math.hypot(dx,dy)/(box.width*.465)*100);draft.colors[zone]=hslToHex(...hsl);reflect();
+        hsl[0]=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;hsl[1]=Math.min(100,Math.hypot(dx,dy)/(box.width*.465)*100);setColor(hslToHex(...hsl));reflect();
       }
       wheel.onpointerdown=e=>{wheel.setPointerCapture(e.pointerId);point(e);};wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))point(e);};
       wheel.onpointerup=e=>{if(wheel.hasPointerCapture(e.pointerId)){point(e);wheel.releasePointerCapture(e.pointerId);addRecent(colorOf(draft,zone));recentButtons();}};
@@ -477,11 +493,11 @@
       });
       hexInput.oninput=()=>{
         const val=hex(hexInput.value);if(!val){hexInput.setCustomValidity('Saisissez un code à six chiffres, par exemple #315B85.');return;}
-        draft.colors[zone]=val;hsl=hexToHsl(val);reflect();
+        setColor(val);hsl=hexToHsl(val);reflect();
       };
       hexInput.onchange=()=>{if(hex(hexInput.value)){addRecent(hex(hexInput.value));recentButtons();}else hexInput.reportValidity();};
       const swatches=el('div',{class:'personal-recent','aria-label':'Couleurs récentes'});
-      function recentButtons(){swatches.replaceChildren();if(!recent.length)return;swatches.append(el('small',{text:'Récentes'}));for(const v of recent){const b=btn('',()=>{draft.colors[zone]=v;hsl=hexToHsl(v);reflect();},{'aria-label':'Utiliser '+v,title:v});b.style.backgroundColor=v;swatches.append(b);}}
+      function recentButtons(){swatches.replaceChildren();if(!recent.length)return;swatches.append(el('small',{text:'Récentes'}));for(const v of recent){const b=btn('',()=>{setColor(v);hsl=hexToHsl(v);reflect();},{'aria-label':'Utiliser '+v,title:v});b.style.backgroundColor=v;swatches.append(b);}}
       const reset=btn('Réinitialiser la rubrique',()=>{for(const k of Object.keys(g.parts))delete draft.colors[k];if(section==='background')draft.decor='current';loadPreset('Rubrique réinitialisée dans l’aperçu.');});
       controls.append(el('label',{class:'personal-field'},el('span',{text:'Zone à modifier'}),picker));
       if(section==='background'){

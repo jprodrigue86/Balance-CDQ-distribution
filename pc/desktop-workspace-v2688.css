@@ -108,7 +108,7 @@ html.cdq-desktop-v2676 body #cdqReaderFrame{z-index:2800!important;border:1px so
 html.cdq-desktop-v2676.cdq-workspace-open .container{pointer-events:none}
 html.cdq-desktop-v2676 body #cdqCompanyBackdrop{inset:0!important;background:#0008!important;z-index:100100!important}
 html.cdq-desktop-v2676 body #companyMenu{border:1px solid var(--cdq-line)!important;background:var(--cdq-surface)!important;box-shadow:0 16px 48px #0007!important;color:var(--cdq-ink)!important}
-html.cdq-desktop-v2676 body #companySearch{background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;border:0!important;border-bottom:1px solid var(--cdq-line)!important;border-radius:0!important}
+html.cdq-desktop-v2676 body #companySearch{background:var(--cdq-raised)!important;color:var(--cdq-ink)!important;border:1px solid var(--cdq-line)!important;border-radius:7px!important}
 html.cdq-desktop-v2676 body #companyList{background:var(--cdq-surface)!important}
 html.cdq-desktop-v2676 body #companyMenu .company-item{font-size:15px!important;border-color:var(--cdq-line)!important;background:var(--cdq-surface)!important;color:var(--cdq-ink)!important;cursor:pointer}
 html.cdq-desktop-v2676 body #companyMenu .company-item:hover{background:var(--cdq-selected)!important}

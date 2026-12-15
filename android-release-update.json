@@ -1,48 +1,49 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.09/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.10/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "e52fa69e976a870ac45d5da0b23a5103736252ebaa32b95b6ee289fdb1029e7f",
-    "artifactId": 16815762173,
-    "productSha256": "4d40c596fc54c79ae8bb5b815c14a3fc50e3815ecd6cb5d786b1972c08fccea2",
-    "runId": 49405777380,
-    "sourceCommit": "14f982f8a39bf95844fa795d297e3d3e361d6d0e",
-    "version": "30.08"
+    "archiveSha256": "74976c45eb3971524d049a7d31244fb25eb927463c1be0c27f33afc7a269b878",
+    "artifactId": 16839044255,
+    "productSha256": "598d01550713c107976dd9c40aa5e862d1ea65dbff8941a4202cea788b2e1edc",
+    "runId": 49455177561,
+    "sourceCommit": "7e093e416eb8a64d7b5ba05a160eef63581cb86e",
+    "version": "30.09"
   },
-  "buildRunId": 49455177561,
-  "bytes": 155184562,
+  "buildRunId": 49466956057,
+  "bytes": 155188658,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Vérifier le comportement après une interruption réseau et sur téléphone physique, notamment la bannière et les préférences de couleur."
+    "À confirmer sur téléphone physique après redémarrage et sélection de la compagnie, y compris la reprise d’une sauvegarde et l’annulation après suppression. Conserver toute copie sans confirmation."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1151,
-    "manifestSha256": "44288407758bd4b11def94387325f502e947da9048a74763e92eefacca429d61",
-    "path": "native/v30.09/",
+    "manifestSha256": "e495f3957534db4f573530358a2e983793c755505907f2a3fceb55a6a3b1849d",
+    "path": "native/v30.10/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "a6726de4083c5a80bbb93bf961aec00107897141",
+  "publicationCommit": "36ac79fd1ab436f11f2453be5c3a8bee87695b1a",
   "releaseValidation": {
     "criteria": [
-      "Treize modèles par lecteur, en-têtes 05B et champs conservés",
-      "Dossiers ouverts et refermés sur Android 17, sans branche sur les fichiers"
+      "27 modèles identiques à la 30.09. Commandes du lecteur, écran de démarrage et barre des tâches examinés en environnement isolé.",
+      "Émulateur Android 17 avec les sept icônes, les sous-dossiers et un PDF ouvert."
     ],
-    "ownerDecisionSha256": "503a4378b920e5169a40c5166c3794b73b0de6ce5923e433ab2ada8972f2beac",
+    "ownerDecisionSha256": "666b2ade02af0693fc5987487e5c526f98680c855917660e2f14f0e6a74d931a",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Tâches et reprise locale",
-    "Accueil et arborescence A",
-    "Lecteur et en-têtes 05B",
-    "Thèmes et démarrage"
+    "Mur musical pleine largeur au démarrage Android et PC",
+    "PC • cadres, liste des dossiers, onglets des thèmes",
+    "Lecteur Android et PC • six commandes Métal CDQ",
+    "Annulation de suppression dans la barre des tâches et suivi des sauvegardes par icône",
+    "Accueil Android • proportions des sept illustrations Métal CDQ"
   ],
-  "sha256": "598d01550713c107976dd9c40aa5e862d1ea65dbff8941a4202cea788b2e1edc",
+  "sha256": "223b904f3843f6a854004f90ba835a435dfd82610fcad99210c1832e9bcf83dc",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "7e093e416eb8a64d7b5ba05a160eef63581cb86e",
-  "versionCode": 3009,
-  "versionName": "30.09"
+  "sourceCommit": "79cfeb66114cea8880ec17033e94a39e9af61f53",
+  "versionCode": 3010,
+  "versionName": "30.10"
 }

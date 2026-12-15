@@ -4,10 +4,10 @@
 @layer pcModele5 {
 html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   --m5-unit:1px; --m5-edge:13px; --m5-gap:12px; --m5-header:88px; --cdq-pc-left:257px; --cdq-pc-sidebar:232px;
-  --m5-pad:calc(16 * var(--m5-unit)); --m5-line:1px solid #315b85; --m5-lines:repeating-linear-gradient(transparent 0 53px,#222426 53px 54px);
+  --m5-pad:calc(16 * var(--m5-unit)); --m5-line:1px solid var(--pc-edge,#1639c6);
   &, & :where(body,.container,#cdqPcHomeControls,.bottom-nav,.cdq-workspace-page,.cdq-im-shell,.cdq-invoice-shell,.cdq-cal-shell,#cdqSettingsModalV2294,#cdqReportOverlayV2578) {
     --cdq-page:#000!important; --cdq-surface:#101010!important; --cdq-raised:#1b1b1b!important; --cdq-control-surface:#101010!important;
-    --cdq-line:#315b85!important; --cdq-control-border:#315b85!important; --cdq-ink:#f5f5f5!important; --cdq-text:#f5f5f5!important; --cdq-row-surface:#101010!important;
+    --cdq-line:var(--pc-edge,#1639c6)!important; --cdq-control-border:var(--pc-edge,#1639c6)!important; --cdq-ink:#f5f5f5!important; --cdq-text:#f5f5f5!important; --cdq-row-surface:#101010!important;
     --cdq-muted:#a9a9a9!important; --cdq-selected:#12171c!important; --cdq-accent:#2d68af!important; --cdq-section-accent:#2d68af!important; --cdq-nav-label:#f5f5f5!important;
     font-family:Arial,Helvetica,sans-serif!important; color-scheme:dark!important;
   }
@@ -56,7 +56,7 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body) {flex:1 1 0!important;width:100%!important;height:auto!important;margin:0!important}
   & .container {top:calc(var(--m5-edge) + var(--m5-header) + var(--m5-gap))!important;z-index:1000!important;display:flex!important;flex-direction:column!important}
   & :where(.cdq-workspace-card,.cdq-workspace-row,.cdq-cal-section,.cdq-im-section,.cdq-im-card,.cdq-invoice-panel){background:#101010!important;border:var(--m5-line)!important;border-radius:16px!important;box-shadow:none!important}
-  & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body) :where(button,input:not([type=checkbox],[type=radio],[type=file]),select,textarea) {color:#f5f5f5!important;border-color:#315b85!important;border-radius:12px!important;box-shadow:none!important}
+  & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body) :where(button,input:not([type=checkbox],[type=radio],[type=file]),select,textarea) {color:#f5f5f5!important;border-color:var(--pc-edge,#1639c6)!important;border-radius:12px!important;box-shadow:none!important}
   & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body) :where(button,input,select,textarea):where(:not(.danger,.active,[aria-pressed=true],[aria-selected=true],[data-band])) {background-color:#101010!important}
   & :where(.cdq-workspace-body,.cdq-cal-body,.cdq-im-body,.cdq-invoice-shell) button:not(:disabled):hover {border-color:#498ac7!important}
   & :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible {outline:2px solid #76baff!important;outline-offset:-2px!important}
@@ -87,11 +87,11 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & #cdqPcHomeControls [hidden], & #cdqTopDisplayButtonV2204[data-cdq-pc-settings-redirect-v2871=true]{display:none!important}
   & :where(.desktop-workspace-layout,.desktop-main){display:contents!important}
   & .container {--cdq-columns:minmax(0,2.25fr) minmax(0,1.2fr) repeat(4,minmax(0,1fr)) minmax(0,.7fr)!important}
-  & .m5-files {display:flex;flex-direction:column;flex:1 0 144px;min-width:0;overflow:hidden;box-sizing:border-box;background:var(--m5-lines) #101010;border:var(--m5-line);border-radius:14px}
-  & #cdqPcFileColumns {background:#1b1b1b!important;color:#f5f5f5!important;border:0!important;border-bottom:1px solid #263b50!important;border-radius:0!important;min-height:41px!important;flex:none!important;padding:0 calc(15px + var(--cdq-list-gutter,0px)) 0 15px!important;column-gap:9px!important;grid-template-columns:var(--cdq-columns)!important;box-sizing:border-box!important}
+  & .m5-files {display:flex;flex-direction:column;flex:1 0 144px;min-width:0;overflow:hidden;box-sizing:border-box;background:#101010;border:var(--m5-line);border-radius:14px}
+  & #cdqPcFileColumns {background:#1b1b1b!important;color:#f5f5f5!important;border:0!important;border-bottom:1px solid var(--pc-files)!important;border-radius:0!important;min-height:41px!important;flex:none!important;padding:0 calc(15px + var(--cdq-list-gutter,0px)) 0 15px!important;column-gap:9px!important;grid-template-columns:var(--cdq-columns)!important;box-sizing:border-box!important}
   & #cdqPcFileColumns>button {text-align:left!important;font:700 12px/1.2 Arial,sans-serif!important;color:#f5f5f5!important;text-overflow:ellipsis;overflow:hidden}
   & #filesContainer {flex:1 1 0!important;background:transparent!important;border:0!important;border-radius:0!important;height:auto!important;min-height:80px!important;max-height:none!important;padding:0!important;overflow:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:auto!important}
-  & #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row){padding-inline:15px!important;column-gap:9px!important;min-height:var(--cdq-pc-row-min)!important;--cdq-row-border:#242424!important}
+  & #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row){padding-inline:15px!important;column-gap:9px!important;min-height:var(--cdq-pc-row-min)!important;--cdq-row-border:var(--pc-files)!important}
   & #filesContainer :is(.file-row.selected,.folder-header.selected){--cdq-row-surface:#152339!important;background-color:#152339!important}
   & #filesContainer :is([data-cdq-column],.file-date,.cdq-pc-file-type){text-align:left!important}
   & #message:empty{display:none!important}
@@ -117,7 +117,7 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & #cdqPcHomeControls::before {
     content:"";position:absolute;
     top:calc(43px + var(--m5-gap) - 6px);bottom:-7px;left:-7px;right:-7px;
-    box-sizing:border-box;border:1px solid #315b85;border-radius:12px;
+    box-sizing:border-box;border:1px solid var(--pc-edge,#1639c6);border-radius:12px;
     background:transparent;box-shadow:none;pointer-events:none;z-index:2;
   }
 }
@@ -134,7 +134,7 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls {
 html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
   :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden]) {
   outline:0!important;outline-offset:0!important;
-  border:1px solid #315b85!important;box-shadow:none!important;
+  border:1px solid var(--pc-edge,#1639c6)!important;box-shadow:none!important;
 }
 html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
   :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button > :is(svg,img,[data-cdq-home-icon],.cdq-material-client-icon,.cdq-action-art-v2655,span:has(>svg),span:has(>img)){
@@ -143,4 +143,141 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body #cdqPcHomeControls
   max-width:var(--m5-art)!important;max-height:var(--m5-art)!important;
   flex:0 0 var(--m5-art)!important;object-fit:contain!important;
 }
+}
+
+/* PC. Only frame colours are inherited. Never repaint icons, document states or alerts. */
+@layer cdqPersonalColors {
+ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+  --pc-edge:var(--pc-frame,#1639c6);
+  & :where(.bottom-nav,.desktop-sidebar,.cdq-settings-tabs,.cdq-workspace-tabs) {--pc-edge:var(--pc-nav)}
+  & :where(.m5-files,.cdq-drive-list,.cdq-drive-items,.cdq-workspace-list,[data-drive-list],.cdq-cal-body,.cdq-pc-files,
+    .cdq-workspace-body,.cdq-im-body,.cdq-invoice-shell,.deadline-body,#cdqTrashPageV2713) {--pc-edge:var(--pc-files)}
+  & :where(.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,.deadline-head,.cdq-settings-head-v2967,
+    [data-cdq-heading-layout-v2675],#cdqPcHomeHeading,#cdqReportOverlayV2578 header) {--pc-edge:var(--pc-banner)}
+  & :where(#cdqPcHomeControls,#clientInfoBar,.cdq-workspace-tools,.cdq-drive-toolbar,#cdqPcFileTools,
+    .cdq-pc-file-search,#cdqSendPendingRowV2892) {--pc-edge:var(--pc-actions)}
+  & :where(.company-wrapper,#companyMenu,#companyButton,#companyList,#companySearch,.cdq-company-row,.company-item) {--pc-edge:var(--pc-chooser)}
+  & :where(#cdq-settings-panel-appearance,.cdq-settings-panel,.cdq-workspace-card,.cdq-kanban-column,.cdq-op-card) {--pc-edge:var(--pc-frame)}
+  & :where(#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,#cdqCreateClientV2640,
+    .cdq-workspace-page :is(input,select,textarea,button),.cdq-settings-panel :is(input,select,textarea,button),
+    .cdq-cal-search,#cdqImHomeSearch,.cdq-im-tile,.cdq-workspace-search) {--pc-edge:var(--pc-controls)}
+  /* Resolve variables again wherever a local scope changes. This also feeds older inline styles. */
+  &, & :where(body,.container,.bottom-nav,.desktop-sidebar,#appHeader,#cdqPcAccount,.cdq-workspace-page,.cdq-workspace-body,
+    .cdq-cal-shell,.cdq-cal-body,.cdq-invoice-shell,.cdq-im-shell,.cdq-im-body,.deadline-body,
+    [data-cdq-heading-layout-v2675],.cdq-workspace-head,.cdq-im-top,.cdq-cal-head,.cdq-invoice-title,.deadline-head,
+    #cdqPcHomeHeading,#cdqPcHomeControls,#clientInfoBar,#cdqPcFileTools,.cdq-pc-file-search,.cdq-workspace-tools,
+    #cdqSendPendingRowV2892,.cdq-drive-toolbar,.cdq-drive-list,.cdq-drive-items,[data-drive-list],.cdq-workspace-list,.cdq-pc-files,
+    #cdqSettingsModalV2294,.cdq-settings-head-v2967,.cdq-settings-panel,.cdq-settings-tabs,.cdq-workspace-tabs,
+    .cdq-workspace-card,.cdq-kanban-column,.cdq-op-card,.cdq-compact-row,.cdq-cal-card,.cdq-im-tile,
+    #cdqReportOverlayV2578,#cdqReportOverlayV2578 header,
+    .m5-files,#filesContainer,#cdqPcFileColumns,.folder-content,.folder-header,.file-row,
+    #companyMenu,#companyButton,#companyList,#companySearch,.company-wrapper,.company-item,
+    #cdqCreateClientV2640,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,
+    .cdq-workspace-page :is(input,select,textarea,button),.cdq-settings-panel :is(input,select,textarea,button),
+    .cdq-workspace-search,.cdq-cal-search,#cdqImHomeSearch) {
+     --cdq-personal-frame:var(--pc-edge)!important;
+     --cdq-line:var(--pc-edge)!important;
+     --cdq-row-border:var(--pc-edge)!important;
+     --cdq-control-border:var(--pc-edge)!important;
+     --m5-line:1px solid var(--pc-edge)!important
+  }
+  & :where(.bottom-nav,.desktop-sidebar,#appHeader,#cdqPcAccount,.m5-files,#cdqPcFileColumns,.cdq-pc-file-table,
+    .cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,.deadline-head,.cdq-settings-head-v2967,
+    #cdqPcHomeHeading,#cdqPcHomeControls,.cdq-pc-file-search,#cdqCreateClientV2640,#cdqSendPendingRowV2892,
+    #cdqSendPendingOpenV20261112,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,
+    #companyMenu,#companySearch,#companyButton,#companyList,#companyList>*,.company-item,.company-reset-button,
+    .cdq-workspace-page,.cdq-workspace-card,.cdq-workspace-list,.cdq-cal-shell,.cdq-im-shell,.cdq-modal-card,.cdq-settings-card,.cdq-workspace-result,.cdq-compact-row,.cdq-workspace-tools,
+    .cdq-workspace-tabs,.cdq-workspace-search,.cdq-drive-list,.cdq-drive-row,.cdq-drive-toolbar,
+    .cdq-cal-card,.cdq-cal-model,.cdq-cal-search,.cdq-im-card,.cdq-im-meta,.cdq-im-price-row,.cdq-im-tile,.cdq-im-search,
+    .cdq-invoice-panel,.cdq-op-card,.cdq-kanban-column,#deadline-panel [data-field=rows]>details,
+    :is(.cdq-workspace-page,.cdq-im-shell,.cdq-cal-shell,.cdq-invoice-shell,[data-op-form]) :is(input,textarea,select,fieldset),
+    #cdqSettingsModalV2294 :is(.cdq-settings-v2294,.cdq-settings-tabs,.cdq-settings-card-v2294,.cdq-display-group,
+      .cdq-settings-panel>section,.cdq-ui-scale-box,.cdq-account-current-v2294,.cdq-icon-picker-v2514,
+      .cdq-icon-choice-v2514,.cdq-gesture-demo-v2708,.cdq-update-center,.cdq-icon-preview-v2514,.cdq-setting-row,
+      .cdq-update-line,fieldset,input,select,textarea,button),
+    .cdq-workspace-page button:not([data-cdq-close-only-v2963]),.cdq-settings-options-v2708 button):not([aria-invalid=true],:user-invalid,[data-danger],.danger,.error,.cdq-pending-caution,[data-trial-id],.cdq-settings-close-v2708,
+      [data-cdq-close-only-v2963],.cdq-workspace-close,[data-cdq-heading-close-v2671],.cdq-bg-thumb-v2793) {
+    border-color:var(--pc-edge)!important
+  }
+  & #cdqPcAccount {border-color:var(--pc-nav)!important}
+  & #appHeader {--pc-edge:var(--pc-banner)}
+  & #appHeader .cdq-material-header-frame>path {stroke:var(--pc-banner)!important}
+  & .cdq-pc-banner-lines::before,& .cdq-pc-banner-lines::after {background-color:var(--pc-banner)!important}
+  & .bottom-nav>button:is([data-cdq-current=true],:hover) {
+    border-color:var(--pc-nav)!important;box-shadow:none!important;
+    background-color:color-mix(in srgb,var(--pc-nav) 17%,#101010)!important
+  }
+  & :is(.cdq-settings-tabs,.cdq-settings-panel) button:is([aria-selected=true],[aria-pressed=true],.active) {
+    background-color:color-mix(in srgb,var(--pc-edge) 24%,#111820)!important;
+    box-shadow:inset 0 -3px 0 var(--pc-edge)!important
+  }
+  & #companyMenu :is(.company-item,.cdq-company-row) {border:1px solid var(--pc-chooser)!important;box-shadow:none!important}
+  & #companyMenu .company-item+.company-item {margin-top:4px!important}
+  & :is(#companySearch,.cdq-workspace-search,[data-op-form] :is(input,textarea,select)):not([aria-invalid=true],:user-invalid) {
+    box-shadow:none!important
+  }
+  & :is(.cdq-settings-panel,#companyMenu,.cdq-workspace-body) :is(button,input,textarea,select):focus-visible {
+    outline:2px solid color-mix(in srgb,var(--pc-edge) 55%,white)!important;outline-offset:2px!important
+  }
+  /* A folder has no balance data. Give its label the four otherwise empty cells. */
+  & #filesContainer :is(.folder-header,.cdq-desktop-folder-row) > :is(.folder-name,.name){
+    grid-area:1/1/2/6!important;min-width:0!important;max-width:none!important;width:100%!important;box-sizing:border-box!important
+  }
+  & #filesContainer .folder-name-text {
+    min-width:0!important;flex:1 1 auto!important;overflow-wrap:anywhere!important;
+    white-space:normal!important;word-break:normal!important;line-height:1.16!important
+  }
+  & #filesContainer :is(.folder-header,.cdq-desktop-folder-row) > [data-cdq-column=modified]{grid-area:1/6!important}
+  & #filesContainer :is(.folder-header,.cdq-desktop-folder-row) > [data-cdq-column=type]{grid-area:1/7!important}
+  /* The cloud owns the last column. Do not reserve the old actions column twice. */
+  & #filesContainer .file-row>.file-info {display:contents!important}
+  & #filesContainer .file-row :is(.file-icon,.file-checkbox,.file-name) {grid-area:1/1!important;min-width:0!important}
+  & #filesContainer .file-row .file-name {margin:0!important;box-sizing:border-box!important}
+  & #filesContainer .file-row .file-icon {justify-self:start!important;align-self:center!important;max-width:var(--art09)!important;max-height:var(--art09)!important}
+  & #filesContainer .file-row .file-icon svg {max-width:var(--art09)!important;max-height:var(--art09)!important}
+  & #filesContainer .file-row [data-cdq-column=make] {grid-area:1/2!important}
+  & #filesContainer .file-row [data-cdq-column=model] {grid-area:1/3!important}
+  & #filesContainer .file-row [data-cdq-column=capacity] {grid-area:1/4!important}
+  & #filesContainer .file-row [data-cdq-column=division] {grid-area:1/5!important}
+  & #filesContainer .file-row :is(.file-date,[data-cdq-column=modified]) {grid-area:1/6!important}
+  & #filesContainer .file-row :is(.cdq-pc-file-type,[data-cdq-column=type]) {grid-area:1/7!important;text-align:center!important}
+  & #filesContainer .file-row :is(.file-date,[data-cdq-column],.cdq-pc-file-type){min-width:0!important;overflow-wrap:anywhere!important}
+  & #cdqPcHomeControls #cdqSendPendingOpenV20261112:not(:has(.cdq-progress-value-v2967:not([hidden]))) .cdq-task-caption {grid-column:1/-1!important}
+  @media(max-width:899.98px) {
+    & body .container #filesContainer .file-row>.file-icon:not([hidden]),
+    & body .container #filesContainer .file-row>.file-icon:not([hidden]) svg {
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      width:29px!important;min-width:29px!important;max-width:29px!important;
+      height:29px!important;min-height:29px!important;max-height:29px!important;
+      padding:0!important;margin:0!important;pointer-events:none!important
+    }
+    & body .container #filesContainer .file-row>.file-icon:not([hidden]) {position:relative!important;z-index:1!important}
+    & body .container #filesContainer .file-row>.file-checkbox {z-index:2!important}
+  }
+  @media(max-width:1050px) {
+    & #cdqPcFileColumns>button[data-cdq-column] {
+      background:transparent!important;border:0!important;color:inherit!important;padding-inline:0!important;
+      white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;
+      font:700 clamp(10px,1.14vw,12px)/1.18 Arial,sans-serif!important
+    }
+    & #cdqPcFileColumns>button[data-cdq-column]:hover {text-decoration:underline}
+    & #filesContainer :is(.folder-header,.cdq-desktop-folder-row) > [data-cdq-column] {
+      font:600 11px/1.2 Arial,sans-serif!important;align-self:center!important
+    }
+    & #filesContainer .folder-header-actions{position:absolute!important}
+  }
+  /* One separator per row. The tree elbows are drawn on the folder element, away from documents. */
+  & #filesContainer :is(.folder,.folder-content) {
+    margin:0!important;padding:0!important;border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important
+  }
+  & #filesContainer :is(.file-row,.folder-header,.cdq-desktop-folder-row) {
+    margin:0!important;box-sizing:border-box!important;border:0!important;border-bottom:1px solid var(--pc-files)!important;
+    border-radius:0!important;box-shadow:none!important
+  }
+  & #cdqPcFileColumns {width:100%!important;max-width:100%!important;margin:0!important;
+    flex-shrink:0!important;background-clip:border-box!important}
+  & #filesContainer :is(.folder-header,.file-row,.cdq-desktop-folder-row) {
+    --cdq-row-rowLeft-v2631:10px!important;--cdq-row-rowRight-v2631:10px!important;--cdq-row-rowGap-v2631:5px!important
+  }
+ }
 }

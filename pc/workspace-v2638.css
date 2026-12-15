@@ -229,21 +229,6 @@ html body #cdqGlobalProgressV2293:has(~ #filesContainer){display:none!important}
 #cdqSendPendingRowV2892 [data-working="true"] .cdq-task-caption::after{content:"";display:inline-block;margin-inline-start:.45em;width:.63em;height:.63em;border:1.5px solid #46708f;border-top-color:#75d1ff;border-radius:50%;animation:cdq-task-working .85s linear infinite}
 @keyframes cdq-task-working{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#cdqSendPendingRowV2892 [data-working="true"] .cdq-task-caption::after{animation:none}}
-html[data-cdq-icon-style="metal-music"] body #cdqCreateClientV2640{--cdq-control-surface:#06080a;--cdq-control-border:#315b85;background:#06080a!important;border-color:#315b85!important}
-html[data-cdq-icon-style="metal-music"] body :is(.company-wrapper,#companyButton,#cdqClientActionsV2640,#filesContainer,.bottom-nav,#appHeader){border-color:#315b85!important}
-
-html[data-cdq-icon-style="metal-music"] body :is(#appHeader,#companyButton,.company-wrapper,#cdqClientActionsV2640,#filesContainer,.bottom-nav):not(:focus-visible) {
-  --cdq-control-border:#315b85;
-  outline:1px solid #315b85!important;
-  outline-offset:-1px;
-}
-@media (min-width:900px) {
-  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] #cdqPcHomeControls {position:relative}
-  html.cdq-desktop-v2676[data-cdq-icon-style="metal-music"] #cdqPcHomeControls:has(#cdqClientActionsV2640:not([hidden]))::before {
-    content:"";position:absolute;inset:0;grid-row:2;grid-column:1/-1;pointer-events:none;
-    outline:1px solid #315b85;outline-offset:2px;border-radius:8px;
-  }
-}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676) body
   :is(#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqSettingsModalV2294,#deadline-panel,.cdq-workspace-page)
   :is([data-cdq-heading-close-v2671],.cdq-settings-close-v2708,[data-field="close"]) > svg {
