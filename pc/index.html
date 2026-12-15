@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.07" data-cdq-pc-release="25bfb8ae0a9817258a79d875cb5bb1849f5752a737ecb4df3f555593992f46ab">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.09" data-cdq-pc-release="fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -32,7 +32,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
 <script src="https://accounts.google.com/gsi/client" defer></script>
 <script src="./direct-startup-v2645.js"></script>
 <script src="./embedded-rpc.js"></script>
-<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=affdcb958fc85b5a">
+<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=748f44fcc226dcec">
 
 
 <meta name="theme-color" content="#000000">
@@ -437,7 +437,42 @@ moins de groupes mais des noms plus lisibles.
 #loading .music-wall-image:not([style*="background-image"]){
   background-size:contain!important;filter:grayscale(1) contrast(1.04) brightness(.91)!important
 }
-</style></head>
+</style><style id="visual3009">/* Reserve the same footer before and after the WebView takes over. */
+html:root {--cdq-loader-space:calc(49px + env(safe-area-inset-bottom,0px))}
+html:not([data-cdq-startup-handed-off])::before {
+  bottom:var(--cdq-loader-space)!important;background-attachment:scroll!important;
+  background-position:center top!important;background-size:contain!important
+}
+#loading .music-wall-image:not([style*="background-image"]){
+  top:0!important;bottom:var(--cdq-loader-space)!important;height:auto!important;
+  background-position:center top!important;background-size:contain!important;
+  filter:grayscale(1) contrast(1.04) brightness(.91)!important
+}
+#loading .box {bottom:env(safe-area-inset-bottom,0px)!important;height:49px!important;padding:7px 14px!important}
+#loading .loading-label{font-size:13px!important;line-height:18px!important}
+#loading .loading-bar{height:4px!important;margin-top:7px!important}
+@media(orientation:portrait){
+ html:not([data-cdq-startup-handed-off])::before,#loading .music-wall-image:not([style*="background-image"]){background-image:url("./assets/music-wall-android-v2667.webp")!important}
+}
+@media(orientation:landscape){
+ html:not([data-cdq-startup-handed-off])::before,#loading .music-wall-image:not([style*="background-image"]){background-image:url("./assets/music-wall-pc-v2521.webp")!important}
+}
+/* Soft continuous extension under the full-size, uncropped image. */
+html:root{--wall09:url("./assets/music-wall-android-v2667.webp")}
+@media(orientation:landscape){html:root{--wall09:url("./assets/music-wall-pc-v2521.webp")}}
+html:root:not([data-cdq-startup-handed-off])::before,#loading .music-wall-image:not([style*="background-image"]){
+  background-image:var(--wall09)!important;background-position:center!important;background-size:contain!important;
+  background-repeat:no-repeat!important;background-color:transparent!important;
+}
+html:not([data-cdq-startup-handed-off])::after,#loading:has(.music-wall-image:not([style*="background-image"]))::before{
+ content:"";display:block!important;position:absolute!important;inset:0 0 var(--cdq-loader-space)!important;
+ pointer-events:none!important;background:var(--wall09) center/cover no-repeat!important;filter:blur(11px) grayscale(1) brightness(.56)!important;
+ z-index:0!important;clip-path:inset(0)
+}
+html:not([data-cdq-startup-handed-off])::after{z-index:-2!important}
+#loading .box{bottom:env(safe-area-inset-bottom,0px)!important;z-index:2!important;box-sizing:border-box!important}
+</style>
+</head>
 <body>
 <div id="cdq-auth-bottom-mask-v2507" aria-hidden="true"></div>
 <div id="loading">
@@ -485,7 +520,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.07-pc-terrain';
+const CDQ_PWA_BUILD = '30.09-pc-terrain';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';

@@ -389,11 +389,84 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
 #readerTop #redoEdit [data-cdq-secondary-icon],#readerTop #redoEdit .cdq-secondary-icon-v2710,
 #readerTop #redoEdit [data-interface-artwork]{transform:scaleX(-1)}
 @media(max-width:440px){#readerTop{gap:3px!important;padding-inline:3px!important}#readerTop #editHistory button{width:34px}}
-</style><link rel="stylesheet" href="./reader-v34-v2819.css"></head><body>
+</style><link rel="stylesheet" href="./reader-v34-v2819.css"><style id="visual3009">@layer cdqPersonalColors{
+ html:root{--bar09:58px;--ime09:0px;--pad09:env(safe-area-inset-bottom,0px)}
+ html:root[data-ime09]{--pad09:0px}
+ html:root body.form-navigation #formNav:not([hidden]){
+  display:grid!important;position:fixed!important;top:auto!important;left:0!important;right:0!important;
+  bottom:var(--ime09)!important;height:calc(var(--bar09) + var(--pad09))!important;width:auto!important;
+  padding:3px max(4px,env(safe-area-inset-right)) calc(3px + var(--pad09)) max(4px,env(safe-area-inset-left))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;box-sizing:border-box!important;
+  background:var(--cdq-page,#080e18)!important;transform:none!important;z-index:41!important
+ }
+ html:root body.form-navigation #formNav>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  padding:1px!important;min-width:0!important;max-width:none!important;min-height:0!important;width:100%!important;
+  margin:0!important;height:100%!important;line-height:1.1!important;font-size:clamp(11px,3.18vw,16px)!important;gap:4px!important
+ }
+ html:root body.form-navigation #container{bottom:calc(var(--bar09) + var(--ime09) + var(--pad09))!important;height:auto!important}
+ html:root body #formNav[hidden]{display:none!important}
+ html:root body #savingMask{opacity:0!important}
+ html:root body :is(#formNav button,#undoEdit,#redoEdit) :is(.cdq-christmas-sprite-snow-2991,.cdq-season-corner,[data-cdq-christmas-overlay]){display:none!important}
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > :not(.tool09):is(svg,span.cdq-secondary-icon-v2710){display:none!important}
+ .tool09{display:none!important}
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > svg.tool09{
+   display:block!important;width:31px!important;height:31px!important;flex:none!important;pointer-events:none
+ }
+ html:root[data-reader-tools=blue][data-cdq-season=christmas] body svg.tool09{filter:drop-shadow(0 -1px 0 #c4f5ff) drop-shadow(0 1px 2px #47c6ff)!important}
+ @media(max-width:615px){
+  html:root body.form-navigation #formNav>button{flex-direction:column!important;gap:1px!important}
+  html:root body.form-navigation #formNav>button :is(svg,.cdq-secondary-icon-v2710){max-height:27px!important;max-width:30px!important}
+ }
+ @media(max-height:340px) and (orientation:landscape){html:root{--bar09:46px}}
+}
+</style>
+<script>(() => {
+  const root=document.documentElement;
+  const paths={
+    undoEdit:'M3 15 15 3v7c16 1 22 8 22 23-5-9-11-12-22-12v7Z',
+    redoEdit:'M37 15 25 3v7C9 11 3 18 3 33c5-9 11-12 22-12v7Z',
+    previousField:'M2 19 20 2l18 17H27v17H13V19Z',
+    nextField:'M2 21 20 38l18-17H27V4H13v17Z',
+    dismissKeyboard:'M3 9Q3 5 7 5H33Q37 5 37 9V30Q37 34 33 34H7Q3 34 3 30Z',
+    doneFields:'M2 21 8 15 16 23 32 5 38 11 16 36Z'
+  };
+  function decorate(){
+    for(const [id,d] of Object.entries(paths)){
+      const button=document.getElementById(id);
+      if(!button||button.querySelector('.tool09'))continue;
+      const key='steel09'+id;
+      const origin={undoEdit:[18,15],redoEdit:[22,15],previousField:[20,17],nextField:[20,22],doneFields:[17,26]}[id]||[20,19];
+      const keyboard=id==='dismissKeyboard'?'<path d="M7 12h5m16 0h5M7 18h5m16 0h5M7 24h5m16 0h5M12 29h16" stroke="#bce6ff" stroke-width="2.5"/>':'';
+      button.insertAdjacentHTML('beforeend','<svg class="tool09" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="#f3fcff"/><stop offset=".3" stop-color="#1377cb"/><stop offset=".55" stop-color="#082760"/><stop offset=".8" stop-color="#1560ad"/><stop offset="1" stop-color="#a8e6ff"/></linearGradient></defs><path d="'+d+'" stroke="#9bdcff" stroke-width="1.4" stroke-linejoin="round" fill="url(#'+key+')"/>'+keyboard+'<g transform="translate('+origin.join(' ')+')"><path d="M-7 1Q-9-8 0-8T7 1L4 4V7H-4V4Z" fill="#deedf5" stroke="#040714" stroke-width="1.5"/><path d="M-6-3-1-1Q-3 4-6-3M6-3 1-1Q3 4 6-3M0 0-1.5 3H1.5Z" fill="#030720"/><path d="M-2 5v2m2-2v2m2-2v2" stroke="#1b2635"/></g></svg>');
+    }
+  }
+  const vv=window.visualViewport;
+  let pending=0;
+  function place(){
+    pending=0;
+    const gap=vv&&Math.abs(vv.scale-1)<.03?Math.round(innerHeight-vv.offsetTop-vv.height):0;
+    const inset=gap>80?gap:0;
+    root.style.setProperty('--ime09',inset+'px');root.toggleAttribute('data-ime09',inset>0);
+  }
+  function adjust(){if(!pending)pending=requestAnimationFrame(place)}
+  for(const target of [window,vv])target?.addEventListener('resize',adjust);
+  vv?.addEventListener('scroll',adjust);
+  window.addEventListener('DOMContentLoaded',()=>{
+    const observer=new MutationObserver(decorate);
+    for(const id of Object.keys(paths)){
+      const b=document.getElementById(id);
+      if(b)observer.observe(b,{childList:true});
+    }
+    decorate();adjust();
+  },{once:true});
+})();
+</script>
+</head><body>
 <header id="readerTop"><button id="back" aria-label="Retour dans CDQ"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Retour</span></button><div id="editHistory" role="group" aria-label="Historique des modifications"><button type="button" id="undoEdit" aria-label="Annuler la modification" title="Annuler la modification" disabled><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h9a7 7 0 0 1 7 7"/></svg></button><button type="button" id="redoEdit" aria-label="Rétablir la modification" title="Rétablir la modification" disabled><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6M20 11h-9a7 7 0 0 0-7 7"/></svg></button></div><div id="zoomControls" aria-label="Zoom du PDF"><button id="minus" class="zoom-button" aria-label="Réduire"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom">100 %</span><button id="plus" class="zoom-button" aria-label="Agrandir"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div><button id="menu" aria-label="Options du PDF" aria-expanded="false"><svg class="reader-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></header>
 <div id="more" role="menu" hidden><button id="fit" role="menuitem">Ajuster à la largeur</button><button id="download" role="menuitem">Télécharger</button><button id="save" role="menuitem" class="primary" disabled>Enregistrer</button><button id="cancelMenu" role="menuitem" title="Fermer le menu et continuer la saisie">Annuler</button><button id="quitMenu" role="menuitem">Quitter</button></div><footer id="readerNameBar" aria-label="Nom du rapport"><span id="name">PDF</span></footer>
 <div id="container"><div id="viewer" class="pdfViewer"></div><div id="empty"><label class="action" for="file">Ouvrir un PDF</label></div></div><input id="file" type="file" accept="application/pdf,.pdf"><div id="status" role="status">Chargement du lecteur…</div>
-<nav id="formNav" aria-label="Saisie du formulaire" hidden><button id="previousField">↑ Précédent</button><button id="nextField">Suivant ↓</button><button id="dismissKeyboard" aria-label="Fermer le clavier et regarder le PDF">OK</button><button id="doneFields">Terminer</button></nav>
+<nav id="formNav" aria-label="Saisie du formulaire" hidden><button id="previousField">Précédent</button><button id="nextField">Suivant</button><button id="dismissKeyboard" aria-label="Fermer le clavier et regarder le PDF">OK</button><button id="doneFields">Terminer</button></nav>
 <div id="savingMask" hidden><div class="cdq-save-card-v2812" role="status" aria-live="polite"><strong>Enregistrement du PDF</strong><p id="savingStatus">Préparation de l’enregistrement…</p><div class="cdq-save-track-v2812" aria-hidden="true"><span></span></div></div></div><dialog id="closeDialog" aria-labelledby="closeTitle"><h2 id="closeTitle">Terminer ce PDF ?</h2><p>Que voulez-vous faire avec les modifications ?</p><p id="closeError" role="status"></p><button id="saveClose" class="primary">✓ Enregistrer les modifications</button><button id="discard">Fermer sans enregistrer</button><button id="keepEditing">Annuler</button></dialog>
 <script type="module" src="reader-v2525.mjs"></script><script type="module" src="./cursor-v2721.mjs"></script>
 <script id="cdqInterfaceV2710">(() => {
@@ -441,7 +514,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;
    const key=action(button);if(!key)continue;
-   let icon=button.querySelector(':scope > svg:not([data-file-artwork]),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
+   let icon=button.querySelector(':scope > svg:not([data-file-artwork],.tool09),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
    if(!icon&&/^[×✕Xx+−–✎⚙★☆↻←]+$/.test(button.textContent.trim())){icon=document.createElement('span');button.replaceChildren(icon);}
    if(!icon&&button.firstChild?.nodeType===Node.TEXT_NODE&&/^\s*[←↻★☆⚙×✕+−–]\s+/.test(button.firstChild.nodeValue)){const label=button.firstChild;label.nodeValue=' '+label.nodeValue.replace(/^\s*[←↻★☆⚙×✕+−–]\s+/,'');icon=document.createElement('span');button.insertBefore(icon,label);}
    if(!icon&&['photo','import','scanner','history','inventory','price'].includes(key)){icon=document.createElement('span');if(button.firstChild?.nodeType===Node.TEXT_NODE)button.firstChild.nodeValue=button.firstChild.nodeValue.replace(/^\s*[📷▧▥◇◷]\s*/u,'');button.prepend(icon);}

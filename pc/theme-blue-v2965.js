@@ -178,7 +178,7 @@
   const hex = value => /^#[0-9a-f]{6}$/i.test(value||'')?value.toLowerCase():null;
   const copy = value=>JSON.parse(JSON.stringify(value));
   const read = (key,fallback='')=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
-  const defaults = ()=>({colors:{},icons:window.cdqIconThemesV2514?.getDefaultStyle?.()||'current',palette:'metal',decor:'current'});
+  const defaults = ()=>({colors:{frame:'#1639c6'},icons:window.cdqIconThemesV2514?.getDefaultStyle?.()||'current',palette:'metal',decor:'current'});
   const checked = (value,list,fallback)=>Object.hasOwn(list,value)?value:fallback;
   function clean(value) {
     const v=value||{},colors={};
@@ -220,6 +220,12 @@
   function renderColors(look){
     const c=look?.colors||{},rules=[];
     function rule(sel,styles){rules.push(sel+'{'+styles+'}');}
+    if(c.frame){
+      const value=c.frame;
+      rule('html:root','--tree-ink:color-mix(in srgb,'+value+' 60%,#b7edff);--cdq-personal-frame:'+value+'!important;--cdq-command-3000:'+(c.controls||value)+'!important;--cdq-row-border:'+value+'!important;--deadline-line:'+value+'!important;--m5-line:1px solid '+value+'!important');
+      const zones=['.cdq-workspace-page','.bottom-nav','.cdq-compact-row','.cdq-pc-file-table','.cdq-cal-card','.cdq-workspace-result','.cdq-cal-model','.cdq-invoice-panel','.cdq-im-card','.cdq-im-meta','.cdq-im-price-row','.cdq-op-card','.cdq-kanban-column','.cdq-settings-card','.cdq-cursor-choices>button','#deadline-panel [data-field=rows]>details','#filesContainer .folder-header','#filesContainer .file-row','#cdqPcFileColumns','#cdqPcHomeControls :is(button,input)','#cdq-settings-panel-appearance>section','#cdqSendPendingRowV2892','#cdqSendPendingOpenV20261112','#cdqPcHomeHeading','[data-cdq-heading-layout-v2675]','#formNav button','#readerTop button','dialog:not(#cdqPersonalEditor)'];
+      rule(':where('+zones.join(',')+'):not([aria-invalid=true],[data-danger],[aria-pressed=true],[data-season-card] *,#viewer *)','--cdq-line:'+value+'!important;--cdq-personal-frame:'+value+'!important;--cdq-control-border:'+value+'!important;--m5-line:1px solid '+value+'!important;border-color:'+value+'!important');
+    }
     for(const key of frameParts){
       const color=c[key]||c.frame;if(!color)continue;
       rule(targets[key],'--cdq-personal-frame:'+color+'!important;--cdq-line:'+color+'!important;--cdq-control-border:'+color+'!important;--cdq-row-border:'+color+'!important;border-color:'+color+'!important');
@@ -276,7 +282,7 @@
       if(!state&&!read('cdqPersonalPalette:'+user))try{localStorage.setItem('cdqPersonalPalette:'+user,layers().palette);}catch{}
       previousUser=user;
     }
-    applyLook(state?.look||null,state?'restore':false);
+    applyLook(state?.look||defaults(),state?'restore':false);
     if(!reader)mount();
   }
   function rememberLegacy(){
@@ -338,7 +344,7 @@
   function defaultColor(look,key){
     if(key==='background')return '#000000';
     if(textParts.includes(key)||key==='text')return ({light:'#172838',metal:'#f5f5f5',electric:'#f5fbff',steel:'#f4f6f8',violet:'#fbf7ff',dark:'#edf4f8'})[look.palette];
-    return '#315b85'; // Exact shared home border in android-home.css and desktop-columns.css.
+    return defaults().colors.frame;
   }
   function colorOf(look,key){
     return look.colors[key]||(frameParts.includes(key)?look.colors.frame:textParts.includes(key)?look.colors.text:null)||defaultColor(look,key);

@@ -148,12 +148,12 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   }
   const fields = () => orderFields(Array.from(surface.querySelectorAll(selector)).filter(isNavigableField));
   function update(navigable) {
-    const list = active ? navigable || fields() : [], index = list.indexOf(active);
-    const visible=index>=0&&!choiceIsOpen();
+    const list = navigable || fields(), index = list.indexOf(active);
+    const visible=list.length>0&&!choiceIsOpen();
     toolbar.hidden = !visible;
     owner.body.classList.toggle('form-navigation', visible);
     previous.disabled = index <= 0;
-    next.disabled = index < 0 || index === list.length - 1;
+    next.disabled = !list.length || index === list.length - 1;
   }
   function revealTarget(target){
     if(typeof reveal==='function'){reveal(target);return;}
@@ -161,9 +161,9 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   }
   function go(step, from = active) {
     if(choiceIsOpen())return false;
-    if(!validate(from))return true; // handled: keep native Tab/Enter from leaving an invalid reading
+    if(from&&!validate(from))return true; // handled: keep native Tab/Enter from leaving an invalid reading
     const list = fields(), index = list.indexOf(from), target = list[index + step];
-    if (index < 0 || !target) return false;
+    if ((index<0&&step<0) || !target) return false;
     autoChoice=null;
     target.focus({preventScroll:true});
     revealTarget(target);
@@ -200,7 +200,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   });
   owner.addEventListener('focusin', e => {
     if(choiceIsOpen())return;
-    if (!surface.contains(e.target) && !toolbar.contains(e.target)) {active = null; update();}
+    if (!surface.contains(e.target) && !toolbar.contains(e.target)) {update();}
   });
   surface.addEventListener('keydown', e => {
     if (e.isComposing || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -223,7 +223,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   previous.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
   done.addEventListener('click', () => {autoChoice=null;done.focus({preventScroll:true}); active = null; update();});
-  return {refresh,advance:field=>go(1,field),reset:() => {autoChoice=null;active = null; update();}, fields};
+  return {refresh,advance:field=>go(1,field),reset:() => {autoChoice=null;active = null; update([]);}, fields};
 }
 
 export function installNativeTextInput(surface){

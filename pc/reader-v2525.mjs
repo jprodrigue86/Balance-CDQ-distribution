@@ -566,7 +566,7 @@ function renderReaderSaveProgressV2758(requestId,initial=false){
   const value=readerSaveProgressV2758.text({requestId,version,dirty,closed,opening,saving});
   if(!value||!initial&&$('status').textContent!==readerSaveProgressV2758.lastDisplayed())return false;
   readerSaveProgressRequestV2759=requestId;
-  status(value);readerSaveProgressV2758.displayed(value);return true;
+  readerSaveProgressV2758.displayed(value);return true;
 }
 function busy(value){saving=value;reportHistory.controls();document.body.classList.toggle('cdq-saving-v2812',value);if(value)$('savingMask').style.setProperty('top',Math.max(0,$('readerTop').getBoundingClientRect().bottom)+'px','important');$('viewer').inert=value||opening||closed;$('savingMask').hidden=!value;for(const id of ['save','saveClose','doneFields','dismissKeyboard','discard','file'])$(id).disabled=value||!doc||opening||readOnly;}
 function fail(error){busy(false);status(error.message||String(error));$('closeError').textContent=error.message||String(error);closeAfterSave=false;}
@@ -621,7 +621,7 @@ function validateEchelonV22(field){
 }
 
 async function requestClose(){
-  if(saving){status('Enregistrement en cours…');return;}
+  if(saving){status('');return;}
   const closeDocV2782=doc,closeGenerationV2782=documentGenerationV2730;
   commitActive();await new Promise(r=>setTimeout(r,120));
   if(doc!==closeDocV2782||documentGenerationV2730!==closeGenerationV2782||closed||opening||saving)return;
@@ -885,11 +885,11 @@ async function save(external=false){
   if(!external&&hosted&&fileId&&!hasChangesV2782()){
     await new Promise(r=>setTimeout(r,120));
     if(doc!==preflightDocV2782||documentGenerationV2730!==preflightGenerationV2782||closed||opening||saving||readOnly)return;
-    if(!hasChangesV2782()){dirty=false;status('Aucune modification à enregistrer.');if(closeAfterSave){closeAfterSave=false;close();}return;}
+    if(!hasChangesV2782()){dirty=false;status('');if(closeAfterSave){closeAfterSave=false;close();}return;}
   }
   if(!readOnly&&!validateEchelonV22($('viewer').querySelector('input[name="essai_cdq_echelon"]')))return;
   if(!readOnly&&decimalGuard&&!decimalGuard.validateAll())return;
-  commitActive();busy(true);$('closeError').textContent='';status(external?'Préparation du téléchargement…':'Préparation de l’enregistrement…');
+  commitActive();busy(true);$('closeError').textContent='';status('');
   const feedbackDocV2766=doc,feedbackGenerationV2766=documentGenerationV2730;
   try{
     await paintBeforePdfWorkV2766();
@@ -908,7 +908,7 @@ async function save(external=false){
     pending={id:requestId,version:snapshot};
     readerSaveProgressV2758.begin(requestId,snapshot,reportEngineV2754);
     pending.timer=setTimeout(()=>{if(pending?.id!==requestId)return;pending=null;fail(new Error('La sauvegarde n’a pas encore été confirmée. Le PDF reste ouvert; réessayez ou téléchargez vos réponses.'));},90000);
-    status('Conservation sur cet appareil…');
+    status('');
     if(dataOnly)tell({type:'CDQ_READER_SAVE_SNAPSHOT_V2754',reportSnapshotV2754:prepared.reportSnapshotV2754,preparedPdfV2759:prepared.preparedPdfV2759,name,requestId,calibrationDevicesV2784});
     else tell({type:'CDQ_READER_SAVE',blob,name,requestId,readerPreparedVersion:2730,pdfSaveInfoV2753,calibrationDevicesV2784});
   }catch(e){fail(e);}
@@ -1205,7 +1205,7 @@ window.addEventListener('message',async e=>{
     cleanSignatureV2782=lastAttempt?.semanticSignatureV2782??cleanSignatureV2782;mustSaveV2782=false;lastAttempt=null;savedVersion=snapshot;dirty=version!==savedVersion;busy(false);rememberReaderV2767();await scripting.dispatchDidSave();
     if(closed||savedGenerationV2758!==documentGenerationV2730)return;
     if(d.reportEngineV2754)reportEngineV2754=reportContextV2754(d.reportEngineV2754)||reportEngineV2754;
-    if(progressTrackedV2758)renderReaderSaveProgressV2758(d.requestId,true);else status(d.queued?'Conservé sur cet appareil — synchronisation en attente.':'✓ Enregistré dans le dossier client');
+    if(progressTrackedV2758)renderReaderSaveProgressV2758(d.requestId,true);status('');
     if(closeAfterSave&&!dirty){close();}else closeAfterSave=false;
   }
   if(d.type==='CDQ_READER_OPEN'&&api&&viewer)try{await open(d)}catch(err){opening=false;fail(err);tell({type:'CDQ_READER_OPEN_FAILED_V2731',readerRequestId:d.readerRequestId,error:String(err?.message||err).slice(0,500)});}

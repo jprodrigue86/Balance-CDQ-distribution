@@ -1,55 +1,48 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.08/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.09/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "bc32f8af99a49650184fbfcc660a5a70fb6001b8b32364ad3ba1e6997ae1e035",
-    "artifactId": 16811841369,
-    "nativeQualification": {
-      "archiveSha256": "811bba0cfe8021fd800228c6845f05c5b7ba4f4457621c677b10cdd129a0884f",
-      "artifactId": 16811303800,
-      "headSha": "e694f9070e576852c8f5ed6bdeea891657fe1176",
-      "runId": 49399670263
-    },
-    "productSha256": "7c5be18610e432708ff2eeb401c7c100057ad5f480397eb3458d42d8e3dc1a1e",
-    "proofSha256": "2c23f8d1b5b60f5556ac82fa42ac8cf5078068f2eed1f9a87313fe18b6efebdf",
-    "runId": 49396786774,
-    "sourceCommit": "cb20d579ca0378ec36b9d33c2fca6265c2b8f42c",
-    "version": "30.07"
+    "archiveSha256": "e52fa69e976a870ac45d5da0b23a5103736252ebaa32b95b6ee289fdb1029e7f",
+    "artifactId": 16815762173,
+    "productSha256": "4d40c596fc54c79ae8bb5b815c14a3fc50e3815ecd6cb5d786b1972c08fccea2",
+    "runId": 49405777380,
+    "sourceCommit": "14f982f8a39bf95844fa795d297e3d3e361d6d0e",
+    "version": "30.08"
   },
-  "buildRunId": 49405777380,
-  "bytes": 154160562,
+  "buildRunId": 49455177561,
+  "bytes": 155184562,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Vérifier la disparition de l’ancienne demande à la première ouverture en ligne. Si la version ne peut pas être confirmée, la demande reste suspendue."
+    "Vérifier le comportement après une interruption réseau et sur téléphone physique, notamment la bannière et les préférences de couleur."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1151,
-    "manifestSha256": "1c8a9e4b8c902188f631c95b3fff485c3d3954e935e2d51541ea95500fa69f3e",
-    "path": "native/v30.08/",
+    "manifestSha256": "44288407758bd4b11def94387325f502e947da9048a74763e92eefacca429d61",
+    "path": "native/v30.09/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "bbbe87d6abe1fd930b93554ad5e317eb6e5c7b73",
+  "publicationCommit": "a6726de4083c5a80bbb93bf961aec00107897141",
   "releaseValidation": {
     "criteria": [
-      "Ouverture Android et icône adaptative",
-      "Mur musical plein écran",
-      "Fin de la suppression obsolète et protection du fichier modifié en simulation"
+      "Treize modèles par lecteur, en-têtes 05B et champs conservés",
+      "Dossiers ouverts et refermés sur Android 17, sans branche sur les fichiers"
     ],
-    "ownerDecisionSha256": "7f9309b10cca7ea63b8de897e5f84a02e4df18e435e9b12d4c45df01732129fd",
+    "ownerDecisionSha256": "503a4378b920e5169a40c5166c3794b73b0de6ce5923e433ab2ada8972f2beac",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Mur musical plein écran au démarrage Android",
-    "Lettrage agrandi dans les deux icônes adaptatives Android",
-    "Arrêt des suppressions en boucle quand la révision du rapport a changé"
+    "Tâches et reprise locale",
+    "Accueil et arborescence A",
+    "Lecteur et en-têtes 05B",
+    "Thèmes et démarrage"
   ],
-  "sha256": "4d40c596fc54c79ae8bb5b815c14a3fc50e3815ecd6cb5d786b1972c08fccea2",
+  "sha256": "598d01550713c107976dd9c40aa5e862d1ea65dbff8941a4202cea788b2e1edc",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "14f982f8a39bf95844fa795d297e3d3e361d6d0e",
-  "versionCode": 3008,
-  "versionName": "30.08"
+  "sourceCommit": "7e093e416eb8a64d7b5ba05a160eef63581cb86e",
+  "versionCode": 3009,
+  "versionName": "30.09"
 }
