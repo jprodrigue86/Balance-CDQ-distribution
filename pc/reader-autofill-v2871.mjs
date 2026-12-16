@@ -9,8 +9,12 @@ export function installAutofillPaletteV2871(surface){
   }
   const refresh=()=>surface.querySelectorAll('input,textarea,select').forEach(apply);
   const observer=new MutationObserver(records=>{
-    if(records.some(r=>r.type==='childList'))refresh();
-    for(const r of records)if(r.type==='attributes')apply(r.target);
+    // Use the final inline colour once per control, after all PDF.js style
+    // changes in this delivery. A layer rebuild already scans every control.
+    if(records.some(r=>r.type==='childList')){refresh();return;}
+    const touched=new Set();
+    for(const r of records)if(r.type==='attributes')touched.add(r.target);
+    for(const field of touched)apply(field);
   });
   refresh();observer.observe(surface,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
   return ()=>observer.disconnect();

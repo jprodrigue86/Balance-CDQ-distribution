@@ -108,24 +108,62 @@ export const readerTemplatePaintAvailableV2753=()=>templatePaint.available();
 export const prepareReaderTemplatePaintV2753=options=>templatePaint.prepare(options);
 export const clearReaderTemplatePaintV2753=()=>templatePaint.clear();
 
+const blanks3011=new Map(Object.entries({"eb5d1831c700c5504475569259659b4fe2135fb1e9cab525709029e931bc1f1d":1346842,"a76c3b0137a7293e0a449d785e229e78f2e95659011a7790d06b889786d34cba":1414245,"ee925e3e6c6a7e2e02cbe65c05aac2e751a33cb01f718a8dbf78611fe5f4b20d":1431413,"8eb1087988f626a5dbf37c74704771cc9189d96ab37ed463f900c589db60964e":1519176,"9860b8fa5a0d6fa33eb8a405be747b161a5146f3ceb4205c8f3e8b84183b4766":2682867,"f2574ffc4c1ef04d36e89772f1a3bdd98180a0cf010e790eb45a2a3c7d104276":589603,"c36c1032d81ad0c3b147974331499905e820cf2fb1dea721e31340deeef50f8f":317089,"7b5906bfc97565d784ef98a6a492381a55f821b9e63775b09b92989d72367202":1437454,"ac2ec3674e472625a972370284c28c1a7caea8482dc3b07cf27e67a5e6d3904c":1425651,"deaa4c1c8bf09aef559dbf1bb976c6946aa8b97db98b60a9da1cf7c38f5164e8":1595666,"526375977552e456e1db3f85defeaf5c499d53881624060602322fc21a8df4bc":1185768,"b97b2d464c2be711c949613eb641c9724672d195d98c2d2c4fae56f3f10a6d96":2399978,"dd32d85cb84bfc370997162eec134b25be3b508b680bbceefd9e0a4b74e708c0":1444230}));
+const jobs3011=new WeakSet();
+let lastBlank3011=null;
+export function blankReaderPaint3011(sha,size,epoch,pages){
+  if(!sha||blanks3011.get(sha)!==size||!Number.isSafeInteger(epoch)||epoch<0||pages!==1)return null;
+  const job=Object.freeze({sha,epoch});jobs3011.add(job);return job;
+}
+function remember3011(task,canvas,page,pageView,viewport,signature,checkCurrent){
+  const {width,height}=canvas;
+  // Register before PDFPageView resumes. No annotation DOM, client values,
+  // sandbox events or overlay painting have been applied to this raster.
+  task.promise.then(()=>{
+    checkCurrent();
+    if(pageView.pdfPage!==page||pageView.renderTask!==task||pageView.viewport!==viewport||
+       canvas.width!==width||canvas.height!==height)return;
+    const image=document.createElement('canvas');image.width=width;image.height=height;
+    image.getContext('2d',{alpha:false}).drawImage(canvas,0,0);
+    lastBlank3011={signature,image};
+  }).catch(()=>{}); // Never make an optional copy a condition of opening.
+  return task;
+}
 export function installReaderTemplatePaintV2753({page,pageView,prepared,checkCurrent,onHit=()=>{},RenderingCancelledException=Error,pdfjsVersion}={}){
-  const entry=prepared?.entry,image=prepared?.image,captureWidths=prepared?.captureWidths;
-  if(pdfjsVersion!==VERSION||!validEntry(entry)||!image||!validWidths(captureWidths)||!captureWidths.includes(entry.viewport.width)||page?.pageNumber!==1||pageView?.pdfPage!==page||typeof page.render!=='function'||page.userUnit!==entry.intrinsic.userUnit||page.rotate!==entry.intrinsic.rotation||!Array.isArray(page.view)||page.view.length!==4||!page.view.every((value,index)=>Math.abs(value-entry.intrinsic.view[index])<1e-6))return ()=>{};
+  const memory=jobs3011.has(prepared);
+  const entry=prepared?.entry,captureWidths=prepared?.captureWidths;
+  if(memory){
+    if(pdfjsVersion!==VERSION||page?.pageNumber!==1||pageView?.pdfPage!==page||typeof page.render!=='function')return ()=>{};
+  }else if(pdfjsVersion!==VERSION||!validEntry(entry)||!prepared?.image||!validWidths(captureWidths)||!captureWidths.includes(entry.viewport.width)||page?.pageNumber!==1||pageView?.pdfPage!==page||typeof page.render!=='function'||page.userUnit!==entry.intrinsic.userUnit||page.rotate!==entry.intrinsic.rotation||!Array.isArray(page.view)||page.view.length!==4||!page.view.every((value,index)=>Math.abs(value-entry.intrinsic.view[index])<1e-6))return ()=>{};
   const original=page.render;let installed=true;
   const restore=()=>{installed=false;if(page.render===wrapped)page.render=original;};
   function wrapped(params){
     restore();if(this!==page)return original.call(this,params);
     checkCurrent();
     const canvas=params?.canvas||params?.canvasContext?.canvas,viewport=params?.viewport;
-    if((params.intent&&params.intent!=='display')||params.annotationMode!==2||!params.annotationCanvasMap||params.pageColors||params.background||params.isEditing||params.recordOperations||params.recordImages||params.operationsFilter||!canvas||canvas.width<1||canvas.height<1||viewport?.rotation!==entry.intrinsic.rotation)return original.call(this,params);
+    if((params.intent&&params.intent!=='display')||params.annotationMode!==2||!params.annotationCanvasMap||params.pageColors||params.background||params.isEditing||params.recordOperations||params.recordImages||params.operationsFilter||!canvas||canvas.width<1||canvas.height<1||!viewport||(!memory&&viewport.rotation!==entry.intrinsic.rotation))return original.call(this,params);
+    let image=prepared?.image,placement;
+    if(memory){
+      if(!(params.annotationCanvasMap instanceof Map)||params.printAnnotationStorage||params.canvasContext||
+         canvas.width*canvas.height>MAX_PIXELS||!matrix(viewport.transform)||
+         (params.transform!=null&&!matrix(params.transform)))return original.call(this,params);
+      const signature=JSON.stringify([prepared.sha,prepared.epoch,canvas.width,canvas.height,
+        viewport.width,viewport.height,viewport.rotation,viewport.scale,viewport.transform,params.transform]);
+      if(lastBlank3011?.signature!==signature){
+        if(lastBlank3011){lastBlank3011.image.width=lastBlank3011.image.height=0;lastBlank3011=null;}
+        return remember3011(original.call(this,params),canvas,page,pageView,viewport,signature,checkCurrent);
+      }
+      image=lastBlank3011.image;placement=[1,0,0,1,0,0];
+    }else{
     // Only static page content is omitted. PDF.js evaluates all real source
     // annotations at the current scale and owns the entire native task/layers.
-    const placement=readerTemplatePaintTransformV2753(entry,{canvas,viewport,transform:params.transform});if(!placement)return original.call(this,params);
+    placement=readerTemplatePaintTransformV2753(entry,{canvas,viewport,transform:params.transform});if(!placement)return original.call(this,params);
     // Preparation uses the container's physical fit width. A resize, changed
     // DPR or PDF.js output-scale cap can cross a resolution boundary before
     // the first render. Never replay a capture chosen for another size band.
     const physicalWidth=Math.abs(placement[0])*entry.viewport.width+Math.abs(placement[2])*entry.viewport.height;
     if(!Number.isFinite(physicalWidth)||physicalWidth<=0||captureWidth(captureWidths,physicalWidth)!==entry.viewport.width)return original.call(this,params);
+    }
     const width=canvas.width,height=canvas.height;let task;
     try{task=original.call(this,{...params,cdqAnnotationOnlyV2753:true});}catch(error){checkCurrent();return original.call(this,params);}
     let forwarded,active=task;
@@ -136,8 +174,9 @@ export function installReaderTemplatePaintV2753({page,pageView,prepared,checkCur
         // The native task has already filled the canvas white. Keep that
         // padding while placing the opaque capture in its actual PDF frame.
         const context=canvas.getContext('2d');context.save();try{context.setTransform(...placement);context.drawImage(image,0,0);}finally{context.restore();}onHit({entry,width,height});
-      }catch(error){const cancelled=error instanceof RenderingCancelledException?error:new RenderingCancelledException(error.message);task.onError?.(cancelled);throw cancelled;}
-    },error=>{
+      }catch(error){if(memory&&!(error instanceof RenderingCancelledException)){checkCurrent();lastBlank3011=null;throw error;}
+        const cancelled=error instanceof RenderingCancelledException?error:new RenderingCancelledException(error.message);task.onError?.(cancelled);throw cancelled;}
+    }).catch(error=>{
       // An optional fast path must never make a readable report fail. Native
       // cancellation/ownership changes remain cancellations; other errors retry
       // the full renderer before any annotation layer or input is exposed.

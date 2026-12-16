@@ -45,7 +45,23 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
  }
  async function markRequest(reportKey,requestId,state,message=''){const key=await tx(['requests'],'readonly',(t,done)=>{const r=t.objectStore('requests').get(reportKey+'|'+requestId);r.onsuccess=()=>done(r.result?.draftKey);});return mark(key,state,message);}
  const get=(key,account)=>tx(['drafts'],'readonly',(t,done)=>{const r=t.objectStore('drafts').get(key);r.onsuccess=()=>done(r.result?.account===account?r.result:null);});
- return {preserve,mark,markRequest,list,get,claim,release,bindWire};
+ async function preparedModeV378(record,select=false){
+  const key=record.key+'|'+record.payload.requestId;
+  const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalV2816(record.payload))))].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const mode=await tx(['requests'],'readwrite',(t,done)=>{
+   const store=t.objectStore('requests'),r=store.get(key);
+   r.onsuccess=()=>{
+    const old=r.result;
+    if(old?.wireDigest && old.wireDigest!==digest){done('conflict');return;}
+    const snapshot=select || old?.serverRenderV378===true;
+    if(!old?.wireDigest || select && !old.serverRenderV378)store.put({...old,key,wireDigest:digest,serverRenderV378:snapshot});
+    done(snapshot?'snapshot':'prepared');
+   };
+  });
+  if(mode==='conflict')throw Object.assign(Error('Identifiant déjà lié à une autre sauvegarde.'),{code:'IDEMPOTENCY_LOCAL_CONFLICT'});
+  return mode;
+ }
+ return {preserve,mark,markRequest,list,get,claim,release,bindWire,preparedModeV378};
 }
 
 // Rebase only a captured ancestor which has not yet been sent. Once a request

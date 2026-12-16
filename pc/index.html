@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.10" data-cdq-pc-release="1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.11" data-cdq-pc-release="bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -17,6 +17,23 @@ html:root:not([data-cdq-startup-handed-off])::before,
   top:0!important;bottom:var(--cdq-loader-space)!important;height:auto!important;
   background:#000 var(--cdq-wall) center/100% 100% no-repeat!important;
   filter:grayscale(1) contrast(1.04) brightness(.91)!important
+}
+html:root:not([data-cdq-startup-handed-off])::after,
+#loading .music-wall-image:not([style*="background-image"])+.cdq-wall-highlight{
+  content:"";position:absolute;inset:0 0 var(--cdq-loader-space);pointer-events:none;z-index:1;
+  background:var(--cdq-wall) center/100% 100% no-repeat;
+  clip-path:polygon(76.6% 2%,97.6% 1.7%,97.8% 5.8%,96% 6%,96.5% 9%,80.4% 9%,78.5% 5.8%,76.6% 5%);
+  filter:brightness(1.68)
+}
+html:root:not([data-cdq-startup-handed-off])::after{position:fixed;bottom:var(--cdq-loader-space);z-index:-1}
+@media(orientation:landscape){
+ html:root:not([data-cdq-startup-handed-off])::after,
+ #loading .music-wall-image:not([style*="background-image"])+.cdq-wall-highlight{
+  clip-path:polygon(46.8% 4.3%,59.2% 3.6%,59.4% 10%,58% 10%,58% 16.6%,48.6% 17.6%,48.1% 11%,46.8% 10%)
+ }
+}
+#loading .music-wall-image[style*="background-image"]{
+  bottom:var(--cdq-loader-space)!important;height:auto!important;filter:none!important
 }
 </style>
 <link rel="preload" as="image" href="./assets/music-wall-android-v2667.webp" media="(orientation:portrait)" fetchpriority="high">
@@ -42,7 +59,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
 <script src="https://accounts.google.com/gsi/client" defer></script>
 <script src="./direct-startup-v2645.js"></script>
 <script src="./embedded-rpc.js"></script>
-<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=748f44fcc226dcec">
+<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=c5f3e55b344730c8">
 
 
 <meta name="theme-color" content="#000000">
@@ -453,7 +470,7 @@ moins de groupes mais des noms plus lisibles.
 <body>
 <div id="cdq-auth-bottom-mask-v2507" aria-hidden="true"></div>
 <div id="loading">
-<div class="music-wall-image" aria-hidden="true"></div>
+<div class="music-wall-image" aria-hidden="true"></div><div class="cdq-wall-highlight" aria-hidden="true"></div>
 <div class="music-wall-pc" aria-hidden="true"><span class="pc-band white" style="--r:-2deg">Metallica</span><span class="pc-band red" style="--r:1deg">Slayer</span><span class="pc-band blue" style="--r:0deg">Megadeth</span><span class="pc-band white" style="--r:-1deg">Iron Maiden</span><span class="pc-band dim" style="--r:2deg">Judas Priest</span><span class="pc-band white" style="--r:0deg">Black Sabbath</span><span class="pc-band red" style="--r:-2deg">Slipknot</span><span class="pc-band white" style="--r:1deg">Korn</span><span class="pc-band dim" style="--r:0deg">System of a Down</span><span class="pc-band white" style="--r:-1deg">Disturbed</span><span class="pc-band dim" style="--r:2deg">Tool</span><span class="pc-band blue" style="--r:0deg">Deftones</span><span class="pc-band white" style="--r:-2deg">Lorna Shore</span><span class="pc-band red" style="--r:1deg">Cannibal Corpse</span><span class="pc-band white" style="--r:0deg">Despised Icon</span><span class="pc-band dim" style="--r:-1deg">Whitechapel</span><span class="pc-band white" style="--r:2deg">Gojira</span><span class="pc-band blue" style="--r:0deg">Meshuggah</span><span class="pc-band white" style="--r:-2deg">Lamb of God</span><span class="pc-band dim" style="--r:1deg">Behemoth</span><span class="pc-band white" style="--r:0deg">Arch Enemy</span><span class="pc-band blue" style="--r:-1deg">In Flames</span><span class="pc-band white" style="--r:2deg">Children of Bodom</span><span class="pc-band dim" style="--r:0deg">Trivium</span><span class="pc-band white" style="--r:-2deg">Killswitch Engage</span><span class="pc-band white" style="--r:1deg">Parkway Drive</span><span class="pc-band red" style="--r:0deg">August Burns Red</span><span class="pc-band blue" style="--r:-1deg">Periphery</span><span class="pc-band white" style="--r:2deg">Death</span><span class="pc-band dim" style="--r:0deg">Tesseract</span><img class="music-wall-pc-logo" src="./icons/icon-heavy-v3-512.png" alt=""></div>
 <div class="box">
 <div class="loading-title">Rapports D’étalonnages</div>
@@ -497,7 +514,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.10-pc-terrain';
+const CDQ_PWA_BUILD = '30.11-pc-terrain';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -1032,6 +1049,7 @@ const generation = loadGeneration;
 hideLoadingTimer = setTimeout(() => {
 if (selectorReady && !selectorAwaitingAccess && generation === loadGeneration && cdqFirstFrameStableV2543) {
   document.documentElement.dataset.cdqStartupHandedOff='true';
+  window.dispatchEvent(new Event('cdq:startup-end'));
 app.style.visibility = 'visible';
 loading.style.display = 'none';
 }
@@ -1733,7 +1751,13 @@ else {
 }
 </script><script type="module">
 import {displayImage} from './personal-images.mjs';
-try{const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();void displayImage(owner,'startup');}catch{}
+try{const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();if(owner){
+ const cancel=()=>void displayImage('','startup');
+ window.addEventListener('storage',e=>{if(!e.key||e.key==='cdqLastUnlockEmailV2511'||e.key==='cdq_auth_device_token_v2')cancel();});
+ window.addEventListener('pagehide',cancel,{once:true});
+ window.addEventListener('cdq:startup-end',cancel,{once:true});
+ void displayImage(owner,'startup');
+}}catch{}
 </script>
 </body>
 </html>

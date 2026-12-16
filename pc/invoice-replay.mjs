@@ -15,7 +15,10 @@ export function sameInvoiceRequest(previous,key,intent,proposed){
   if(previous.key!==key||previous.intent!==intent||!requestIdOk(previous.requestId))throw Error('Cette photo a déjà fait l’objet d’une demande différente. Vérifiez le reçu enregistré avant toute autre opération.');
   return previous;
 }
-export async function reserveInvoice(owner,input,proposed,dbFactory=globalThis.indexedDB,guard=()=>{}){
+export async function reserveInvoice(...args){
+  return (await reserveInvoiceRecord(...args)).requestId;
+}
+export async function reserveInvoiceRecord(owner,input,proposed,dbFactory=globalThis.indexedDB,guard=()=>{}){
   guard();const {key,intent}=await invoiceFingerprints(owner,input);guard();
   if(!dbFactory)throw Error('Suivi local des factures indisponible. Aucun envoi.');
   return new Promise((resolve,reject)=>{
@@ -30,7 +33,7 @@ export async function reserveInvoice(owner,input,proposed,dbFactory=globalThis.i
         // index) doit rendre le reçu même pour une demande déjà confirmée.
         const tx=db.transaction('requests','readwrite'),store=tx.objectStore('requests'),get=store.get(key);let record,why;
         get.onsuccess=()=>{try{guard();record=sameInvoiceRequest(get.result,key,intent,proposed);if(!get.result)store.add(record);}catch(e){why=e;tx.abort();}};
-        tx.oncomplete=()=>{db.close();resolve(record.requestId);};
+        tx.oncomplete=()=>{db.close();resolve(Object.freeze(record));};
         tx.onabort=()=>{db.close();fail(why||tx.error);};
       }catch(e){db.close();fail(e);}
     };

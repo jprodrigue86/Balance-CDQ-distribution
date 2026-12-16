@@ -38,19 +38,24 @@ function open(row,point){
  const group=targets(row),folderGroup=window.obtenirDossiersSelectionnes?.()||[];
  const originals=[...row.querySelectorAll(':scope > .cdq-swipe-overlay > button')].filter(b=>!b.hidden);
  menu=document.createElement('div');menu.id='cdqPcFileMenu';menu.owner=row;menu.setAttribute('role','menu');menu.setAttribute('aria-label','Actions du fichier');
- function add(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.setAttribute('role','menuitem');b.onclick=e=>{e.preventDefault();e.stopPropagation();close();fn();};menu.append(b);}
+ function add(key,label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;
+  window.cdqFileActionsV2655.paint(b,key,label);
+  b.setAttribute('role','menuitem');b.onclick=e=>{e.preventDefault();e.stopPropagation();close();fn();};menu.append(b);}
  const files=group.length&&group.every(x=>x.kind==='file');
  if(allowed()){
-  add('Dupliquer',()=>duplicate(group),!files||busy||folderGroup.length>0);
-  add('Copier',()=>window.cdqCopyV2522.open(group,'copy'),busy||folderGroup.length>0);
-  add('Déplacer',()=>window.cdqCopyV2522.open(group,'move'),busy||folderGroup.length>0);
+  add('duplicate','Dupliquer',()=>duplicate(group),!files||busy||folderGroup.length>0);
+  add('copy','Copier',()=>window.cdqCopyV2522.open(group,'copy'),busy||folderGroup.length>0);
+  add('move','Déplacer',()=>window.cdqCopyV2522.open(group,'move'),busy||folderGroup.length>0);
  }
+ const last=[];
  for(const original of originals){
-  if(original.classList.contains('copy')||original.classList.contains('move'))continue;
-  const label=original.classList.contains('delete')?'Corbeille':original.querySelector('.cdq-action-label-v2655')?.textContent||original.textContent||original.getAttribute('aria-label');
-  const isPhoto=original.classList.contains('photo')||/^(?:[^\p{L}]+)?photo$/iu.test(String(label).trim());
-  add(isPhoto?'Photo':label,()=>original.click(),original.disabled);
+  const key=original.dataset.fileAction||['note','photo','rename','delete','favorite','send','protect','copy','move'].find(k=>original.classList.contains(k));
+  if(key==='copy'||key==='move')continue;
+  if(key==='delete'){last.push(original);continue;}
+  const label=original.querySelector('.cdq-action-label-v2655')?.textContent||original.textContent||original.getAttribute('aria-label');
+  add(key,key==='photo'?'Photo':label,()=>original.click(),original.disabled);
  }
+ for(const original of last)add('delete','Supprimer',()=>original.click(),original.disabled);
  if(!menu.children.length){close();return;}
  document.body.append(menu);const r=point||row.getBoundingClientRect();
  menu.style.left=Math.max(8,Math.min(point?r.x:r.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';

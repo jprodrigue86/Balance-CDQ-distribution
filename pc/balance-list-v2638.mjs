@@ -17,7 +17,7 @@ import './balance-list-conformity-v2728.mjs';
 import {updateBalanceListFastV2729} from './balance-list-fast-v2729.mjs';
 import {ensureBalanceListFolderV2731,balanceListLocationV2731,balanceListNeedsPlacementV2731} from './balance-list-folder-v2731.mjs';
 import './field-work-v2729.mjs';
-import {createBalanceListProjectionV2746} from './balance-list-live-v2746.mjs';
+import {createBalanceListProjectionV2746,projectionReceipt3011} from './balance-list-live-v2746.mjs';
 import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
 const readBalanceSheetV2788=createBalanceSheetReaderV2788({rpc:(...args)=>call(...args),identity:()=>calibrationIdentity().email});
 const equipment=createEquipmentTrackerV2697({identity:()=>calibrationIdentity().email,library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},loadPdf:(id,revision)=>window.cdqLoadPdfForCalibrationV2668(id,revision,{background:true}),loadSheet:(id,revision,clientId)=>readBalanceSheetV2788(id,clientId||client(),revision)});
@@ -297,7 +297,12 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
       if(stamp!==epoch||account!==calibrationIdentity().email||!canRead()||api!==engineV2754())return null;
       return refreshEngineListV2754(id,{repair,hydrate,deferReady});
     }
-    if(repair&&!flight.repair){await flight.promise;return refreshEngineListV2754(id,{repair,hydrate,deferReady});}return flight.promise;}
+    if(repair&&!flight.repair){
+      await flight.promise;
+      if(stamp!==epoch||account!==calibrationIdentity().email||key(id)!==k||!canWrite()||!queueOwner()||
+         api!==engineV2754()||navigator.onLine===false)return null;
+      return refreshEngineListV2754(id,{repair,hydrate,deferReady});
+    }return flight.promise;}
  if(repair&&!persistClient(id))throw Object.assign(Error(journalErrorsV20261028.get(k)),{code:'LOCAL_JOURNAL_FAILED'});
  const flight={change:changes.get(k)||0,repair,deferReady,resume3007,promise:null};
   flight.promise=(resume3007?resume3007.read():api.call('list',{clientId:String(id),...(repair?{repair:true,prepareExternalImport:true}:{})})).catch(async error=>{
@@ -340,9 +345,12 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
     resume3007.commit(record);
   }
   engineListsV2754.set(k,baseline);
-  states.set(k,record);projection.confirmed(id,rows,null);if(!resume3007)persistClient(id);paintRows();
+  states.set(k,record);projection.confirmed(id,rows,null,()=>
+   confirmedListFormatV2885(baseline)&&!baseline.invalidated&&!baseline.externalImportPendingV2885&&
+   (!entry.reportId||entry.reportId===result.reportId)&&(!entry.pdf?.fileId||entry.pdf.fileId===result.pdf?.fileId)
+    ?projectionReceipt3011(account,id,result,rows):null);if(!resume3007)persistClient(id);paintRows();
   window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:String(id),engine:2754,pending:pdf?.status!=='confirmed'}}));
-  if(pdf?.status==='confirmed'&&pdf.fileId)window.cdqInstantFiles2530?.confirm?.({id:pdf.fileId,nom:'Liste de balance.pdf',type:'PDF',revision:pdf.driveRevision,dateModification:pdf.driveRevision},id,old.folderId);
+  if(confirmedListFormatV2885(baseline)&&record.folderId)window.cdqInstantFiles2530?.confirm?.({id:pdf.fileId,nom:'Liste de balance.pdf',type:'PDF',revision:pdf.driveRevision,dateModification:pdf.driveRevision},id,record.folderId);
   // Clear retry history only when the composed refresh has also reconciled sources.
    if(pdf?.status==='conflict'){
      const msg='Drive a signalé un conflit. Ouvrez Liste de balance et utilisez Actualiser pour vérifier la révision.';
@@ -1383,7 +1391,7 @@ window.addEventListener('cdq:pdf-task-resumed-v2933',event=>resumeReportWaitV293
 
 for(const type of ['cdq:outbox-idle-v2707','cdq:drive-write-idle-v2746','cdq:drive-background-idle-v2746'])window.addEventListener(type,()=>{for(const k of saveWaits.keys())if(k.startsWith(owner+'|'))reconcileWaits(k.slice(owner.length+1));});
 window.addEventListener('cdq:pdf-local-saved',e=>saved(e,true));window.addEventListener('cdq:client-renamed',e=>saved(e));
-for(const event of ['cdq:deleted','cdq:moved','cdq:renamed','cdq:client-renamed'])window.addEventListener(event,e=>{const id=String(e.detail?.clientId||client());if(id){warmIndexes.delete(key(id));const entry=engineListsV2754.get(key(id));if(entry){entry.invalidated=true;const state=states.get(key(id));if(state)states.set(key(id),{...state,engineBaselineV2754:entry});persistClient(id);}}schedule();});
+for(const event of ['cdq:deleted','cdq:moved','cdq:renamed','cdq:client-renamed'])window.addEventListener(event,e=>{if(e.detail?.owner&&e.detail.owner!==calibrationIdentity().email)return;const id=String(e.detail?.clientId||client());if(id){warmIndexes.delete(key(id));const entry=engineListsV2754.get(key(id));if(entry){entry.invalidated=true;const state=states.get(key(id));if(state)states.set(key(id),{...state,engineBaselineV2754:entry});persistClient(id);}}schedule();});
 window.addEventListener('cdq:reader-closed-v2703',resumePaused);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
 window.addEventListener('online',()=>{coldListPass3007=null;for(const [k,e] of engineListsV2754)if(k.startsWith(owner+'|'))markListResume3007(e);for(const [k,failure] of failed)if(k.startsWith(owner+'|')&&failure.transient){clearFailure(k);scheduleClient(k.slice(owner.length+1));}for(const k of changes.keys())if(k.startsWith(owner+'|')&&(changes.get(k)||0)>(satisfied.get(k)||0))scheduleClient(k.slice(owner.length+1));paintRows();schedule();});window.addEventListener('offline',paintRows);

@@ -652,7 +652,7 @@
   const read=(store,name)=>{try{return JSON.parse(store.getItem(name)||'null');}catch{return null;}};
   const safeId=id=>idList.includes(id)?id:null;
   const headingSelector='#appHeader,.cdq-workspace-head,[data-cdq-heading-layout-v2675],.cdq-cal-head,.cdq-im-head,.cdq-invoice-head,.deadline-head,.cdq-settings-head-v2967';
-  const preferences=user=>{const s=read(localStorage,key(user));return {enabled:s?.enabled===true,dismissed:s?.dismissed&&typeof s.dismissed==='object'?s.dismissed:{}};};
+  const preferences=user=>{const s=read(localStorage,key(user));return {original:s?.original===true,enabled:s?.enabled===true,dismissed:s?.dismissed&&typeof s.dismissed==='object'?s.dismissed:{}};};
   const menu=()=>window.cdqSeasonalEngine;
   function authenticated(){
     if(reader)return '';
@@ -680,17 +680,17 @@
     if(priorUser&&priorUser!==owner)clearTrial(priorUser);
     priorUser=owner;
     if(!owner||!engine)return null;
-    if(!mayPreview(owner)){clearTrial(owner);return null;}
+    const allowed=mayPreview(owner);if(!allowed)clearTrial(owner);
     const prefs=preferences(owner);
-    let trial=safeId(read(sessionStorage,trialKey(owner)));
-    const today=prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
+    let trial=allowed?safeId(read(sessionStorage,trialKey(owner))):null;
+    const today=!prefs.original&&prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
     const actual=safeId(today.theme),period=String(today.period||today.day||'');
     if(trial&&!engine.themes.some(t=>t.id===trial)){clearTrial(owner);trial=null;}
     const dismissed=Boolean(actual&&period&&prefs.dismissed[actual]===period);
-    const effective=trial||(dismissed?null:actual);
+    const effective=trial||(prefs.original||dismissed?null:actual);
     const peers=trial?(trial==='birthday'?['Camille (aperçu)','Alex (aperçu)']:[]):prefs.enabled&&Array.isArray(today.peers)?today.peers.filter(v=>typeof v==='string'&&v.trim()):[];
     const greeting=trial==='birthday'?'Bonne fête, Jean-Pierre !':(!trial&&effective==='birthday'?String(today.greeting||'Bonne fête !'):'');
-    return {owner,day:dayClock.format(Date.now()),enabled:prefs.enabled,allowed:true,trial,theme:effective,actual,period,dismissed,greeting,peers};
+    return {owner,day:dayClock.format(Date.now()),original:prefs.original,enabled:prefs.enabled,allowed,trial,theme:effective,actual,period,dismissed,greeting,peers};
   }
   function readerState(){
     let owner='';try{owner=normalize(localStorage.getItem('cdqLastUnlockEmailV2511'));}catch{}
@@ -707,7 +707,7 @@
       }
     }catch{}
     const last=read(sessionStorage,liveKey);if(last?.owner!==owner||last.day!==dayClock.format(Date.now()))return null;
-    if(!mayPreview(owner))return null;
+    if(last.trial&&!mayPreview(owner))return null;
     return last;
   }
   function storageIssue(node){const s=node?.querySelector('[data-season-status]');if(s)s.textContent='Impossible de conserver cette préférence sur l’appareil.';}
@@ -715,7 +715,7 @@
     const owner=authenticated();if(!owner||owner!==uiState?.owner)return;
     const prefs=preferences(owner);
     try{action(owner,prefs);localStorage.setItem(key(owner),JSON.stringify(prefs));}
-    catch{storageIssue(document.querySelector('[data-season-card]'));return;}
+    catch{controls();storageIssue(document.querySelector('[data-season-card]'));return;}
     refresh();
   }
   function setPreview(id){
@@ -737,6 +737,13 @@
     if(section)return section;
     section=el('section',null,{'data-season-card':'',class:'cdq-season-card'});
     const title=el('h3','Fêtes et anniversaires');
+    const original=el('input',null,{type:'checkbox','data-season-original':''});
+    original.addEventListener('change',()=>mutate((owner,prefs)=>{
+      prefs.original=original.checked;
+      if(prefs.original)clearTrial(owner);
+    }));
+    const opt=el('label',null,{class:'cdq-season-switch'});
+    opt.append(original,el('span','Garder mon thème habituel, même pendant les fêtes'));
     const control=el('input',null,{type:'checkbox',role:'switch','data-season-switch':'','aria-describedby':'cdqSeasonHelp'});
     control.addEventListener('change',e=>mutate((owner,prefs)=>{prefs.enabled=e.target.checked;if(!prefs.enabled)clearTrial(owner);}));
     const l=el('label',null,{class:'cdq-season-switch'});l.append(control,el('span','Activer les décors de fêtes et d’anniversaires'));
@@ -746,26 +753,31 @@
       const s=uiState;if(!s?.actual||!s.period)return;
       if(s.dismissed)delete prefs.dismissed[s.actual];else prefs.dismissed[s.actual]=s.period;
     }),{'data-season-period':''});
-    const general=el('div',null,{'data-season-general':'',id:'cdqSeasonGeneral'});general.append(l,help,status,period);section.append(title,general);
+    const general=el('div',null,{'data-season-general':'',id:'cdqSeasonGeneral'});general.append(opt,l,help,status,period);section.append(title,general);
     const entry=panel.querySelector('[data-personal-entry]');if(entry)entry.after(section);else panel.prepend(section);
     return section;
   }
   function controls(){
     if(reader)return;
-    if(!uiState?.allowed){
+    if(!uiState?.owner){
       document.querySelector('[data-season-card]')?.remove();
       return;
     }
     const section=card();if(!section)return;
     const state=uiState,enabled=!!state?.enabled,sw=section.querySelector('[data-season-switch]');
-    sw.checked=enabled;sw.disabled=!state?.owner;
+    section.querySelector('[data-season-original]').checked=state.original;
+    sw.checked=enabled&&!state.original;sw.disabled=!state?.owner||state.original;
     const status=section.querySelector('[data-season-status]');
-    const message=state?.trial?'Mode essai · '+label(state.trial):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
+    const message=state.original&&!state.trial?'Thème habituel conservé pour ce compte sur cet appareil.':state?.trial?'Mode essai · '+label(state.trial):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
     if(status.textContent!==message)status.textContent=message;
-    const period=section.querySelector('[data-season-period]');period.hidden=!enabled||!state?.actual||!!state?.trial;
+    const period=section.querySelector('[data-season-period]');period.hidden=state.original||!enabled||!state?.actual||!!state?.trial;
     if(!period.hidden)period.textContent=state.dismissed?'Réactiver pour cette période':'Masquer pour cette période';
     let privateTab=section.querySelector('[data-season-private]'),tabs=section.querySelector('[data-season-tabs]');
     const general=section.querySelector('[data-season-general]');
+    if(!state.allowed){
+      privateTab?.remove();tabs?.remove();general.hidden=false;
+      general.removeAttribute('role');general.removeAttribute('aria-labelledby');return;
+    }
     if(!privateTab){
       tabs=el('div',null,{'data-season-tabs':'',role:'tablist','aria-label':'Options des fêtes'});
       privateTab=el('div',null,{'data-season-private':'',id:'cdqSeasonPrivate',role:'tabpanel','aria-labelledby':'cdqSeasonTrialTab'});

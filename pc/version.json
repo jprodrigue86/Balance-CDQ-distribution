@@ -1,13 +1,13 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "30.10-pc-terrain",
-  "buildRunId": 49467208922,
+  "build": "30.11-pc-terrain",
+  "buildRunId": 49680465641,
   "candidateOnly": false,
   "derivationBase": {
-    "archiveSha256": "fddccd7699baf51a85d79b3bd8064b27744101b06c2d9075853d5ca230d60573",
-    "release": "fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435",
-    "version": "30.09"
+    "archiveSha256": "ac4d7167247740c468f6f0ce460eb21184c54571608dff0e8a0e659680d6b4a1",
+    "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
+    "version": "30.10"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -41,50 +41,84 @@
   },
   "patchScope": {
     "changedSourceFiles": [
+      "Installer-PC-plein-ecran.cmd",
       "Selector.html",
-      "desktop-columns.mjs",
-      "desktop-workspace-v2688.css",
+      "balance-list-live-v2746.mjs",
+      "balance-list-v2638.mjs",
+      "calibration-ui-v2565.mjs",
+      "client-portal-manage-v2804.mjs",
+      "client-portal-ui-v2793.mjs",
+      "deadline-focus-2992.mjs",
+      "deadline-ui.mjs",
+      "desktop-actions-v2797.mjs",
+      "icons/icon-heavy-v3-192.png",
+      "icons/icon-heavy-v3-512.png",
       "index.html",
       "installer.html",
-      "pc-modele5-etats.css",
-      "pc-modele5.css",
+      "inventory-modern-v2592.js",
+      "invoice-replay.mjs",
+      "invoice-ui-v2590.js",
+      "manifest.webmanifest",
+      "offline-templates-v2636.mjs",
+      "pc-update.js",
+      "personal-images.mjs",
+      "portal-v2793.css",
+      "prepared-report-pdf-v2759.mjs",
+      "qr-brand-v2846.mjs",
+      "reader-autofill-v2871.mjs",
+      "reader-bundled-opening-v2753.mjs",
+      "reader-interactions-v2525.mjs",
+      "reader-opening-source-v2753.mjs",
+      "reader-template-paint-v2753.mjs",
       "reader-v2525.html",
+      "reader-v2525.mjs",
+      "report-edit-guard-v2816.mjs",
+      "report-engine-client-v2754.mjs",
+      "report-engine-selector-v2754.mjs",
+      "report-engine-storage-20261028.mjs",
+      "report-save-retry.mjs",
+      "report-template-pins-v2788.mjs",
+      "startup-performance-v2751.js",
+      "startup-performance-v2751.mjs",
       "theme-blue-v2965.js",
-      "workspace-v2638.css"
+      "workspace-v2638.css",
+      "workspace-v2638.mjs"
     ],
     "removedFiles": [],
     "scope": [
-      "Mur musical pleine largeur au démarrage Android et PC",
-      "PC • cadres, liste des dossiers, onglets des thèmes",
-      "Lecteur Android et PC • six commandes Métal CDQ",
-      "Annulation de suppression dans la barre des tâches et suivi des sauvegardes par icône",
-      "Accueil Android • proportions des sept illustrations Métal CDQ"
+      "Démarrage, lecteur et contrôle des révisions",
+      "Rapports intégrés, sauvegardes et suivi Drive",
+      "Échéances, factures, OCR et synchronisation",
+      "Commandes du lecteur, givre et icônes de lancement",
+      "En-têtes, organisation des thèmes et préférences personnelles",
+      "Mur musical, album local et diaporama au démarrage",
+      "QR v05 et administration de page client sous contrôle du serveur"
     ]
   },
   "pendingAcceptanceChecks": [
-    "À confirmer dans le profil habituel, y compris la sélection des fichiers, la réouverture après sauvegarde, la reprise en cas de coupure et l’annulation après suppression. Conserver toute copie sans confirmation."
+    "Vérifier le menu sur le poste habituel et la réouverture du brouillon Camion. Confirmer la synchronisation, la charge simultanée et les conflits après interruption. Conserver les copies en attente."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "fba5de3c7b8e1eafedafab9082077720cdc8c479c57903cf4a8e9eacb6cc4435",
-    "version": "30.09"
+    "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
+    "version": "30.10"
   },
-  "publicationCommit": "36ac79fd1ab436f11f2453be5c3a8bee87695b1a",
+  "publicationCommit": "582c0be6c7d777f50355c0081c8f32551f390084",
   "published": true,
-  "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
+  "release": "bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf",
   "releaseValidation": {
     "criteria": [
-      "27 modèles identiques à la 30.09. Commandes du lecteur, écran de démarrage et barre des tâches examinés en environnement isolé.",
-      "Accueil Windows vérifié. Dans Edge, contrôle du thème, des onglets et des dimensions de la liste."
+      "27 modèles conservés. Vérification des ressources et des empreintes.",
+      "Accueil et Calibration observés sur Windows. Menu et accès Drive lent vérifiés en simulation."
     ],
-    "ownerDecisionSha256": "666b2ade02af0693fc5987487e5c526f98680c855917660e2f14f0e6a74d931a",
+    "ownerDecisionSha256": "27cfc320bd5b0ce6990a02c9f61f3833135ceed0d08b88ffb01dab8ac2d1ba23",
     "status": "published-by-owner-field-validation-pending"
   },
-  "reviewedInputsSha256": "d2d8d8fd4095d17f603d2e74dd6d15f43257bc7d6b0696572dc663906e1e01c2",
+  "reviewedInputsSha256": "d1e60c02e0a66815474c2230228a85e1ba85fa7b432a733a7664a37187dbb366",
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "95eee95b3f613eacd1d03bdb5573233127d81c66",
-  "version": "30.10",
+  "sourceCommit": "fb73b51aa77350c14188d32e60e61fa5c5565ea4",
+  "version": "30.11",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

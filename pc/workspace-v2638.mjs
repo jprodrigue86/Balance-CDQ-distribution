@@ -48,8 +48,8 @@ const labels={Accueil:'home',Dossier:'dossier',Dossiers:'dossier',Favoris:'favor
 const order=[...new Set(Object.values(labels))];
 const navColors={home:'#2466ff',dossier:'#ff49b6',favorites:'#ffd34d',report:'#458fff',calibration:'#00deee',calcul:'#ff8b19',inventory:'#aa4dff',catalog:'#dce2e9',opportunityBoard:'#21e966',invoices:'#ffd839',opportunities:'#21e966',drive:'#48ceff',settings:'#af8bdc',trash:'#ff3544'};
 function page(id,title,subtitle=''){
-  let p=$('#'+id);if(p)return p;p=document.createElement('section');p.id=id;p.className='cdq-workspace-page';p.hidden=true;p.setAttribute('aria-label',title);
-  p.innerHTML='<header class="cdq-workspace-head"><h2>'+esc(title)+'<small>'+esc(subtitle)+'</small></h2><button type="button" data-workspace-close aria-label="Fermer la page">×</button></header><main class="cdq-workspace-body"></main>';
+  let p=$('#'+id);if(p)return p;p=document.createElement('section');p.id=id;p.className='cdq-workspace-page';p.hidden=true;p.setAttribute('aria-label',title);if(subtitle)p.setAttribute('aria-description',subtitle);
+  p.innerHTML='<header class="cdq-workspace-head"><h2>'+esc(title)+'</h2><button type="button" data-workspace-close aria-label="Fermer la page">×</button></header><main class="cdq-workspace-body"></main>';
   document.body.append(p);$('[data-workspace-close]',p).onclick=()=>navigate('');return p;
 }
 const commercial=createCommercialWorkspace({owner:ownerKey,canRead,canWrite,rpc,page,navigate,theme:iconTheme,getOpportunities:()=>opportunities,opportunityEpoch:()=>opportunityEpoch,setOpportunities:items=>{opportunityEpoch++;opportunities=items;},updateOpportunity:item=>{opportunityEpoch++;const old=opportunities.find(x=>x.id===item.id);if(old)Object.assign(old,item);else opportunities.unshift(item);const p=document.getElementById(pageByRoute.opportunities);if(p&&!p.hidden)renderOpportunities(p);}});
@@ -68,18 +68,17 @@ function measure(){
 function iconTheme(){if(window.cdqIconThemesV2514?.getStyle)return window.cdqIconThemesV2514.getStyle();try{return JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+calibrationIdentity().email)||'null')?.style||'current';}catch{return 'current';}}
 function syncHeadings(){
   const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+path+'"/></svg>';
-  for(const [head,title,subtitle] of [
-    ['.cdq-im-top','.cdq-im-title strong','.cdq-im-title small'],
-    ['.cdq-workspace-head','h2','h2 small'],
-    ['.cdq-invoice-title','h2','p'],
-    ['#cdqReportOverlayV2578 header','h2','[data-report-context]'],
-    ['.cdq-cal-head','h2','h2 small'],
-    ['.deadline-head','h2','small'],
-    ['.cdq-settings-head-v2967','h2','h2 small']
+  for(const [head,title] of [
+    ['.cdq-im-top','.cdq-im-title strong'],
+    ['.cdq-workspace-head','h2'],
+    ['.cdq-invoice-title','h2'],
+    ['#cdqReportOverlayV2578 header','h2'],
+    ['.cdq-cal-head','h2'],
+    ['.deadline-head','h2'],
+    ['.cdq-settings-head-v2967','h2']
   ])for(const h of $$(head)){
     h.setAttribute('data-cdq-heading-v2671','');
     $(title,h)?.setAttribute('data-cdq-heading-title-v2671','');
-    $(subtitle,h)?.setAttribute('data-cdq-heading-subtitle-v2671','');
     const layout=$('.cdq-im-head',h)||h;
     layout.setAttribute('data-cdq-heading-layout-v2675','');
     const key=h.closest('#deadline-panel')?'deadline':h.closest('#cdqSettingsModalV2294')?'settings':h.closest('#cdqCatalogPageV2721')?'catalog':h.closest('#cdqOpportunityBoardV2721')?'opportunities':h.closest('#cdqTrashPageV2713')?'trash':h.closest('#cdqCalibrationDialogV2565')?'calibration':h.closest('#cdqInventoryModernV2592')?'inventory':h.closest('#cdqInvoicePageV2590')?'invoices':h.closest('#cdqReportOverlayV2578')?'report':h.closest('#cdqCalculPageV2638')?'calcul':h.closest('#cdqOpportunitiesPageV2638')?'opportunities':'dossier';
@@ -222,7 +221,7 @@ function syncHome(){
     $('[data-client-list]',actions).disabled=!selected||!read;
   }
 }
-function drivePage(){return page(pageByRoute.dossier,driveState.mode==='favorites'?'Favoris':'Dossiers','Dossiers partagés CDQ');}
+function drivePage(){return page(pageByRoute.dossier,driveState.mode==='favorites'?'Favoris':'Dossiers');}
 const trashAccount=()=>String(window.cdqGoogleDefaultAccountV2294?.()||localStorage.getItem('cdqDefaultGoogleAccountV2294')||calibrationIdentity().email||'').trim().toLowerCase();
 const selectedDriveAccountV2752=()=>String(window.cdqGoogleDefaultAccountV2294?.()||localStorage.getItem('cdqDefaultGoogleAccountV2294')||calibrationIdentity().email||'').trim().toLowerCase();
 const trashClient=createDriveTrashClientV2713({identity:trashAccount,allowed:canRead,writable:canWrite,rpc,actor:()=>String(calibrationIdentity().email||'').trim().toLowerCase(),controller:()=>selectedDriveActionsV2752,selected:legacyTrashV2717({identity:selectedDriveAccountV2752,allowed:canRead,writable:canWrite,native:()=>null,oauth:()=>window.google?.accounts?.oauth2||window.parent.google?.accounts?.oauth2,clientId:()=>window.CDQ_GOOGLE_AUTH_CONFIG?.clientId||window.parent.CDQ_GOOGLE_AUTH_CONFIG?.clientId})});
@@ -231,15 +230,15 @@ const selectedDriveActionsV2752=createSelectedDriveControllerV2752({client:trash
 window.cdqSelectedDriveActionsV2752=selectedDriveActionsV2752;
 let trashEpoch=0,trashState={owner:'',items:[],next:'',query:'',loading:false,loaded:false};
 function openTrash(){
- const p=page(pageByRoute.trash,'Corbeille',trashAccount());p.hidden=false;
+ const p=page(pageByRoute.trash,'Corbeille');p.hidden=false;
  if(!canRead()){status(p,'Accès Drive requis.',true);return;}
  if(trashState.owner!==trashAccount()){trashClient.reset();trashState={owner:trashAccount(),items:[],next:'',query:'',loading:false,loaded:false};}
  if(!$('[data-trash-list]',p)){
-  $('.cdq-workspace-body',p).innerHTML='<input class="cdq-workspace-search" data-trash-search type="search" placeholder="Rechercher dans la corbeille" aria-label="Rechercher dans la corbeille"><div class="cdq-workspace-actions"><button type="button" data-trash-refresh>Actualiser</button></div><div class="cdq-workspace-list" data-trash-list></div><div class="cdq-workspace-actions"><button type="button" data-trash-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
+  $('.cdq-workspace-body',p).innerHTML='<div class="cdq-context-3011" data-trash-account></div><input class="cdq-workspace-search" data-trash-search type="search" placeholder="Rechercher dans la corbeille" aria-label="Rechercher dans la corbeille"><div class="cdq-workspace-actions"><button type="button" data-trash-refresh>Actualiser</button></div><div class="cdq-workspace-list" data-trash-list></div><div class="cdq-workspace-actions"><button type="button" data-trash-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
   $('[data-trash-search]',p).oninput=e=>{trashState.query=e.target.value;renderTrash();};
   $('[data-trash-refresh]',p).onclick=async()=>{try{await trashClient.authorize();await loadTrash();}catch(e){status(p,e.message,true);}};$('[data-trash-more]',p).onclick=()=>loadTrash(true);
  }
- $('.cdq-workspace-head h2 small',p).textContent=trashAccount();renderTrash();if(!trashState.loaded)loadTrash();
+ $('[data-trash-account]',p).textContent=trashAccount();renderTrash();if(!trashState.loaded)loadTrash();
 }
 async function loadTrash(append=false){
  if(trashState.loading)return;const epoch=++trashEpoch,owner=ownerKey(),google=trashAccount(),p=$('#'+pageByRoute.trash);trashState.loading=true;renderTrash();status(p,'Chargement…');
@@ -273,7 +272,8 @@ async function loadDrive(append=false,id=driveState.id,force=false){
   }catch(e){if(epoch===driveEpoch&&account===ownerKey()){driveState.loading=false;renderDrive();status(p,e.message,true);}}
 }
 function renderDrive(){
-  const p=drivePage(),body=$('.cdq-workspace-body',p),mode=driveState.mode;$('.cdq-workspace-head h2',p).innerHTML=(mode==='favorites'?'Favoris':'Dossiers')+'<small data-cdq-heading-subtitle-v2671>'+esc(mode==='favorites'?'Vos raccourcis personnels':driveState.crumbs.at(-1)?.nom||'Dossiers partagés CDQ')+'</small>';
+  const p=drivePage(),body=$('.cdq-workspace-body',p),mode=driveState.mode;const label=mode==='favorites'?'Favoris':'Dossiers',heading=$('.cdq-workspace-head h2',p);
+  if(heading.textContent!==label){heading.textContent=label;p.setAttribute('aria-label',label);}
   body.innerHTML='<input class="cdq-workspace-search" data-drive-search type="search" aria-label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste" value="'+esc(driveState.query)+'"><div class="cdq-workspace-actions cdq-drive-toolbar"><button type="button" data-drive-back><span class="cdq-drive-action-icon">'+workspaceIcon('back',iconTheme())+'</span>Retour</button><button type="button" data-drive-root><span class="cdq-drive-action-icon">'+workspaceIcon('root',iconTheme())+'</span>Racine</button><button type="button" data-drive-favorites aria-pressed="'+(mode==='favorites')+'"><span class="cdq-drive-action-icon">'+workspaceIcon('favorite',iconTheme())+'</span>Favoris</button><button type="button" data-drive-refresh><span class="cdq-drive-action-icon">'+workspaceIcon('refresh',iconTheme())+'</span>Actualiser</button></div><nav class="cdq-workspace-crumbs" aria-label="Chemin du dossier"></nav><div class="cdq-workspace-list" data-drive-list></div><div class="cdq-workspace-actions"><button data-drive-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
   $('[data-drive-search]',p).oninput=e=>{driveState.query=e.target.value;renderDriveRows(p);};
   $('[data-drive-back]',p).disabled=mode!=='favorites'&&driveState.crumbs.length<2;$('[data-drive-back]',p).onclick=()=>mode==='favorites'?openDrive('drive'):loadDrive(false,driveState.crumbs.at(-2).id);
@@ -299,7 +299,7 @@ function field(label,name,value='',unit=''){return '<label>'+esc(label)+'<input 
 function units(name){return '<label>Unité<select name="'+name+'">'+['kg','g','mg','lb','oz','t'].map(u=>'<option>'+u+'</option>').join('')+'</select></label>';}
 function calculatorCard(title,form){return '<section class="cdq-workspace-card"><h3>'+title+'</h3>'+form+'</section>';}
 function openCalcul(){
-  const p=page(pageByRoute.calcul,'Calcul','Outils de pesage');p.hidden=false;if($('[data-calcul-form]',p))return;const body=$('.cdq-workspace-body',p);
+  const p=page(pageByRoute.calcul,'Calcul');p.hidden=false;if($('[data-calcul-form]',p))return;const body=$('.cdq-workspace-body',p);
   body.innerHTML=calculatorCard('Divisions et GRADS','<p class="cdq-workspace-hint">Nombre de divisions = capacité maximale ÷ échelon. Les unités sont converties automatiquement. GRADS correspond au nombre de divisions pour les indicateurs qui emploient ce réglage.</p><form data-calcul-form="divisions"><div class="cdq-workspace-grid">'+field('Capacité maximale','capacity','5000')+units('capacityUnit')+field('Échelon','increment','0,5')+units('incrementUnit')+'</div><div class="cdq-workspace-actions"><button>Calculer</button></div><output class="cdq-workspace-result" aria-live="polite"></output></form>')+
     calculatorCard('Kilogrammes ↔ livres','<p class="cdq-workspace-hint">Facteur utilisé : 1 kg = 2,20462 lb.</p><form data-calcul-form="convert"><div class="cdq-workspace-grid">'+field('Valeur','value','1')+'<label>Conversion<select name="direction"><option value="kg">kg → lb</option><option value="lb">lb → kg</option></select></label></div><div class="cdq-workspace-actions"><button>Convertir</button></div><output class="cdq-workspace-result" aria-live="polite"></output></form>')+
     calculatorCard('Signaux des quatre coins','<p class="cdq-workspace-hint">Relevez les signaux en mV avec la même charge de test, placée successivement sur chaque coin. Comparez les écarts pour régler l’excentricité.</p><form data-calcul-form="signal"><div class="cdq-corners-v2677">'+Object.entries(cornerNames).map(([key,label])=>'<label class="cdq-corner-v2677" data-corner="'+key+'"><strong>'+label+'</strong><span>Signal relevé (mV)</span><input name="'+key+'" inputmode="decimal" placeholder="Ex. 2,035" required><small data-corner-delta></small></label>').join('')+'</div><label>Référence<select name="reference"><option value="mean">Moyenne des quatre coins</option>'+Object.entries(cornerNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><div class="cdq-workspace-actions"><button>Comparer les quatre coins</button></div><output class="cdq-workspace-result" aria-live="polite"></output></form>')+
@@ -437,7 +437,44 @@ function start(){
   document.addEventListener('cdq:icons-changed',schedule);window.addEventListener('storage',schedule);window.addEventListener('cdq:access-ready',schedule);window.addEventListener('cdq:drive-cleared-v2632',clearPrivate);window.addEventListener('cdq:access-state-v2527',e=>{if(e.detail!=='ready')clearPrivate();});
   // Existing data modules are bundled and may be warmed only after both checks.
   window.addEventListener('cdq:drive-ready-v2632',()=>{if(!canRead())return;setTimeout(()=>{if(canRead())driveCache.request(GENERAL).then(r=>driveCache.prefetch(r.items)).catch(()=>{});},250);});
-  for(const event of ['cdq:copied','cdq:moved','cdq:renamed','cdq:deleted'])window.addEventListener(event,()=>{driveCache.invalidate();if(active==='dossier'&&canRead())loadDrive(false,driveState.id,true);});
+  // CDQ 30.11: a confirmed removal may emit unit notifications before
+  // the group receipt. The absence of ok is not a failure or a group success.
+  let pendingDriveRefresh3011;
+  function clearDriveRefresh3011(){
+    const ticket=pendingDriveRefresh3011;
+    if(ticket)clearTimeout(ticket.timer);
+    pendingDriveRefresh3011=null;
+  }
+  function finishDriveRefresh3011(ticket){
+    if(!ticket||ticket!==pendingDriveRefresh3011)return;
+    clearDriveRefresh3011();
+    if(ticket.epoch===driveEpoch&&ticket.account===ownerKey()&&ticket.id===driveState.id&&
+       ticket.mode===driveState.mode&&active==='dossier'&&canRead())loadDrive(false,ticket.id,true);
+  }
+  window.addEventListener('cdq:drive-cleared-v2632',clearDriveRefresh3011);
+  window.addEventListener('cdq:delete-batch-finished',({detail})=>{
+    const ticket=pendingDriveRefresh3011;
+    if(ticket&&ticket.client===detail?.clientId&&ticket.account===ownerKey()&&
+       detail.owner===calibrationIdentity().email)finishDriveRefresh3011(ticket);
+  });
+  for(const event of ['cdq:copied','cdq:moved','cdq:renamed','cdq:deleted'])window.addEventListener(event,({detail})=>{
+    if(detail?.owner&&detail.owner!==calibrationIdentity().email)return;
+    clearDriveRefresh3011();
+    driveCache.invalidate();
+    if(active!=='dossier'||!canRead())return;
+    const client=detail?.clientId;
+    if(event==='cdq:deleted'&&client&&detail.engineDeletionV2754===true&&detail.pending===false&&
+       detail.ok===undefined&&!detail.requestId&&!detail.restored&&
+       window.cdqFileDeletionV2746?.activeForClient?.(client)){
+      // Quarantine any earlier read. A missing group receipt must not
+      // leave the visible folder stale, even if the connection drops.
+      const ticket={client,account:ownerKey(),id:driveState.id,mode:driveState.mode,epoch:++driveEpoch};
+      pendingDriveRefresh3011=ticket;
+      ticket.timer=setTimeout(()=>finishDriveRefresh3011(ticket),1200);
+      return;
+    }
+    loadDrive(false,driveState.id,true);
+  });
 }
 window.cdqWorkspaceV2638={prepareNavigation:syncNav,navigate,back,driveCache,measure,readerClosed,readerCancelled,active:()=>active,version:'26.77'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();

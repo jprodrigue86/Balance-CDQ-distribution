@@ -1,49 +1,51 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.10/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.11/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "74976c45eb3971524d049a7d31244fb25eb927463c1be0c27f33afc7a269b878",
-    "artifactId": 16839044255,
-    "productSha256": "598d01550713c107976dd9c40aa5e862d1ea65dbff8941a4202cea788b2e1edc",
-    "runId": 49455177561,
-    "sourceCommit": "7e093e416eb8a64d7b5ba05a160eef63581cb86e",
-    "version": "30.09"
+    "archiveSha256": "521d11be9dd71874b19f4d447816e33e0af83de27ae8a051bf0be9d96dccb12c",
+    "artifactId": 16845446866,
+    "productSha256": "223b904f3843f6a854004f90ba835a435dfd82610fcad99210c1832e9bcf83dc",
+    "runId": 49466956057,
+    "sourceCommit": "79cfeb66114cea8880ec17033e94a39e9af61f53",
+    "version": "30.10"
   },
-  "buildRunId": 49466956057,
-  "bytes": 155188658,
+  "buildRunId": 49675053684,
+  "bytes": 155217330,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "À confirmer sur téléphone physique après redémarrage et sélection de la compagnie, y compris la reprise d’une sauvegarde et l’annulation après suppression. Conserver toute copie sans confirmation."
+    "Confirmer sur téléphone la reprise après coupure, les conflits entre comptes, le travail simultané de plusieurs techniciens et la reconnaissance d’une facture photographiée. Conserver les sauvegardes sans confirmation."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1151,
-    "manifestSha256": "e495f3957534db4f573530358a2e983793c755505907f2a3fceb55a6a3b1849d",
-    "path": "native/v30.10/",
+    "manifestSha256": "e30c695d01a9fec06c0140d1235de31d2cb8f1b8ea9f1fad09d8b1716a2792cf",
+    "path": "native/v30.11/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "36ac79fd1ab436f11f2453be5c3a8bee87695b1a",
+  "publicationCommit": "582c0be6c7d777f50355c0081c8f32551f390084",
   "releaseValidation": {
     "criteria": [
-      "27 modèles identiques à la 30.09. Commandes du lecteur, écran de démarrage et barre des tâches examinés en environnement isolé.",
-      "Émulateur Android 17 avec les sept icônes, les sous-dossiers et un PDF ouvert."
+      "27 modèles conservés. Vérification des ressources et des empreintes.",
+      "Accueil observé sur Android 17. Reprise des confirmations vérifiée en simulation."
     ],
-    "ownerDecisionSha256": "666b2ade02af0693fc5987487e5c526f98680c855917660e2f14f0e6a74d931a",
+    "ownerDecisionSha256": "27cfc320bd5b0ce6990a02c9f61f3833135ceed0d08b88ffb01dab8ac2d1ba23",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Mur musical pleine largeur au démarrage Android et PC",
-    "PC • cadres, liste des dossiers, onglets des thèmes",
-    "Lecteur Android et PC • six commandes Métal CDQ",
-    "Annulation de suppression dans la barre des tâches et suivi des sauvegardes par icône",
-    "Accueil Android • proportions des sept illustrations Métal CDQ"
+    "Démarrage, lecteur et contrôle des révisions",
+    "Rapports intégrés, sauvegardes et suivi Drive",
+    "Échéances, factures, OCR et synchronisation",
+    "Commandes du lecteur, givre et icônes de lancement",
+    "En-têtes, organisation des thèmes et préférences personnelles",
+    "Mur musical, album local et diaporama au démarrage",
+    "QR v05 et administration de page client sous contrôle du serveur"
   ],
-  "sha256": "223b904f3843f6a854004f90ba835a435dfd82610fcad99210c1832e9bcf83dc",
+  "sha256": "e546c7dbf35495d3dca69b104cd8575840a857b922dac115bb716ab2c4599cf2",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "79cfeb66114cea8880ec17033e94a39e9af61f53",
-  "versionCode": 3010,
-  "versionName": "30.10"
+  "sourceCommit": "9c9194332dde3b9c9797bbb0addad3e473f4ab44",
+  "versionCode": 3011,
+  "versionName": "30.11"
 }

@@ -58,6 +58,34 @@ export function equipmentSignatureRowV2746(signature,{id,source='',revision=''}=
  const[fabricant,modele,capacite,echelon,identification,conformity]=values;return {id:String(id),source:String(source).slice(0,200),revision:String(revision),fabricant,modele,capacite,echelon,identification,conformity};
 }
 
+function driveTime3011(value){
+ if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value))return NaN;
+ const ms=Date.parse(value);
+ return Number.isFinite(ms)&&new Date(ms).toISOString()===value.replace(/(T\d\d:\d\d:\d\d)Z$/,'$1.000Z')?ms:NaN;
+}
+// Count raw sources before display deduplication. Only retain timestamps, never PDFs.
+export function projectionReceipt3011(account,id,result,rows){
+ if(!account||result?.clientId!==String(id)||result.ok!==true||result.kind!=='list'||
+    result.baselineComplete!==true||result.reconciliationRequired||result.externalImportPrepared||
+    result.pdf?.status!=='confirmed'||result.pdf.errorCode||!result.reportId||!result.destinationId||!Array.isArray(result.items))return null;
+ const published=driveTime3011(result.pdf?.driveRevision),sources=new Map(),times=new Map();
+ if(!Number.isFinite(published))return null;
+ for(const item of result.items){
+  const file=item?.fileId||item?.id||item?.reportId;
+  if(file)sources.set(file,sources.has(file)?null:item);
+  if(item?.pdf?.fileId&&item.pdf.fileId!==file)sources.set(item.pdf.fileId,null);
+ }
+ for(const row of rows){
+  const file=row.id,item=sources.get(file),pdf=item?.pdf;
+  if(!item||!item.reportId||item.local||row.local!==false||row.pdf!==pdf||
+     (item.clientId!=null&&item.clientId!==result.clientId)||pdf?.status!=='confirmed'||
+     pdf.errorCode||pdf.fileId!==file||row.revision!==pdf.driveRevision)continue;
+  const time=driveTime3011(pdf.driveRevision);
+  if(time<=published)times.set(file,time);
+ }
+ return {account,clientId:result.clientId,times};
+}
+
 // Unsaved edits are memory-only. Durable saved signatures and deletion fences
 // survive restarts, separately from confirmed Drive/list timestamps and rows.
 export function createBalanceListProjectionV2746({identity,storage=globalThis.localStorage,now=Date.now,onChange=()=>{}}){
@@ -100,7 +128,7 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
    if(!current())return;
    const base=s.confirmedDuringRead;delete s.confirmedDuringRead;
    if(s.recovered){
-    if(base)confirmed(id,base.rows,base.index);
+    if(base)confirmed(id,base.rows,base.index,base.receipt);
     changed(id);
    }else if(s.waitingForCheck&&!s.changed)changed(id);
   });
@@ -169,7 +197,15 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
   }
   return affected;
  }
- function confirmed(id,rows,index=null){const s=state(id);if(s.loading)s.confirmedDuringRead={rows,index};const ids=new Set((rows||[]).map(row=>String(row.id)));let removed=false;for(const[file,row]of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}for(const[file,row]of s.saved)if(row.acknowledged){const source=index?.sources?.find(source=>source.id===file),matched=source?source.revision===row.revision&&source.signature===row.signature&&sameSerial(source.metadata?.numeroSerie,row.numeroSerie):(rows||[]).some(source=>source.id===file&&sameSerial(source.numeroSerie,row.numeroSerie)&&JSON.stringify([source.fabricant,source.modele,source.capacite,source.echelon,source.identification,source.conformity])===row.signature);if(matched){s.saved.delete(file);removed=true;}}if(removed)persist(id);}
+ function confirmed(id,rows,index=null,receipt=null){
+  const s=state(id);
+  // Avoid scanning the list when there is no saved overlay. Never retain the callback.
+  if(typeof receipt==='function')receipt=s.saved.size||s.loading?receipt():null;
+  if(s.loading)s.confirmedDuringRead={rows,index,receipt};
+  const times=!index&&receipt&&receipt.account===owner&&receipt.clientId===String(id)?receipt.times:null;
+  const ids=new Set((rows||[]).map(row=>String(row.id)));let removed=false;for(const[file,row]of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}for(const[file,row]of s.saved)if(row.acknowledged){const source=index?.sources?.find(source=>source.id===file),matched=source?source.revision===row.revision&&source.signature===row.signature&&sameSerial(source.metadata?.numeroSerie,row.numeroSerie):(rows||[]).some(source=>source.id===file&&sameSerial(source.numeroSerie,row.numeroSerie)&&JSON.stringify([source.fabricant,source.modele,source.capacite,source.echelon,source.identification,source.conformity])===row.signature);if(matched||(row.acknowledged===true&&times?.has(file)&&times.get(file)>driveTime3011(row.revision))){
+   s.saved.delete(file);removed=true;
+  }}if(removed)persist(id);}
  function project(id,base){const s=state(id),rows=new Map((balanceSourceRowsV2751(base?.sourceIndexV2751)||base?.rows||[]).map(row=>[String(row.id),{...row}]));let at=0;
   for(const [sourceId]of s.aliases)if(target(s,sourceId)!==sourceId)rows.delete(sourceId);
   for(const row of s.deleted.values()){rows.delete(row.id);at=Math.max(at,row.at||0);}

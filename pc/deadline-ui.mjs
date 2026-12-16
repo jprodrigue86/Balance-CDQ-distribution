@@ -1,5 +1,6 @@
 import './deadline-focus-2992.mjs';
-import {describeDue,indexedRows,localDay} from './deadline-model.mjs';
+import {indexedRows,localDay} from './deadline-model.mjs';
+import {deadlineGroup} from './dates-echeance.mjs';
 import {calibrationRpc} from './calibration-feedback-v2566.mjs';
 
 const nav=document.querySelector('.bottom-nav');
@@ -7,8 +8,7 @@ const button=nav?.querySelector('[data-open-deadlines]');
 const panel=document.querySelector('#deadline-panel');
 const field=name=>panel.querySelector('[data-field="'+name+'"]');
 // Keep scan status visible above long client lists on both platforms.
-const subtitle=panel.querySelector('.deadline-head small');
-if(subtitle)subtitle.replaceWith(field('coverage'));
+panel.querySelector('.deadline-body').prepend(field('coverage'));
 const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
 const command=(label,run)=>{const b=text('button',label);b.type='button';b.addEventListener('click',run);return b;};
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -16,7 +16,17 @@ const owner=()=>window.cdqDeadlineSession?.()?.owner||'';
 const records=new Map();
 let identity='',generation=0,mode='red',companies=[],loading=false,timer,paint;
 let database,hydrated='',syncToken=0,scan=null;
-let syncFailed=false;
+let syncFailed=false,refreshTimer3011=0,dirty3011=false,deferredPaint3011=false;
+const editing3011=()=>!!panel.querySelector('details[data-plan][open]');
+function queueRefresh3011(){
+  if(!available())return;
+  dirty3011=true;
+  if(!loading&&!refreshTimer3011&&!document.hidden&&navigator.onLine!==false)
+    refreshTimer3011=setTimeout(()=>{
+      refreshTimer3011=0;
+      if(dirty3011&&available()&&!document.hidden&&navigator.onLine!==false)void refresh();
+    },120);
+}
 function openCache(){
  if(!database)database=new Promise((resolve,reject)=>{
    const request=indexedDB.open('cdq-deadlines-active-reports-v3',1);
@@ -88,7 +98,9 @@ function resumeSheet(){
   void open(saved);
 }
 
-function close(preserve=false){if(preserve!==true)forgetSheet();generation++;syncToken++;loading=false;clearTimeout(timer);cancelAnimationFrame(paint);paint=0;if(panel.open)panel.close();button.setAttribute('aria-expanded','false');}
+function close(preserve=false){if(preserve!==true)forgetSheet();generation++;syncToken++;loading=false;
+ clearTimeout(refreshTimer3011);refreshTimer3011=0;dirty3011=false;deferredPaint3011=false;
+ clearTimeout(timer);cancelAnimationFrame(paint);paint=0;if(panel.open)panel.close();button.setAttribute('aria-expanded','false');}
 function reset(preserve=false){close(preserve===true);scan=null;syncFailed=false;records.clear();companies=[];identity='';hydrated='';field('rows').replaceChildren();field('notice').textContent='';}
 function available(){return !!identity && owner()===identity && panel.open;}
 function hasClient(id){return window.cdqDeadlineSession?.()?.clients.some(c=>String(c.id)===id);}
@@ -112,7 +124,7 @@ function planning(row,parent){
      const record=records.get(row.clientId),stored=record?.rows.find(r=>r.identity===row.identity);
      if(stored)stored.plan=result.plan;
      // Keep the server revision. The next delta retrieves the saved plan for every device.
-     field('notice').textContent='Suivi enregistré.';details.open=false;render();
+     field('notice').textContent='Suivi enregistré.';details.open=false;scheduleRender();
    }catch(error){if(account===identity && stamp===generation){field('notice').textContent=/CONFLICT/.test(String(error.code||error.message))?'Le suivi a changé. Actualisez avant de saisir votre modification.':'Enregistrement non confirmé. Actualisez pour vérifier le suivi.';}}
    finally{save.disabled=false;}
  });
@@ -141,7 +153,7 @@ function render(){
  const today=localDay();
  const scoped=companies.filter(c=>field('archives').checked||!(c.archived===true||c.archive===true));
  const term=norm(field('search').value),follow=field('follow').value;
- const sorted=scoped.flatMap(c=>records.get(c.id)?.rows||[]).map(r=>({...r,due:describeDue(r.prochaineDate,today),plan:r.plan||{}}))
+ const sorted=scoped.flatMap(c=>records.get(c.id)?.rows||[]).map(r=>({...r,due:deadlineGroup(r.prochaineDate,today),plan:r.plan||{}}))
   .filter(r=>(!follow||(r.plan.state||planStates[0])===follow)&&norm([r.client,r.city,r.region,r.site,r.lot,r.identification].join(' ')).includes(term))
   .sort((a,b)=>(a.due.date||'9999').localeCompare(b.due.date||'9999')||a.client.localeCompare(b.client,'fr')||String(a.identification||'').localeCompare(String(b.identification||''),'fr',{numeric:true}));
  const groups=new Map([...bands.map(([key])=>[key,new Map()]),['verify',new Map()]]);
@@ -207,12 +219,21 @@ function render(){
  panel.scrollTop=top;positionSheet();
 }
 
-function scheduleRender(){if(panel.querySelector('details[data-plan][open]'))return;if(!paint)paint=requestAnimationFrame(()=>{paint=0;render();});}
+function scheduleRender(){
+ if(editing3011()){deferredPaint3011=true;return;}
+ if(!paint)paint=requestAnimationFrame(()=>{
+   paint=0;deferredPaint3011=editing3011();
+   if(!deferredPaint3011)render();
+ });
+}
+panel.addEventListener('toggle',()=>{if(deferredPaint3011&&!editing3011())scheduleRender();},true);
 async function refresh(){
+ if(loading){dirty3011=true;return;}
  const session=window.cdqDeadlineSession?.();if(!session||session.owner!==identity){reset();return;}
  const account=identity,ticket=++syncToken;
- const active=()=>ticket===syncToken&&available()&&identity===account;
- companies=session.clients;loading=true;render();
+ const active=()=>ticket===syncToken&&available()&&identity===account&&window.cdqDeadlineSession?.()?.sessionId===session.sessionId;
+ dirty3011=false;clearTimeout(refreshTimer3011);refreshTimer3011=0;loading=true;
+ let repaint=true;
  try{
    let previous=records;
    if(hydrated!==account){
@@ -223,19 +244,26 @@ async function refresh(){
    const known=Object.fromEntries([...previous].map(([id,entry])=>[id,entry.revision]));
    const result=await calibrationRpc('cdqLireIndexEcheancesV2',known);
    if(!active())return;
-   if(result?.protocol!==2939||!Array.isArray(result.ids)||!Array.isArray(result.changes))throw Error('Index partagé invalide');
-   if(result.ids.length && !companies.length)throw Error('Répertoire des compagnies en préparation');
-   const authorized=new Set(result.ids),directory=new Map(companies.filter(c=>authorized.has(c.id)).map(c=>[c.id,c]));
+   if(result?.protocol!==2939||result.ok===false||result.partial||result.truncated||result.nextPageToken||
+      !Array.isArray(result.ids)||!Array.isArray(result.changes))throw Error('Index partagé invalide');
+   const latest=window.cdqDeadlineSession().clients;
+   if(result.ids.length&&!latest.length)throw Error('Répertoire des compagnies en préparation');
+   const authorized=new Set(result.ids),directory=new Map(latest.filter(c=>authorized.has(c.id)).map(c=>[c.id,c]));
    const removed=[...previous.keys()].filter(id=>!directory.has(id)),updated=[],seen=new Set();
    const next=new Map([...previous].filter(([id])=>directory.has(id)));
    for(const change of result.changes){
-     if(!authorized.has(change.clientId)||seen.has(change.clientId)||!Number.isSafeInteger(change.revision)||change.revision<0)throw Error('Révision invalide');
+     if(!authorized.has(change.clientId)||seen.has(change.clientId)||!Number.isSafeInteger(change.revision)||change.revision<0||change.revision<(previous.get(change.clientId)?.revision??0))throw Error('Révision invalide');
      seen.add(change.clientId);
      const company=directory.get(change.clientId);if(!company)continue;
      const entry={id:company.id,revision:change.revision,complete:change.baselineComplete===true,rows:indexedRows(company,change)};
      next.set(company.id,entry);updated.push(entry);
    }
    if([...directory.keys()].some(id=>!next.has(id)))throw Error('Index partagé incomplet');
+   // Leave the DOM and edits alone when a heartbeat contains no change.
+   const unchanged=!syncFailed&&hydrated===account&&!updated.length&&!removed.length&&companies.length===directory.size&&
+     !!scan?.initial===!!result.scan?.initial&&!!scan?.paused===!!result.scan?.paused&&
+     companies.every(c=>{const d=directory.get(c.id);return d&&['nom','ville','region','archive','archived'].every(k=>d[k]===c[k]);});
+   if(unchanged){scan=result.scan||null;repaint=false;return;}
    // Directory labels can change independently of an equipment revision.
    for(const [id,entry] of next){const c=directory.get(id);entry.rows=entry.rows.map(r=>({...r,client:c.nom,city:c.ville||'',region:c.region||''}));}
    companies=[...directory.values()];records.clear();for(const [id,entry] of next)records.set(id,entry);
@@ -247,7 +275,16 @@ async function refresh(){
    const msg=String(error.code||'')+' '+String(error.message||'');
    if(/SESSION|FORBIDDEN|DENIED|NOT_AUTHORIZED|SCOPE|CONSENT/.test(msg)){records.clear();hydrated='';scan=null;}
    field('notice').textContent='Actualisation non confirmée. Réessayez dans les filtres.';
- }finally{if(active()){loading=false;render();}}
+ }finally{
+   if(ticket===syncToken){
+     loading=false;
+     if(!active())reset();
+     else{
+       if(repaint){if(!hydrated)render();else scheduleRender();}
+       if(dirty3011)queueRefresh3011();
+     }
+   }
+ }
 }
 async function open(saved=null){if(panel.open)return;const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
  // Leave the active workspace (including Opportunités) before showing the calendar.
@@ -260,7 +297,7 @@ async function open(saved=null){if(panel.open)return;const next=owner();if(next!
    for(const k of ['archives','management'])field(k).checked=saved[k]===true;
  }
  field('rows').replaceChildren();fitPage();panel.show();button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
- let day=localDay();function tick(){if(!available())return;const now=localDay();if(now!==day){day=now;render();}if(!document.hidden&&!loading&&!panel.querySelector('details[data-plan][open]'))refresh();timer=setTimeout(tick,60000);}timer=setTimeout(tick,60000);
+ let day=localDay();function tick(){if(!available())return;const now=localDay();if(now!==day){day=now;scheduleRender();}if(!document.hidden&&!loading&&!panel.querySelector('details[data-plan][open]'))refresh();timer=setTimeout(tick,60000);}timer=setTimeout(tick,60000);
 }
 function fitPage(){
  const bar=nav.getBoundingClientRect(),banner=document.querySelector('#appHeader')?.getBoundingClientRect();
@@ -301,9 +338,10 @@ document.addEventListener('click',e=>{
 field('close').onclick=close;panel.addEventListener('cancel',close);
 field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
 for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed','cdq:deadline-focus-confirmed']){
- window.addEventListener(type,event=>{if(event.detail?.clientId&&available())refresh();});
+ window.addEventListener(type,event=>{if(event.detail?.clientId&&(!event.detail.owner||event.detail.owner===identity))queueRefresh3011();});
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&available()&&!loading)refresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueRefresh3011();});
+window.addEventListener('online',queueRefresh3011);
 window.addEventListener('cdq:drive-cleared-v2632',reset);window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')reset(['pending','checking'].includes(event.detail));});
 
 for(const event of ['pageshow','focus','cdq:access-ready','cdq:drive-ready-v2632','cdq:deadline-sheet-closed'])window.addEventListener(event,resumeSheet);

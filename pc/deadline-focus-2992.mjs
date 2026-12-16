@@ -18,44 +18,62 @@ export function rememberDeadlineFocus2992(detail,kind){
   if(!owner||!s?.canWrite||!validId(clientId)||!validId(fileId)||!s.clients.some(c=>c.id===clientId))return;
   if(detail.owner&&String(detail.owner).trim().toLowerCase()!==owner)return;
   const revision=typeof detail.revision==='string'&&Number.isFinite(Date.parse(detail.revision))?detail.revision:'';
-  const entry={clientId,fileId,kind,revision,at:Date.now()};
-  write(owner,[...read(owner).filter(x=>identity(x)!==identity(entry)),entry]);
+  const items=read(owner),previous=items.find(x=>x.clientId===clientId&&x.fileId===fileId);
+  if(kind==='confirmed'&&previous?.kind===kind&&revision&&Date.parse(revision)<=Date.parse(previous.revision))return;
+  const at=Math.max(Date.now(),(previous?.at||0)+1);
+  const entry={clientId,fileId,kind,revision,at};
+  write(owner,[...items.filter(x=>identity(x)!==identity(entry)),entry]);
 }
-let timer,flight=false,queued=false;
+let timer,flight=false,queued=false,epoch3011=0;
+const waits3011=new Map(),delays3011=[0,1800,4500,10000];
+const hidden3011=()=>document.hidden||navigator.onLine===false;
 function schedule(delay=300){
   queued=true;clearTimeout(timer);
-  if(!flight&&!document.hidden&&navigator.onLine!==false)timer=setTimeout(run,delay);
+  if(!flight&&!hidden3011())timer=setTimeout(run,delay);
 }
-function sameSession(owner,sessionId){const s=sess();return !!s&&account()===owner&&s.sessionId===sessionId&&s.canWrite;}
+function sameSession(owner,sessionId,epoch,entry){
+  const s=sess();
+  return !!s&&epoch===epoch3011&&String(s.owner||'').trim().toLowerCase()===owner&&
+    s.sessionId===sessionId&&s.canWrite&&s.clients.some(c=>c.id===entry.clientId);
+}
 async function run(){
-  if(flight||document.hidden||navigator.onLine===false)return;
-  const s=sess(),owner=account();if(!owner||!s?.canWrite||!s.clients.length)return;
-  flight=true;queued=false;
+  if(flight||hidden3011())return;
+  const s=sess(),owner=account(),epoch=epoch3011;
+  if(!owner||!s?.canWrite||!s.clients.length)return;
+  queued=false;
+  const key=x=>JSON.stringify([owner,s.sessionId,identity(x),x.at,x.kind,x.revision]);
+  const entries=read(owner).filter(x=>s.clients.some(c=>c.id===x.clientId));
+  const current=new Set(entries.map(key));
+  for(const k of waits3011.keys())if(!current.has(k))waits3011.delete(k);
+  let next=Infinity,entry;
+  for(const item of entries){
+    const due=waits3011.get(key(item))?.due??0;
+    if(due<next){next=due;entry=item;}
+  }
+  if(!entry){
+    // Failed/exhausted entries can be examined on a future genuine wake-up.
+    waits3011.clear();
+    return;
+  }
+  if(next>Date.now()){timer=setTimeout(run,next-Date.now());return;}
+  const id=key(entry),step=waits3011.get(id)?.step||0;
+  flight=true;
+  waits3011.set(id,{due:Infinity,step});
   try{
-    for(const entry of read(owner)){
-      if(!sameSession(owner,s.sessionId)||document.hidden||navigator.onLine===false)break;
-      if(!sess().clients.some(c=>c.id===entry.clientId))continue;
-      // Bounded checks catch late Sheets autosave, contention with the scan
-      // lease, or an immediately confirmed native PDF revision.
-      for(const delay of [0,1800,4500,10000]){
-        if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-        if(!sameSession(owner,s.sessionId)||document.hidden||navigator.onLine===false)break;
-        const live=read(owner).find(x=>identity(x)===identity(entry));
-        if(!live||live.at!==entry.at)break;
-        let receipt;
-        try{receipt=await calibrationRpc('cdqActualiserEcheanceFichierV2992',{clientId:entry.clientId,fileId:entry.fileId,expectedRevision:entry.revision});}
-        catch{break;} // Do not spin on missing server capability or network.
-        if(!sameSession(owner,s.sessionId))break;
-        if(receipt?.ok!==true||receipt.clientId!==entry.clientId||receipt.fileId!==entry.fileId)break;
-        if(receipt.state==='confirmed'||receipt.state==='ignored'||receipt.state==='unchanged'&&(entry.kind==='confirmed'||delay===10000)){
-          write(owner,read(owner).filter(x=>identity(x)!==identity(entry)||x.at!==entry.at));
-          if(receipt.state!=='ignored')window.dispatchEvent(new CustomEvent('cdq:deadline-focus-confirmed',{detail:{clientId:entry.clientId,fileId:entry.fileId}}));
-          break;
-        }
-        if(receipt.state!=='pending'&&receipt.state!=='unchanged')break;
-      }
+    const receipt=await calibrationRpc('cdqActualiserEcheanceFichierV2992',{clientId:entry.clientId,fileId:entry.fileId,expectedRevision:entry.revision});
+    if(!sameSession(owner,s.sessionId,epoch,entry)||!read(owner).some(x=>key(x)===id))return;
+    if(receipt?.ok!==true||receipt.clientId!==entry.clientId||receipt.fileId!==entry.fileId)return;
+    if(receipt.state==='confirmed'||receipt.state==='ignored'||receipt.state==='unchanged'&&(entry.kind==='confirmed'||step===delays3011.length-1)){
+      write(owner,read(owner).filter(x=>key(x)!==id));
+      if(receipt.state!=='ignored')window.dispatchEvent(new CustomEvent('cdq:deadline-focus-confirmed',{detail:{owner:s.owner,clientId:entry.clientId,fileId:entry.fileId}}));
+    }else if((receipt.state==='pending'||receipt.state==='unchanged')&&step+1<delays3011.length){
+      waits3011.set(id,{step:step+1,due:Date.now()+delays3011[step+1]});
     }
-  }finally{flight=false;if(queued)schedule();}
+  }catch{/* Preserve the hint for the next wake, without a retry loop. */}
+  finally{
+    flight=false;
+    if(!hidden3011()&&(epoch===epoch3011||queued))timer=setTimeout(run,0);
+  }
 }
 window.addEventListener('cdq:deadline-source-opened-v2992',event=>rememberDeadlineFocus2992(event.detail,'sheet'));
 for(const type of ['cdq:renamed','cdq:report-pdf-confirmed-v2754']){
@@ -68,5 +86,5 @@ for(const type of ['cdq:renamed','cdq:report-pdf-confirmed-v2754']){
 }
 for(const type of ['focus','pageshow','online','cdq:access-ready','cdq:drive-ready-v2632','cdq:deadline-sheet-closed'])window.addEventListener(type,()=>schedule());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
-window.addEventListener('cdq:drive-cleared-v2632',()=>{clearTimeout(timer);queued=false;});
+window.addEventListener('cdq:drive-cleared-v2632',()=>{epoch3011++;clearTimeout(timer);queued=false;waits3011.clear();});
 void Promise.resolve(window.cdqClientsReadyV2658).then(()=>schedule(),()=>{});

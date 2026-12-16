@@ -23,7 +23,7 @@ function encodePreparedPdf(bytes){
 export async function prepareReportPdfV2759(payload,source){
   if(source==null)return null;
   if(!payload?.requestId||!payload.reportId||!payload.template?.sha256||!payload.fields)throw Error('Le PDF préparé doit correspondre à une sauvegarde précise.');
-  const identity=()=>JSON.stringify([payload.requestId,payload.reportId,payload.clientId,payload.destinationId,payload.baseRevision,payload.expectedDriveRevision,payload.template]);
+  const identity=()=>JSON.stringify([payload.requestId,payload.reportId,payload.clientId,payload.destinationId,payload.baseRevision,payload.expectedDriveRevision,payload.template,payload.family,payload.fileId,payload.name]);
   const fields=()=>JSON.stringify(canonicalReportFieldsV2759(payload.fields));
   const bound=identity(),fieldText=fields();
   if((source instanceof Blob?source.size:source.byteLength)>MAX_BYTES)throw Error('PDF préparé trop volumineux.');
@@ -74,4 +74,54 @@ export async function downloadRecoveryCopyV2792({read,download,owner,isCurrent=(
     latest.reportPayloadV2754?.requestId!==copy.reportPayloadV2754?.requestId||latest.reportPayloadV2754?.preparedPdfV2759?.sha256!==copy.reportPayloadV2754?.preparedPdfV2759?.sha256)
     throw Object.assign(Error('Une nouvelle sauvegarde est disponible. Réessayez le téléchargement de la copie.'),{code:'RECOVERY_CHANGED'});
   return download(blob,latest.name);
+}
+
+// V3-78. The snapshot is the durable intent. renderMode is a transport decision,
+// not a second edit. An unknown outcome never authorizes changing the request.
+export function preparedRefusalV378(error) {
+  if (error?.acceptedEvidence || error?.dataSaved || error?.revision != null || error?.pdf != null) return false;
+  if (error?.code === 'INVALID_PREPARED_PDF') return true;
+  // The legacy GAS adapter can parse the wrapper itself as the code, e.g.
+  // Error: INVALID_PREPARED_PDF without the trailing colon it expects.
+  if (error?.code != null && !['','Error','Exception'].includes(error.code)) return false;
+  const text = typeof error === 'string' ? error : error?.message || error?.error;
+  return typeof text === 'string' && /^(?:(?:Error|Exception):\s*){0,2}INVALID_PREPARED_PDF(?:\s*:.*)?$/.test(text.trim());
+}
+const bindingError = () => Object.assign(Error('Le PDF local ne correspond pas à cette sauvegarde. Les réponses sont conservées.'), {code:'INVALID_LOCAL_PDF_BINDING'});
+async function verifyLocalBinding(payload) {
+  const p = payload.preparedPdfV2759;
+  if (!payload.requestId || !payload.reportId || !payload.template?.sha256 || !payload.fields ||
+      p.requestId !== payload.requestId || p.reportId !== payload.reportId || p.templateSha256 !== payload.template.sha256 ||
+      !Number.isSafeInteger(p.size) || p.size < 8 || p.size > MAX_BYTES ||
+      typeof p.base64 !== 'string' || p.base64.length !== 4 * Math.ceil(p.size / 3)) throw bindingError();
+  let bytes;
+  try { bytes = decodeReport3007(p.base64); } catch { throw bindingError(); }
+  if (bytes.length !== p.size || new TextDecoder().decode(bytes.subarray(0,5)) !== '%PDF-') throw bindingError();
+  const fields = new TextEncoder().encode(JSON.stringify(canonicalReportFieldsV2759(payload.fields)));
+  const [pdfHash, fieldsHash] = await Promise.all([digest(bytes), digest(fields)]);
+  if (p.sha256 !== pdfHash || p.fieldsSha256 !== fieldsHash) throw bindingError();
+}
+export async function savePreparedV378({payload, account, current, save, journal}) {
+  const guard = () => { if (!account || !current()) throw Object.assign(Error('Le compte ou l’accès a changé.'), {code:'ACCESS_CHANGED'}); };
+  guard();
+  if (!payload.preparedPdfV2759) return save(payload);
+  const key = account + '|' + payload.reportId;
+  journal ??= (await import('./report-edit-guard-v2816.mjs')).createEditJournalV2816();
+  guard();
+  const renderMode = await journal.preparedModeV378({key,payload});
+  guard();
+  if (renderMode !== 'snapshot') {
+    let result;
+    try { result = await save(payload); }
+    catch (error) { if (!preparedRefusalV378(error)) throw error; result = {ok:false, code:'INVALID_PREPARED_PDF'}; }
+    if (result?.ok !== false || !preparedRefusalV378(result)) return result;
+    guard();
+    // No fall-through for a damaged/misbound local copy or a different intent.
+    await verifyLocalBinding(payload); guard();
+    await journal.preparedModeV378({key,payload}, true); guard();
+  }
+  // Only the server renders this variant, from the approved master. Never
+  // publish local bytes through the historical Drive writer. No retry here.
+  const {preparedPdfV2759, ...snapshot} = payload;
+  return save(snapshot);
 }

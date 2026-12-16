@@ -62,6 +62,7 @@
   async function startOnLaunch(){
     document.documentElement.dataset.cdqPcStartupV2717='checking';
     await check(true);
+    if(!startupPending)return;
     if(!latest||latest.release===current){finishStartup();return;}
     if(legacyPath){location.replace(canonicalBase.href);return;}
     document.documentElement.dataset.cdqPcStartupV2717='downloading';
@@ -195,6 +196,7 @@
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         if(reuse && !reg.installing && !reg.waiting && reg.active) {
+          if(startupPending && latest.release===current && sw.controller===reg.active)finishStartup();
           try { await reg.update(); }
           catch (error) {
             if (error.name !== 'InvalidStateError') throw error;

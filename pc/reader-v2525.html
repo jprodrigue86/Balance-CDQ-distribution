@@ -2,6 +2,10 @@
 <html lang="fr" data-reader-tools="blue"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title><script src="./theme-blue-v2965.js"></script>
 <script src="./runtime-compat-v2658.js"></script>
 <link rel="stylesheet" href="./vendor/pdfjs-6.3.289/web/pdf_viewer.css">
+<link rel="modulepreload" href="./reader-v2525.mjs">
+<link rel="modulepreload" href="./vendor/pdfjs-6.3.289/build/pdf.mjs">
+<link rel="modulepreload" href="./vendor/pdfjs-6.3.289/build/pdf.sandbox.mjs">
+<link rel="modulepreload" href="./vendor/pdfjs-6.3.289/web/pdf_viewer.mjs">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#101820;color:#eaf3fa;font-family:Arial,sans-serif}header{height:64px;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#102a40;border-bottom:1px solid #335065}button,label.action{cursor:pointer;border:1px solid #3b596d;background:#183b54;color:#f5fbff;border-radius:9px;min-height:44px;padding:10px 14px;font:600 14px Arial}button.primary{background:#0876bc;border-color:#1591d8}button:disabled{opacity:.5;cursor:default}#name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}#container{position:absolute;top:64px;bottom:30px;left:0;right:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}#file{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}#status{position:absolute;bottom:0;left:0;right:0;height:30px;padding:7px 14px;font-size:13px;background:#102a40;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#more{position:absolute;z-index:50;right:12px;top:62px;width:250px;padding:8px;background:#17374b;border:1px solid #416478;border-radius:12px;box-shadow:0 14px 40px #0009}#more button,#more label{display:block;width:100%;text-align:left;margin:4px 0}#zoom{min-width:42px;text-align:center;font-size:13px}.pdfViewer{padding:0}.pdfViewer .page{margin:0 auto 10px;border:none}
 /* Le document doit glisser à un doigt, même si le geste commence sur la page
@@ -407,7 +411,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
  html:root body.form-navigation #container{bottom:calc(var(--bar09) + var(--ime09) + var(--pad09))!important;height:auto!important}
  html:root body #formNav[hidden]{display:none!important}
  html:root body #savingMask{opacity:0!important}
- html:root body :is(#formNav button,#undoEdit,#redoEdit) :is(.cdq-christmas-sprite-snow-2991,.cdq-season-corner,[data-cdq-christmas-overlay]){display:none!important}
+ html:root body :is(#formNav button,#undoEdit,#redoEdit,#menu) :is(.cdq-christmas-sprite-snow-2991,.cdq-christmas-image-snow-2991,.cdq-season-corner,[data-cdq-christmas-overlay]){display:none!important}
  html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > :is(svg,.cdq-secondary-icon-v2710){
    display:none!important
  }
@@ -416,18 +420,26 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
    width:37px!important;height:37px!important;margin:0!important;pointer-events:none
  }
  html:root[data-reader-tools=blue] body #readerTop #editHistory button>.cdq-metal-tool{
-   width:30px!important;height:30px!important
+   width:min(32px,var(--slot,34px))!important;height:32px!important
  }
  html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > .cdq-metal-tool>svg{
    width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
    display:block!important;overflow:hidden!important;fill:none;stroke:none;filter:none!important
+ }
+ html:root body header#readerTop:has(#readerActions) > #menu > :is(svg,.cdq-secondary-icon-v2710){
+    width:28px!important;height:28px!important;max-width:100%!important;max-height:100%!important
+ }
+ html:root[data-cdq-season=christmas][data-reader-tools=blue] body #readerTop :is(#undoEdit,#redoEdit,#menu)>:is(.cdq-metal-tool,svg,.cdq-secondary-icon-v2710),
+ html:root[data-cdq-season=christmas][data-reader-tools=blue] body #readerTop #menu::before,
+ html:root[data-cdq-season=christmas][data-reader-tools=blue] body #formNav button>.cdq-metal-tool{
+    filter:brightness(1.11) drop-shadow(0 -1px .3px #ecfdff) drop-shadow(0 .8px .45px #65bfe8)!important
  }
  html:root[data-reader-tools=blue] body #readerTop #editHistory button:disabled,
  html:root[data-reader-tools=blue] body.form-navigation #formNav button:disabled{opacity:.54!important}
  @media(max-width:615px){
   html:root body.form-navigation #formNav>button{flex-direction:column!important;gap:1px!important}
   html:root[data-reader-tools=blue] body.form-navigation #formNav>button>.cdq-metal-tool{
-    width:31px!important;height:min(31px,calc(var(--bar09) - 27px))!important
+    width:32px!important;height:min(32px,calc(var(--bar09) - 26px))!important
   }
   html:root body.form-navigation #formNav>button>:is(svg,.cdq-secondary-icon-v2710){max-height:27px!important;max-width:30px!important}
  }
@@ -442,7 +454,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
     undoEdit:null,redoEdit:null,
     previousField:'M50 5 90 45H65V91H35V45H10Z',
     nextField:'M50 93 90 53H65V7H35V53H10Z',
-    dismissKeyboard:'M6 32 11 26H31Q34 26 35 21C39 5 61 5 65 21Q66 26 69 26H89L94 32V83L88 89H12L6 83Z',
+    dismissKeyboard:'M93 10V57Q93 73 77 73H42V91L6 57L42 23V41H63V10Z',
     doneFields:'M6 49 19 36 39 56 80 12 94 25 39 84Z'
   };
   function artwork(id,d){
@@ -453,22 +465,16 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
       '<linearGradient id="'+key+name+'" '+axes+'>'+stops.map(([at,c])=>'<stop offset="'+at+'%" stop-color="#'+c+'"/>').join('')+'</linearGradient>';
     const rim=gradient('rim',[[0,'001a69'],[8,'008aff'],[14,'93f6ff'],[20,'0371ff'],[31,'002dba'],[41,'026fff'],[47,'9cf8ff'],[52,'0082ff'],[66,'002b91'],[81,'008aff'],[90,'99faff'],[95,'046cf6'],[100,'001d65']],'x1="4%" y1="0%" x2="80%" y2="92%"');
     const core=gradient('core',[[0,'080b14'],[17,'353943'],[32,'14151a'],[48,'47484d'],[59,'222329'],[91,'0b0c11'],[100,'30313b']],'x1="0%" y1="0%" x2="76%" y2="100%"');
-    const steel=gradient('key',[[0,'ffffff'],[22,'a4a8b2'],[47,'f1ede9'],[79,'aaaab6'],[100,'676b74']],'x1="0%" y1="5%" x2="71%" y2="100%"');
     const bolt='<radialGradient id="'+key+'bolt" cx=".38" cy=".28" r=".72"><stop stop-color="white"/><stop offset=".55" stop-color="#bbbbc2"/><stop offset=".82" stop-color="#373846"/><stop offset="1" stop-color="#969dad"/></radialGradient>';
     const path=(stroke,width,fill,dy=0)=>'<path d="'+d+'" transform="translate(0 '+dy+')" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
     const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+ref('bolt')+'" stroke="#060b11"/><circle cx="'+x+'" cy="'+y+'" r="1.2" fill="#161620"/>';
-    const cap=(x,y,w)=>'<rect x="'+x+'" y="'+(y+1.7)+'" rx="1.8" width="'+w+'" height="10" fill="#606068" stroke="#070710" stroke-width="2"/><rect x="'+x+'" y="'+y+'" rx="1.8" width="'+w+'" height="9" fill="'+ref('key')+'" stroke="#efeef3" stroke-width=".7"/>';
-    const keyboard=id==='dismissKeyboard';
-    const [x,y,w]=({previousField:[50,39,27],nextField:[50,59,27],dismissKeyboard:[50,23,21],doneFields:[39,62,25]})[id];
+    const [x,y,w]=({previousField:[50,39,27],nextField:[50,59,27],dismissKeyboard:[36,57,28],doneFields:[39,62,25]})[id];
     const skull='<svg x="'+(x-w/2)+'" y="'+(y-w*.75)+'" width="'+w+'" height="'+(w*1.5)+'" viewBox="162 91 120 180"><clipPath id="'+key+'relief"><path d="M165 153C163 78 280 75 278 153L273 172L278 197L259 214L242 249L232 262H210L197 249L182 214L165 197L170 172Z"/></clipPath><image clip-path="'+ref('relief')+'" href="./assets/theme-blue-2965/download.webp" width="444" height="444"/></svg>';
     let detail='';
-    if(keyboard){
-      for(let i=0;i<5;i++)detail+=cap(17+i*14,40,11);
-      for(let i=0;i<6;i++)detail+=cap(12+i*13,54,10);
-      detail+=cap(20,68,60)+screw(13,33)+screw(87,33)+screw(13,82)+screw(87,82);
-    }else if(id==='doneFields')detail+=screw(19,49)+screw(80,25);
+    if(id==='dismissKeyboard')detail=screw(78,19)+screw(77,57);
+    else if(id==='doneFields')detail+=screw(19,49)+screw(80,25);
     else detail+=screw(50,16)+screw(50,82);
-    return frame+'viewBox="0 0 100 100"><defs>'+rim+core+steel+bolt+'</defs>'+
+    return frame+'viewBox="0 0 100 100"><defs>'+rim+core+bolt+'</defs>'+
       path('#02091b',10,'#04113b',2)+path('#002878',9,'#001459',1.5)+
       path(ref('rim'),8,'#020d2b')+path('#4dbaff',1.1,ref('core'))+
       detail+skull+'</svg>';

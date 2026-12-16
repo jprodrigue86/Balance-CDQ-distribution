@@ -1,13 +1,12 @@
 import {unchangedListBasis2970} from './list-save-impact-v2970.mjs';
-import {saveReportSnapshot} from './report-save-retry.mjs';
 // This adapter runs inside the authenticated Selector. Google sessions and
 // server signing keys stay in their existing authority boundaries.
 import {listConsultationDescriptorV2755} from './list-consultation-v2755.mjs';
 import {createReportOpenPrewarmV2835} from './report-open-prewarm-v2835.mjs';
-export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,currentClient=()=>'',post,instant,background,loadClient,loadTemplate,readLocal=async()=>null,publish=()=>{},promoteOpenRead=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}){
+export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,currentClient=()=>'',post,instant,background,preparedJournal,loadClient,loadTemplate,readLocal=async()=>null,publish=()=>{},promoteOpenRead=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}){
   let capability=null,capabilityFlight=null,clientFlight=null,lease=0;const pendingReports=new Set(),legacyScopes=new Map(),receiptFlightsV2757=new Map();
   const valid=(email,stamp)=>email===owner()&&stamp===epoch()&&canRead();
-  const fail=result=>{if(!result?.ok)throw Object.assign(Error(result?.error||result?.message||'Le moteur de rapports est indisponible.'),{code:result?.code});return result;};
+  const fail=result=>{if(!result?.ok)throw Object.assign(Error(result?.error||result?.message||'Le moteur de rapports est indisponible.'),{code:result?.code,acceptedEvidence:!!(result?.acceptedEvidence||result?.dataSaved||result?.revision!=null||result?.pdf!=null||result?.ok!==false)});return result;};
   async function call(action,payload={},options={}){const email=owner(),stamp=epoch();if(!email||!canRead())throw Error('Déverrouillez votre compte CDQ.');let result;try{result=fail(await rpc(action,payload,options));}catch(error){if(!error.code){const match=String(error.message||error).match(/^(?:Error:\s*)?([A-Za-z][A-Za-z0-9_]{2,80})\s*:/);if(match)error.code=match[1];}throw error;}if(!valid(email,stamp))throw Error('Le compte ou l’accès a changé.');return result;}
   const openPrewarmV2835=createReportOpenPrewarmV2835({request:call,promote:promoteOpenRead,scope:()=>({account:owner(),epoch:epoch(),clientId:String(currentClient()),enabled:canRead(),online:isOnline()}),loadTemplate});
   async function prewarmReports(items){
@@ -158,10 +157,10 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
       let lastPublicationState,listBasis2970;
       function receipt(result,first=false){
         if(result?.deleted===true&&result.reportId===payload.reportId&&(!result.clientId||result.clientId===payload.clientId))throw Object.assign(Error('Rapport supprimé côté serveur. Copie locale conservée. Récupérez-la dans un nouveau rapport.'),{code:'REPORT_DELETED'});
-        if(!Number.isSafeInteger(result?.revision)||result.revision<1||result.deleted||result.reportId&&result.reportId!==payload.reportId||result.row?.clientId&&result.row.clientId!==payload.clientId||result.clientId&&result.clientId!==payload.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
-        if(first&&expected===null){if(result.dataSaved!==true)throw Error('Les données ne sont pas encore confirmées sur le serveur.');expected=result.revision;}
+        if(!Number.isSafeInteger(result?.revision)||result.revision<1||result.deleted||result.reportId!==payload.reportId||result.requestId&&result.requestId!==payload.requestId||result.destinationId&&result.destinationId!==payload.destinationId||result.row?.clientId&&result.row.clientId!==payload.clientId||result.clientId&&result.clientId!==payload.clientId)throw Object.assign(Error('La réponse du serveur ne correspond pas à ce rapport.'),{code:'INVALID_REPORT_RECEIPT'});
+        if(first&&expected===null){if(result.revision!==payload.baseRevision+1)throw Object.assign(Error('Révision inattendue.'),{code:'revision_conflict'});if(result.dataSaved!==true)throw Error('Les données ne sont pas encore confirmées sur le serveur.');expected=result.revision;}
         if(result.revision!==expected)throw Object.assign(Error('Une autre révision du rapport a été enregistrée. Les réponses locales restent conservées.'),{code:'revision_conflict'});
-        if(result.pdf?.status==='confirmed'&&(result.pdf.revision!==expected||typeof result.pdf.fileId!=='string'||!result.pdf.fileId))throw Object.assign(Error('Confirmation Drive invalide.'),{code:'INVALID_REPORT_RECEIPT'});
+        if(result.pdf?.status==='confirmed'&&(result.pdf.revision!==expected||typeof result.pdf.fileId!=='string'||!result.pdf.fileId||!result.pdf.driveRevision||payload.fileId&&payload.fileId!==result.pdf.fileId))throw Object.assign(Error('Confirmation Drive invalide.'),{code:'INVALID_REPORT_RECEIPT'});
         // Validation above runs for every read. Only a changed receipt needs journaling and display.
         const publicationState=JSON.stringify([result.pdf?.status,result.pdf?.fileId,result.pdf?.driveRevision,result.pdf?.revision,result.pdf?.errorCode]);
         if(publicationState===lastPublicationState)return result;
@@ -171,7 +170,7 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
         return result;
       }
       try{
-        if(data.statusOnlyV2757&&(!Number.isSafeInteger(expected)||expected<1))throw Object.assign(Error('Reçu de données local invalide.'),{code:'INVALID_REPORT_RECEIPT'});
+        if(data.statusOnlyV2757&&(!Number.isSafeInteger(expected)||expected<1||expected!==payload.baseRevision+1))throw Object.assign(Error('Reçu de données local invalide.'),{code:'INVALID_REPORT_RECEIPT'});
         if(payload.fileId && payload.baseRevision>0){
           // One indexed, device-local lookup. A missing previous revision uses normal reconciliation.
           try{listBasis2970=unchangedListBasis2970(await (await client()).get(payload.reportId),payload);}catch{}
@@ -181,7 +180,8 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
         let resultValue;
         if(data.statusOnlyV2757)resultValue=await call('status',{reportId:payload.reportId,clientId:payload.clientId});
         else{
-          resultValue=await saveReportSnapshot(call,payload);
+          const {savePreparedV378}=await import('./prepared-report-pdf-v2759.mjs');
+          resultValue=await savePreparedV378({account:email,payload,save:p=>call('save',p),current:()=>valid(email,stamp)&&canWrite(),journal:preparedJournal});
         }
         let result=receipt(resultValue,true);
         for(let n=0;n<50&&result.pdf?.status!=='confirmed';n++){

@@ -18,7 +18,7 @@ export function installTouchNavigation({container,surface,getViewer,zoom=createR
   }
   if(Math.hypot(vx,vy)>.08)inertia=requestFrame(frame);else onIdle();
  }
- function finish(commit=true){const previous=gesture;gesture=null;if(!previous){onIdle();return;}
+ function finish(commit=true){const previous=gesture;gesture=null;if(!previous)return;
   if(previous.moved||previous.mode==='pinch')suppressClickUntil=now()+450;
   if(previous.mode==='pinch'){if(commit)zoom.end();else zoom.cancel();}
   else if(commit)coast(previous);onIdle();
@@ -70,12 +70,15 @@ export function fieldRank(name) {
   return null;
 }
 
-function visualPosition(field){
+function visualPosition(field,pages){
   if(!field||typeof field.getBoundingClientRect!=='function')return null;
   const rect=field.getBoundingClientRect();
   if(!rect||![rect.top,rect.left,rect.width,rect.height].every(Number.isFinite))return null;
   const page=field.closest?.('.page');
-  const pageRect=page&&typeof page.getBoundingClientRect==='function'?page.getBoundingClientRect():null;
+  let pageRect=pages.get(page);
+  if(pageRect===undefined&&page&&typeof page.getBoundingClientRect==='function'){
+    pageRect=page.getBoundingClientRect();pages.set(page,pageRect);
+  }
   const pageNumber=Number(page?.dataset?.pageNumber||page?.getAttribute?.('data-page-number')||0);
   const width=Math.max(1,Number(pageRect?.width)||1),height=Math.max(1,Number(pageRect?.height)||1);
   return {
@@ -90,7 +93,8 @@ function visualPosition(field){
 // de haut en bas, puis de gauche à droite sur une même ligne. Pour les petits
 // tests sans géométrie, conserver l’ordre CDQ historique comme repli.
 export function orderFields(items, nameOf = item => item.name) {
-  const enriched=items.map((item,index)=>({item,index,pos:visualPosition(item),rank:fieldRank(nameOf(item))}));
+  const pages=new Map();
+  const enriched=items.map((item,index)=>({item,index,pos:visualPosition(item,pages),rank:fieldRank(nameOf(item))}));
   const positioned=enriched.filter(x=>x.pos);
   if(positioned.length===enriched.length&&enriched.length){
     enriched.sort((a,b)=>{
@@ -146,7 +150,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     }catch(_){}
     return false;
   }
-  const fields = () => orderFields(Array.from(surface.querySelectorAll(selector)).filter(isNavigableField));
+  const fields = (controls=surface.querySelectorAll(selector)) => orderFields(Array.from(controls).filter(isNavigableField));
   function update(navigable) {
     const list = navigable || fields(), index = list.indexOf(active);
     const visible=list.length>0&&!choiceIsOpen();
@@ -172,9 +176,9 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     return true;
   }
   function refresh() {
-    const navigable=fields(), navSet=new Set(navigable);
+    const controls=surface.querySelectorAll(selector), navigable=fields(controls), navSet=new Set(navigable);
     let index=0;
-    for (const field of surface.querySelectorAll(selector)) {
+    for (const field of controls) {
       const auto=isAutomaticFieldName(field.name);
       field.tabIndex = navSet.has(field) ? 0 : -1;
       if(auto){

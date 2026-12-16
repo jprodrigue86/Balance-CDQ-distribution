@@ -61,7 +61,8 @@ export function validEngineReceiptV2755(copy,data) {
     identifier(data.id) && Number.isSafeInteger(revision) && revision>0 &&
     revision>=Number(copy.reportRevisionV2754||0) && pdf?.status==='confirmed' &&
     pdf.fileId===data.id && pdf.revision===revision &&
-    (!pdf.driveRevision||!data.revision||pdf.driveRevision===data.revision);
+    typeof pdf.driveRevision==='string' && !!pdf.driveRevision && pdf.driveRevision===data.revision &&
+    (!copy.reportEngineV2754.fileId||copy.reportEngineV2754.fileId===data.id);
 }
 export function offlineScopeMatchesV2755(copy,scope,email) {
   if(copy?.email!==email||copy.removed||copy.destination?.clientId!==scope.clientId)return false;
@@ -466,7 +467,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
      if(copy.removed||copy.remoteDeletedV2784||copyEditBasisV2816(copy)!==editor.basis)throw conflictV2816();
      const updated={...copy,openedAsDraft:false,openDraftOrigin:null,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(copyReceiptRecordV20261103(copy)),reportSnapshotV2754:snapshot,reportPayloadV2754:payload,reportEngineV2754:record.context,initialValues:null,readerRequestId,equipmentSignature:equipmentValuesV2697(form),autoReportName:copy.autoReportName||reportName!==copy.name,name:reportName,editVersion:(copy.editVersion||0)+1,uploadId:'fields_'+payload.requestId,status:'pending',error:'',draftKeyV2816:kept.key,sendStartedRequestIdV2816:null,lineageReceiptV2816:null,parentRequestsV2816:copy.reportPayloadV2754&&copy.uploadId!==copy.syncedUploadId&&copy.engineAcceptedV2757?.requestId!==copy.reportPayloadV2754.requestId?[...(copy.parentRequestsV2816||[]),copy.reportPayloadV2754.requestId]:[]};
      await put('copies',updated);
-     editor.context=structuredClone(updated.reportEngineV2754);editor.basis=copyEditBasisV2816(updated);editor.expectedReceiptV20261103=structuredClone(copyReceiptRecordV20261103(updated));editor.lastRequestId=payload.requestId;editor.expectedFields=recordTokenV2816(snapshot);editor.expectedName=reportName;editor.payloads.set(payload.requestId,record);
+     editor.context=structuredClone(updated.reportEngineV2754);editor.basis=copyEditBasisV2816(updated);editor.expectedReceiptV20261103=structuredClone(copyReceiptRecordV20261103(updated));editor.lastRequestId=payload.requestId;editor.expectedFields=recordTokenV2816(snapshot);editor.expectedName=reportName;editor.payloads.set(payload.requestId,{context:record.context});
      if(!canSave())throw Error('Le compte a changé.');
      clearRetryV2740(id);rememberNames(updated);reportProgressV2749(updated,'saving-local','Réponses enregistrées sur cet appareil.');notifyDocument(updated);
      resumeUserCopyV2967(updated,canSave);return {queued:true,reportEngineV2754:updated.reportEngineV2754};

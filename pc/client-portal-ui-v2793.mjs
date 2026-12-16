@@ -54,12 +54,12 @@ async function open(){
  window.dispatchEvent(new CustomEvent('cdq:portal-timing-v2866',{detail:{phase:'menu-visible',ms:performance.now()-openedAt}}));
  dlg.addEventListener('click',event=>{if(event.target===dlg){const r=dlg.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
  // App-only controls appear immediately. The private link can load in parallel.
- const manage=button('Gérer les PDF',async()=>{
+ const manage=button('Gérer la page client',async()=>{
   if(!valid())return;
   manage.disabled=true;
   try{
-   const {openPortalManagementV2804}=await import('./client-portal-manage-v2804.mjs');
-   if(valid())await openPortalManagementV2804({body,clientId:id,valid,rpc:calibrationRpc});
+   const {openAdmin3011}=await import('./client-portal-manage-v2804.mjs');
+   if(valid())await openAdmin3011({body,clientId:id,valid,rpc:calibrationRpc,publish:()=>publish.click(),back:()=>manage.focus()});
   }catch(error){if(valid())status.textContent=error?.message||'Gestion des PDF indisponible.'}
   finally{if(valid())manage.disabled=false}
  },'cdq-portal-primary-v2793');
@@ -69,14 +69,12 @@ async function open(){
   if(typeof confirm!=='function'){status.textContent='La confirmation de publication est indisponible. Rechargez l’application.';return;}
   // The existing confirmation validates the selection and resets publish=true/email=false.
   // Closing this dialog returns an empty selection to the client file list.
-  close();confirm();
+  close();confirm(true);
  },'cdq-portal-primary-v2793');
- const publicationHelp=document.createElement('p');publicationHelp.textContent='Sélectionnez les rapports dans le dossier du client, puis confirmez leur publication ici. Les PDF enregistrés dans Drive restent privés tant que vous ne les publiez pas. Aucun courriel n’est envoyé par défaut.';
- const management=document.createElement('section');management.className='cdq-portal-group-v2815';const managementTitle=document.createElement('h3');managementTitle.textContent='Documents du client';const regroup=button('Corriger le classement des visites',async()=>{
- if(!valid()||regroup.disabled)return;regroup.disabled=true;
- try{const {openVisitRegroup}=await import('./portal-visit-regroup-ui.mjs');if(valid())await openVisitRegroup({body,clientId:id,valid,rpc:calibrationRpc});}
- catch(error){if(valid())status.textContent=error.message||'Correction indisponible.';}finally{if(valid())regroup.disabled=false;}
- });management.append(managementTitle,publicationHelp,publish,manage,regroup);body.append(management);
+ const publicationHelp=document.createElement('p');const management=document.createElement('section');management.className='cdq-portal-group-v2815';const managementTitle=document.createElement('h3');managementTitle.textContent='Documents du client';const choices=document.createElement('div');
+ choices.className='cdq-client-options3011';choices.append(publish,manage);
+ publicationHelp.textContent='La publication utilise les rapports sélectionnés dans le dossier du client. Aucun courriel ne sera envoyé.';
+ management.append(managementTitle,choices,publicationHelp);body.append(management);
  const retryRead=button('Réessayer la lecture',()=>{if(valid())open()});retryRead.hidden=true;linkSection.append(retryRead);
  try{
   await afterPaint();if(!valid())return;

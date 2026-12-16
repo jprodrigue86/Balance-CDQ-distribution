@@ -69,7 +69,7 @@ import {prepareCamionCanvasBoundaryV2755,installCamionCanvasBoundaryV2755,prepar
 import {trialReportMetadataFamilyV2743} from './reader-trial-reports-v2743.mjs';
 import {refreshResultGeometryV2743,restoreBlankResultConclusionV2743} from './reader-result-geometry-v2743.mjs';
 import {captureReportFieldsV2754,restoreReportFieldsV2754,reportFieldsV2754,reportContextV2754} from './report-engine-client-v2754.mjs';
-import {matchReportTemplateV2754} from './report-engine-match-v2754.mjs';
+
 import {approvedReportMetadataFamilyV2735} from './reader-approved-reports-v2735.mjs';
 import {createReaderEquipmentEmitterV2746} from './reader-equipment-edits-v2746.mjs';
 import {refreshReaderCamionDisplayV2741} from './reader-camion-display-v2741.mjs';
@@ -87,7 +87,7 @@ import {installReaderChoices,cdqFitTrialDomTextV4,cdqFitDetailTextV2864,cdqTrial
 import {installReaderTheme,applyReaderTheme} from './reader-theme-v2572.mjs';
 import {pdfWorkV2729,validatedPdfSaveInfoV2753} from './pdf-work-v2729.mjs';
 import {readReaderOpeningBytesV2753} from './reader-opening-source-v2753.mjs';
-import {readerTemplatePaintAvailableV2753,prepareReaderTemplatePaintV2753,installReaderTemplatePaintV2753,clearReaderTemplatePaintV2753} from './reader-template-paint-v2753.mjs';
+import {blankReaderPaint3011,readerTemplatePaintAvailableV2753,prepareReaderTemplatePaintV2753,installReaderTemplatePaintV2753,clearReaderTemplatePaintV2753} from './reader-template-paint-v2753.mjs';
 import {centerFieldsGlyphs} from './reader-layout-v2653.mjs';
 import {downloadPdf} from './pdf-download-v2657.mjs';
 import {readReaderMetadataV2724} from './pdf-metadata-v2724.mjs';
@@ -210,13 +210,13 @@ const resumeJournalV2767=createReaderResumeV2767();
 let resumeContextV2767=null,resumeSavedV2767=null,resumeTimerV2767=null;
 function rememberReaderV2767(){
  if(!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict)return false;
- const meaningfulDirtyV2783=hasChangesV2782();
- const fields=meaningfulDirtyV2783?capturePreparedReaderFieldsV2759():null;
+ const fields=!staticDocumentV2788&&!readOnly&&(mustSaveV2782||userEditedV2783)?capturePreparedReaderFieldsV2759():null;
  const active=document.activeElement;
- if(fields&&active&&$('viewer').contains(active)&&fields[active.name]&&active.matches?.('input:not([type=checkbox]),textarea')){
+ if(fields&&active&&active===editingBuffer3011&&$('viewer').contains(active)&&fields[active.name]&&cdqTextEntryFieldV2550(active)){
   const field=fields[active.name];field.value=active.value;delete field.formattedValue;
   for(const widget of field.widgets||[]){widget.value=active.value;delete widget.formattedValue;}
  }
+ const meaningfulDirtyV2783=!!fields&&hasChangesV2782(fields);
  try{return resumeJournalV2767.write(resumeContextV2767,{fields,dirty:meaningfulDirtyV2783,viewport:{scale:viewer.currentScale,page:viewer.currentPageNumber,left:$('container').scrollLeft,top:$('container').scrollTop}});}
  catch(error){status(error.message);return false;}
 }
@@ -225,7 +225,12 @@ window.cdqReaderResumeV2767={remember:rememberReaderV2767};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberReaderV2767();});
 window.addEventListener('pagehide',rememberReaderV2767);
 $('container').addEventListener('scroll',scheduleReaderResumeV2767,{passive:true});
-for(const event of ['input','change'])$('viewer').addEventListener(event,scheduleReaderResumeV2767);
+let editingBuffer3011=null;
+for(const event of ['beforeinput','input','change'])$('viewer').addEventListener(event,e=>{
+ if(cdqTextEntryFieldV2550(e.target))editingBuffer3011=e.target;
+ scheduleReaderResumeV2767();
+},{capture:true});
+$('viewer').addEventListener('focusout',()=>{editingBuffer3011=null;},true);
 let techniciansV2767=null, technicianReaderId='';
 let initialValuesV2730=null,initialAppliedV2730=false,initialUpdatesV2730=[],initialPreparedDraftV2730=false;
 // V27.79: only a brand-new report may adopt the signed-in technician.
@@ -325,6 +330,12 @@ function cdqStoredFieldStateV2581(name){
     if(!locked)pdfReadOnly=false;
   }
   const state={value:hasValue?value:'',formattedValue,readOnly:pdfReadOnly,...(items?{items}: {})};
+  if(typeof value==='string'&&formattedValue!=null&&formattedValue!==value&&!pdfReadOnly&&plainIdentity3011(name,definitions)){
+    const id=definitions[0].id;
+    doc.annotationStorage.setValue(id,{formattedValue:value});
+    formattedFields.set(id,value);
+    state.formattedValue=value;
+  }
   const precision=name==='tolerance_excentricite'&&cdqFieldDefinitionsV2581('type_plateau').length>0&&cdqFieldDefinitionsV2581('charge_point_7_charge_utilisee').length>0;
   const display=measurementDisplayV2871(name,precisionToleranceDisplayV2726(name,state,precision));
   if(display!==state)for(const definition of definitions)if(definition?.id){
@@ -571,7 +582,7 @@ function renderReaderSaveProgressV2758(requestId,initial=false){
 function busy(value){saving=value;reportHistory.controls();document.body.classList.toggle('cdq-saving-v2812',value);if(value)$('savingMask').style.setProperty('top',Math.max(0,$('readerTop').getBoundingClientRect().bottom)+'px','important');$('viewer').inert=value||opening||closed;$('savingMask').hidden=!value;for(const id of ['save','saveClose','doneFields','dismissKeyboard','discard','file'])$(id).disabled=value||!doc||opening||readOnly;}
 function fail(error){busy(false);status(error.message||String(error));$('closeError').textContent=error.message||String(error);closeAfterSave=false;}
 let cleanSignatureV2782=null,mustSaveV2782=false,userEditedV2783=false;
-function hasChangesV2782(){if(staticDocumentV2788||readOnly)return false;return mustSaveV2782||(userEditedV2783&&(cleanSignatureV2782===null?dirty:reportValueSignatureV2782(capturePreparedReaderFieldsV2759())!==cleanSignatureV2782));}
+function hasChangesV2782(snapshot){if(staticDocumentV2788||readOnly)return false;return mustSaveV2782||(userEditedV2783&&(cleanSignatureV2782===null?dirty:reportValueSignatureV2782(snapshot??capturePreparedReaderFieldsV2759())!==cleanSignatureV2782));}
 function modified(){if(!readOnly&&!opening){userEditedV2783=true;dirty=true;version++;status('');clearSavePreparationV20261103();scheduleSavePreparationV20261103();}}
 function resetDocumentFieldsV2730(){qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};
   clearSavePreparationV20261103();
@@ -579,7 +590,7 @@ function resetDocumentFieldsV2730(){qaFirstPaintOwnerV2731=null;qaFirstPageLease
   tableColumnV2737?.dispose();tableColumnV2737=null;visualRefreshV2730.reset();choices?.cancel();form?.reset();touch?.reset();zoomSchedulerV2809.reset();cdqKeyboardFieldV2550(false);menu(true);
   documentPaintV2730?.dispose();documentPaintV2730=null;
   doc=null;documentTask=null;fieldDefinitions=null;staticDocumentV2788=false;staticSourceBlobV2788=null;readerCalibration=null;formattedFields.clear();fieldTypography.clear();touchedIdentity.clear();lateIdentity=null;
-  lastAttempt=null;pending=null;dirty=false;version=0;savedVersion=0;cleanSignatureV2782=null;mustSaveV2782=false;userEditedV2783=false;closeAfterSave=false;initialAppliedV2730=false;initialUpdatesV2730=[];
+  editingBuffer3011=null;lastAttempt=null;pending=null;dirty=false;version=0;savedVersion=0;cleanSignatureV2782=null;mustSaveV2782=false;userEditedV2783=false;closeAfterSave=false;initialAppliedV2730=false;initialUpdatesV2730=[];
   cdqDirectTextFieldV2557=null;cdqNavigationTextFieldV2562=null;delete $('viewer').dataset.ready;$('viewer').classList.remove('cdq-form');$('viewer').inert=true;
   $('calibrationHelp')?.setAttribute('hidden','');
 }
@@ -622,6 +633,9 @@ function validateEchelonV22(field){
 
 async function requestClose(){
   if(saving){status('');return;}
+  if(doc&&!opening&&!closed&&!pending&&!lastAttempt&&!mustSaveV2782&&!dirty&&!userEditedV2783&&!$('viewer').contains(document.activeElement)){
+    close();return;
+  }
   const closeDocV2782=doc,closeGenerationV2782=documentGenerationV2730;
   commitActive();await new Promise(r=>setTimeout(r,120));
   if(doc!==closeDocV2782||documentGenerationV2730!==closeGenerationV2782||closed||opening||saving)return;
@@ -635,11 +649,28 @@ async function requestClose(){
 // stale widget format. For one text widget with the same value, both describe
 // the same annotation. Restore the canonical format without changing answers,
 // template actions, widget flags, choices, buttons or multi-widget fields.
+function plainIdentity3011(name,defs){
+  if(!/^(?:essai_cdq_)?client_(?:nom|adresse|ville|telephone|province|code_postal)$/.test(name)||defs.length!==1)return false;
+  const d=defs[0];
+  return d?.type==='text'&&!!d.id&&!d.password&&!d.hidden&&!d.datetimeFormat&&!d.hasDatetimeHTML&&
+    d.editable!==false&&!d.readOnly&&!d.actions?.Format&&!d.actions?.has?.('Format')&&
+    !d.actions?.Calculate&&!d.actions?.has?.('Calculate');
+}
 function coherentReportFormatsV2758(fields,objects){
   let coherent=fields;
   for(const [name,state]of Object.entries(fields||{})){
     const raw=objects instanceof Map?objects.get(name):objects?.[name];
     const defs=raw?Array.isArray(raw)?raw:[raw]:[];
+    if(plainIdentity3011(name,defs)&&typeof state.value==='string'&&!state.readOnly){
+      const widgets=state.widgets||[],w=widgets[0];
+      if((!widgets.length||widgets.length===1&&w.id===defs[0].id&&!w.readOnly)&&
+         (state.formattedValue!=null&&state.formattedValue!==state.value||
+          w&&(w.value!==state.value||w.formattedValue!=null&&w.formattedValue!==state.value))){
+        if(coherent===fields)coherent={...fields};
+        coherent[name]={...state,formattedValue:state.value,...(w?{widgets:[{...w,value:state.value,formattedValue:state.value}]}:{})};
+        continue;
+      }
+    }
     if(defs.length!==1||defs[0]?.type!=='text'||!Array.isArray(state.widgets)||state.widgets.length!==1)continue;
     const widget=state.widgets[0];
     if(widget.id!==defs[0].id||widget.value!==state.value||typeof state.formattedValue!=='string'||typeof widget.formattedValue!=='string'||widget.formattedValue===state.formattedValue)continue;
@@ -876,7 +907,7 @@ async function finishDocument(){
   // Close after the local durable write is acknowledged. Drive uploads continue
   // independently, and a failed local write keeps the answers in this reader.
   closeAfterSave=true;
-  await save();
+  try{await save();}finally{if(!saving&&!pending)closeAfterSave=false;}
 }
 async function save(external=false){
   if(!doc||opening||closed||saving||readOnly&&!external)return;
@@ -897,7 +928,7 @@ async function save(external=false){
     // A lost local acknowledgement retries the exact durable payload. Reusing
     // its request id must not serialize and repair the whole PDF again.
     const dataOnly=!!reportEngineV2754&&hosted&&!!fileId&&!external;
-    const retryIdentityV20261103=dataOnly?savePreparationIdentityV20261103():null;
+    const retryIdentityV20261103=dataOnly&&lastAttempt?.version===version?savePreparationIdentityV20261103():null;
     const reusable=lastAttempt?.version===version&&(dataOnly?!!lastAttempt.reportSnapshotV2754&&lastAttempt.preparedPdfV2759 instanceof Blob&&retryIdentityV20261103.reusable&&lastAttempt.retryKeyV20261103===retryIdentityV20261103.key:!!lastAttempt.blob);
     const prepared=reusable?lastAttempt:dataOnly?await outputPreparedSnapshotV2759():await output();
     const {blob,pdfSaveInfoV2753}=prepared,snapshot=version;
@@ -936,7 +967,10 @@ async function open(data){
   techniciansV2767=normalizeTechniciansV2767(data.techniciansV2767);
   initialValuesV2730=data.initialValues||null;initialAppliedV2730=false;initialUpdatesV2730=[];initialPreparedDraftV2730=data.readerPreparedVersion===2730&&(isCacheableReaderDraftV2730({...data,bytes:blob.size})||isWeightCreationDraftV2872({...data,bytes:blob.size}));
   $('name').textContent=name;$('empty').style.display='none';delete $('viewer').dataset.ready;
-  const openingPhaseV2979=(phase,label)=>{phase3007(phase);$('viewer').dataset.cdqOpeningPhaseV2979=phase;status(label);};
+  const openingPhaseV2979=(phase,label)=>{phase3007(phase);$('viewer').dataset.cdqOpeningPhaseV2979=phase;
+    if(phase==='preparing')status('Ouverture du PDF…');
+    if(phase==='ready')status('');
+  };
   openingPhaseV2979('preparing','Préparation du rapport…');
   const preparedBlob=data.preparedBlob instanceof Blob?data.preparedBlob:data.readerPreparedVersion===2730?blob:null;
   readerEquipmentV2746.configure(String(data.readerRequestId||data.readerSession||''));
@@ -956,14 +990,15 @@ async function open(data){
     sourceBytes=await readReaderOpeningBytesV2753({blob,preparedBlob,readerPreparedVersion:data.readerPreparedVersion,readerNormalizedV2730:data.readerNormalizedV2730,preparedEpoch:data.preparedEpoch,work,epoch:workEpoch,checkCurrent:checkLease,onPrepared:preparedInfoV2753});
     checkLease();
     const sourceLength=sourceBytes.byteLength,cacheSource={...data,bytes:sourceLength};
+    const paintDigest3011=await readerSourceKeyV2730(sourceBytes);checkLease();
     const sourceKind=preparedBlob?(isCacheableReaderDraftV2730(cacheSource)?'draft':isCacheableReaderDocumentV2730(cacheSource)?'document':null):null,eligible=!!sourceKind;
-    const key=eligible?await readerSourceKeyV2730(sourceBytes):null;checkLease();
-    const authoredTemplateV2935=authoredTemplateSHAsV2935.has(reportEngineV2754?.template?.sha256)||authoredTemplateSHAsV2935.has(key||await readerSourceKeyV2730(sourceBytes));checkLease();
+    const key=eligible?paintDigest3011:null;checkLease();
+    const authoredTemplateV2935=authoredTemplateSHAsV2935.has(reportEngineV2754?.template?.sha256)||authoredTemplateSHAsV2935.has(key||paintDigest3011);checkLease();
     $('viewer').dataset.cdqAuthoredR9V2935=String(authoredTemplateV2935);
     reuse=eligible&&canReuseReaderCanvasV2730(retained,{key,epoch:workEpoch,viewport:readerViewportV2730(viewer),pageView:viewer.getPageView(0)});
     if(retained&&!reuse){await destroyReaderDocumentV2730(retained.task);retained=null;checkLease();}
     if(!reuse&&readerTemplatePaintAvailableV2753()){
-      const paintKey=key||await readerSourceKeyV2730(sourceBytes);checkLease();
+      const paintKey=key||paintDigest3011;checkLease();
       preparedPaintV2753=await prepareReaderTemplatePaintV2753({sourceSha256:paintKey,sourceBytesLength:sourceLength,staticArtwork:staticArtworkV2753,preparedEpoch:artworkEpochV2753,epoch:workEpoch,targetPhysicalWidth:$('container').clientWidth*devicePixelRatio,checkCurrent:checkLease});checkLease();
     }
     openingPhaseV2979('display','Préparation de l’affichage…');
@@ -994,7 +1029,7 @@ async function open(data){
           installCamionCanvasBoundaryV2755(parsed,camionCanvasBoundaryV2755);
           installTrainCalendarBoundaryV2755(parsed,trainCalendarBoundaryV2755);
           if(eligible)protectReaderSnapshotsV2730(doc);
-          qaFirstPaintOwnerV2731=Object.freeze({document:doc,generation,epoch:workEpoch,paint:preparedPaintV2753});
+          qaFirstPaintOwnerV2731=Object.freeze({document:doc,generation,epoch:workEpoch,paint:preparedPaintV2753??blankReaderPaint3011(paintDigest3011,sourceLength,workEpoch,parsed.numPages)});
           firstPaint=documentPaintV2730=cancellableReaderPaintV2730(firstReaderPaintV2682(viewer.eventBus));viewer.setDocument(doc);viewer.linkService.setDocument(doc);
         }
         doc.annotationStorage.onSetModified=()=>{if(!readOnly&&!opening&&(userEditedV2783||mustSaveV2782)){dirty=true;status('');}};
@@ -1013,6 +1048,8 @@ async function open(data){
         }
         $('viewer').dataset.cdqT05=String(metadata.t05===true);
         if(!reportEngineV2754&&!readOnly&&data.reportEngineImportV2754&&artworkEpochV2753===workEpoch){
+          const {matchReportTemplateV2754}=await import('./report-engine-match-v2754.mjs');
+          checkLease();
           const template=matchReportTemplateV2754({staticArtworkV2753,fields});
           if(template)reportEngineV2754=reportContextV2754({...data.reportEngineImportV2754,template,family:template.modeleId});
         }
@@ -1128,7 +1165,7 @@ $('doneFields').addEventListener('click',()=>{requestClose();});
 $('keepEditing').onclick=()=>{$('closeDialog').close();closeAfterSave=false;tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});};
 $('discard').onclick=()=>{
   if(!hosted||!fileId){close();return;}
-  busy(true);status('Fermeture…');
+  busy(true);status('');
   const requestId='discard-'+crypto.randomUUID();
   pending={id:requestId,discard:true,timer:setTimeout(()=>{pending=null;fail(new Error('La fermeture n’a pas été confirmée. Réessayez.'));},15000)};
   tell({type:'CDQ_READER_DISCARD',requestId});
@@ -1202,9 +1239,11 @@ window.addEventListener('message',async e=>{
     if(!d.ok){fail(new Error(d.error||'Enregistrement impossible. Le PDF reste ouvert.'));return;}
     if(discarding){busy(false);close();return;}
     const progressTrackedV2758=readerSaveProgressV2758.acknowledge(d.requestId,snapshot),savedGenerationV2758=documentGenerationV2730;
-    cleanSignatureV2782=lastAttempt?.semanticSignatureV2782??cleanSignatureV2782;mustSaveV2782=false;lastAttempt=null;savedVersion=snapshot;dirty=version!==savedVersion;busy(false);rememberReaderV2767();await scripting.dispatchDidSave();
-    if(closed||savedGenerationV2758!==documentGenerationV2730)return;
+    cleanSignatureV2782=lastAttempt?.semanticSignatureV2782??cleanSignatureV2782;mustSaveV2782=false;lastAttempt=null;savedVersion=snapshot;dirty=version!==savedVersion;
     if(d.reportEngineV2754)reportEngineV2754=reportContextV2754(d.reportEngineV2754)||reportEngineV2754;
+    busy(false);rememberReaderV2767();
+    try{await scripting.dispatchDidSave();}catch{if(!closed&&savedGenerationV2758===documentGenerationV2730&&!saving){closeAfterSave=false;console.warn('CDQ_READER_DID_SAVE');}return;}
+    if(closed||savedGenerationV2758!==documentGenerationV2730||saving||pending)return;
     if(progressTrackedV2758)renderReaderSaveProgressV2758(d.requestId,true);status('');
     if(closeAfterSave&&!dirty){close();}else closeAfterSave=false;
   }
@@ -1229,7 +1268,7 @@ try{
       if(doc!==sandboxDocument||!readerOpeningLeaseIsCurrentV2730({generation,currentGeneration:documentGenerationV2730,epoch,currentEpoch:pdfWorkV2729().stats().epoch,closed}))throw Error('Le compte ou le rapport a changé pendant son ouverture.');
       const defaults=!reportSnapshotV2754&&['cuve3','tremie3'].includes(reportEngineV2754?.family)?{points_test:{value:'3 points'}}:null;
       snapshotUpdatesV2754=reportSnapshotV2754||defaults?restoreReportFieldsV2754(coherentReportFormatsV2758(reportSnapshotV2754||defaults,data.objects),{objects:data.objects,storage:sandboxDocument.annotationStorage}):[];engineDefaultsAppliedV2754=!!defaults&&snapshotUpdatesV2754.length>0;
-      if(resumeSavedV2767?.fields&&!readOnly){snapshotUpdatesV2754=restoreReportFieldsV2754(resumeSavedV2767.fields,{objects:data.objects,storage:sandboxDocument.annotationStorage});engineDefaultsAppliedV2754=true;}
+      if(resumeSavedV2767?.fields&&!readOnly){snapshotUpdatesV2754=restoreReportFieldsV2754(coherentReportFormatsV2758(resumeSavedV2767.fields,data.objects),{objects:data.objects,storage:sandboxDocument.annotationStorage});engineDefaultsAppliedV2754=true;}
       const updates=initializeSandboxIdentityV2730(data,values,sandboxDocument,locked,preparedDraft);initialAppliedV2730||=updates.length>0;initialUpdatesV2730=updates;
       const technicianNameV2819=reportFieldNameV2819(data.objects,'client_technicien'),technicianDefinitionsV2767=data.objects?.get?.(technicianNameV2819)||data.objects?.[technicianNameV2819]||[];
       if(cdqNewReportIdentityV2779())for(const definition of Array.isArray(technicianDefinitionsV2767)?technicianDefinitionsV2767:[technicianDefinitionsV2767]){

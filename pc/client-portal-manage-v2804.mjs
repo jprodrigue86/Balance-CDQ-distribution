@@ -40,6 +40,7 @@ export async function openPortalManagementV2804({body,clientId,valid,rpc}){
  const remove=button('Retirer la sélection (0)',()=>askConfirm());
  const recover=button('Récupérer les PDF archivés',async()=>{
   if(busy||removing||!valid())return;
+  if(!window.confirm('Ajouter toutes les archives PDF de ce client à la page ? Le lien et les fichiers Drive resteront inchangés.'))return;
   busy=true;recover.disabled=true;confirm.hidden=true;controls();
   let summary=null;
   const describe=s=>s.examined+'/'+s.total+' archives vérifiées · '+s.copied+' ajoutées · '+s.reused+' déjà présentes · '+s.failed+' non copiées.'+(s.unconfirmed?' '+s.unconfirmed+' copie non confirmée; le serveur peut encore la terminer.':'');
@@ -151,4 +152,212 @@ export async function openPortalManagementV2804({body,clientId,valid,rpc}){
   confirm.scrollIntoView({block:'nearest',behavior:'auto'});
  }
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));if(valid())await load(true);
+}
+
+// Edits are local until a reviewed patch is confirmed. No mutations while browsing.
+const date3011=v=>/^20\d\d-\d\d-\d\d$/.test(v)&&new Date(v+'T00:00:00Z').toJSON()?.slice(0,10)===v;
+const clean3011=v=>v.trim().length>0&&!/[\x00-\x1f\x7f\\/:*?"<>|]/.test(v);
+export function draft3011(snapshot,clientId){
+ const {visits,documents,revision}=snapshot||{};
+ if(snapshot?.ok!==true||snapshot.clientId!==clientId||!(Number.isSafeInteger(revision)&&revision>=0||typeof revision==='string'&&revision.length)||
+    !Array.isArray(visits)||!Array.isArray(documents))throw Error('Lecture de la page non confirmée.');
+ const ids=new Set(),seen=new Set();
+ const groups=visits.map(v=>{
+  if(!v||typeof v.visitId!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(v.visitId)||ids.has(v.visitId)||!date3011(v.date)||v.name!=null&&typeof v.name!=='string')throw Error('Visite invalide.');
+  ids.add(v.visitId);return {visitId:v.visitId,date:v.date,name:v.name||''};
+ });
+ const files=documents.map(d=>{
+  if(!d||typeof d.documentId!=='string'||!DOC.test(d.documentId)||typeof d.name!=='string'||!d.name.trim()||
+    d.visitId&&!ids.has(d.visitId))throw Error('Rapport invalide.');
+  const sourceVisitId=d.visitId||'',sourceId=d.sourceId||'',key=JSON.stringify([d.documentId,sourceVisitId,sourceId]);
+  if(seen.has(key)||typeof sourceId!=='string')throw Error('Rapport en double.');
+  seen.add(key);return {documentId:d.documentId,name:d.name,visitId:sourceVisitId,sourceVisitId,sourceId,key};
+ });
+ const base=new Map([...groups.map(g=>['v'+g.visitId,{...g}]),...files.map(f=>['d'+f.key,{...f}])]);
+ function patch(){
+  const result={clientId,revision,visits:[],documents:[]};
+  for(const group of groups){
+   const {visitId,name,date,remove}=group,old=base.get('v'+visitId),v={visitId};
+   if(remove){if(old)result.visits.push({visitId,remove:true});continue;}
+   if(!date3011(date))throw Error('Date de visite invalide.');
+   if(old?.date!==date)v.date=date;
+   if(name!==old?.name){
+    if(!clean3011(name)||name.trim().length>100)throw Error('Nom de visite invalide.');
+    v.name=name.trim();
+   }
+   if(Object.keys(v).length>1)result.visits.push(v);
+  }
+  const active=new Set(groups.filter(g=>!g.remove).map(g=>g.visitId));
+  const removed=new Set(),renamed=new Set();
+  for(const file of files){
+   const {documentId,name,visitId,remove,sourceVisitId,sourceId,key}=file;
+   const d={documentId,sourceVisitId,...(sourceId?{sourceId}:{})},old=base.get('d'+key);
+   if(remove){if(!removed.has(documentId))result.documents.push({...d,remove:true});removed.add(documentId);continue;}
+   if(visitId&&!active.has(visitId))throw Error('Choisissez une visite existante.');
+   if(old.name!==name&&!renamed.has(documentId)){
+    d.name=name.trim()+(/\.pdf$/i.test(name.trim())?'':'.pdf');
+    if(!clean3011(name)||d.name.length>180)throw Error('Nom de rapport invalide.');
+    renamed.add(documentId);
+   }
+   if(old.visitId!==visitId&&(active.has(old.visitId)||visitId||!old.visitId))d.visitId=visitId;
+   if('name' in d||'visitId' in d)result.documents.push(d);
+  }
+  if(result.documents.length>320||result.visits.length>100)throw Error('Limite de 100 visites et 320 rapports par enregistrement.');
+  return result;
+ }
+ return {groups,files,patch};
+}
+export async function openAdmin3011({body,clientId,valid,rpc,publish,back}){
+ if(!valid()||body.querySelector('.cdq-edit3011'))return;
+ const make=(tag,text='',cls='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
+ const host=make('section','','cdq-edit3011'),status=make('p'),main=make('div'),toolbar=make('div','','group');
+ const active=()=>valid()&&host.isConnected;
+ let busy=false,model,original,preview=false;
+ const btn=(title,fn,cls='')=>{const n=make('button',title,cls);n.type='button';n.onclick=()=>{if(active()&&!busy&&n.isConnected)return fn();};return n;};
+ const group=(...items)=>{const n=make('div','','pair');n.append(...items);return n;};
+ const input=(type,title,value,cb,max)=>{const n=make('input');n.type=type;n.setAttribute('aria-label',title);n.value=value;if(max)n.maxLength=max;n.oninput=()=>cb(n.value);return n;};
+ const feedback=(text='',error=false)=>{status.textContent=text;status.className=error?'error':'';if(text)status.scrollIntoView({block:'nearest'});};
+ function leave(){host.remove();body.classList.remove('editing3011');back();}
+ function reset(){model=draft3011(original,clientId);preview=false;render();}
+ status.setAttribute('role','status');host.append(make('h3','Gérer la page client'),status,main,toolbar);body.append(host);body.classList.add('editing3011');
+ body.closest('dialog').scrollTop=0;
+ async function load(saved=false){
+  if(!active()||busy)return;
+  busy=true;main.replaceChildren();toolbar.replaceChildren();feedback(saved?'Actualisation…':'Lecture des visites…');
+  try{
+   const response=await rpc('cdqClientPortalManagementV2804','snapshot3011',{clientId});
+   if(!active())return;
+   original=response;reset();
+  }catch(e){
+   if(!active())return;
+   feedback(saved?'Enregistré. Actualisez pour relire la page.':'Éditeur indisponible. Vérifiez la connexion et la version du serveur.',true);
+   toolbar.append(group(btn('Actualiser',()=>load(saved)),btn('Retour',leave)));
+   if(!saved)toolbar.append(btn('Outils de la version précédente',legacy));
+  }finally{busy=false;}
+ }
+ async function legacy(){
+  const holder=make('div');main.replaceChildren(holder);feedback();
+  toolbar.replaceChildren(btn('Retour',leave));
+  const args={body:holder,clientId,valid:()=>active()&&holder.isConnected,rpc};
+  holder.append(btn('Corriger le classement des visites',async()=>{
+   try{const {openVisitRegroup}=await import('./portal-visit-regroup-ui.mjs');if(args.valid())await openVisitRegroup(args);}
+   catch{if(args.valid())feedback('Classement indisponible.',true);}
+  }));
+  await openPortalManagementV2804(args);
+ }
+ async function save(patch){
+  busy=true;
+  for(const b of toolbar.querySelectorAll('button'))b.disabled=true;
+  try{
+   const requestId=crypto.randomUUID();
+   const result=await rpc('cdqClientPortalManagementV2804','edit3011',{...patch,requestId});
+   if(!active())return;
+   if(result?.ok!==true||result.requestId!==requestId||result.clientId!==clientId)throw Error();
+  }catch(e){
+   if(!active())return;
+   busy=false;feedback('Modification non confirmée. Relisez la page avant de poursuivre.',true);
+   toolbar.replaceChildren(btn('Relire la page',()=>load()),btn('Retour',leave));return;
+  }
+  busy=false;await load(true);
+ }
+ function render(){
+  if(!active())return;
+  const {groups,files}=model,visits=groups.filter(g=>!g.remove).sort((a,b)=>b.date.localeCompare(a.date));
+  const byVisit=new Map([['',[]],...visits.map(g=>[g.visitId,[]])]);
+  for(const f of files)if(!f.remove)byVisit.get(f.visitId)?.push(f);
+  main.replaceChildren();toolbar.replaceChildren();feedback();
+  const docs=make('div','','docs'),actions=make('div','','group');
+  const label=g=>[g.date,g.name].filter(Boolean).join(' · ')||'Sans visite';
+  const checks=[],count=make('strong');
+  const picked=()=>files.filter(f=>!f.remove&&f.checked);
+  function sync(){
+   for(const cb of checks)cb();
+   count.textContent=picked().length+' rapport(s) sélectionné(s)';
+  }
+  function select(object,caption,members){
+   const l=make('label','','row'),box=make('input');box.type='checkbox';
+   box.onchange=()=>{
+    object.checked=box.checked;
+    if(members)for(const f of members)f.checked=box.checked;
+    else{const g=visits.find(g=>g.visitId===object.visitId);if(g)g.checked=false;}
+    sync();
+   };
+   checks.push(()=>{box.checked=!!object.checked;box.indeterminate=!!members&&!object.checked&&members.some(f=>f.checked);});
+   l.append(box,make('strong',caption));return l;
+  }
+  function editName(object,title,max){
+   const details=make('details');details.append(make('summary','Renommer'+(object.documentId?'':' ou corriger la date')),
+    input('text',title,object.name,x=>{
+     object.name=x;
+     if(object.documentId)for(const other of files)if(other.documentId===object.documentId)other.name=x;
+    },max));
+   if(!object.documentId)details.append(input('date','Date de visite',object.date,x=>object.date=x));
+   return details;
+  }
+  for(const g of [...visits,...(byVisit.get('').length?[{visitId:''}]:[])]){
+   const card=make('article'),members=byVisit.get(g.visitId);
+   if(preview||!g.visitId)card.append(make('h4',label(g)));
+   else card.append(select(g,label(g),members),editName(g,'Nom de visite',100));
+   for(const f of members){
+    const line=make('div','','paper');
+    if(preview)line.append(make('strong',f.name.trim()+(/\.pdf$/i.test(f.name.trim())?'':'.pdf')));
+    else line.append(select(f,f.name),editName(f,'Nom de rapport',180));
+    card.append(line);
+   }
+   docs.append(card);
+  }
+  if(!docs.childElementCount)docs.append(make('p','Aucun rapport publié.'));
+  if(preview){
+   const patch=model.patch(),removed=[...groups,...files].filter(o=>o.remove);
+   main.append(make('strong','Aperçu de la page client'),docs);
+   if(removed.length){
+    main.append(make('strong','Retraits de la page uniquement'));
+    for(const o of removed)main.append(make('p',o.documentId?o.name:label(o)));
+   }
+   main.append(make('p','Le lien, le code QR et les PDF Drive resteront inchangés. Aucun courriel ne sera envoyé.'));
+   if(patch.documents.length+patch.visits.length)toolbar.append(btn(removed.length?'Confirmer les retraits et enregistrer':'Confirmer et enregistrer',()=>save(patch),removed.length?'danger':'primary'));
+   toolbar.append(group(btn('Modifier',()=>{preview=false;render();}),btn('Annuler',reset)));
+   body.closest('dialog').scrollTop=0;return;
+  }
+  const target=make('select');target.setAttribute('aria-label','Visite de destination');
+  target.append(new Option('Choisir la destination',''),new Option('Sans visite','-'));
+  for(const g of visits)target.append(new Option(label(g),g.visitId));
+  const move=btn('Déplacer',()=>{
+   const selected=picked();
+   if(!target.value||!selected.length)return feedback('Choisissez des rapports et une destination.',true);
+   for(const f of selected){f.visitId=target.value==='-'?'':target.value;f.checked=false;}
+   for(const g of groups)g.checked=false;
+   render();
+  });
+  const remove=btn('Retirer',()=>{
+   if(!picked().length&&!groups.some(g=>!g.remove&&g.checked))return feedback('Sélectionnez une visite ou un rapport.',true);
+   const selectedGroups=new Set(groups.filter(g=>g.checked).map(g=>g.visitId));
+   const selectedFiles=new Set(picked().filter(f=>!selectedGroups.has(f.visitId)).map(f=>f.documentId));
+   for(const g of groups)if(g.checked){g.remove=true;g.checked=false;}
+   for(const f of files){
+    if(selectedGroups.has(f.visitId))f.visitId='';
+    if(selectedFiles.has(f.documentId))f.remove=true;
+    f.checked=false;
+   }
+   render();
+  },'danger');
+  const add=make('details'),name=input('text','Nouvelle visite','',()=>{},100),date=input('date','Nouvelle date','',()=>{});
+  name.placeholder='Nom de la visite';
+  add.append(make('summary','Ajouter une visite'),name,date,btn('Créer la visite',()=>{
+   if(!name.value.trim()||!date3011(date.value))return feedback('Saisissez un nom et une date valide.',true);
+   groups.push({visitId:crypto.randomUUID(),name:name.value.trim(),date:date.value});render();
+  }));
+  const addReports=btn('Ajouter des rapports',()=>{
+   try{const p=model.patch();if(p.visits.length+p.documents.length)throw Error();}
+   catch{return feedback('Enregistrez ou annulez vos changements avant la publication.',true);}
+   publish();
+  });
+  actions.append(count,target,group(move,remove),make('small','Retirer une visite conserve ses rapports dans « Sans visite ». Retirer un rapport le masque dans toutes les visites.'),add);
+  main.append(group(addReports,btn('Retour au menu',leave)),docs,actions);
+  toolbar.append(group(btn('Aperçu',()=>{
+   try{model.patch();preview=true;render();}catch(e){preview=false;feedback(e.message,true);}
+  },'primary'),btn('Annuler',reset)));
+  sync();
+ }
+ await load();
 }

@@ -9,14 +9,21 @@ export function pinnedReportTemplateV2788(expected,{family=expected?.modeleId}={
   return Object.freeze({modeleId:key, version:2754, sha256:model.sha256, taille:model.taille, path:model.path, url:new URL('./'+model.path,import.meta.url).href});
 }
 
+const verifiedTemplates3011 = new WeakMap();
+export function verifiedTemplateSha3011(blob) {
+  return verifiedTemplates3011.get(blob);
+}
 export async function authenticatePinnedReportBlobV2788(blob,expected,{family=expected?.modeleId,checkCurrent=()=>{}}={}) {
   const meta = pinnedReportTemplateV2788(expected,{family});
   checkCurrent();
   if (!(blob instanceof Blob) || blob.type !== 'application/pdf' || blob.size !== meta.taille) return null;
-  const bytes = await blob.arrayBuffer();
+  const bytes = await Blob.prototype.arrayBuffer.call(blob);
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), b=>b.toString(16).padStart(2,'0')).join('');
   checkCurrent();
-  return digest === meta.sha256 && new TextDecoder().decode(bytes.slice(0,5)) === '%PDF-' ? blob : null;
+  if (bytes.byteLength !== meta.taille || digest !== meta.sha256 ||
+      new TextDecoder().decode(bytes.slice(0,5)) !== '%PDF-') return null;
+  if (Object.getPrototypeOf(blob) === Blob.prototype) verifiedTemplates3011.set(blob, digest);
+  return blob;
 }
 
 export async function loadPinnedReportTemplateV2788(expected,{family=expected?.modeleId,checkCurrent=()=>{},fetchPdf=fetch,blob=null}={}) {

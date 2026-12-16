@@ -31,13 +31,25 @@ function clear(slot){
 }
 export async function displayImage(owner,slot){
  const key=selectedImageKey(owner,slot),version=(versions.get(slot)||0)+1;versions.set(slot,version);
+ if(slot==='startup'){
+  stopWall();
+  if(!wallOwnerActive(owner)){clear(slot);return;}
+  if(document.querySelector('#loading .music-wall-image')){
+   const settings=wallSettings(owner),choice=wallChoice(settings);
+   if(settings.mode&&choice!=='photo'){
+    clear(slot);
+    if(choice)launchWall(owner,settings,choice,version);
+    return;
+   }
+  }
+ }
  if(urls.get(slot)?.key===key)return;
  clear(slot);
  if(!owner)return;
  try{
   if(!key||key===keyFor(owner,slot)&&!localStorage.getItem(key))return;
   const saved=await record(key);
-  if(versions.get(slot)!==version||!(saved?.blob instanceof Blob))return;
+  if(slot==="startup"&&!wallOwnerActive(owner)||versions.get(slot)!==version||!(saved?.blob instanceof Blob))return;
   const url=URL.createObjectURL(saved.blob),image='url("'+url+'")',fit=saved.fit==='contain'?'contain':'cover';
   urls.set(slot,{key,url});
   if(slot==='startup'){
@@ -138,7 +150,7 @@ export function mountImages(panel,owner,selectBackground){
  existing?.remove();if(!user)return;
  const section=element('section');section.dataset.personalImages=user;
  section.append(element('h3','Mes images'));
- for(const slot of slots)section.append(imageControl(slot,user,owner,selectBackground));
+ section.append(imageControl('background',user,owner,selectBackground));
  panel.append(section);
 }
 
@@ -191,3 +203,89 @@ window.cdqProfileImages=Object.freeze({
   return value?.blob instanceof Blob?{url:URL.createObjectURL(value.blob),fit:value.fit==='contain'?'contain':'cover'}:null;
  }
 });
+
+// Startup selection is scoped to the last signed-in technician on this device.
+const wallBands=[
+ '',
+ 'The Clash|Ramones|Bad Religion|NOFX|Sex Pistols|Rancid|Green Day|The Offspring|Misfits|Pennywise|Dead Kennedys|Buzzcocks|The Damned|The Exploited|Black Flag|Rise Against|Descendents|Anti-Flag|Social Distortion|Sum 41|Millencolin|Lagwagon|Billy Talent|Propagandhi|Simple Plan|Good Riddance|Bouncing Souls|Flogging Molly|Minor Threat|Streetlight Manifesto',
+ 'Iron Maiden|Metallica|Megadeth|Slayer|Judas Priest|Black Sabbath|Anthrax|Pantera|Motörhead|Dio|Testament|Exodus|Overkill|Sepultura|Saxon|Helloween|Accept|Kreator|Sodom|Annihilator|Voivod|Razor|D.R.I.|BLS|Mercyful Fate|King Diamond|Venom|Sanctuary|W.A.S.P.|Dark Angel',
+ 'Hatebreed|Parkway Drive|Knocked Loose|Killswitch Engage|Architects|Converge|August Burns Red|Terror|Agnostic Front|Madball|While She Sleeps|Trivium|Every Time I Die|Bleeding Through|Unearth|Counterparts|The Ghost Inside|Norma Jean|Bury Tomorrow|Comeback Kid|Sick of It All|Stick To Your Guns|Gorilla Biscuits|Code Orange|Biohazard|Spiritbox|Wage War|Poison the Well|Turnstile|Stray From The Path',
+ 'Korn|Deftones|Slipknot|Linkin Park|System of a Down|Limp Bizkit|Disturbed|Papa Roach|Mudvayne|Static-X|Evanescence|Tool|Incubus|Sevendust|Coal Chamber|Chevelle|P.O.D.|Rage Against The Machine|Faith No More|Godsmack|Stone Sour|Breaking Benjamin|Alien Ant Farm|Three Days Grace|Drowning Pool|Staind|A Perfect Circle|Nonpoint|Filter|Ill Niño',
+ 'Death|Obituary|Cannibal Corpse|Morbid Angel|Carcass|Lorna Shore|Suicide Silence|Dying Fetus|Whitechapel|Suffocation|Shadow of Intent|Gojira|Cryptopsy|Despised Icon|Slaughter to Prevail|Arch Enemy|Deicide|In Flames|Kataklysm|Nile|Signs of the Swarm|Decapitated|Fit for an Autopsy|Thy Art Is Murder|At the Gates|Aborted|Entombed|Cattle Decapitation|Amon Amarth|Dark Tranquillity',
+ 'Dimmu Borgir|Emperor|Cradle of Filth|Nightwish|Immortal|Behemoth|Epica|Satyricon|Darkthrone|Within Temptation|Enslaved|Mayhem|Therion|Kamelot|Sirenia|Watain|Septicflesh|Fleshgod Apocalypse|Xandria|Delain|After Forever|Dissection|Rotting Christ|Dark Funeral|Borknagar|Summoning|Bathory|Carach Angren|Windir|Gorgoroth'
+];
+function wallChoice(config,now=new Date(),random=Math.random){
+ const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+ const pick=n=>config.mode==='daily'?((Math.imul(day,2654435761)^(config.seed|0))>>>0)%n:Math.floor(random()*n);
+ const choice=config.mode==='week'?config.week?.[(now.getDay()+6)%7]:
+   ['daily','random'].includes(config.mode)?pick(wallBands.length):config.wall;
+ return choice==='album'||choice==='photo'||Number.isInteger(choice)&&wallBands[choice]?choice:0;
+}
+function wallArt(choice,landscape){
+ const columns=landscape?6:3,w=columns*240,h=30/columns*112;
+ const bands=wallBands[choice].split('|').map((name,i)=>{
+  const serif=(i+choice)%3===0,red=(i+choice)%11===3;
+  const face=serif?'Georgia,serif':i%2?'Impact,Arial Black,sans-serif':'Arial,sans-serif';
+  const x=i%columns*240+120,y=Math.floor(i/columns)*112+56;
+  return '<g transform="translate('+x+' '+y+') rotate('+(i*13%7-3)+')">'+
+   '<path d="M-99 33L-6 36L0 45L6 36L99 33L0 39Z" fill="#666" opacity=".43"/>'+
+   '<text font-family="'+face+'" font-size="'+(i%3===1?55:65)+'" font-weight="900" font-style="'+(i%4===1?'italic':'normal')+'" text-anchor="middle" y="19" textLength="'+(i%3===2?186:213)+'" lengthAdjust="spacingAndGlyphs" fill="'+(red?'#cd2028':'url(#steel)')+'">'+name.toUpperCase()+'</text></g>';
+ }).join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
+ '<defs><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#666"/><stop offset=".28" stop-color="#eee"/><stop offset=".49" stop-color="#999"/><stop offset=".56" stop-color="#fff"/><stop offset="1" stop-color="#666"/></linearGradient>'+
+ '<pattern id="wear" width="97" height="67" patternUnits="userSpaceOnUse"><path d="M0 60L90 2M47 17L58 59M10 0L3 43M66 20L90 42" stroke="#000" stroke-width="1.5" opacity=".59"/><path d="M12 9L79 31M57 2L23 61" stroke="#bbb" opacity=".12"/></pattern></defs>'+
+ '<rect width="100%" height="100%" fill="#08090a"/>'+bands+'<rect width="100%" height="100%" fill="url(#wear)"/></svg>';
+ return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+function wallSettings(owner){
+ try{return JSON.parse(localStorage.getItem(keyFor(owner,'wall3011')))||{};}catch{return {};}
+}
+function wallOwnerActive(owner){
+ try{return !!owner&&localStorage.getItem('cdqLastUnlockEmailV2511')?.trim().toLowerCase()===owner&&!!localStorage.getItem('cdq_auth_device_token_v2')&&!document.documentElement.hasAttribute('data-cdq-startup-handed-off');}
+ catch{return false;}
+}
+let stopWall=()=>{};
+function launchWall(owner,config,choice,version){
+ const el=document.querySelector('#loading .music-wall-image'),loading=el?.parentElement;
+ if(!el)return;
+ const active=()=>versions.get('startup')===version&&wallOwnerActive(owner)&&el.isConnected;
+ if(!active())return;
+ let timer,url;
+ function draw(src,fit){
+  el.style.setProperty('background-image','url("'+src+'")','important');
+  el.style.setProperty('background-size',fit,'important');
+  el.style.setProperty('background-position','center','important');
+ }
+ const orientation=matchMedia('(orientation:landscape)');
+ const redraw=()=>draw(wallArt(choice,orientation.matches),'100% 100%');
+ const watch=new MutationObserver(()=>{if(!active()||loading.style.display==='none')stopWall();});
+ watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-cdq-startup-handed-off']});
+ watch.observe(loading,{attributes:true,attributeFilter:['style']});
+ stopWall=()=>{
+  clearTimeout(timer);watch.disconnect();orientation.removeEventListener('change',redraw);
+  if(url)URL.revokeObjectURL(url);
+  stopWall=()=>{};
+ };
+ if(choice!=='album'){
+  redraw();orientation.addEventListener('change',redraw);return;
+ }
+ // Only a selected local album requires IndexedDB. Never hold the app gate.
+ void record(keyFor(owner,'album3011')).then(items=>{
+  if(!Array.isArray(items)||!items.length||!active())return;
+  let i=config.order==='random'?Math.floor(Math.random()*items.length):0;
+  if(config.order==='rotate'||config.order==='slides'){
+   const key=keyFor(owner,'cursor3011');
+   try{i=(Number(localStorage.getItem(key))>>>0)%items.length;localStorage.setItem(key,String((i+1)%items.length));}catch{}
+  }
+  function show(){
+   if(!active()||loading.style.display==='none')return;
+   if(!(items[i] instanceof Blob))return;
+   const old=url;url=URL.createObjectURL(items[i]);draw(url,config.fit==='contain'?'contain':'cover');
+   if(old)URL.revokeObjectURL(old);
+   if(config.order==='slides'&&items.length>1){i=(i+1)%items.length;timer=setTimeout(show,2200);}
+  }
+  show();
+ }).catch(()=>{});
+}
+
+export const wallTools3011=Object.freeze({element,record,keyFor,wallChoice,wallArt,wallSettings,selectedImageKey,prepare});

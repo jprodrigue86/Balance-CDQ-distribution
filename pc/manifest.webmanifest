@@ -6,13 +6,13 @@
     {
       "purpose": "any",
       "sizes": "192x192",
-      "src": "./icons/icon-heavy-v3-192.png?v=748f44fcc226dcec",
+      "src": "./icons/icon-heavy-v3-192.png?v=c5f3e55b344730c8",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "./icons/icon-heavy-v3-512.png?v=4a2cf0c9b4d8592e",
+      "src": "./icons/icon-heavy-v3-512.png?v=642c93d183b478e9",
       "type": "image/png"
     }
   ],

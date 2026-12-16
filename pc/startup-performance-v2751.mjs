@@ -125,6 +125,38 @@ export function installStartupPerformanceV2751(window,document){
   }
   lazy('cdqInventoryModernV2592','./inventory-modern-v2592.js',{ouvrirInventaireCDQ:'open'});
   lazy('cdqFacturesV2590','./invoice-ui-v2590.js',{ouvrirFacturesCDQ:'open',fermerFacturesCDQ:'close'});
+  // Check for saved work after the home screen is available. Never open
+  // the invoice page, load photos, or create an empty database here.
+  let invoiceTimer=0;
+  async function resumeInvoices(){
+    const facade=window.cdqFacturesV2590,db=window.indexedDB,session=owner(),email=session.split('|')[0];
+    const live=()=>facade?.cdqLazyV2751&&facade===window.cdqFacturesV2590&&session===owner()&&
+      window.cdqDriveEntryV2632?.canRead()===true&&typeof cdqAccessState!=='undefined'&&cdqAccessState==='ready'&&
+      typeof utilisateurCourantRole!=='undefined'&&['admin','technicien'].includes(utilisateurCourantRole);
+    if(!email||!db||!live())return;
+    const name='cdq-invoice-outbox-3007';
+    if(db.databases&&!(await db.databases()).some(item=>item.name===name))return;
+    if(!live())return;
+    const open=db.open(name);
+    open.onupgradeneeded=()=>open.transaction.abort();
+    open.onsuccess=()=>{
+      const connection=open.result;
+      try{
+        if(!live()||connection.version!==1||!connection.objectStoreNames.contains('jobs'))return;
+        const jobs=connection.transaction('jobs','readonly').objectStore('jobs');
+        const pending=jobs.index('account').count(email);
+        pending.onsuccess=()=>{if(pending.result&&live())void facade.ensure().catch(()=>{});};
+      }finally{connection.close()}
+    };
+  }
+  function scheduleInvoices(){
+    clearTimeout(invoiceTimer);
+    if(window.cdqFacturesV2590?.cdqLazyV2751)invoiceTimer=setTimeout(()=>resumeInvoices().catch(()=>{}),900);
+  }
+  window.addEventListener('cdq:drive-ready-v2632',scheduleInvoices);
+  window.addEventListener('cdq:access-ready',scheduleInvoices);
+  scheduleInvoices();
+
   function installRpc(){const original=window.cdqApiRun;if(typeof original!=='function'||original.cdqBudgetV2751)return;
     window.cdqApiRun=wrapRpcRunnerV2751(original,budget,{report});
   }

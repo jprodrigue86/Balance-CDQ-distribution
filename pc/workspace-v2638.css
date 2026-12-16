@@ -226,9 +226,8 @@ html body #cdqSettingsModalV2294#cdqSettingsModalV2294 [data-cdq-heading-subtitl
 html body #cdqInventoryModernV2592 [data-cdq-heading-close-v2671]>svg[data-close-artwork-v2963]{width:88%!important;height:88%!important;flex:0 0 auto!important}
 
 html body #cdqGlobalProgressV2293:has(~ #filesContainer){display:none!important}
-#cdqSendPendingRowV2892 [data-working="true"] .cdq-task-caption::after{content:"";display:inline-block;margin-inline-start:.45em;width:.63em;height:.63em;border:1.5px solid #46708f;border-top-color:#75d1ff;border-radius:50%;animation:cdq-task-working .85s linear infinite}
-@keyframes cdq-task-working{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#cdqSendPendingRowV2892 [data-working="true"] .cdq-task-caption::after{animation:none}}
+html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingOpenV20261112:disabled{opacity:1!important;cursor:default}
+@media(prefers-reduced-motion:reduce){html.cdq-desktop-v2676 #cdqPcHomeControls #cdqSendPendingOpenV20261112[data-working=true]::after{animation:none!important}}
 html.cdq-mobile-layout:not(.cdq-desktop-v2676) body
   :is(#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqSettingsModalV2294,#deadline-panel,.cdq-workspace-page)
   :is([data-cdq-heading-close-v2671],.cdq-settings-close-v2708,[data-field="close"]) > svg {
@@ -241,4 +240,23 @@ html[data-cdq-icon-style="metal-music"] body :is(#cdqTopActionsV2204,#cdqClientA
   > button:is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):not(.has-note):not(:active) {
   --cdq-control-surface:#06080a;
   background-color:#06080a!important;
+}
+
+/* 30.11. The title, icon and close button share the same centre line.
+   Keep the palette, artwork, navigation and selected desktop text scale. */
+.cdq-context-3011,#deadline-panel .deadline-body>[data-field="coverage"] {
+ display:block;overflow-wrap:anywhere;font-size:.9rem;line-height:1.4;margin:0 0 10px;
+}
+.cdq-context-3011:empty,#deadline-panel .deadline-body>[data-field="coverage"]:empty {display:none}
+@layer cdqPersonalColors {
+ html.cdq-mobile-layout body [data-cdq-heading-layout-v2675] {
+   align-items:center!important;align-content:center!important;row-gap:0!important;
+ }
+ html.cdq-mobile-layout body [data-cdq-heading-layout-v2675] :is([data-cdq-heading-title-v2671],[data-cdq-heading-center-v2675]) {
+   align-self:center!important;justify-self:stretch!important;text-align:center!important;
+   margin:0!important;padding:0!important;min-width:0!important;overflow-wrap:anywhere!important;
+ }
+ html.cdq-mobile-layout body #cdqInventoryModernV2592 .cdq-im-head[data-cdq-heading-layout-v2675] {
+   border:0!important;box-shadow:none!important;
+ }
 }
