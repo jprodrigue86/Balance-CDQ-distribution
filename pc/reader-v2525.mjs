@@ -1,3 +1,4 @@
+import {weightNextDate as cdqNextDate3012} from './reader-weights-v2871.mjs';
 // Prepare the PDF library only after this editable document is ready.
 // No field, document bytes, validation, or acknowledgement are sent here.
 function prepareFirstSave3007(work,workEpoch,generation){
@@ -1354,6 +1355,48 @@ try{
         eventBus.dispatch('dispatcheventinsandbox',{source:viewer,detail:{id:definition.id,name:'Keystroke',value,willCommit:true,commitKey:1,selStart:0,selEnd:value.length}});
       }
     },changed:()=>{userEditedV2783=true;dirty=true;version++;readerEquipmentV2746.changed();visualRefreshV2730.schedule();clearSavePreparationV20261103();scheduleSavePreparationV20261103();}});
+
+  // Act only on user input. Reopening a saved report must not change it.
+  const cdqDateParts3012=['jour','mois','annee'];
+  const cdqDateGroups3012=[
+    {from:[1,2,3].map(n=>'date_etalonnage_'+n),freq:'frequence_etalonnage',to:[1,2,3].map(n=>'prochain_etalonnage_'+n)},
+    {from:cdqDateParts3012.map(n=>'essai_cdq_date_'+n),freq:'essai_cdq_frequence_etalonnage',to:cdqDateParts3012.map(n=>'essai_cdq_prochain_'+n)}
+  ];
+  function cdqNextCalibration3012({target}){
+    if(!target?.name||readOnly||opening||closed||saving||!doc)return;
+    const g=cdqDateGroups3012.find(g=>target.name===g.freq||g.from.includes(target.name));
+    if(!g||![g.freq,...g.from,...g.to].every(n=>fieldDefinitions instanceof Map?fieldDefinitions.has(n):Object.hasOwn(fieldDefinitions||{},n)))return;
+    const get=n=>String((target.name===n?target:$('viewer').querySelector('[name="'+n+'"]'))?.value??cdqStoredFieldStateV2581(n).value??'').trim();
+    const date=g.from.map(get).join('/'),freq=get(g.freq);
+    if(!/^([1-6]|12|24) mois$|^1 an$|^2 ans$/.test(freq))return;
+    const due=cdqNextDate3012(date,freq);
+    if(!due||g.to.some(n=>cdqStoredFieldStateV2581(n).readOnly))return;
+    const parts=due.split('-').reverse();
+    if(g.to.every((n,i)=>get(n)===parts[i]))return;
+    const writes=g.to.map((n,i)=>({value:parts[i],defs:cdqFieldDefinitionsV2581(n).filter(d=>d.id&&!d.readOnly)}));
+    if(writes.some(w=>!w.defs.length))return;
+    for(const {value,defs} of writes)for(const def of defs){
+      const id=def.id;
+      def.value=value;def.formattedValue=value;
+      doc.annotationStorage.setValue(id,{value,formattedValue:value});
+      eventBus.dispatch('updatefromsandbox',{source:window,detail:{id,value,formattedValue:value}});
+      eventBus.dispatch('dispatcheventinsandbox',{source:viewer,detail:{id,name:'Keystroke',value,willCommit:true,commitKey:1,selStart:0,selEnd:value.length}});
+    }
+    modified();
+  }
+  $('viewer').addEventListener('change',cdqNextCalibration3012,true);
+  // With PDF scripting enabled, a keystroke may be applied by the sandbox,
+  // without a DOM change event. Only commit a date which actually changed.
+  const previousDate3012=new WeakMap();
+  $('viewer').addEventListener('focusin',({target})=>{
+    if(cdqDateGroups3012.some(g=>g.from.includes(target?.name)))previousDate3012.set(target,target.value);
+  },true);
+  $('viewer').addEventListener('focusout',({target})=>{
+    if(!previousDate3012.has(target))return;
+    const before=previousDate3012.get(target),owner=doc;
+    previousDate3012.delete(target);
+    queueMicrotask(()=>{if(doc===owner&&target.isConnected&&before!==target.value)cdqNextCalibration3012({target});});
+  },true);
   let liveCalculationTimer=0;
   $('viewer').addEventListener('input',e=>{
     const field=e.target,value=String(field.value??'');

@@ -1,13 +1,13 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "30.11-pc-terrain",
-  "buildRunId": 49680465641,
+  "build": "30.12-pc-terrain",
+  "buildRunId": 49706440651,
   "candidateOnly": false,
   "derivationBase": {
-    "archiveSha256": "ac4d7167247740c468f6f0ce460eb21184c54571608dff0e8a0e659680d6b4a1",
-    "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
-    "version": "30.10"
+    "archiveSha256": "65e43232be7b3b5e7ef10747a2a58a6b7864b4b334531838c567fe257cc57547",
+    "release": "bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf",
+    "version": "30.11"
   },
   "desktopModel": 5,
   "destinationCorrection": {
@@ -41,84 +41,60 @@
   },
   "patchScope": {
     "changedSourceFiles": [
-      "Installer-PC-plein-ecran.cmd",
       "Selector.html",
-      "balance-list-live-v2746.mjs",
-      "balance-list-v2638.mjs",
-      "calibration-ui-v2565.mjs",
-      "client-portal-manage-v2804.mjs",
-      "client-portal-ui-v2793.mjs",
-      "deadline-focus-2992.mjs",
-      "deadline-ui.mjs",
-      "desktop-actions-v2797.mjs",
-      "icons/icon-heavy-v3-192.png",
-      "icons/icon-heavy-v3-512.png",
+      "desktop-shell-v2688.css",
+      "embedded-rpc.js",
       "index.html",
       "installer.html",
-      "inventory-modern-v2592.js",
-      "invoice-replay.mjs",
-      "invoice-ui-v2590.js",
-      "manifest.webmanifest",
-      "offline-templates-v2636.mjs",
-      "pc-update.js",
+      "pc-modele5-etats.css",
+      "pc-modele5-pages.css",
+      "pc-modele5.css",
       "personal-images.mjs",
-      "portal-v2793.css",
-      "prepared-report-pdf-v2759.mjs",
-      "qr-brand-v2846.mjs",
-      "reader-autofill-v2871.mjs",
-      "reader-bundled-opening-v2753.mjs",
-      "reader-interactions-v2525.mjs",
-      "reader-opening-source-v2753.mjs",
-      "reader-template-paint-v2753.mjs",
+      "reader-host-v2525.mjs",
+      "reader-ui-v2572.css",
       "reader-v2525.html",
       "reader-v2525.mjs",
-      "report-edit-guard-v2816.mjs",
-      "report-engine-client-v2754.mjs",
-      "report-engine-selector-v2754.mjs",
-      "report-engine-storage-20261028.mjs",
-      "report-save-retry.mjs",
-      "report-template-pins-v2788.mjs",
-      "startup-performance-v2751.js",
-      "startup-performance-v2751.mjs",
+      "sw.js",
+      "theme-blue-v2965.css",
       "theme-blue-v2965.js",
       "workspace-v2638.css",
       "workspace-v2638.mjs"
     ],
     "removedFiles": [],
     "scope": [
-      "Démarrage, lecteur et contrôle des révisions",
-      "Rapports intégrés, sauvegardes et suivi Drive",
-      "Échéances, factures, OCR et synchronisation",
-      "Commandes du lecteur, givre et icônes de lancement",
-      "En-têtes, organisation des thèmes et préférences personnelles",
-      "Mur musical, album local et diaporama au démarrage",
-      "QR v05 et administration de page client sous contrôle du serveur"
+      "Couleurs personnalisées des menus et fenêtres",
+      "Murs musicaux composés à partir du décor original",
+      "PC · Accueil, icônes, inventaire, calibration, calcul et colonne Nom",
+      "PC · Thème du lecteur PDF et sauvegarde déjà transmise à la fermeture",
+      "PC · Installation Windows et raccourcis",
+      "Lecteur PDF · Calcul du prochain étalonnage selon la date et la fréquence",
+      "PC · Couleurs du cadre principal du lecteur PDF"
     ]
   },
   "pendingAcceptanceChecks": [
-    "Vérifier le menu sur le poste habituel et la réouverture du brouillon Camion. Confirmer la synchronisation, la charge simultanée et les conflits après interruption. Conserver les copies en attente."
+    "Confirmer sur le poste de travail les données du profil après installation, la synchronisation et les sauvegardes après fermeture, le menu contextuel et la réouverture du brouillon Camion. Préserver toutes les copies en attente."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "1e88c2092739fb18124992db0b23263ab63a469466b3d11899334162b28536d7",
-    "version": "30.10"
+    "release": "bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf",
+    "version": "30.11"
   },
-  "publicationCommit": "582c0be6c7d777f50355c0081c8f32551f390084",
+  "publicationCommit": "7d1937d84a5e539e2df0032791d739b8ffd016d8",
   "published": true,
-  "release": "bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf",
+  "release": "fdeb991bb805199717db9ea3764b02c224a051b0b1d45f5a987609d948dabf36",
   "releaseValidation": {
     "criteria": [
-      "27 modèles conservés. Vérification des ressources et des empreintes.",
-      "Accueil et Calibration observés sur Windows. Menu et accès Drive lent vérifiés en simulation."
+      "Les 27 fichiers PDF restent identiques. Calcul des échéances vérifié sur 13 modèles dans le lecteur en environnement isolé.",
+      "Installation sur Windows et essais du lecteur avec Microsoft Edge sans compte client."
     ],
-    "ownerDecisionSha256": "27cfc320bd5b0ce6990a02c9f61f3833135ceed0d08b88ffb01dab8ac2d1ba23",
+    "ownerDecisionSha256": "f089a71e061332ff384c160d62b520336b9a285c5a32f46010dfc0ed7c35e0f1",
     "status": "published-by-owner-field-validation-pending"
   },
-  "reviewedInputsSha256": "d1e60c02e0a66815474c2230228a85e1ba85fa7b432a733a7664a37187dbb366",
+  "reviewedInputsSha256": "eb90595d092be83d38bef52f78f53494764ad89a01bebf5d070b5425f5a9ea6b",
   "runtimeQualificationComplete": false,
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "fb73b51aa77350c14188d32e60e61fa5c5565ea4",
-  "version": "30.11",
+  "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
+  "version": "30.12",
   "visualBase": {
     "release": "6d800fff307e394155be6d33154ed74cb0bfb49f1ab427c4ad9b03a6f68ea7f1",
     "version": "29.73-rc.1"

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.11" data-cdq-pc-release="bc501c1f78f4c46e0e494bbcab980d3a0b0f4b189c1a562fcd4545f7be118ccf">
-<head><style>@layer cdqSeasonalArt,cdqPersonalColors;</style>
+<html data-cdq-pc-version="30.12" data-cdq-pc-release="fdeb991bb805199717db9ea3764b02c224a051b0b1d45f5a987609d948dabf36">
+<head><style>@layer cdqSeasonalArt,cdqMenuPalette,cdqPersonalColors;</style>
 <script src="./desktop-boot-v2676.js"></script>
 <link rel="stylesheet" href="./pc-modele5.css">
 <link rel="stylesheet" href="./pc-modele5-pages.css">
@@ -966,7 +966,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.11-pc-terrain">
+<meta name="cdq-package-build" content="30.12-pc-terrain">
 
 
 <script id="cdqBridgeV23">
@@ -1021,7 +1021,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.11-pc-terrain'
+    build:'30.12-pc-terrain'
   });
 }
 
@@ -1034,7 +1034,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.11-pc-terrain'
+        build:'30.12-pc-terrain'
       });
     }
   } catch(e) {}
@@ -6745,12 +6745,15 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 @layer cdqPersonalColors {
  html.cdq-desktop-v2676 body {
   --art09:clamp(30px,4.55dvh,46px);--head-art09:clamp(34px,5.1dvh,49px);
+  --nav-art12:clamp(30px,calc(clamp(34px,5.15dvh,52px) * var(--cdq-pc-icon,1)),54px);
+  --title-art12:min(calc(var(--m5-header) - 6px),calc(var(--nav-art12) + 9px));
+  --control-height12:43px;
   & .bottom-nav{row-gap:clamp(2px,.45dvh,6px)!important;justify-content:flex-start!important;overflow-y:auto!important}
   & .bottom-nav>:is(.bottom-nav-item,button,#cdqPcSettingsNavV2871):not([hidden]){
-    margin-block:0!important;flex:0 0 calc(var(--art09) + 8px)!important;height:calc(var(--art09) + 8px)!important;
-    min-height:0!important;box-sizing:border-box!important;--cdq-pc-art-v2871:var(--art09)!important
+    margin-block:0!important;padding-block:1px!important;flex:0 0 calc(var(--nav-art12) + 4px)!important;height:calc(var(--nav-art12) + 4px)!important;
+    min-height:0!important;box-sizing:border-box!important;--cdq-pc-art-v2871:var(--nav-art12)!important
   }
-  & .bottom-nav>button>span:first-child{width:var(--art09)!important;height:var(--art09)!important;flex-basis:var(--art09)!important}
+  & .bottom-nav>button>span:first-child{width:var(--nav-art12)!important;height:var(--nav-art12)!important;flex-basis:var(--nav-art12)!important}
   & :is([data-cdq-heading-subtitle-v2671],#cdqPcHomeHeading p,.deadline-head small) {display:none!important}
   & :is([data-cdq-heading-layout-v2675],#cdqPcHomeHeading,.deadline-head) {
     align-items:center!important;align-content:center!important;grid-template-rows:minmax(0,1fr)!important;padding-block:0!important
@@ -6765,6 +6768,12 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
     width:var(--head-art09)!important;height:var(--head-art09)!important
   }
   & :is([data-cdq-heading-icon-v2675],[data-pc-home-art]) :is(span,img,svg) {width:100%!important;height:100%!important;object-fit:contain!important}
+  & :is([data-cdq-heading-icon-v2675],[data-pc-home-art]) {
+    --cdq-pc-art-v2871:var(--title-art12)!important;
+    width:var(--title-art12)!important;height:var(--title-art12)!important;
+    min-width:var(--title-art12)!important;min-height:var(--title-art12)!important;
+    max-width:var(--title-art12)!important;max-height:var(--title-art12)!important;
+  }
   & .deadline-head:has([data-cdq-heading-icon-v2675])>.cdq-deadline-art:not([data-cdq-heading-icon-v2675]){display:none!important}
   & .deadline-head>[data-field=close]{grid-column:3!important;justify-self:end!important}
   & #deadline-panel .deadline-bands>button{
@@ -6799,7 +6808,16 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
     grid-area:1/1/2/3!important;min-width:0!important;max-width:none!important;
     width:100%!important;justify-self:stretch!important;align-self:center!important;margin:0!important;height:auto!important
   }
-  & #cdqPcHomeControls #cdqSendPendingOpenV20261112{min-height:50px!important;height:auto!important;padding:6px 34px 6px 10px!important}
+  & #cdqPcHomeControls :is(#companyButton,#cdqCreateClientV2640,.cdq-pc-file-search,#cdqSendPendingOpenV20261112,#cdqTaskStatus3011){
+    box-sizing:border-box!important;min-height:var(--control-height12)!important;height:var(--control-height12)!important
+  }
+  & #cdqPcHomeControls :is(#cdqSendPendingOpenV20261112,#cdqTaskStatus3011){
+    padding-block:2px!important;align-content:center!important;row-gap:1px!important
+  }
+  & #cdqPcHomeControls #cdqSendPendingOpenV20261112{padding-inline:10px 34px!important}
+  & #cdqPcHomeControls #cdqSendPendingOpenV20261112 .cdq-task-idle-v2967{
+    white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important
+  }
   & #cdqPcHomeControls #cdqSendPendingOpenV20261112[data-working=true]::after {
     content:"";position:absolute;right:9px;top:calc(50% - 10px);width:17px;height:17px;
     border:2px solid #5887a9;border-top-color:#b8f2ff;border-radius:50%;animation:turn3009 .9s linear infinite
@@ -6814,6 +6832,10 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
     align-items:center!important;padding-inline:10px!important;gap:5px!important;box-sizing:border-box!important
   }
   & #cdqPcFileColumns{padding-inline-end:calc(10px + var(--cdq-list-gutter,0px))!important}
+  & .m5-files #cdqPcFileColumns>button[data-cdq-column=name] {
+    padding-inline:calc(var(--art09) + 32px) 0!important;box-sizing:border-box!important;
+    text-align:center!important;justify-content:center!important
+  }
   & #cdqPcFileColumns>button:not(:first-child),& #filesContainer :is([data-cdq-column],.file-date,.cdq-pc-file-type){
     text-align:center!important;justify-self:stretch!important;justify-content:center!important;min-width:0!important;width:auto!important;
     margin:0!important;padding-inline:0!important;white-space:normal!important;overflow-wrap:anywhere!important
@@ -6842,7 +6864,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
  html.cdq-desktop-v2676 #cdqPcHomeHeading [data-pc-clear-client]{align-self:center!important;width:var(--head-art09)!important;height:var(--head-art09)!important;margin-block:0!important}
  html.cdq-desktop-v2676 #cdqPcFileColumns>span:not(:first-child){text-align:center!important}
  html.cdq-desktop-v2676 body #cdqPcHomeControls #cdqSendPendingOpenV20261112[data-working=true]::after{display:block!important;pointer-events:none}
- html.cdq-desktop-v2676 #cdqPcHomeControls #cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-label{white-space:normal!important;line-height:1.22!important}
+ html.cdq-desktop-v2676 #cdqPcHomeControls #cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-label{white-space:nowrap!important;text-overflow:ellipsis!important;line-height:1.22!important}
  @media(max-width:900px){
   html.cdq-desktop-v2676 body #filesContainer{--step:22px}
   html.cdq-desktop-v2676 body .container{--cdq-columns:minmax(115px,1fr) repeat(2,minmax(49px,10%)) minmax(48px,9%) minmax(44px,8%) minmax(68px,12%) minmax(44px,8%) 34px!important}
@@ -7081,7 +7103,9 @@ function mount(panel,owner){
  const selected=()=>mode.value==='week'?days.map(value):mode.value==='fixed'?[value(wall)]:[];
  const read=()=>({mode:mode.value,wall:value(wall),week:days.map(value),order:order.value,fit:fit.value,
   seed:config.seed??(Math.random()*2147483647|0)});
+ let sampleId=0;
  function update(){
+  ++sampleId;
   const items=draft||saved,usesAlbum=selected().includes('album');
   week.hidden=mode.value!=='week';wall.parentNode.hidden=mode.value!=='fixed';
   photos.hidden=!usesAlbum;
@@ -7098,7 +7122,17 @@ function mount(panel,owner){
    preview.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url));
   }else if(typeof id==='number'){
    const wide=matchMedia('(orientation:landscape)').matches;
-   preview.src=id?wallArt(id,wide):wide?'./assets/music-wall-pc-v2521.webp':'./assets/music-wall-android-v2667.webp';
+   const sample=sampleId;
+   const original=wide?'./assets/music-wall-pc-v2521.webp':'./assets/music-wall-android-v2667.webp';
+   preview.src=original;
+   if(id)wallArt(id,wide).then(sheet=>{
+    if(!sheet||!current()||sample!==sampleId)return;
+    sheet.toBlob(image=>{
+     if(!image||!current()||sample!==sampleId)return;
+     const url=URL.createObjectURL(image);preview.src=url;
+     preview.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url));
+    },'image/webp',.89);
+   }).catch(()=>{});
   }else preview.removeAttribute('src');
  }
  for(const select of group.querySelectorAll('select'))select.onchange=()=>{status.textContent='';update();};
@@ -13115,7 +13149,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.11-pc-terrain";
+  const CDQ_BUILD = "30.12-pc-terrain";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -16353,7 +16387,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.11-pc-terrain";
+const CDQ_V19_BUILD = "30.12-pc-terrain";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -20966,7 +21000,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.11-pc-terrain";
+const CDQ_V20_BUILD = "30.12-pc-terrain";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -21819,7 +21853,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.11-pc-terrain";
+const CDQ_V21_BUILD = "30.12-pc-terrain";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -26373,7 +26407,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.11-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='30.12-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;

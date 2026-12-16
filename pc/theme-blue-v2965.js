@@ -219,6 +219,12 @@
   const sharedSelector='body,.cdq-workspace-page,#cdqDrivePageV2638,#cdqCalculPageV2638,#cdqOpportunitiesPageV2638,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqCatalogPageV2721,#cdqTrashPageV2713';
   function renderColors(look){
     const c=look?.colors||{},rules=[];
+    const menuOverrides=[];
+    for(const k of ['frame','background','text','heading','menu','button','controls','nav','chooser','caption','banner']){
+      if(hex(c[k]))menuOverrides.push('--menu-user-'+k+':'+hex(c[k]));
+    }
+    if(menuOverrides.length)rule('html:root',menuOverrides.join(';'));
+
     function rule(sel,styles){rules.push(sel+'{'+styles+'}');}
     const desktop=!reader&&root.classList.contains('cdq-desktop-v2676');
     if(desktop){

@@ -221,22 +221,245 @@ function wallChoice(config,now=new Date(),random=Math.random){
    ['daily','random'].includes(config.mode)?pick(wallBands.length):config.wall;
  return choice==='album'||choice==='photo'||Number.isInteger(choice)&&wallBands[choice]?choice:0;
 }
-function wallArt(choice,landscape){
- const columns=landscape?6:3,w=columns*240,h=30/columns*112;
- const bands=wallBands[choice].split('|').map((name,i)=>{
-  const serif=(i+choice)%3===0,red=(i+choice)%11===3;
-  const face=serif?'Georgia,serif':i%2?'Impact,Arial Black,sans-serif':'Arial,sans-serif';
-  const x=i%columns*240+120,y=Math.floor(i/columns)*112+56;
-  return '<g transform="translate('+x+' '+y+') rotate('+(i*13%7-3)+')">'+
-   '<path d="M-99 33L-6 36L0 45L6 36L99 33L0 39Z" fill="#666" opacity=".43"/>'+
-   '<text font-family="'+face+'" font-size="'+(i%3===1?55:65)+'" font-weight="900" font-style="'+(i%4===1?'italic':'normal')+'" text-anchor="middle" y="19" textLength="'+(i%3===2?186:213)+'" lengthAdjust="spacingAndGlyphs" fill="'+(red?'#cd2028':'url(#steel)')+'">'+name.toUpperCase()+'</text></g>';
- }).join('');
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
- '<defs><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#666"/><stop offset=".28" stop-color="#eee"/><stop offset=".49" stop-color="#999"/><stop offset=".56" stop-color="#fff"/><stop offset="1" stop-color="#666"/></linearGradient>'+
- '<pattern id="wear" width="97" height="67" patternUnits="userSpaceOnUse"><path d="M0 60L90 2M47 17L58 59M10 0L3 43M66 20L90 42" stroke="#000" stroke-width="1.5" opacity=".59"/><path d="M12 9L79 31M57 2L23 61" stroke="#bbb" opacity=".12"/></pattern></defs>'+
- '<rect width="100%" height="100%" fill="#08090a"/>'+bands+'<rect width="100%" height="100%" fill="url(#wear)"/></svg>';
- return 'data:image/svg+xml,'+encodeURIComponent(svg);
+
+const wallEmblems3012={
+ 'Slipknot':[36,12,310,158], 'Lorna Shore':[319,6,406,163],
+ 'Cannibal Corpse':[771,14,235,168],'In Flames':[1149,4,238,177],
+ 'Cattle Decapitation':[1383,12,285,171],'Despised Icon':[62,165,231,144],
+ 'Parkway Drive':[342,167,268,166],'Dying Fetus':[980,198,343,127],
+ 'Signs of the Swarm':[1365,170,306,146],'Killswitch Engage':[24,296,288,111],
+ 'Slaughter to Prevail':[316,313,278,149],'Gojira':[626,307,176,154],
+ 'Whitechapel':[1389,322,280,138],'August Burns Red':[23,416,217,159],
+ 'Obituary':[281,450,245,160],'Architects':[538,449,300,154],
+ 'Trivium':[866,453,268,162],'Wage War':[1401,462,247,131],
+ 'Thy Art Is Murder':[19,574,252,161],'Suicide Silence':[275,591,244,128],
+ 'Knocked Loose':[543,598,276,110],'Shadow of Intent':[1127,589,232,125],
+ 'Death':[573,726,213,201]
+};
+// Skull, links, ruins, eclipse, wings and tree fragments. No font or art downloads.
+const wallFragments3012=[
+ [999,0,160,156],[702,0,81,155],[578,316,58,119],[792,301,81,172],
+ [1332,689,73,124],[512,448,63,58],[877,702,197,88],[6,401,169,60],
+ [273,170,85,136],[594,186,70,118],[1306,229,91,137],[8,550,77,53],
+ [215,395,109,85],[356,142,231,48],[1156,697,182,79],[397,0,110,70],
+ [1440,565,161,79],[593,687,138,70],[1538,0,130,32],[1061,418,303,35],
+ [1073,0,86,68],[499,826,86,112],[775,718,104,153],[811,482,67,123],
+ [362,815,141,65],[1000,101,140,112],[1523,863,137,78]
+];
+// Skeletons of the carved capitals, in local lettering units.
+const wallStrokes3012={
+ A:'093069 1646',B:'090051626344045568596909',C:'6250100108195967',
+ D:'09004062674809',E:'60000969 0454',F:'600009 0454',
+ G:'611001081959686434',H:'0009 6069 0464',I:'003060 3039 093969',
+ J:'006067591908',K:'0009 601406 2469',L:'000969',
+ M:'0900346069',N:'09006960',O:'100108195968615010',P:'09005061645505',
+ Q:'100108195968615010 3569',R:'09005061635404 3469',S:'6250100113345568591807',
+ T:'0060 3039',U:'000719496760',V:'003960',W:'0009356960',
+ X:'0069 0960',Y:'003539 6035',Z:'00600969','1':'113039 0969',
+ '4':'5059 400666','-':'0464','.':'2829',' ':''
+};
+const wallRows3012=[
+ [5,4,6,5,5,5],[4,6,5,5,6,4],[5,5,4,6,5,5],
+ [6,5,5,4,5,5],[5,5,5,6,4,5],[4,5,5,6,5,5]
+];
+
+async function wallArt(choice,landscape){
+ const atlas=new Image();
+ atlas.src='./assets/music-wall-pc-v2521.webp';
+ await atlas.decode();
+ const canvas=document.createElement('canvas');
+ const w=canvas.width=landscape?1672:793,h=canvas.height=landscape?941:1983;
+ const c=canvas.getContext('2d',{alpha:false});
+ let seed=1227+choice*6301;
+ const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const pick=a=>a[Math.floor(r()*a.length)];
+ c.fillStyle='#030304';c.fillRect(0,0,w,h);
+ // Soft edges let decorative cutouts overlap without rectangular tile seams.
+ const sprites=new Map();
+ function stamp(region,x,y,ww,hh,alpha,edge=0.18,turn=0){
+  const [sx,sy,sw,sh]=region;
+  let cut=sprites.get(region);
+  if(!cut){
+  cut=document.createElement('canvas');
+  const g=cut.getContext('2d');
+  cut.width=sw;cut.height=sh;g.drawImage(atlas,sx,sy,sw,sh,0,0,sw,sh);
+  g.globalCompositeOperation='destination-in';
+  for(const mask of [g.createLinearGradient(0,0,sw,0),g.createLinearGradient(0,0,0,sh)]){
+   mask.addColorStop(0,'transparent');mask.addColorStop(edge,'black');
+   mask.addColorStop(1-edge,'black');mask.addColorStop(1,'transparent');
+   g.fillStyle=mask;g.fillRect(0,0,sw,sh);
+  }
+  sprites.set(region,cut);
+  }
+  c.save();c.translate(x,y);c.rotate(turn);c.globalAlpha=alpha;
+  c.drawImage(cut,-ww/2,-hh/2,ww,hh);c.restore();
+ }
+ const counts=landscape?wallRows3012[choice-1]:[3,2,3,3,2,3,2,3,3,3,3];
+ const names=wallBands[choice].split('|');
+ let top=0,i=0;
+ const rows=counts.map(n=>(n===2?1.24:1)*(.87+.25*r()));
+ const sum=rows.reduce((a,b)=>a+b,0),bands=[];
+ for(let j=0;j<counts.length;j++){
+  const bh=rows[j]*h/sum,row=names.slice(i,i+counts[j]);
+  const widths=row.map(name=>Math.min(1.45,.78+name.length*.032)*(.81+.34*r()));
+  const total=widths.reduce((a,b)=>a+b,0);
+  let left=0;
+  for(let k=0;k<row.length;k++){
+   const bw=w*widths[k]/total;
+   bands.push({name:row[k],x:left+bw/2,y:top+bh*(.46+.08*r()),bw,bh});
+   left+=bw;i++;
+  }
+  top+=bh;
+ }
+ for(const {x,y,bw,bh} of bands){
+  for(const [cx,cy] of [[x-bw/2,y],[x,y-bh/2],[x+bw/2,y+bh/2]]){
+   const art=pick(wallFragments3012),height=(.70+r()*.56)*bh;
+   stamp(art,cx,cy,Math.min(bw*1.75,height*art[2]/art[3]),height,.81+r()*.19,.18,(r()-.5)*.7);
+  }
+ }
+ // Catenaries sketched in the negative space, with a narrow bevel on each link.
+ function chain(x,y,dx,dy,sag){
+  let count=Math.ceil(Math.hypot(dx,dy)/17);
+  for(let i=0;i<count;i++){
+   const t=i/count;
+   c.save();c.translate(x+t*dx,y+t*dy+4*t*(1-t)*sag);c.rotate(Math.atan2(dy+4*(1-2*t)*sag,dx));
+   c.beginPath();c.ellipse(0,0,11,i%2?3:5,0,0,Math.PI*2);
+   for(const [width,color] of [[5,'#020203'],[3.1,'#8d8c90'],[1.58,'#313137']]){
+    c.strokeStyle=color;c.lineWidth=width;c.stroke();
+   }
+   c.restore();
+  }
+ }
+ for(let j=-1;j<6;j++)chain(-10,j*h/5+r()*80,w+20,(r()-.5)*h*.53,90+r()*160);
+ for(let j=0;j<4;j++)chain(w*r(),-40,(r()-.5)*w*.75,h+80,(r()-.5)*100);
+ // Fine details run between the artists, framing them rather than covering them.
+ const ornaments=[0,1,2,3,5,8,10,14,15,16,17,20,21,22,24,25,26];
+ let detail=choice;
+ for(const {x,y,bw,bh} of bands){
+  const art=wallFragments3012[ornaments[detail++%ornaments.length]];
+  const k= Math.min(bw*.83/art[2],bh*.86/art[3]);
+  stamp(art,x+bw*.5,y,art[2]*k,art[3]*k,1,.14);
+  const cross=wallFragments3012[pick([6,7,11,12,13,14,16,17,19,21,24,26])];
+  stamp(cross,x,y+bh/2,bw*.74,Math.min(bh*.72,bw*.74*cross[3]/cross[2]),.96,.19);
+ }
+ function ink(points,width,color){
+  c.beginPath();for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke();}
+  else{c.fillStyle=color;c.fill();}
+ }
+ function spikes(x,y,dir,length,color,branch){
+  const bx=x+(r()-.5)*length*.51,by=y+dir*length;
+  ink([x-.61,y,bx,by,x+.61,y],0,color);
+  if(branch)ink([x,y,bx*.45+x*.55,by*.45+y*.55,bx+(r()-.5)*6,by-dir*.5,x+.44,y],0,color);
+ }
+ function lettering(word,width,height,face,red,tilt){
+  const metal=c.createLinearGradient(0,-1,0,10);
+  const stops=red?['#63161c','#bd3530','#9e2323','#c02725','#74161a']:['#626165','#dbd9d4','#979696','#dedcda','#666565'];
+  stops.forEach((color,i)=>metal.addColorStop(i/4,color));
+  const gothic=face===0,thorns=face===1,blade=face===2,scratched=face===3;
+  const custom=face<4;
+  const characters=Array.from(word);
+  const step=face===5?11:8.2,sy=height/10,sx=width/(characters.length*step);
+  c.save();c.lineJoin='bevel';c.lineCap='square';
+  c.transform(sx,0,tilt*sy,sy,-width/2,-height*.45);
+  c.fillStyle=metal;
+  for(let i=0;i<characters.length;i++){
+   const ch=characters[i],edge=!i||i===characters.length-1;
+   const near=Math.abs(i/(characters.length-1||1)-.5)*2;
+   c.save();c.translate(i*step+1,(r()-.5)*(scratched?2.1:.64));
+   if(edge&&custom){c.translate(0,-.6);c.scale(1,1.12);}
+   if(blade)c.transform(1,0,-.10,1+.16*near,0,-.54);
+   if(scratched)c.rotate((r()-.5)*.31);
+   if(custom&&wallStrokes3012[ch]!==undefined){
+    const stroke=wallStrokes3012[ch];
+    for(const s of stroke.split(' ')){
+     if(!s)continue;
+     const p=Array.from(s,Number);
+     if(thorns||gothic)for(let k=0;k<p.length;k++)p[k]+=(r()-.5)*(thorns?.85:.41);
+     const weight=thorns?1.12:blade?1.72:scratched?1.1:1.35;
+     ink(p,weight,metal);
+     if(blade)ink(p,.44,'#0a0a0a');
+     for(let k=0;k<p.length;k+=2){
+      const x=p[k],y=p[k+1],dir=y<4?-1:1;
+      if((y===0||y>=8)&&!scratched){
+       spikes(x,y,dir,1+r()*(thorns?3.75:1.5),metal,thorns);
+       if(gothic||thorns)ink([x-2,y-dir*.41,x,y+dir*.77,x+1.64,y-dir*.42],0,metal);
+      }
+      if(k>1&&scratched)ink([p[k-2]+.57,p[k-1]-1,x+.1,y+dir*1.55],.42,metal);
+      if(k>1&&thorns&&r()<.72)spikes((x+p[k-2])/2,(y+p[k-1])/2,dir,2+r()*3.4,metal,true);
+     }
+    }
+    if(edge&&ch!==' '&&ch!=='1')spikes(i?6:0,8,1,blade?4:2.3,metal,false);
+    if(thorns)for(let k=0;k<3;k++)spikes(6*r(),r()<.5?1:8,r()<.5?-1:1,1.2+r()*2.8,metal,true);
+   }else{
+    c.font=face===4?'900 13px sans-serif':face===5?'14px serif':'bold 14px serif';
+    const m=Math.max(c.measureText(ch).width,7.1);
+    c.scale((step*(face===5?.63:.9))/m,1);
+    c.fillText(ch,0,9);
+    if(face===4){c.strokeStyle=metal;c.lineWidth=.48;c.strokeText(ch,0,9);}
+   }
+   c.restore();
+  }
+  c.restore();
+ }
+ const styles=[
+  [3,4,3,2,4,6,3,0],[2,2,0,6,4,1,5],[4,3,0,4,1,6,5],
+  [3,5,4,6,2,0,3],[1,0,1,3,0,1,6],[0,1,6,1,5,6,0]
+ ][choice-1];
+ for(const [j,{name,x,y,bw,bh}] of bands.entries()){
+  const mark=wallEmblems3012[name];
+  c.save();c.translate(x,y);c.rotate((r()-.5)*(choice===1?.16:.075));
+  c.save();c.scale(bw*.56,bh*.58);
+  const dark=c.createRadialGradient(0,0,.18,0,0,1);
+  dark.addColorStop(0,'#000');dark.addColorStop(.58,'#010102c4');dark.addColorStop(1,'#01010200');
+  c.fillStyle=dark;c.fillRect(-1,-1,2,2);c.restore();
+  if(mark){
+   const factor=Math.min(bw*.98/mark[2],bh*.976/mark[3]);
+   stamp(mark,0,0,mark[2]*factor,mark[3]*factor,1,.085);c.restore();continue;
+  }
+  let face=pick(styles);
+  if(name==='Korn')face=3;
+  if(name==='Metallica'||name==='Slayer')face=2;
+  const red=(j+choice*2)%17===0;
+  const words=name.toUpperCase().split(' ');
+  let lines=[words.join(' ')];
+  if(words.length>1&&(name.length>=12||(r()<.65&&name.length>=8))){
+   let idx=1;
+   for(let l=2;l<words.length;l++)if(Math.abs(words.slice(0,l).join(' ').length-name.length/2)<Math.abs(words.slice(0,idx).join(' ').length-name.length/2))idx=l;
+   lines=[words.slice(0,idx).join(' '),words.slice(idx).join(' ')];
+  }
+  const longest=Math.max(...lines.map(line=>line.length));
+  let mw=bw*(.72+r()*.115),mh=Math.min(bh*(lines.length===2?.244:face===5?.27:.32+.13*r()),mw*2.84/longest);
+  if((face===5||face===6)&&j%3===0&&lines.length===1){
+   c.lineWidth=1.3;c.strokeStyle=red?'#922623':'#8a8a89';
+   for(const diameter of [.37,.42]){
+    c.beginPath();c.arc(0,0,bh*diameter,0,Math.PI*2);c.stroke();
+   }
+   ink([-bh*.19,bh*.34,0,bh*.56,bh*.19,bh*.34,0,bh*.45],0,c.strokeStyle);
+   ink([-bh*.14,-bh*.34,0,-bh*.56,bh*.14,-bh*.34,0,-bh*.45],0,c.strokeStyle);
+   c.fillStyle='#030304';c.fillRect(-mw*.49,-mh*.57,mw*.98,mh*1.14);
+  }
+  const tilt=face===3?-.18:face===4&&r()<.5?-.115:0;
+  for(const [line,word] of lines.entries()){
+   const wide=mw*Math.min(1,(word.length/longest)**.44);
+   c.save();c.translate(0,(line-(lines.length-1)/2)*mh*1.22);
+   lettering(word,wide,mh,face,red,tilt);c.restore();
+  }
+  // Dry-brush wear is confined to the printed area.
+  const area=mh*lines.length;
+  for(let t=0;t<115;t++){
+   const u=(r()-.5)*mw,v=(r()-.5)*area;
+   ink([u,v,u+r()*3,v-r()*5,u+r()*4,v+2],0,'#08080ada');
+  }
+  for(let t=0;t<13;t++){
+   const u=(r()-.5)*mw,v=(r()-.5)*area;
+   ink([u,v,u+1,v+r()*area*.57,u+2,v],0,'#060606ce');
+  }
+  c.restore();
+ }
+ return canvas;
 }
+
 function wallSettings(owner){
  try{return JSON.parse(localStorage.getItem(keyFor(owner,'wall3011')))||{};}catch{return {};}
 }
@@ -257,11 +480,21 @@ function launchWall(owner,config,choice,version){
   el.style.setProperty('background-position','center','important');
  }
  const orientation=matchMedia('(orientation:landscape)');
- const redraw=()=>draw(wallArt(choice,orientation.matches),'100% 100%');
+ let painted,drawId=0;
+ const redraw=()=>{
+  const id=++drawId,wide=orientation.matches;
+  wallArt(choice,wide).then(sheet=>{
+   if(!sheet||id!==drawId||!active()||wide!==orientation.matches)return;
+   sheet.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
+   el.style.setProperty('background-image','none','important');
+   painted?.remove();painted=sheet;el.append(sheet);
+  }).catch(()=>{}); // Atlas unavailable: keep the original startup wall.
+ };
  const watch=new MutationObserver(()=>{if(!active()||loading.style.display==='none')stopWall();});
  watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-cdq-startup-handed-off']});
  watch.observe(loading,{attributes:true,attributeFilter:['style']});
  stopWall=()=>{
+  ++drawId;painted?.remove();painted=null;
   clearTimeout(timer);watch.disconnect();orientation.removeEventListener('change',redraw);
   if(url)URL.revokeObjectURL(url);
   stopWall=()=>{};

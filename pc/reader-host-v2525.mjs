@@ -148,6 +148,33 @@ async function openReaderInternal(data,context){
   function captureCalibrationV2784(m){if(calibrationSavesV2784.has(m.requestId))return;const c=workspaceContextV2767();calibrationSavesV2784.set(m.requestId,captureSavedCalibration({owner:c?.ready?c.owner:'',fileId:calibrationSavedFileId({fileId:data.fileId,copy:data.editCopyV2756}),saveId:m.requestId,name:m.name||data.name,items:m.calibrationDevicesV2784,readOnly:data.readOnly}));}
   function retainCalibrationV2784(m,result){const c=workspaceContextV2767();retainSavedCalibration(calibrationSavesV2784.get(m.requestId),{currentOwner:c?.ready?c.owner:'',isCurrent:valid,result,retain:detail=>technicianSourceV2767?.cdqCalibrationV2565?.recordSaved?.(detail)});}
   const origin=new URL(frame.src).origin,saves=new Map(),calibrationSavesV2784=new Map();let closed=false,guard=false,ready=false,opened=false,prefillValues=null,closeWaiters=[],pendingClose=false,handle=null;
+
+  // The desktop selector and reader have separate documents. Resolve the
+  // account's computed colour at each opening, also for a parked iframe.
+  let edgeObserver3012=null;
+  function syncEdge3012(){
+    if(closed)return;
+    try{
+      const source=data.workspaceSource,doc=source?.document,owner=doc?.documentElement;
+      if(!owner?.classList.contains('cdq-desktop-v2676'))return;
+      const style=source.getComputedStyle(owner);
+      const color=['--pc-frame','--menu-user-frame','--pc-edge','--cdq-personal-frame','--menu-edge']
+        .map(k=>style.getPropertyValue(k).trim()).find(v=>v&&CSS.supports('color',v));
+      const target=frame.contentDocument?.documentElement;
+      for(const node of [frame,target]){
+        if(!node)continue;
+        if(color)node.style.setProperty('--pc-reader-frame',color);
+        else node.style.removeProperty('--pc-reader-frame');
+      }
+      if(!edgeObserver3012){
+        edgeObserver3012=new MutationObserver(syncEdge3012);
+        edgeObserver3012.observe(owner,{attributes:true,attributeFilter:['data-cdq-palette','class']});
+        if(doc.head)edgeObserver3012.observe(doc.head,{subtree:true,childList:true,characterData:true});
+      }
+    }catch(_){/* During navigation the frame uses its stylesheet fallback. */}
+  }
+  frame.addEventListener('load',syncEdge3012);
+  syncEdge3012();
   let workspaceOwner=null,lastWorkspaceLayout=null;
   function layout(message){
     if(!data.workspaceSource)return;
@@ -200,6 +227,8 @@ async function openReaderInternal(data,context){
   let replacingPreviewV2757=false;
   function close(reusable=false,failure=null){
     if(closed)return;closed=true;try{technicianSourceV2767?.removeEventListener('cdq:technicians-v2767',techniciansChangedV2767);}catch{}saveProgressV2758.close();if(active===handle)active=null;clearTimeout(timer);
+    frame.removeEventListener('load',syncEdge3012);
+    edgeObserver3012?.disconnect();
     equipmentGateV2746.end(equipmentDispositionV2746);
     window.removeEventListener('message',receive);window.removeEventListener('popstate',pop);window.removeEventListener('resize',resize);window.removeEventListener('cdq:keyboard-insets-v2653',resize);window.visualViewport?.removeEventListener('resize',resize);if(reusable&&opened&&valid())prepareClosedReaderV2730(frame,route);else frame.remove();
     try{const root=data.workspaceSource?.document.documentElement;if(root?.dataset.cdqReaderSessionV2679===marker)delete root.dataset.cdqReaderSessionV2679;root?.classList.remove('cdq-workspace-reader-open');data.workspaceSource?.cdqWorkspaceV2638?.readerClosed();data.workspaceSource?.cdqWorkspaceV2638?.measure();}catch{}

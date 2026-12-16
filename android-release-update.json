@@ -1,51 +1,51 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.11/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.12/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "521d11be9dd71874b19f4d447816e33e0af83de27ae8a051bf0be9d96dccb12c",
-    "artifactId": 16845446866,
-    "productSha256": "223b904f3843f6a854004f90ba835a435dfd82610fcad99210c1832e9bcf83dc",
-    "runId": 49466956057,
-    "sourceCommit": "79cfeb66114cea8880ec17033e94a39e9af61f53",
-    "version": "30.10"
+    "archiveSha256": "139dee2f2238939a1cb781c81c7702634cad0e0e65b8ad59c7494c3818ea9a56",
+    "artifactId": 16944185123,
+    "productSha256": "e546c7dbf35495d3dca69b104cd8575840a857b922dac115bb716ab2c4599cf2",
+    "runId": 49675053684,
+    "sourceCommit": "9c9194332dde3b9c9797bbb0addad3e473f4ab44",
+    "version": "30.11"
   },
-  "buildRunId": 49675053684,
-  "bytes": 155217330,
+  "buildRunId": 49706440651,
+  "bytes": 155233714,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Confirmer sur téléphone la reprise après coupure, les conflits entre comptes, le travail simultané de plusieurs techniciens et la reconnaissance d’une facture photographiée. Conserver les sauvegardes sans confirmation."
+    "Confirmer sur téléphone l’enregistrement et la réouverture d’un rapport dans Drive, la reprise après coupure, les conflits entre comptes, la charge simultanée et la lecture d’une facture photographiée."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1151,
-    "manifestSha256": "e30c695d01a9fec06c0140d1235de31d2cb8f1b8ea9f1fad09d8b1716a2792cf",
-    "path": "native/v30.11/",
+    "manifestSha256": "013bf5788c25ef9884c05229906e2e477ae568884be4802a8f37dc5d70555be9",
+    "path": "native/v30.12/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "582c0be6c7d777f50355c0081c8f32551f390084",
+  "publicationCommit": "7d1937d84a5e539e2df0032791d739b8ffd016d8",
   "releaseValidation": {
     "criteria": [
-      "27 modèles conservés. Vérification des ressources et des empreintes.",
-      "Accueil observé sur Android 17. Reprise des confirmations vérifiée en simulation."
+      "Les 27 fichiers PDF restent identiques. Calcul des échéances vérifié sur 13 modèles dans le lecteur en environnement isolé.",
+      "Démarrage de la version signée sur émulateur Android."
     ],
-    "ownerDecisionSha256": "27cfc320bd5b0ce6990a02c9f61f3833135ceed0d08b88ffb01dab8ac2d1ba23",
+    "ownerDecisionSha256": "f089a71e061332ff384c160d62b520336b9a285c5a32f46010dfc0ed7c35e0f1",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Démarrage, lecteur et contrôle des révisions",
-    "Rapports intégrés, sauvegardes et suivi Drive",
-    "Échéances, factures, OCR et synchronisation",
-    "Commandes du lecteur, givre et icônes de lancement",
-    "En-têtes, organisation des thèmes et préférences personnelles",
-    "Mur musical, album local et diaporama au démarrage",
-    "QR v05 et administration de page client sous contrôle du serveur"
+    "Couleurs personnalisées des menus et fenêtres",
+    "Murs musicaux composés à partir du décor original",
+    "PC · Accueil, icônes, inventaire, calibration, calcul et colonne Nom",
+    "PC · Thème du lecteur PDF et sauvegarde déjà transmise à la fermeture",
+    "PC · Installation Windows et raccourcis",
+    "Lecteur PDF · Calcul du prochain étalonnage selon la date et la fréquence",
+    "PC · Couleurs du cadre principal du lecteur PDF"
   ],
-  "sha256": "e546c7dbf35495d3dca69b104cd8575840a857b922dac115bb716ab2c4599cf2",
+  "sha256": "e88e5c2e5c102a22c56840abe248d6ea09da029b7a8d6b281563d82e6c866b9a",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "9c9194332dde3b9c9797bbb0addad3e473f4ab44",
-  "versionCode": 3011,
-  "versionName": "30.11"
+  "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
+  "versionCode": 3012,
+  "versionName": "30.12"
 }

@@ -491,7 +491,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
       slot.className='cdq-metal-tool';
       slot.setAttribute('aria-hidden','true');
       slot.innerHTML=artwork(id,d);
-      button.append(slot);
+      button.prepend(slot);
     }
   }
   const vv=window.visualViewport;
@@ -521,7 +521,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
 <div id="more" role="menu" hidden><button id="fit" role="menuitem">Ajuster à la largeur</button><button id="download" role="menuitem">Télécharger</button><button id="save" role="menuitem" class="primary" disabled>Enregistrer</button><button id="cancelMenu" role="menuitem" title="Fermer le menu et continuer la saisie">Annuler</button><button id="quitMenu" role="menuitem">Quitter</button></div><footer id="readerNameBar" aria-label="Nom du rapport"><span id="name">PDF</span></footer>
 <div id="container"><div id="viewer" class="pdfViewer"></div><div id="empty"><label class="action" for="file">Ouvrir un PDF</label></div></div><input id="file" type="file" accept="application/pdf,.pdf"><div id="status" role="status">Chargement du lecteur…</div>
 <nav id="formNav" aria-label="Saisie du formulaire" hidden><button id="previousField">Précédent</button><button id="nextField">Suivant</button><button id="dismissKeyboard" aria-label="Fermer le clavier et regarder le PDF">OK</button><button id="doneFields">Terminer</button></nav>
-<div id="savingMask" hidden><div class="cdq-save-card-v2812" role="status" aria-live="polite"><strong>Enregistrement du PDF</strong><p id="savingStatus">Préparation de l’enregistrement…</p><div class="cdq-save-track-v2812" aria-hidden="true"><span></span></div></div></div><dialog id="closeDialog" aria-labelledby="closeTitle"><h2 id="closeTitle">Terminer ce PDF ?</h2><p>Que voulez-vous faire avec les modifications ?</p><p id="closeError" role="status"></p><button id="saveClose" class="primary">✓ Enregistrer les modifications</button><button id="discard">Fermer sans enregistrer</button><button id="keepEditing">Annuler</button></dialog>
+<div id="savingMask" hidden><div class="cdq-save-card-v2812" role="status" aria-live="polite"><strong>Enregistrement du PDF</strong><p id="savingStatus">Préparation de l’enregistrement…</p><div class="cdq-save-track-v2812" aria-hidden="true"><span></span></div></div></div><dialog id="closeDialog" aria-labelledby="closeTitle"><h2 id="closeTitle">Terminer ce PDF ?</h2><p>Que voulez-vous faire avec les modifications ?</p><p id="closeError" role="status"></p><button id="saveClose" class="primary">Enregistrer les modifications</button><button id="discard">Fermer sans enregistrer</button><button id="keepEditing">Annuler</button></dialog>
 <script type="module" src="reader-v2525.mjs"></script><script type="module" src="./cursor-v2721.mjs"></script>
 <script id="cdqInterfaceV2710">(() => {
  'use strict';
@@ -529,11 +529,43 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
  const ids={undoEdit:'back',redoEdit:'back',menu:'settings',back:'back',minus:'minus',plus:'add',fit:'expand',quitMenu:'finish',clientNoteButton:'note',clientPhotoButton:'photo',cdqV19OfflineStatus:'offline',cdqTopDisplayButtonV2204:'settings',cdqCreateClientV2640:'rename',cdqPcFileSearch:'search',cdqImClose:'finish',cdqImBack:'back',cdqImRefresh:'refresh',cdqDiagnosticSettingsButton:'settings',cdqAdminSettingsButton:'settings',cdqInstallShareSettingsButton:'share'};
  const attributes={'data-pc-clear-client':'finish','data-cdq-heading-close-v2671':'finish','data-cdq-heading-back-v2671':'back','data-workspace-close':'finish','data-inv-close':'finish','data-report-close':'finish','data-cal-close':'finish','data-report-back':'back','data-cal-back':'back','data-drive-refresh':'refresh','data-drive-back':'back','data-op-save':'save'};
  const rules=[[/importer|import/i,'import'],[/scanner|code.barres|barcode/i,'scanner'],[/historique|history/i,'history'],[/liste de prix/i,'price'],[/inventaire général/i,'inventory'],[/déprot|unlock/i,'unlock'],[/protég|protect/i,'protect'],[/hors ligne|offline/i,'offline'],[/photo|camera|gallery/i,'photo'],[/renommer|rename|modifier|éditer|edit/i,'rename'],[/dupliquer|duplicate/i,'duplicate'],[/copier|copy/i,'copy'],[/déplacer|move/i,'move'],[/supprimer|delete|trash/i,'delete'],[/annuler|cancel/i,'cancel'],[/fermer|close|finish/i,'finish'],[/retour|revenir|back/i,'back'],[/télécharger|download|export/i,'download'],[/enregistrer|sauvegarder|save/i,'save'],[/rechercher|search/i,'search'],[/réglages|paramètres|settings|display/i,'settings'],[/actualiser|rafraîchir|refresh|reload/i,'refresh'],[/imprimer|print/i,'print'],[/favori|favorite|\bpin\b/i,'favorite'],[/ajouter|nouveau|nouvelle|add|create/i,'add'],[/envoyer|send/i,'send'],[/partager|share/i,'share'],[/note/i,'note'],[/zoom.*moins|réduire|minus/i,'minus'],[/zoom.*plus|agrandir|plus/i,'add'],[/filtrer|filter/i,'filter'],[/déconnexion|logout/i,'logout'],[/connexion|login/i,'login']];
+ // The desktop shell hosts the selector and the reader as sibling frames.
+ // Read only the active icon family, never copy account/session state.
+ const families3012=new Set(['current','minimal','dark-pro','metal-music','isometric']);
+ function selector3012(){
+  if(window.cdqIconThemesV2514?.getStyle)return window;
+  try{
+   if(parent!==window){
+    if(parent.cdqIconThemesV2514?.getStyle)return parent;
+    const app=parent.document.getElementById('app')?.contentWindow;
+    if(app?.cdqIconThemesV2514?.getStyle)return app;
+   }
+  }catch(_){}
+  return null;
+ }
  function theme(){
-  if(window.cdqIconThemesV2514?.getStyle)return window.cdqIconThemesV2514.getStyle();
-  try{if(parent!==window&&parent.cdqIconThemesV2514?.getStyle)return parent.cdqIconThemesV2514.getStyle()}catch(_){}
-  try{const owner=localStorage.getItem('cdqLastUnlockEmailV2511')||'',saved=JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+owner.trim().toLowerCase())||'null');if(['current','minimal','dark-pro','metal-music','isometric'].includes(saved?.style))return saved.style}catch(_){}
-  return 'current';
+  try{
+   const active=selector3012()?.cdqIconThemesV2514?.getStyle();
+   if(families3012.has(active))return active;
+  }catch(_){}
+  try{
+   const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
+   if(owner){
+    const saved=JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+owner)||'null');
+    if(families3012.has(saved?.style))return saved.style;
+   }
+  }catch(_){}
+  // Same default as Selector.clean(null), also when no preference was saved.
+  return 'metal-music';
+ }
+ let iconSource3012=null;
+ function observeSelector3012(){
+  const host=selector3012();
+  const doc=host&&host!==window?host.document:null;
+  if(doc===iconSource3012)return;
+  iconSource3012?.removeEventListener('cdq:icons-changed',schedule);
+  iconSource3012=doc;
+  doc?.addEventListener('cdq:icons-changed',schedule);
  }
  function palette(){return root.dataset.cdqPalette||root.dataset.readerTheme||'dark'}
  function action(button){
@@ -549,10 +581,10 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   for(const [pattern,key]of rules)if(pattern.test(button.id+' '+button.className))return key;
   return '';
  }
- function paintIcon(icon,key){
-  const signature=theme()+'|'+key+'|'+palette();
+ function paintIcon(icon,key,style){
+  const signature=style+'|'+key+'|'+palette();
   if(icon.dataset.secondaryDrawing===signature&&icon.querySelector('image'))return;
-  const source=window.cdqActionArtworkV2657?.(key,theme(),palette());if(!source)return;
+  const source=window.cdqActionArtworkV2657?.(key,style,palette());if(!source)return;
   if(icon.tagName.toLowerCase()==='svg'){
    const host=document.createElement('div');host.innerHTML=source;const svg=host.firstElementChild;
    icon.setAttribute('viewBox',svg.getAttribute('viewBox'));icon.innerHTML=svg.innerHTML;
@@ -561,8 +593,9 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   icon.classList.add('cdq-secondary-icon-v2710');icon.setAttribute('aria-hidden','true');icon.dataset.secondaryDrawing=signature;
  }
  function paint(){
-  const useBlue=theme()==='metal-music';
-  root.dataset.readerTools=useBlue?'blue':'alternate';
+  observeSelector3012();
+  const style=theme(),useBlue=style==='metal-music',tools=useBlue?'blue':'alternate';
+  if(root.dataset.readerTools!==tools)root.dataset.readerTools=tools;
   if(!window.cdqActionArtworkV2657)return;
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
@@ -576,9 +609,9 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
    if(!icon&&button.closest('#readerTop,#more,#closeDialog,#formNav')){
      icon=document.createElement('span');icon.className='cdq-secondary-icon-v2710';button.prepend(icon);
    }
-   if(icon)paintIcon(icon,key);
+   if(icon)paintIcon(icon,key,style);
   }
-  for(const icon of document.querySelectorAll('.cdq-pc-file-search > svg'))paintIcon(icon,'search');
+  for(const icon of document.querySelectorAll('.cdq-pc-file-search > svg'))paintIcon(icon,'search',style);
   for(const wrapper of document.querySelectorAll('.company-wrapper')){
    const button=wrapper.querySelector('#cdqCreateClientV2640'),width=button?.getBoundingClientRect().width||0,value=width+'px';
    if(wrapper.style.getPropertyValue('--cdq-chooser-tool-width')!==value)wrapper.style.setProperty('--cdq-chooser-tool-width',value);
@@ -598,6 +631,15 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-cdq-palette','data-cdq-icon-style','data-reader-theme']});
   document.addEventListener('cdq:icons-changed',schedule);document.addEventListener('input',schedule);window.addEventListener('resize',schedule);window.addEventListener('storage',schedule);
  }
+ // A prewarmed reader can be reused after a change of profile or of Selector.
+ window.addEventListener('message',e=>{
+  if(e.source===parent&&e.origin===location.origin&&e.data?.type==='CDQ_READER_OPEN')schedule();
+ });
+ window.addEventListener('pagehide',()=>{
+  iconSource3012?.removeEventListener('cdq:icons-changed',schedule);
+  iconSource3012=null;
+ });
+ window.addEventListener('pageshow',schedule);
  window.cdqInterfaceV2710={paint,schedule,theme};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
