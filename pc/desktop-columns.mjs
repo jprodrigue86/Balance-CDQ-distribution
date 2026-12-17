@@ -86,15 +86,18 @@ function render() {
   for(const parent of [box,...box.querySelectorAll('.folder-content')]) {
     const items=rowsIn(parent);
     for(const item of items)item.values=decorateRow(item.row);
-    if(!key)continue;
     const sorted=items.slice().sort((a,b)=>{
+      const group=Number(a.node.matches('.file-row'))-Number(b.node.matches('.file-row'));
+      if(group||!key)return group;
       const x=sortableValue(key,a.values[key]),y=sortableValue(key,b.values[key]);
       if(x===null||y===null)return Number(x===null)-Number(y===null);
       return direction*(typeof x==='number'?x-y:words.compare(x,y));
     });
     if(items.every((v,i)=>v===sorted[i]))continue;
+    const focus40=parent.contains(document.activeElement)?document.activeElement:null;
     const markers=items.map(({node})=>{const marker=document.createComment('');node.before(marker);return marker;});
     for(const [i,item] of sorted.entries())markers[i].replaceWith(item.node);
+    if(focus40?.isConnected&&focus40!==document.activeElement)focus40.focus({preventScroll:true});
   }
 }
 export function scheduleColumns(){

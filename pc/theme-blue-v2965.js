@@ -1,3 +1,164 @@
+/* CDQ TEAM CALENDAR 2991 MODEL BEGIN */
+(function(global){
+  'use strict';
+  const labels=Object.freeze({christmas:'Noël','new-year':'Jour de l’An',halloween:'Halloween',valentine:'Saint-Valentin',easter:'Pâques',quebec:'Saint-Jean-Baptiste',canada:'Fête du Canada',birthday:'Bonne fête'});
+  const ids=Object.keys(labels);
+  const months=Object.freeze(['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']);
+  const clock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
+  const dayAt=(at=new Date())=>{const p=Object.fromEntries(clock.formatToParts(at).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
+  const date=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number(value.slice(0,4))>=1900&&Number(value.slice(0,4))<=2200&&!Number.isNaN(Date.parse(value+'T12:00:00Z'))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
+  const daysInMonth=month=>/^\d{2}$/.test(month)&&+month>=1&&+month<=12?new Date(Date.UTC(2000,+month,0)).getUTCDate():31;
+  const monthDay=value=>typeof value==='string'&&/^\d{2}-\d{2}$/.test(value)&&date('2000-'+value);
+  const leap=year=>year%4===0&&(year%100!==0||year%400===0);
+  const inYear=(value,year)=>year+'-'+(value==='02-29'&&!leap(year)?'02-28':value);
+  const ordinal=(value,year)=>(Date.parse(inYear(value,year)+'T00:00:00Z')-Date.UTC(year,0,1))/86400000+1;
+  const format=value=>monthDay(value)?Number(value.slice(3))+' '+months[Number(value.slice(0,2))-1].toLowerCase():'';
+  function occurrence(row,day){
+    if(!row||!monthDay(row.startMonthDay)||!monthDay(row.endMonthDay)||!date(day))return null;
+    // Recurrence order is based on the chosen month/day, before leap fallback.
+    const year=Number(day.slice(0,4)),wrap=row.startMonthDay>row.endMonthDay;
+    const periods=[year-1,year,year+1].map(y=>({startDate:inYear(row.startMonthDay,y),endDate:inYear(row.endMonthDay,y+(wrap?1:0))}));
+    const current=[...periods].reverse().find(p=>p.startDate<=day&&day<=p.endDate);
+    return current?{...current,active:true}:{...periods.find(p=>p.startDate>day),active:false};
+  }
+  function collisions(value){
+    // The non-leap cycle matters too: 29 February falls back to 28 February.
+    for(const year of [2000,2001]){
+      const occupied=new Map(),days=leap(year)?366:365;
+      for(const row of value.filter(row=>row.enabled)){
+        const start=ordinal(row.startMonthDay,year),end=ordinal(row.endMonthDay,year),wrap=row.startMonthDay>row.endMonthDay;
+        for(let day=1;day<=days;day++)if(wrap?(day>=start||day<=end):(day>=start&&day<=end)){
+          if(occupied.has(day))throw Error('Les périodes de '+labels[occupied.get(day)]+' et '+labels[row.id]+' se chevauchent.');
+          occupied.set(day,row.id);
+        }
+      }
+    }
+  }
+  function rows(value){
+    if(!Array.isArray(value)||value.length!==ids.length)throw Error('Le calendrier reçu est incomplet.');
+    const seen=new Set(),normalized=[];
+    for(const item of value){
+      if(!item||!Object.hasOwn(labels,item.id)||seen.has(item.id)||typeof item.enabled!=='boolean')throw Error('Le calendrier reçu contient un thème invalide.');
+      seen.add(item.id);
+      const start=item.startMonthDay,end=item.endMonthDay;
+      if(typeof start!=='string'||typeof end!=='string'||start&&!monthDay(start)||end&&!monthDay(end))throw Error('Choisissez un mois et un jour valides pour '+labels[item.id]+'.');
+      if(Boolean(start)!==Boolean(end))throw Error('Choisissez les dates de début et de fin pour '+labels[item.id]+'.');
+      if(item.enabled&&(!start||!end))throw Error('Choisissez les dates de début et de fin pour '+labels[item.id]+'.');
+      normalized.push({id:item.id,enabled:item.enabled,startMonthDay:start,endMonthDay:end});
+    }
+    collisions(normalized);
+    return ids.map(id=>normalized.find(row=>row.id===id));
+  }
+  function receipt(value,owner){
+    const email=String(owner||'').trim().toLowerCase();
+    if(!email||value?.protocol!==1||value.owner!==email||value.timeZone!=='America/Toronto'||!Number.isSafeInteger(value.revision)||value.revision<0||!date(value.serverDay))throw Error('Le calendrier reçu ne correspond pas à la session courante.');
+    return {protocol:1,owner:email,canManage:value.canManage===true,revision:value.revision,timeZone:'America/Toronto',themes:rows(value.themes),serverDay:value.serverDay};
+  }
+  function evaluate(value,owner,at=new Date()){
+    const day=dayAt(at);
+    if(!value||value.owner!==owner)return {day,theme:null,period:'',configured:[]};
+    const configured=value.themes.filter(r=>r.enabled);
+    const active=configured.map(row=>({row,period:occurrence(row,day)})).find(item=>item.period?.active);
+    return {day,theme:active?.row.id||null,period:active?'team:'+active.row.id+':'+active.period.startDate+':'+active.period.endDate:'',configured:configured.map(r=>r.id),startMonthDay:active?.row.startMonthDay||'',endMonthDay:active?.row.endMonthDay||'',startDate:active?.period.startDate||'',endDate:active?.period.endDate||''};
+  }
+  const api=Object.freeze({labels,ids:Object.freeze(ids),months,dayAt,date,daysInMonth,monthDay,format,occurrence,rows,receipt,evaluate});
+  global.cdqSeasonalTeamModel2991=api;
+  if(typeof module==='object'&&module.exports)module.exports=api;
+})(typeof window==='object'?window:globalThis);
+/* CDQ TEAM CALENDAR 2991 MODEL END */
+
+/* CDQ PC CALENDRIER LECTURE */
+(() => {
+  'use strict';
+  if (location.pathname.endsWith('/reader-v2525.html') || window.cdqSeasonalTeam2991) return;
+  const model = window.cdqSeasonalTeamModel2991;
+  const key = id => 'cdqSeasonalTeam:v2991:' + id;
+  const owner = () => {
+    try {
+      if (typeof cdqAccessState === 'undefined' || cdqAccessState !== 'ready') return '';
+      return String(window.cdqPersonalAppearance?.account?.() || '').trim().toLowerCase();
+    } catch { return ''; }
+  };
+  const online = () => navigator.onLine !== false;
+  const permitted = () => window.cdqDriveEntryV2632?.canRead?.() === true;
+  const update = () => window.dispatchEvent(new Event('cdq:seasonal-team'));
+  let current='', data=null, epoch=0, timer=0, pending=null, delay=30000;
+
+  function receipt(raw, id) {
+    const clean=model.receipt(raw,id);
+    clean.canManage=false;
+    return clean;
+  }
+  function cached(id) {
+    try { return receipt(JSON.parse(localStorage.getItem(key(id))),id); }
+    catch { return null; }
+  }
+  function select(id) {
+    if (current===id) return;
+    clearTimeout(timer);
+    current=id;
+    ++epoch;
+    pending=null;
+    delay=30000;
+    data=id ? cached(id) : null;
+    update();
+  }
+  function active(id) {
+    return !!id && id===current && id===owner() && (permitted() || !online());
+  }
+  function canRead() {
+    return online() && !document.hidden && active(current) && typeof cdqApiRun==='function';
+  }
+  function refresh() {
+    clearTimeout(timer);
+    select(!online() || permitted() ? owner() : '');
+    if (!canRead()) return Promise.resolve();
+    if (pending) return pending;
+    const id=current, seq=epoch;
+    // Le répartiteur PC conserve ses vérifications de session et de droits.
+    pending=new Promise((resolve,reject)=>{
+      cdqApiRun().withSuccessHandler(resolve).withFailureHandler(reject).obtenirCalendrierThemesV2991();
+    }).then(raw=>{
+      if (seq!==epoch || !active(id) || !permitted()) return;
+      const value=receipt(raw,id);
+      if (data && value.revision<data.revision) return;
+      delay=30000;
+      if (data && value.revision===data.revision) return;
+      data=value;
+      try { localStorage.setItem(key(id),JSON.stringify(value)); } catch {}
+      update();
+    }).catch(()=>{
+      // Une lecture échouée conserve la dernière réponse valide du même compte.
+      if (seq===epoch) delay=Math.min(delay*2,300000);
+    }).finally(()=>{
+      if (seq!==epoch) return;
+      pending=null;
+      if (canRead()) timer=setTimeout(refresh,delay);
+    });
+    return pending;
+  }
+  function start() {
+    for (const type of ['cdq:access-ready','cdq:access-state-v2527','cdq:drive-ready-v2632',
+      'cdq:settings-opened','online','offline','pageshow']) window.addEventListener(type,refresh);
+    window.addEventListener('cdq:drive-cleared-v2632',()=>select(''));
+    window.addEventListener('storage',e=>{
+      if (!active(current) || e.key!==key(current)) return;
+      const value=cached(current);
+      if (value && (!data || value.revision>data.revision)) { data=value; update(); }
+    });
+    document.addEventListener('visibilitychange',refresh);
+    refresh();
+  }
+  window.cdqSeasonalTeam2991=Object.freeze({
+    refresh,
+    evaluate:({owner:id,at})=>model.evaluate(active(id)?data:null,id,at),
+    hasSchedule:id=>!!(active(id) && data?.themes.some(row=>row.enabled))
+  });
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+/* FIN CDQ PC CALENDRIER LECTURE */
+
 /* CDQ 29.65: one image catalogue shared by Android and PC.
  * Existing V2963 entry points remain the compatibility API used by the app.
  * This module does not modify account, navigation, file or calibration handlers. */
@@ -155,7 +316,132 @@
   const icons = window.cdqPersonalIcons.families;
   const palettes = {metal:'Métal noir',dark:'Sombre',light:'Clair',electric:'Bleu électrique',steel:'Acier',violet:'Violet'};
   const decor = {current:'Aucun',brushed:'Métal brossé noir',smoke:'Smoke',lava:'Lava',leather:'Leather',rock:'Rock',personal:'Ma photo'};
+  // The original palette ids are part of the application protocol. The richer
+  // presets are local to a technician and keep that lower-level palette intact.
+  const skinNames = {
+    cdq:'CDQ', light:'Clair', cobalt:'Cobalt poli', neon:'Minuit néon',
+    graphite:'Graphite', sapphire:'Saphir', edition:'CDQ Édition noire', bmw:'BMW'
+  };
+  const skins = {
+    bmw:{base:'metal',chips:['#03070d','#5cb7ff','#dfeeff'],page:'#000000',panel:'#000000',
+      line:'#19314e',accent:'#5cb7ff',nav:'#000000',tile:['#08121e','#000000','#081223'],
+      header:'#03070d',selected:['#081934','#000000'],current:['#071730','#000000']},
+    cdq:{base:'metal', chips:['#000000','#2455ed','#ffffff'],page:'#000000',panel:'#000000',line:'#2455ed',accent:'#469bff',header:'#000000',selected:'#112451'},
+    light:{base:'light',chips:['#edf4fc','#8299b6','#104895'],page:'#edf4fc',panel:'#ffffff',line:'#8299b6',ink:'#102646',accent:'#104895',nav:['#0d1e3c','#12233f'],tile:['#f7fbff','#dbe5f4','#cad9ee'],header:['#14346d','#104895','#112f6d'],selected:'#bddafd',current:['#0f60bc','#174aa5']},
+    cobalt:{base:'electric',chips:['#1264ff','#83bdff','#c5daff'],page:'#020d25',panel:'#05102c',line:'#1264ff',accent:'#83bdff',nav:['#020d25','#02102d'],tile:['#032672','#02194f'],header:['#05194c','#0c45b8'],selected:'#0f3988',current:['#042b76','#06266f']},
+    neon:{base:'violet',chips:['#00deff','#7553ff','#ff137c'],page:'#040312',panel:'#060320',line:'#7553ff',accent:'#00deff',mark:'#ff137c',nav:['#08061e','#0a061d'],tile:['#141339','#0c1029'],header:['#03223f','#211246','#490737'],selected:['#031a4f','#3c134a'],current:['#0d3266','#5e166d']},
+    graphite:{base:'steel',chips:['#454958','#a6adbc','#e9edf0'],page:'#101115',panel:'#191a1e',line:'#696f7f',ink:'#e9edf0',accent:'#a6adbc',nav:['#191a1e','#17181c'],tile:['#3a3b3f','#292a2c'],header:['#1d1e22','#313338','#1d1e22'],selected:'#192749',current:['#37455c','#24304a']},
+    sapphire:{base:'electric',chips:['#92adff','#304dff','#2422c9'],page:'#02062b',panel:'#071347',line:'#304dff',accent:'#92adff',nav:['#071347','#02062b'],tile:['#131a81','#050c50'],header:['#171695','#2422c9','#141665'],selected:['#0f1376','#0a1268'],current:['#121b84','#2024bb']},
+    edition:{base:'metal',chips:['#080910','#1659d4','#e33443'],page:'#080910',panel:'#020204',line:'#1659d4',accent:'#55afff',mark:'#e33443',nav:['#020204','#020307'],tile:['#050912','#020305'],header:['#030e24','#06183e','#050d20'],selected:['#05225c','#020a1f'],current:['#062e6c','#081633']}
+  };
+  const inside = {fill:'Tous les rectangles',panelFill:'Panneaux et fenêtres',navFill:'Navigation',tileFill:'Raccourcis',taskFill:'Tâches',chooserFill:'Compagnie et crayon',searchFill:'Recherches',headerFill:'En-têtes',rowFill:'Lignes et dossiers',controlFill:'Commandes',readerFill:'Cadre du lecteur PDF'};
+  function preset(skin){
+    return {skin,colors:{},opacity:{},icons:'metal-music',palette:skins[skin].base,decor:'current'};
+  }
+  function keepLooks(raw){
+    const out={};
+    for(const k of Object.keys(skins)){
+      const item=raw?.[k];
+      if(item?.skin===k)out[k]=clean(item);
+    }
+    return out;
+  }
+  function saveCurrent(state){
+    if(state.look.skin)state.byTheme[state.look.skin]=copy(state.look);
+    else state.previous=copy(state.look);
+  }
+  function selectLook(state,key){
+    if(key==='previous')return copy(state.previous);
+    return copy(state.byTheme[key]||preset(key));
+  }
+  function skinOf(look){
+    return skins[look.skin]||skins[({metal:'cdq',light:'light',steel:'graphite',electric:'cobalt',violet:'neon'})[look.palette]||'cdq'];
+  }
+  const opacityOf=(look,key)=>look.opacity?.[key]??look.opacity?.fill??100;
+  function baseFill(s,key){
+    const k=key.replace(/Fill$/,'');
+    return (['header','tile','nav'].includes(k)&&s[k])||s.panel;
+  }
+  function surface(look,key,override,axis='180deg'){
+    const stops=override||look.colors[key]||look.colors.fill||baseFill(skinOf(look),key);
+    // Multiplier avant de diviser pour arrondir 50 % et 90 % comme le CSS.
+    const alpha=Math.round(opacityOf(look,key)*255/100).toString(16).padStart(2,'0');
+    return Array.isArray(stops)?'linear-gradient('+axis+','+stops.map(v=>v+alpha).join(',')+')':stops+alpha;
+  }
+  function tokens(look) {
+    const s=skinOf(look), c=look.colors, ink=c.text||s.ink||'#ffffff';
+    const values={
+      page:c.background||s.page,ink,line:c.frame||s.line,accent:s.accent,mark:s.mark||s.accent,
+      active:surface(look,'controlFill',Array.isArray(s.selected)?s.selected[0]:s.selected),
+      'nav-ink':c.caption||c.text||(c.fill||c.navFill?ink:'#ffffff'),
+      'header-ink':c.heading||c.text||(c.fill||c.headerFill?ink:'#ffffff'),
+      'title-ink':c.heading||ink,
+      label:c.button||ink,caption:c.caption||ink,company:c.company||ink,menu:c.menu||ink,
+      hover:'color-mix(in srgb,'+(s===skins.light?'#2879dc':'#286fdd')+' 17%,transparent)',
+      select:surface(look,'rowFill',s.selected,'100deg'),
+      current:surface(look,'navFill',s.current||s.selected,'100deg')
+    };
+    for(const key of Object.keys(inside).slice(1))
+      values[key.replace(/Fill$/,'')]=surface(look,key,undefined,key==='headerFill'?'100deg':'180deg');
+    return values;
+  }
+  // Estimate contrast on the actual solid fills at the chosen transparency.
+  // Keep explicit text colours intact, even when the technician is still editing.
+  function weakFills(look){
+    const t=tokens(look),labels={panel:'menu',nav:'nav-ink',tile:'label',task:'label',chooser:'company',
+      search:'menu',header:'header-ink',row:'menu',control:'label',reader:'menu'};
+    const overPage=hex=>{
+      const alpha=Number.parseInt(hex.slice(7,9)||'ff',16)/255;
+      return '#'+[1,3,5].map(i=>Math.round(Number.parseInt(hex.slice(i,i+2),16)*alpha+
+        Number.parseInt(t.page.slice(i,i+2),16)*(1-alpha)).toString(16).padStart(2,'0')).join('');
+    };
+    return Object.entries(labels).filter(([k,ink])=>
+      t[k].match(/#[0-9a-f]{6}(?:[0-9a-f]{2})?/gi)?.some(fill=>contrast(t[ink],overPage(fill))<4.5)
+    ).map(([k])=>inside[k+'Fill']);
+  }
+  function renderSkin(look,rule){
+    // Preserve appearances saved under earlier versions (including old palettes).
+    if(!look?.skin){delete root.dataset.cdqSkin;return;}
+    if(root.dataset.cdqSkin!==look.skin)root.dataset.cdqSkin=look.skin;
+    rule('html:root[data-cdq-skin]',Object.entries(tokens(look)).map(([k,v])=>'--skin-'+k+':'+v).join(';'));
+  }
+  function chooseSkin(key,owner){
+    if(!owner||identity()!==owner||editing)return;
+    const state=retrieve(owner);
+    if(state.look.skin===key)return;
+    saveCurrent(state);
+    state.look=selectLook(state,key);
+    state.active=null;
+    persist(owner,state);
+    applyLook(state.look,'save');
+    mount();
+  }
+  function drawSkins(card,state,user){
+    const list=card.querySelector('[data-skins]');
+    const old=state?.previous||(!state?.look.skin&&state?.look);
+    const options=old?{...skinNames,previous:'Mon ancienne apparence'}:skinNames;
+    const current=state?.look.skin||'previous';
+    const version=JSON.stringify([user,current,!!old,state?.revision]);
+    if(list.dataset.rendered===version)return;
+    list.dataset.rendered=version;
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.skinChoice:null;
+    list.replaceChildren();
+    for(const [key,name] of Object.entries(options)){
+      const isActive=!!user&&current===key;
+      const b=btn('',()=>{try{chooseSkin(key,user);}catch(e){card.querySelector('[data-active-appearance]').textContent=e.message;}},
+        {'data-skin-choice':key,'aria-pressed':String(isActive)});
+      b.disabled=!user;
+      const dots=el('span',{'aria-hidden':'true',class:'skin-chips'});
+      const s=skins[key]||skinOf(old);
+      for(const color of s.chips){const chip=el('i');chip.style.setProperty('--chip',color);dots.append(chip);}
+      if(key==='bmw')dots.replaceChildren(el('img',{alt:'',src:'./assets/themes/cdq-bmw.webp'}));
+      b.append(dots,el('span',{text:name+(key==='cdq'?' · par défaut':'')}),el('b',{'aria-hidden':'true',text:isActive?'✓':''}));
+      list.append(b);
+      if(key===focused)b.focus({preventScroll:true});
+    }
+  }
   const groups = {
+    interiors:{label:'Intérieur des rectangles',parts:inside},
     frames:{label:'Encadrés',parts:{frame:'Tous les encadrés',banner:'Bannière',files:'Liste des fichiers',nav:'Barre de navigation',actions:'Encadrés au-dessus des icônes',controls:'Commandes',chooser:'Sélecteur de compagnie'}},
     background:{label:'Arrière-plan',parts:{background:'Couleur du fond'}},
     text:{label:'Textes',parts:{text:'Tous les textes',heading:'Titres',menu:'Menus et listes',button:'Boutons et commandes',caption:'Libellés des icônes',company:'Choisir une compagnie'}}
@@ -178,12 +464,28 @@
   const hex = value => /^#[0-9a-f]{6}$/i.test(value||'')?value.toLowerCase():null;
   const copy = value=>JSON.parse(JSON.stringify(value));
   const read = (key,fallback='')=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
-  const defaults = ()=>({colors:{frame:'#1639c6'},icons:window.cdqIconThemesV2514?.getDefaultStyle?.()||'current',palette:'metal',decor:'current'});
+  const defaults = ()=>preset('cdq');
+  function initialLook(user){
+    const live=layers();
+    if(!reader&&user===identity()&&window.cdqBackgroundV2793?.get)
+      live.decor=window.cdqBackgroundV2793.get();
+    const saved=read('cdqPersonalPalette:'+user);
+    if(saved&&Object.hasOwn(palettes,saved))live.palette=saved;
+    if(live.palette==='light')return {...live,skin:'light'};
+    if(live.palette!=='metal')return live;
+    return {...defaults(),...live,skin:'cdq',icons:live.icons||'metal-music'};
+  }
   const checked = (value,list,fallback)=>Object.hasOwn(list,value)?value:fallback;
   function clean(value) {
     const v=value||{},colors={};
     for(const [key,val] of Object.entries(v.colors||{}))if(colorKeys.has(key)&&hex(val))colors[key]=hex(val);
     const result={colors,icons:checked(v.icons,icons,'current'),palette:checked(v.palette,palettes,'metal'),decor:checked(v.decor,decor,'current')};
+    if(Object.hasOwn(skins,v.skin)){
+      result.skin=v.skin;result.palette=skins[v.skin].base;
+    }
+    result.opacity={};
+    for(const [key,n] of Object.entries(v.opacity||{}))
+      if(Object.hasOwn(inside,key)&&Number.isInteger(n)&&n>=0&&n<=100)result.opacity[key]=n;
     if(v.photos&&typeof v.photos==='object'){
       result.photos={};
       for(const slot of ['startup','background'])if(v.photos[slot]===null||/^[a-f0-9]{64}-(cover|contain)$/.test(v.photos[slot]||''))result.photos[slot]=v.photos[slot];
@@ -203,11 +505,13 @@
       const slot=raw?.slots?.[i];return slot?.name&&slot.look?{name:String(slot.name).slice(0,40),look:clean(slot.look)}:null;
     });
     const active=Number.isInteger(raw?.active)&&slots[raw.active]?raw.active:null;
-    return {slots,active,look:raw?.look?clean(raw.look):layers(),recent:(Array.isArray(raw?.recent)?raw.recent:[]).map(hex).filter(Boolean).slice(0,8),revision:Number(raw?.revision)||0};
+    return {slots,active,byTheme:keepLooks(raw?.byTheme),previous:raw?.previous?clean(raw.previous):null,
+      look:raw?.look?clean(raw.look):initialLook(user),recent:(Array.isArray(raw?.recent)?raw.recent:[]).map(hex).filter(Boolean).slice(0,8),revision:Number(raw?.revision)||0};
   }
   let editing=null, mountedUser='', applying=false, previousUser='';
   function persist(user,state){
     if(!user||identity()!==user)throw Error('Le compte a changé. Rouvrez la personnalisation.');
+    saveCurrent(state);
     state.revision=Math.max(Date.now(),state.revision+1);
     localStorage.setItem(storageKey(user),JSON.stringify(state));
   }
@@ -218,7 +522,13 @@
   }
   const sharedSelector='body,.cdq-workspace-page,#cdqDrivePageV2638,#cdqCalculPageV2638,#cdqOpportunitiesPageV2638,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqCatalogPageV2721,#cdqTrashPageV2713';
   function renderColors(look){
-    const c=look?.colors||{},rules=[];
+    const c={...look?.colors},rules=[];
+    if(look?.skin){
+      const skin=skinOf(look);
+      c.frame??=skin.line;
+      c.text??=skin.ink||'#ffffff';
+    }
+    renderSkin(look,rule);
     const menuOverrides=[];
     for(const k of ['frame','background','text','heading','menu','button','controls','nav','chooser','caption','banner']){
       if(hex(c[k]))menuOverrides.push('--menu-user-'+k+':'+hex(c[k]));
@@ -229,7 +539,7 @@
     const desktop=!reader&&root.classList.contains('cdq-desktop-v2676');
     if(desktop){
       // Publish one set of values. A local choice replaces its inherited value.
-      const frame=c.frame||defaults().colors.frame;
+      const frame=c.frame||'#1639c6';
       const palette={frame,banner:c.banner||frame,files:c.files||frame,nav:c.nav||frame,
         controls:c.controls||frame,actions:c.actions||frame,chooser:c.chooser||frame};
       rule('html:root',Object.entries(palette).map(([k,value])=>'--pc-'+k+':'+value).join(';')
@@ -250,7 +560,7 @@
       }
     }
     }
-    const background=c.background||(look?.decor==='current'&&look.palette==='metal'?'#000000':null);
+    const background=c.background||(look?.decor==='current'?(look?.skin?skinOf(look).page:look.palette==='metal'?'#000000':null):null);
     if(background){
       rule('html','--cdq-bg-base-v2793:'+background+'!important;--cdq-page:'+background+'!important');
       rule(sharedSelector,'--cdq-page:'+background+'!important;background-color:'+background+'!important');
@@ -293,19 +603,27 @@
     if(!reader&&user&&changed){
       if(!state&&previousUser&&previousUser!==user){
         const separate=read('cdqPersonalPalette:'+user,defaults().palette);
-        if(layers().palette!==separate)window.cdqAppearanceSetPalette?.(separate,true);
+        if(layers().palette!==separate)window.cdqAppearanceSetPalette?.(separate,true);window.cdqBackgroundV2793?.refresh();
       }
       if(!state&&!read('cdqPersonalPalette:'+user))try{localStorage.setItem('cdqPersonalPalette:'+user,layers().palette);}catch{}
       previousUser=user;
     }
-    applyLook(state?.look||defaults(),state?'restore':false);
+    applyLook(state?.look||(user?initialLook(user):defaults()),state?'restore':false);
     if(!reader)mount();
   }
   function rememberLegacy(){
     if(applying||reader)return;
     const user=identity();if(!user||user!==mountedUser)return;
-    if(!read(storageKey(user))){try{localStorage.setItem('cdqPersonalPalette:'+user,layers().palette);}catch{}return;}
-    const s=retrieve(user),v=layers(),look={...s.look,...v,colors:s.look.colors};
+    if(!read(storageKey(user))){
+      const live=layers();
+      try{localStorage.setItem('cdqPersonalPalette:'+user,live.palette);}catch{}
+      applyLook(initialLook(user));mount();return;
+    }
+    const s=retrieve(user),v=layers();
+    // La grille de fonds et le sélecteur d'icônes ne connaissent ni les
+    // transparences par zone ni les couleurs enregistrées dans le profil.
+    const look={...s.look,icons:v.icons,decor:v.decor};
+    if(!look.skin)look.palette=v.palette;
     if(JSON.stringify(look)===JSON.stringify(s.look))return;
     s.active=null;s.look=look;
     try{persist(user,s);applyLook(look);}catch{}
@@ -334,13 +652,25 @@
     let card=panel.querySelector('[data-personal-entry]');
     if(!card){
       card=el('section',{'data-personal-entry':'',class:'cdq-personal-entry'},
-        el('h3',{text:'Personnaliser'}),el('p',{text:'Encadrés, arrière-plan, textes et jeux d’icônes.'}));
+        el('h3',{text:'Mon thème habituel'}),el('div',{'data-skins':'',role:'group','aria-label':'Thèmes'}));
       card.append(btn('Personnaliser',()=>open(),{'data-edit-appearance':''}),el('small',{'data-active-appearance':''}));
       panel.prepend(card);
     }
     const user=identity(),state=user?retrieve(user):null;
-    card.querySelector('button').disabled=!user;
-    const title=state?'Actif · '+summary(state):'Connectez-vous pour personnaliser votre affichage.';
+    card.querySelector('[data-edit-appearance]').disabled=!user;
+    drawSkins(card,state,user);
+    let title='Connectez-vous pour personnaliser votre affichage.';
+    if(state){
+      const look=state.look;
+      const name=state.active===null&&look.skin?skinNames[look.skin]:summary(state);
+      let background='Fond '+decor[look.decor];
+      if(look.decor==='personal')background=decor.personal;
+      if(look.decor==='current'){
+        background='Fond uni';
+        if(look.skin||look.colors.background)background+=' '+colorOf(look,'background').toUpperCase();
+      }
+      title='Actif · '+name+' · '+background;
+    }
     const node=card.querySelector('small');if(node.textContent!==title)node.textContent=title;
   }
   function hslToHex(h,s,l){
@@ -358,9 +688,19 @@
     const l=lum(a),r=lum(b);return (Math.max(l,r)+.05)/(Math.min(l,r)+.05);
   }
   function defaultColor(look,key){
+    const skin=skinOf(look);
+    if(Object.hasOwn(inside,key)){
+      const fill=look.colors.fill||baseFill(skin,key);
+      return Array.isArray(fill)?fill[0]:fill;
+    }
+    if(look.skin){
+      if(key==='background')return skin.page;
+      if(textParts.includes(key)||key==='text')return skin.ink||'#ffffff';
+      return skin.line;
+    }
     if(key==='background')return '#000000';
     if(textParts.includes(key)||key==='text')return ({light:'#172838',metal:'#f5f5f5',electric:'#f5fbff',steel:'#f4f6f8',violet:'#fbf7ff',dark:'#edf4f8'})[look.palette];
-    return defaults().colors.frame;
+    return '#1639c6';
   }
   function colorOf(look,key){
     return look.colors[key]||(frameParts.includes(key)?look.colors.frame:textParts.includes(key)?look.colors.text:null)||defaultColor(look,key);
@@ -369,8 +709,8 @@
     const user=identity();if(!user||editing)return;
     const state=retrieve(user),dialog=el('dialog',{id:'cdqPersonalEditor','aria-labelledby':'cdqPersonalTitle'});
     // Snapshot the layers actually in use when opening, preserving preferences from previous releases.
-    let draft={...copy(state.look),...layers(),colors:copy(state.look.colors)},section='frames',zone='frame',slot=state.active,baseRevision=state.revision;
-    let writing=false,previewImageId,previewUrl;
+    let draft=copy(state.look),section='frames',zone='frame',slot=state.active,baseRevision=state.revision;
+    let writing=false,previewImageId,previewUrl,previewRequest=0;
     let hsl=hexToHsl(colorOf(draft,zone)),recent=state.recent.slice(),store=state;
     const entry=document.querySelector('[data-edit-appearance]'),status=el('p',{class:'personal-status',role:'status'});
     const preview=el('div',{class:'personal-preview','aria-label':'Aperçu interactif de l’accueil'});
@@ -378,14 +718,14 @@
     const card=el('div',{class:'personal-editor-body'}),tabList=el('div',{class:'personal-tabs',role:'group','aria-label':'Rubrique'});
     const controls=el('div',{class:'personal-controls'}),profiles=el('div',{class:'personal-profiles'});
     const name=el('input',{'aria-label':'Nom du profil',maxlength:40,placeholder:'Nom du profil',type:'text'});
-    const sectionNames={frames:'Encadrés',background:'Arrière-plan',text:'Textes',icons:'Jeux d’icônes',profiles:'Mes profils'};
+    const sectionNames={frames:'Encadrés',interiors:'Intérieur des rectangles',background:'Arrière-plan',text:'Textes',icons:'Jeux d’icônes',profiles:'Mes profils'};
     const tabs={};
     for(const [key,label]of Object.entries(sectionNames)){tabs[key]=btn(label,()=>tab(key),{'data-personal-tab':key});tabList.append(tabs[key]);}
     const main=el('div',{class:'personal-content'},el('section',{class:'personal-preview-wrap','aria-label':'Aperçu de l’accueil'},el('h3',{text:'Aperçu de l’accueil'}),preview),el('section',{class:'personal-tools'},tabList,controls,profiles));
     card.append(main,status);
     const save=btn('Enregistrer',()=>commit(false),{'data-save-appearance':'',class:'personal-primary'});
     dialog.append(el('header',{},el('h2',{id:'cdqPersonalTitle',text:'Personnaliser le thème'}),btn('Fermer',()=>dialog.close(),{'aria-label':'Fermer la personnalisation'})),card,
-      el('footer',{},btn('Réinitialiser',()=>{draft={...defaults(),icons:draft.icons,photos:{startup:null,background:null}};slot=null;loadPreset('Apparence CDQ par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
+      el('footer',{},btn('Réinitialiser',()=>{draft=defaults();slot=null;loadPreset('Apparence CDQ par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
     editing={dialog,user};
     function baseline(){
       const now=retrieve(user);if(now.revision!==baseRevision)throw Error('Vos préférences ont changé dans une autre fenêtre. Fermez puis rouvrez la personnalisation.');
@@ -409,7 +749,7 @@
         now=baseline();
         if(toSlot)now.slots[slot]={name:name.value.trim().slice(0,40),look:copy(draft)};
         now.active=(toSlot||slot!==null&&now.slots[slot]&&JSON.stringify(now.slots[slot].look)===JSON.stringify(draft))?slot:null;
-        now.look=copy(draft);now.recent=recent;persist(user,now);
+        saveCurrent(now);now.look=copy(draft);now.recent=recent;persist(user,now);
         baseRevision=now.revision;store=now;applyLook(draft,'save');mount();dialog.close();
       }catch(error){status.textContent=error.message;}finally{writing=false;}
     }
@@ -425,11 +765,17 @@
     function loadPreset(message){if(groups[section])hsl=hexToHsl(colorOf(draft,zone));render();status.textContent=message;}
     function art(key){
       const wrap=el('span',{class:'personal-art','aria-hidden':'true'});
-      wrap.innerHTML=window.cdqPersonalNavigationArt?.(key,draft.icons)||window.cdqActionArtworkV2657?.(key,draft.icons,draft.palette)||'';
+      const car=({deadline:'calendar',folder:'folder',home:'home',calibration:'weight',calcul:'calc',
+        inventory:'box',catalogue:'book',invoices:'receipt',opportunities:'chart',trash:'trash',
+        settings:'gear',offline:'offline',note:'note',photo:'camera',portal:'client',newfolder:'folderplus',list:'scale',report:'report'})[key];
+      const autoIcon=draft.skin==='bmw'&&draft.icons==='metal-music'&&car&&window.CDQBMW?.icon(car,64);
+      if(autoIcon)wrap.dataset.autoIcon=car;
+      wrap.innerHTML=autoIcon||window.cdqHdArtworkV2963?.(key,draft.icons)||
+        window.cdqPersonalNavigationArt?.(key,draft.icons)||window.cdqActionArtworkV2657?.(key,draft.icons,draft.palette)||'';
       return wrap;
     }
     function previewButton(label,frame,textKey,icon){
-      const b=btn('',()=>setZone(section==='text'?textKey:frame),{'aria-label':'Modifier '+label});
+      const b=btn('',()=>setZone(section==='interiors'?b.dataset.inside:section==='text'?textKey:frame),{'aria-label':'Modifier '+label});
       b.dataset.frame=frame;b.dataset.ink=textKey; if(icon)b.append(art(icon));
       if(label)b.append(el('span',{text:label}));return b;
     }
@@ -439,34 +785,86 @@
       if(previewImageId!==imageId){
         previewImageId=imageId;
         if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
-        preview.style.removeProperty('--cdq-personal-image');
+        // Pendant la lecture, masquer la photo héritée de la page ouverte.
+        const request=++previewRequest;
+        preview.style.setProperty('--cdq-personal-image','none');
+        preview.style.setProperty('--cdq-personal-fit','cover');
         if(imageId)window.cdqProfileImages?.preview(user,imageId).then(value=>{
           if(!value)return;
-          if(!dialog.isConnected||imageId!==previewImageId){URL.revokeObjectURL(value.url);return;}
+          if(!dialog.isConnected||request!==previewRequest){URL.revokeObjectURL(value.url);return;}
           previewUrl=value.url;preview.style.setProperty('--cdq-personal-image','url("'+value.url+'")');preview.style.setProperty('--cdq-personal-fit',value.fit);
         }).catch(()=>{});
       }
+      preview.dataset.skin=draft.skin||'previous';
       preview.dataset.decor=draft.decor;preview.classList.toggle('light',draft.palette==='light');
       preview.style.setProperty('--personal-bg',colorOf(draft,'background'));
       const banner=previewButton('Bannière','banner','heading');banner.className='pp-banner';banner.replaceChildren(el('img',{src:'./assets/material-v2799/logo.png',alt:'CDQ'}));
-      const chooser=el('div',{class:'pp-chooser'},previewButton('+','controls','button'),previewButton('Choisir une compagnie','chooser','company'));
       const tools=el('div',{class:'pp-actions','data-frame':'actions'});
-      for(const [label,icon]of [['Hors ligne','offline'],['Note','note'],['Photo','photo'],['Portail','portal'],['Créer un dossier','newfolder'],['Liste des balances','list'],['Nouveau rapport','report']])
-        tools.append(previewButton(label,'actions','button',icon));
-      const files=el('div',{class:'pp-files','data-frame':'files'},previewButton('Dossiers et fichiers','files','heading'),previewButton('Rapport d’étalonnage','files','menu','pdf'));
-      const nav=el('div',{class:'pp-nav','data-frame':'nav'});
-      for(const [label,icon]of [['Accueil','home'],['Échéance','deadline'],['Dossier','folder'],['Calibration','calibration']])nav.append(previewButton(label,'nav','caption',icon));
-      preview.append(banner,chooser,tools,files,nav);
+      for(const [label,icon] of [['Hors ligne','offline'],['Notes','note'],['Photos','photo'],['Page client','portal'],
+        ['Nouveau dossier','newfolder'],['Liste de balances','list'],['Nouveau rapport','report']])
+        tools.append(previewButton(label,'controls','button',icon));
+      const task=previewButton('Tâches en cours','controls','button');
+      task.className='pp-task';
+      const search=previewButton('Rechercher dans ce dossier…','actions','menu','search');
+      search.className='pp-search';
+      const chooser=el('div',{class:'pp-chooser'},previewButton('Choisir une compagnie','chooser','company'),
+        previewButton('Modifier','controls','button','rename'));
+      const title=previewButton('Accueil','banner','heading','home');
+      title.className='pp-title';
+      const columns=previewButton('Nom · Indicateur · Modèle · Modifié','files','heading');
+      columns.className='pp-columns';
+      const files=el('div',{class:'pp-files','data-frame':'files'},columns,
+        previewButton('Contrat','files','menu','folder'),previewButton('Rapport d’étalonnage','files','menu','pdf'));
+      const nav=el('div',{class:'pp-nav','data-frame':'nav','aria-label':'Navigation de l’aperçu'});
+      // Lire le menu déjà disponible, dans l'ordre visuel du technicien.
+      const buttons=Array.from(document.querySelectorAll('.bottom-nav > button'));
+      buttons.sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order));
+      for(const item of buttons){
+        const label=item.querySelector('small')?.textContent.trim();
+        const key=item.id==='cdqPcSettingsNavV2871'?'settings':
+          item.hasAttribute('data-open-deadlines')?'deadline':item.dataset.workspaceRoute;
+        if(!key||!label||item.hidden||getComputedStyle(item).display==='none')continue;
+        const button=previewButton(label,'nav','caption',({dossier:'folder',catalog:'catalogue',opportunityBoard:'opportunities'})[key]||key);
+        button.dataset.previewRoute=key;
+        nav.append(button);
+      }
+      preview.append(banner,title,nav,task,chooser,search,tools,files);
+      if(draft.skin==='bmw'){
+        const hero=preview.querySelector('.pp-title')||banner;
+        hero.replaceChildren(el('img',{src:'./assets/themes/cdq-bmw.webp',alt:'BMW'}));
+        hero.classList.add('pp-car');
+      }
+      preview.onclick=e=>{if(e.target===preview)setZone('background');};
+      paintPreview();
+    }
+    function paintPreview(){
+      preview.style.setProperty('--personal-bg',colorOf(draft,'background'));
       for(const node of preview.querySelectorAll('[data-frame]'))node.style.setProperty('--pp-line',colorOf(draft,node.dataset.frame));
       for(const node of preview.querySelectorAll('[data-ink]'))node.style.setProperty('--pp-ink',colorOf(draft,node.dataset.ink));
-      for(const node of preview.querySelectorAll('button'))node.toggleAttribute('data-chosen',section==='text'?node.dataset.ink===zone:node.dataset.frame===zone);
-      preview.onclick=e=>{if(e.target===preview)setZone('background');};
+      const values=tokens(draft);
+      for(const b of preview.querySelectorAll('button')){
+        const key=b.matches('.pp-search')?'search':b.matches('.pp-columns')||b.matches('.pp-title')?'header':
+          b.matches('.pp-task')?'task':b.closest('.pp-actions')?'tile':b.closest('.pp-chooser')?'chooser':
+          b.closest('.pp-nav')?'nav':b.closest('.pp-files')?'row':b.matches('.pp-banner')?'header':'panel';
+        b.dataset.inside=key+'Fill';
+        b.style.setProperty('--inside',values[key]);
+        b.style.setProperty('--inside-ink',key==='nav'?values['nav-ink']:key==='header'?values['header-ink']:
+          key==='chooser'?values.company:key==='search'||key==='row'?values.menu:key==='tile'||key==='task'?values.label:colorOf(draft,b.dataset.ink));
+        b.toggleAttribute('data-chosen',section==='interiors'?zone==='fill'||b.dataset.inside===zone:
+          section==='text'?b.dataset.ink===zone:section==='frames'&&b.dataset.frame===zone);
+      }
+    }
+    function enableFills(){
+      if(!draft.skin)draft.skin=Object.keys(skins).find(k=>skins[k]===skinOf(draft));
+      draft.opacity??={};
     }
     function drawColors(){
       function setColor(value){
         if(zone==='frame'&&!reader&&root.classList.contains('cdq-desktop-v2676')){
           for(const part of frameParts)delete draft.colors[part];
         }
+        if(section==='interiors')enableFills();
+        if(zone==='fill')for(const k of Object.keys(inside))delete draft.colors[k];
         draft.colors[zone]=value;
       }
       const g=groups[section],picker=select(g.parts,zone,'Zone à modifier',setZone);
@@ -480,9 +878,9 @@
         for(let i=0;i<3;i++){sliders[i].value=Math.round(hsl[i]);outputs[i].textContent=Math.round(hsl[i])+(i===0?'°':' %');}
         const rad=hsl[0]*Math.PI/180;marker.style.left=(50+Math.sin(rad)*hsl[1]*.465)+'%';marker.style.top=(50-Math.cos(rad)*hsl[1]*.465)+'%';marker.style.background=color;
         wheel.style.setProperty('--wheel-light',String(Math.max(0,1-hsl[2]/50)));wheel.style.setProperty('--wheel-white',String(Math.max(0,(hsl[2]-50)/50)));
-        const ground=colorOf(draft,'background'),bad= textParts.map(k=>[k,contrast(colorOf(draft,k),ground)]).filter(([,ratio])=>ratio<4.5);
-        contrastText.textContent=bad.length?'Contraste faible sur le fond uni · '+bad.map(([k])=>groups.text.parts[k]).join(', '):'';
-        drawPreview();
+        const bad=weakFills(draft);
+        contrastText.textContent=bad.length?'Contraste faible sur fond uni · '+bad.join(', '):'';
+        paintPreview();
       }
       function changeHsl(i,value){hsl[i]=value;setColor(hslToHex(...hsl));reflect();}
       function point(e){
@@ -504,10 +902,30 @@
       hexInput.onchange=()=>{if(hex(hexInput.value)){addRecent(hex(hexInput.value));recentButtons();}else hexInput.reportValidity();};
       const swatches=el('div',{class:'personal-recent','aria-label':'Couleurs récentes'});
       function recentButtons(){swatches.replaceChildren();if(!recent.length)return;swatches.append(el('small',{text:'Récentes'}));for(const v of recent){const b=btn('',()=>{setColor(v);hsl=hexToHsl(v);reflect();},{'aria-label':'Utiliser '+v,title:v});b.style.backgroundColor=v;swatches.append(b);}}
-      const reset=btn('Réinitialiser la rubrique',()=>{for(const k of Object.keys(g.parts))delete draft.colors[k];if(section==='background')draft.decor='current';loadPreset('Rubrique réinitialisée dans l’aperçu.');});
+      const reset=btn('Réinitialiser la rubrique',()=>{for(const k of Object.keys(g.parts))delete draft.colors[k];if(section==='interiors')draft.opacity={};if(section==='background')draft.decor='current';loadPreset('Rubrique réinitialisée dans l’aperçu.');});
       controls.append(el('label',{class:'personal-field'},el('span',{text:'Zone à modifier'}),picker));
+      if(section==='interiors'){
+        const amount=el('output');
+        const slider=el('input',{type:'range',min:'0',max:'100',step:'1','aria-label':'Transparence du remplissage'});
+        const report=()=>{amount.textContent=slider.value+' %';slider.setAttribute('aria-valuetext',amount.textContent);};
+        slider.value=100-opacityOf(draft,zone);report();
+        slider.oninput=()=>{
+          enableFills();
+          if(zone==='fill')draft.opacity={};
+          draft.opacity[zone]=100-Number(slider.value);
+          report();reflect();
+        };
+        controls.append(el('label',{class:'personal-field skin-opacity'},el('span',{text:'Transparence'}),slider,amount));
+      }
       if(section==='background'){
-        controls.append(el('label',{class:'personal-field'},el('span',{text:'Palette de départ'}),select(palettes,draft.palette,'Palette de départ',v=>{draft.palette=v;loadPreset('');})));
+        const other=store.previous||(!store.look.skin&&store.look);
+        const options=other?{...skinNames,previous:'Mon ancienne apparence'}:skinNames;
+        controls.append(el('label',{class:'personal-field'},el('span',{text:'Thème complet'}),select(options,draft.skin||'previous','Thème complet',v=>{
+          if(v!==draft.skin){
+            draft=v==='previous'?copy(other):v===store.look.skin?copy(store.look):selectLook(store,v);
+            slot=null;loadPreset('Thème en aperçu. Enregistrez pour l’appliquer.');
+          }
+        })));
         const choices={...decor};if(!read('cdq-personal-images:background:'+user)&&!draft.photos?.background)delete choices.personal;
         controls.append(el('label',{class:'personal-field'},el('span',{text:'Décor'}),select(choices,draft.decor,'Décor',v=>{draft.decor=v;if(v==='personal'&&draft.photos?.background===null)delete draft.photos.background;drawPreview();})));
       }
@@ -524,7 +942,7 @@
       const storeButton=btn('Enregistrer dans cet emplacement',()=>commit(true),{'data-store-profile':''});storeButton.disabled=slot===null;
       const use=btn('Utiliser ce profil',()=>{if(slot===null||!store.slots[slot])return;draft=copy(store.slots[slot].look);commit(false);},{'data-use-profile':''});use.disabled=slot===null||!store.slots[slot];
       profiles.append(label,el('div',{class:'personal-profile-actions'},storeButton,use),
-        btn('Aperçu de l’apparence CDQ par défaut',()=>{slot=null;draft={...defaults(),photos:{startup:null,background:null}};name.value='';loadPreset('Apparence CDQ par défaut en aperçu.');}));
+        btn('Aperçu de l’apparence CDQ par défaut',()=>{slot=null;draft=defaults();name.value='';loadPreset('Apparence CDQ par défaut en aperçu.');}));
     }
     function render(){
       for(const [key,b]of Object.entries(tabs))b.setAttribute('aria-pressed',String(section===key));
@@ -548,7 +966,56 @@
     document.body.append(dialog);dialog.addEventListener('close',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);editing=null;dialog.remove();entry?.focus();},{once:true});
     render();dialog.showModal();
   }
-  window.cdqPersonalAppearance=Object.freeze({account:identity,mount,refresh:syncAccount});
+  // Transfert PC volontaire. Le fichier ne contient pas les références des photos,
+  // les brouillons, les menus d'administration ou les données d'authentification.
+  function profile3013(input){
+    function safe(v){
+      if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Profil de thème invalide.');
+      const out=clean(v);
+      for(const k of ['icons','palette','decor','skin']){
+        if(out[k]!==undefined&&typeof out[k]!=='string')throw Error('Thème invalide.');
+      }
+      if(out.decor==='personal')out.decor='current';
+      delete out.photos;
+      return out;
+    }
+    const slots=Array.from({length:3},(_,i)=>{
+      const s=input?.slots?.[i];
+      if(!s||typeof s.name!=='string'||!s.name.trim())return null;
+      return {name:s.name.trim().slice(0,40),look:safe(s.look)};
+    });
+    const byTheme={};
+    for(const k of Object.keys(skins))if(input.byTheme?.[k]?.skin===k)byTheme[k]=safe(input.byTheme[k]);
+    return {look:safe(input.look),slots,byTheme,
+      active:Number.isInteger(input.active)&&slots[input.active]?input.active:null,
+      previous:input.previous?safe(input.previous):null,
+      recent:(Array.isArray(input.recent)?input.recent:[]).filter(v=>typeof v==='string').map(hex).filter(Boolean).slice(0,8)};
+  }
+  function transfer3013(user,data){
+    if(reader||!user||identity()!==user||!window.cdqDriveEntryV2632?.confirmed?.()||editing)
+      throw Error('Rouvrez les réglages du compte connecté.');
+    const schema='cdq-apparence-v1';
+    if(!data)return {schema,owner:user,appearance:profile3013(retrieve(user))};
+    if(data.schema!==schema||data.owner!==user)throw Error('Ce fichier ne correspond pas au compte CDQ connecté.');
+    const next=profile3013(data.appearance),prior=retrieve(user);
+    if(!window.confirm('Remplacer vos thèmes et profils sur ce poste ? Une copie de vos réglages actuels restera sur ce poste.'))return false;
+    if(identity()!==user||!window.cdqDriveEntryV2632.confirmed())throw Error('Le compte a changé.');
+    localStorage.setItem(storageKey(user)+':avant-import',JSON.stringify(prior));
+    next.revision=prior.revision;
+    persist(user,next);
+    applyLook(next.look,'save');mount();
+    return true;
+  }
+  function undoTransfer3013(user){
+    if(reader||!user||identity()!==user||!window.cdqDriveEntryV2632?.confirmed?.()||editing)return false;
+    const key=storageKey(user)+':avant-import',previous=localStorage.getItem(key);
+    if(!previous||!window.confirm('Rétablir les thèmes enregistrés avant le dernier import ?'))return false;
+    if(identity()!==user||!window.cdqDriveEntryV2632.confirmed())return false;
+    localStorage.setItem(storageKey(user),previous);localStorage.removeItem(key);syncAccount();
+    applyLook(retrieve(user).look,'save');
+    return true;
+  }
+  window.cdqPersonalAppearance=Object.freeze({account:identity,mount,refresh:syncAccount,transfer3013,undoTransfer3013});
   function start(){
     syncAccount();
     if(reader)return;
@@ -671,7 +1138,7 @@
   let timer=0,priorUser='',uiState=null,lastReceipt='',ticker=null,started=false,locked=false;
   function wakeAtMidnight(){
     clearTimeout(timer);timer=0;
-    if(reader||!uiState?.owner||!uiState.enabled||document.hidden)return;
+    if(reader||!uiState?.owner||(!uiState.enabled&&!window.cdqSeasonalTeam2991?.hasSchedule(uiState.owner))||document.hidden)return;
     const now=Date.now(),day=dayClock.format(now);
     let low=now,high=now+27*3600000;
     while(high-low>1000){const mid=Math.floor((low+high)/2);if(dayClock.format(mid)===day)low=mid;else high=mid;}
@@ -690,13 +1157,18 @@
     const prefs=preferences(owner);
     let trial=allowed?safeId(read(sessionStorage,trialKey(owner))):null;
     const today=!prefs.original&&prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
-    const actual=safeId(today.theme),period=String(today.period||today.day||'');
+    const team=window.cdqSeasonalTeam2991?.evaluate({owner,at:new Date()})||{theme:null,configured:[]};
+    const configured=new Set(team.configured||[]);
+    let personal=safeId(today.theme);
+    if(configured.has(personal))personal=today.calendarTheme!==personal&&!configured.has(today.calendarTheme)?safeId(today.calendarTheme):null;
+    const actual=safeId(team.theme||personal),isTeam=!!team.theme;
+    const period=String(isTeam?team.period:(personal===today.calendarTheme?today.calendarPeriod:today.period)||today.day||'');
     if(trial&&!engine.themes.some(t=>t.id===trial)){clearTrial(owner);trial=null;}
     const dismissed=Boolean(actual&&period&&prefs.dismissed[actual]===period);
     const effective=trial||(prefs.original||dismissed?null:actual);
     const peers=trial?(trial==='birthday'?['Camille (aperçu)','Alex (aperçu)']:[]):prefs.enabled&&Array.isArray(today.peers)?today.peers.filter(v=>typeof v==='string'&&v.trim()):[];
     const greeting=trial==='birthday'?'Bonne fête, Jean-Pierre !':(!trial&&effective==='birthday'?String(today.greeting||'Bonne fête !'):'');
-    return {owner,day:dayClock.format(Date.now()),original:prefs.original,enabled:prefs.enabled,allowed,trial,theme:effective,actual,period,dismissed,greeting,peers};
+    return {owner,day:dayClock.format(Date.now()),original:prefs.original,enabled:prefs.enabled,allowed,trial,theme:effective,actual,period,dismissed,greeting,peers,team:isTeam};
   }
   function readerState(){
     let owner='';try{owner=normalize(localStorage.getItem('cdqLastUnlockEmailV2511'));}catch{}
@@ -737,13 +1209,66 @@
   }
   function button(text,fn,attrs){const b=el('button',text,{type:'button',...attrs});b.addEventListener('click',fn);return b;}
   const label=id=>menu()?.themes.find(t=>t.id===id)?.label||'';
+  // Ces fonctions partagent la décision du calendrier. Aucune écriture dans le calendrier d’équipe.
+  function seasonRow(id){
+    const row=el('div',null,{'data-season-row':id});
+    const image=el('img',null,{alt:'',width:192,height:40,loading:'lazy',decoding:'async',
+      src:'./assets/themes/scenes-3000/'+(id==='christmas'?'winter':'october')+'-banner.webp'});
+    const info=el('div');
+    info.append(el('strong',label(id)),el('small',null,{'data-season-state':''}));
+    row.append(image,info);
+    return row;
+  }
+  function toggleSeasonPeriod(){
+    // Le compte, la date du Québec ou la décision d’équipe ont pu changer depuis le rendu.
+    const shown=uiState,now=calculate();
+    if(!now||!shown||!now.actual||!now.period||now.original||now.trial||
+       ['owner','actual','period','dismissed'].some(k=>shown[k]!==now[k])){
+      refresh();
+      return;
+    }
+    mutate((_owner,prefs)=>{
+      if(now.dismissed)delete prefs.dismissed[now.actual];
+      else prefs.dismissed[now.actual]=now.period;
+    });
+  }
+  function updateSeasonRows(section,state){
+    const action=section.querySelector('[data-season-period]');
+    const actionable=Boolean(!state.original&&!state.trial&&state.actual&&state.period);
+    let target=null;
+    for(const row of section.querySelectorAll('[data-season-row]')){
+      const id=row.dataset.seasonRow,selected=state.actual===id;
+      const note=state.trial===id?'Essai en cours':state.theme===id?
+        (state.team?'Actif pour l’équipe':'Actif'):
+        selected&&state.original&&!state.trial?'Thème habituel conservé':
+        selected&&state.dismissed&&!state.trial?'Masqué pour cette période':'Inactif';
+      const mode=state.theme===id?'active':selected&&!state.trial?'hidden':'inactive';
+      if(row.dataset.seasonMode!==mode)row.dataset.seasonMode=mode;
+      const output=row.querySelector('[data-season-state]');
+      if(output.textContent!==note)output.textContent=note;
+      if(actionable&&selected)target=row;
+    }
+    // Conserver la commande ponctuelle des autres fêtes actives, sans entrée permanente.
+    if(actionable){
+      const prompt=state.dismissed?'Réactiver pour cette période':'Masquer pour cette période';
+      if(action.textContent!==prompt)action.textContent=prompt;
+      action.setAttribute('role','switch');
+      action.setAttribute('aria-checked',String(!state.dismissed));
+      action.setAttribute('aria-label','Décor de '+label(state.actual)+' pour cette période');
+      action.title=prompt;
+      if(target&&action.parentNode!==target)target.append(action);
+      if(!target&&action.parentNode.id!=='cdqSeasonGeneral')section.querySelector('#cdqSeasonHelp').before(action);
+    }
+    action.hidden=!actionable;
+  }
+
   function card(){
     const panel=document.getElementById('cdq-settings-panel-appearance');if(!panel)return null;
     let section=panel.querySelector('[data-season-card]');
     if(section)return section;
     section=el('section',null,{'data-season-card':'',class:'cdq-season-card'});
     const title=el('h3','Fêtes et anniversaires');
-    const original=el('input',null,{type:'checkbox','data-season-original':''});
+    const original=el('input',null,{type:'checkbox',role:'switch','data-season-original':'','aria-describedby':'cdqSeasonHelp'});
     original.addEventListener('change',()=>mutate((owner,prefs)=>{
       prefs.original=original.checked;
       if(prefs.original)clearTrial(owner);
@@ -752,14 +1277,13 @@
     opt.append(original,el('span','Garder mon thème habituel, même pendant les fêtes'));
     const control=el('input',null,{type:'checkbox',role:'switch','data-season-switch':'','aria-describedby':'cdqSeasonHelp'});
     control.addEventListener('change',e=>mutate((owner,prefs)=>{prefs.enabled=e.target.checked;if(!prefs.enabled)clearTrial(owner);}));
-    const l=el('label',null,{class:'cdq-season-switch'});l.append(control,el('span','Activer les décors de fêtes et d’anniversaires'));
-    const help=el('p','L’application suit les dates du Québec et conserve vos thèmes personnels.',{id:'cdqSeasonHelp'});
+    const l=el('label',null,{class:'cdq-season-switch'});l.append(control,el('span','Activer mon calendrier personnel'));
+    const help=el('p','Ces choix s’appliquent à votre compte sur cet appareil. À la fin de la période, votre thème habituel revient. Le thème habituel masque aussi les décors de l’équipe.',{id:'cdqSeasonHelp'});
     const status=el('small',null,{role:'status','data-season-status':''});
-    const period=button('',()=>mutate((_owner,prefs)=>{
-      const s=uiState;if(!s?.actual||!s.period)return;
-      if(s.dismissed)delete prefs.dismissed[s.actual];else prefs.dismissed[s.actual]=s.period;
-    }),{'data-season-period':''});
-    const general=el('div',null,{'data-season-general':'',id:'cdqSeasonGeneral'});general.append(opt,l,help,status,period);section.append(title,general);
+    const period=button('',toggleSeasonPeriod,{'data-season-period':'',hidden:''});
+    const general=el('div',null,{'data-season-general':'',id:'cdqSeasonGeneral'});
+    general.append(seasonRow('christmas'),seasonRow('halloween'),opt,l,status,period,help);
+    section.append(title,general);
     const entry=panel.querySelector('[data-personal-entry]');if(entry)entry.after(section);else panel.prepend(section);
     return section;
   }
@@ -772,12 +1296,11 @@
     const section=card();if(!section)return;
     const state=uiState,enabled=!!state?.enabled,sw=section.querySelector('[data-season-switch]');
     section.querySelector('[data-season-original]').checked=state.original;
-    sw.checked=enabled&&!state.original;sw.disabled=!state?.owner||state.original;
+    sw.checked=enabled;sw.disabled=!state.owner;
     const status=section.querySelector('[data-season-status]');
-    const message=state.original&&!state.trial?'Thème habituel conservé pour ce compte sur cet appareil.':state?.trial?'Mode essai · '+label(state.trial):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
+    const message=state.original&&!state.trial?'Thème habituel conservé pour ce compte sur cet appareil.':state?.trial?'Mode essai · '+label(state.trial):state.team?(state.dismissed?'Décor d’équipe masqué pour cette période.':'Décor pour l’équipe · '+label(state.actual)):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
     if(status.textContent!==message)status.textContent=message;
-    const period=section.querySelector('[data-season-period]');period.hidden=state.original||!enabled||!state?.actual||!!state?.trial;
-    if(!period.hidden)period.textContent=state.dismissed?'Réactiver pour cette période':'Masquer pour cette période';
+    updateSeasonRows(section,state);
     let privateTab=section.querySelector('[data-season-private]'),tabs=section.querySelector('[data-season-tabs]');
     const general=section.querySelector('[data-season-general]');
     if(!state.allowed){
@@ -889,6 +1412,7 @@
       window.addEventListener('cdq:access-state-v2527',e=>{locked=e.detail!=='ready';refresh();});
       window.addEventListener('cdq:settings-opened',refresh);
       window.addEventListener('cdq:seasonal-roster',refresh);
+      window.addEventListener('cdq:seasonal-team',refresh);
       document.addEventListener('click',e=>{if(e.target.closest?.('[id^="cdq-settings-tab-"]'))queueMicrotask(refresh);},true);
       let frame=0;
       function scheduleDecor(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;emblems();showTicker();});}

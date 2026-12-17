@@ -1,6 +1,6 @@
 import {pdfWorkV2729} from './pdf-work-v2729.mjs';
 import {createBundledOpeningV2753} from './reader-bundled-opening-v2753.mjs';
-const display3007=createBundledOpeningV2753({pin:{"build":"30.09-pc-terrain","manifestSha256":"c9a88cbce53bb9fde4fe75a9f778955bcb79b640f7fae883cb6ea131b833e0fd","normalizerSha256":"c6c180c95f6708f545451785e8e2b7c0799f105a326f6a737414586305199d21"}});
+const display3007=createBundledOpeningV2753({pin:{"build":"30.09-pc-terrain-bleu-09-prive","manifestSha256":"34c6fc722efd63643a20269629f9d086749ee2ac7d99e6feae1859f47f5c957c","normalizerSha256":"f5472be7d75b6f3b823bb26884097b2c96ccb2c7972cead41aa88152228525bf"}});
 export async function fillInFrame(values,options={}){
   const worker=pdfWorkV2729();
   if(options.blob instanceof Blob){

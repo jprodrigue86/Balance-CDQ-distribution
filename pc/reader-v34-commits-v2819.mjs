@@ -13,7 +13,7 @@ export function installV34Commits({surface,getDocument,getDefinitions,getEchelon
   const nativeDriver=name=>isCorrectionReadingV2736(name)||/^(?:echelon|charge_excentricite|etendue_verifiee|capacite_maximale|charge_point_\d+_(?:charge_utilisee|charge_contrainte)(?:_2)?)$/.test(name);
   const valid=value=>{const s=String(value??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');return s===''||s==='-'||/^O\.L$/i.test(s)||/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s);};
   const eligible=el=>el?.name&&(trial.test(el.name)||nativeDriver(el.name)&&getDefinitions('essai_cdq__recalcul').length>0)&&el.matches?.('input,textarea')&&!el.disabled&&!el.readOnly;
-  function commit(el){
+  function commit(el,missingBlur=false){
     const doc=getDocument();
     if(!eligible(el)||isBlocked()||!doc||el.isConnected===false)return;
     const def=getDefinitions(el.name)[0],value=String(el.value??'');
@@ -21,14 +21,19 @@ export function installV34Commits({surface,getDocument,getDefinitions,getEchelon
     if(!def?.id||(baseName(el.name)!=='etendue_verifiee'&&!valid(value)))return;
     if(isCorrectionReadingV2736(el.name)&&measurementErrorV2736(value,getEchelon()))return;
     if(doc!==lastDoc){lastDoc=doc;sent.clear();}
-    if(sent.get(el.name)===value)return;
+    if(!missingBlur&&sent.get(el.name)===value)return;
     sent.set(el.name,value);
     if(el.name.startsWith('essai_cdq_')){
       const state=doc.annotationStorage?.getValue(def.id,def);
       if(state&&String(state.value??'')!==value)doc.annotationStorage?.setValue(def.id,{value});
       dispatch({id:def.id,name:'Keystroke',value,willCommit:true,commitKey:1,selStart:0,selEnd:value.length});
     }
-    // Hybrid reports retain native Blur/Validate/Calculate actions and storage.
+    // Without a relatedTarget PDF.js 6.3 skips its final Keystroke.
+    // A prior change may have queued the summary, but did not commit the
+    // native field. Replay only the missing event, never synthesize errors.
+    else if(missingBlur){
+      dispatch({id:def.id,name:'Keystroke',value,willCommit:true,commitKey:1,selStart:0,selEnd:value.length});
+    }
     // Only their common conclusion refresh is queued after that native commit.
     const calc=getDefinitions('essai_cdq__recalcul')[0],token=++seq;
     clearTimer(settle);
@@ -43,6 +48,16 @@ export function installV34Commits({surface,getDocument,getDefinitions,getEchelon
     if(immediate){commit(el);return;}
     const token=pendingSeq;pending=setTimer(()=>{if(token===pendingSeq)commit(el);},130);
   }
+  const edited3013=new WeakSet();
+  for(const type of ['beforeinput','input','change'])surface.addEventListener(type,e=>{
+    const el=e.target;
+    if(eligible(el)&&!el.name.startsWith('essai_cdq_')&&isCorrectionReadingV2736(el.name))
+      edited3013.add(el);
+  },true);
+  surface.addEventListener('blur',e=>{
+    if(!edited3013.delete(e.target)||e.relatedTarget)return;
+    commit(e.target,true);
+  },true);
   surface.addEventListener('input',e=>{
     if(!eligible(e.target))return;
     sent.delete(e.target.name);

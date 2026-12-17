@@ -17,6 +17,7 @@ export function installDeliveryActions(doc=document){
  const publish=doc.getElementById('cdqPublishV2866'),email=doc.getElementById('cdqEmailV2866'),modal=doc.getElementById('modalOverlay');
  if(!publish||!email||!modal)throw Error('Les options de livraison ne sont pas disponibles.');
  const button=modal.querySelector('.confirm-button');
+ const bris=null;
  function read(){const a={publish:publish.checked===true,email:email.checked===true};if(!validActions(a))throw Error('Choisissez publier, envoyer par courriel, ou les deux.');return a;}
 function render() {
   const publication = publish.checked === true;
@@ -36,10 +37,11 @@ function render() {
   format.textContent = mail
     ? 'Les PDF seront archivés et joints au courriel dans un ZIP de 18 Mio maximum.'
     : (publication ? 'Une copie PDF non modifiable de chaque rapport sera archivée et publiée.' : 'Sélectionnez au moins une action.');
+  bris?.update();
  }
 
- function reset(){publish.checked=true;email.checked=false;render();}
+ function reset(){bris?.reset();publish.checked=true;email.checked=false;render();}
  publish.addEventListener('change',render);email.addEventListener('change',render);
- reset();return {read,render,reset,assertTicket,complete,validActions};
+ reset();return {read,render,reset,assertTicket,complete,validActions,bris};
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&document.getElementById('cdqPublishV2866'))window.cdqDeliveryActionsV2866=installDeliveryActions();

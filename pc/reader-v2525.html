@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-reader-tools="blue"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title><script src="./theme-blue-v2965.js"></script>
+<html lang="fr" data-reader-tools="blue"><head><style>@layer cdqSeasonalArt,cdqSkins;</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PDF — CDQ</title><script src="./theme-blue-v2965.js"></script>
 <script src="./runtime-compat-v2658.js"></script>
 <link rel="stylesheet" href="./vendor/pdfjs-6.3.289/web/pdf_viewer.css">
 <link rel="modulepreload" href="./reader-v2525.mjs">
@@ -412,17 +412,17 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
  html:root body #formNav[hidden]{display:none!important}
  html:root body #savingMask{opacity:0!important}
  html:root body :is(#formNav button,#undoEdit,#redoEdit,#menu) :is(.cdq-christmas-sprite-snow-2991,.cdq-christmas-image-snow-2991,.cdq-season-corner,[data-cdq-christmas-overlay]){display:none!important}
- html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > :is(svg,.cdq-secondary-icon-v2710){
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit,#back,#minus,#plus,#menu) > :is(svg,.cdq-secondary-icon-v2710){
    display:none!important
  }
- html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > .cdq-metal-tool{
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit,#back,#minus,#plus,#menu) > .cdq-metal-tool{
    display:inline-flex!important;flex:none!important;align-items:center!important;justify-content:center!important;
    width:37px!important;height:37px!important;margin:0!important;pointer-events:none
  }
  html:root[data-reader-tools=blue] body #readerTop #editHistory button>.cdq-metal-tool{
    width:min(32px,var(--slot,34px))!important;height:32px!important
  }
- html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit) > .cdq-metal-tool>svg{
+ html:root[data-reader-tools=blue] body :is(#formNav button,#undoEdit,#redoEdit,#back,#minus,#plus,#menu) > .cdq-metal-tool>svg{
    width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
    display:block!important;overflow:hidden!important;fill:none;stroke:none;filter:none!important
  }
@@ -433,6 +433,16 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
  html:root[data-cdq-season=christmas][data-reader-tools=blue] body #readerTop #menu::before,
  html:root[data-cdq-season=christmas][data-reader-tools=blue] body #formNav button>.cdq-metal-tool{
     filter:brightness(1.11) drop-shadow(0 -1px .3px #ecfdff) drop-shadow(0 .8px .45px #65bfe8)!important
+ }
+ html:root[data-reader-tools=blue] body #readerTop button:has(> .cdq-metal-tool[data-cdq-matte])::before{
+   content:none!important;display:none!important;background:none!important
+ }
+ html:root[data-reader-tools=blue] body #readerTop :is(#back,#minus,#plus,#menu)>.cdq-metal-tool[data-cdq-matte]{
+   width:var(--reader-tool-size,38px)!important;height:var(--reader-tool-size,38px)!important
+ }
+ html:root[data-reader-tools=blue] body #readerTop :is(#back,#minus,#plus,#menu,#undoEdit,#redoEdit)>.cdq-metal-tool[data-cdq-matte],
+ html:root[data-reader-tools=blue] body #formNav button>.cdq-metal-tool[data-cdq-matte]{
+   filter:none!important
  }
  html:root[data-reader-tools=blue] body #readerTop #editHistory button:disabled,
  html:root[data-reader-tools=blue] body.form-navigation #formNav button:disabled{opacity:.54!important}
@@ -448,36 +458,60 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
 </style>
 <script>(() => {
   const root=document.documentElement;
-  // Reuse the authentic curved arrow and the chrome relief of the Metal CDQ set.
-  // The label, button, click handler, disabled state and PDF form remain native.
+  // Le retour quitte le lecteur. Les deux flèches courbes pilotent l'historique.
   const paths={
-    undoEdit:null,redoEdit:null,
+    back:'M6 49L45 10Q48 7 48 12V33H89L94 38V62L89 67H48V87Q48 92 45 89Z',
+    undoEdit:'M7 40L41 8V27C77 27 94 48 93 90C79 64 67 55 41 55V73Z',
+    redoEdit:'M93 40L59 8V27C23 27 6 48 7 90C21 64 33 55 59 55V73Z',
+    minus:'M11 37H89L94 42V58L89 63H11L6 58V42Z',
+    plus:'M42 6H58L63 11V37H89L94 42V58L89 63H63V89L58 94H42L37 89V63H11L6 58V42L11 37H37V11Z',
+    menu:'M43 6H57L60 17L66 20L76 14L86 24L80 34L83 40L94 43V57L83 60L80 66L86 76L76 86L66 80L60 83L57 94H43L40 83L34 80L24 86L14 76L20 66L17 60L6 57V43L17 40L20 34L14 24L24 14L34 20L40 17Z',
     previousField:'M50 5 90 45H65V91H35V45H10Z',
     nextField:'M50 93 90 53H65V7H35V53H10Z',
     dismissKeyboard:'M93 10V57Q93 73 77 73H42V91L6 57L42 23V41H63V10Z',
     doneFields:'M6 49 19 36 39 56 80 12 94 25 39 84Z'
   };
   function artwork(id,d){
-    const frame='<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ';
-    if(!d)return frame+'viewBox="0 0 176 176"><defs><clipPath id="crop-'+id+'"><rect width="176" height="176"/></clipPath></defs><g clip-path="url(#crop-'+id+')"><image href="./assets/reader-controls-2968.webp" width="880" height="352"'+(id==='redoEdit'?' transform="translate(176 0) scale(-1 1)"':'')+'/></g></svg>';
-    const key='metal-'+id+'-', ref=name=>'url(#'+key+name+')';
-    const gradient=(name,stops,axes='x2="100%" y2="0%"')=>
-      '<linearGradient id="'+key+name+'" '+axes+'>'+stops.map(([at,c])=>'<stop offset="'+at+'%" stop-color="#'+c+'"/>').join('')+'</linearGradient>';
-    const rim=gradient('rim',[[0,'001a69'],[8,'008aff'],[14,'93f6ff'],[20,'0371ff'],[31,'002dba'],[41,'026fff'],[47,'9cf8ff'],[52,'0082ff'],[66,'002b91'],[81,'008aff'],[90,'99faff'],[95,'046cf6'],[100,'001d65']],'x1="4%" y1="0%" x2="80%" y2="92%"');
-    const core=gradient('core',[[0,'080b14'],[17,'353943'],[32,'14151a'],[48,'47484d'],[59,'222329'],[91,'0b0c11'],[100,'30313b']],'x1="0%" y1="0%" x2="76%" y2="100%"');
-    const bolt='<radialGradient id="'+key+'bolt" cx=".38" cy=".28" r=".72"><stop stop-color="white"/><stop offset=".55" stop-color="#bbbbc2"/><stop offset=".82" stop-color="#373846"/><stop offset="1" stop-color="#969dad"/></radialGradient>';
-    const path=(stroke,width,fill,dy=0)=>'<path d="'+d+'" transform="translate(0 '+dy+')" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
-    const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+ref('bolt')+'" stroke="#060b11"/><circle cx="'+x+'" cy="'+y+'" r="1.2" fill="#161620"/>';
-    const [x,y,w]=({previousField:[50,39,27],nextField:[50,59,27],dismissKeyboard:[36,57,28],doneFields:[39,62,25]})[id];
-    const skull='<svg x="'+(x-w/2)+'" y="'+(y-w*.75)+'" width="'+w+'" height="'+(w*1.5)+'" viewBox="162 91 120 180"><clipPath id="'+key+'relief"><path d="M165 153C163 78 280 75 278 153L273 172L278 197L259 214L242 249L232 262H210L197 249L182 214L165 197L170 172Z"/></clipPath><image clip-path="'+ref('relief')+'" href="./assets/theme-blue-2965/download.webp" width="444" height="444"/></svg>';
+    // Le relief vient des deux biseaux et d'un noyau satiné, sans éclat blanc.
+    const key='cdq-mat-'+id+'-', ref=name=>'url(#'+key+name+')';
+    const gradient=(name,stops)=>
+      '<linearGradient id="'+key+name+'" x1="10%" y1="0%" x2="66%" y2="100%">'+
+      stops.map(([at,c])=>'<stop offset="'+at+'%" stop-color="#'+c+'"/>').join('')+'</linearGradient>';
+    const rim=gradient('rim',[[0,'388de4'],[28,'1d74dc'],[62,'0c5cc0'],[100,'002977']]);
+    const bevel=gradient('bevel',[[0,'389ae6'],[50,'2182df'],[100,'0654b8']]);
+    const core=gradient('core',[[0,'484e58'],[28,'30343b'],[72,'171a21'],[100,'262b33']]);
+    const bolt='<radialGradient id="'+key+'bolt" cx=".34" cy=".26" r=".77">'+
+      '<stop stop-color="#c4c6c7"/><stop offset=".55" stop-color="#828792"/><stop offset="1" stop-color="#393e49"/></radialGradient>';
+    const path=(stroke,width,fill,dy=0,main=false)=>'<path d="'+d+'" '+
+      (main?'data-cdq-silhouette="'+id+'" ':dy?'transform="translate(0 '+dy+')" ':'')+
+      'fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round"/>';
+    const screw=([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+ref('bolt')+'" stroke="#060b11" stroke-width="1.8"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="1.3" fill="#20232b"/>';
+    const screws={
+      back:[[18,50],[82,50]], undoEdit:[[63,45]], redoEdit:[[37,45]],
+      minus:[[17,50],[83,50]], plus:[[17,50],[83,50],[50,17],[50,83]],
+      menu:[[50,15],[75,25],[85,50],[75,75],[50,85],[25,75],[15,50],[25,25]],
+      previousField:[[50,16],[50,82]], nextField:[[50,16],[50,82]],
+      dismissKeyboard:[[78,19],[77,57]], doneFields:[[19,49],[80,25]]
+    };
+    // Médaillon de la collection Métal CDQ déjà embarquée dans le lecteur.
+    const mark={
+      back:[40,50,28], undoEdit:[33,40,22], redoEdit:[67,40,22], menu:[50,50,34],
+      previousField:[50,39,27],nextField:[50,59,27],dismissKeyboard:[36,57,28],doneFields:[39,62,25]
+    }[id];
     let detail='';
-    if(id==='dismissKeyboard')detail=screw(78,19)+screw(77,57);
-    else if(id==='doneFields')detail+=screw(19,49)+screw(80,25);
-    else detail+=screw(50,16)+screw(50,82);
-    return frame+'viewBox="0 0 100 100"><defs>'+rim+core+bolt+'</defs>'+
-      path('#02091b',10,'#04113b',2)+path('#002878',9,'#001459',1.5)+
-      path(ref('rim'),8,'#020d2b')+path('#4dbaff',1.1,ref('core'))+
-      detail+skull+'</svg>';
+    if(id==='menu')detail='<circle cx="50" cy="50" r="25" fill="#171b21" stroke="'+ref('bevel')+'" stroke-width="3"/>';
+    if(mark){
+      const [x,y,w]=mark;
+      detail+='<svg x="'+(x-w/2)+'" y="'+(y-w*.75)+'" width="'+w+'" height="'+(w*1.5)+'" viewBox="162 91 120 180">'+
+        '<clipPath id="'+key+'relief"><path d="M165 153C163 78 280 75 278 153L273 172L278 197L259 214L242 249L232 262H210L197 249L182 214L165 197L170 172Z"/></clipPath>'+
+        '<image opacity=".78" clip-path="'+ref('relief')+'" href="./assets/theme-blue-2965/download.webp" width="444" height="444"/></svg>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 100 100">'+
+      '<defs>'+rim+bevel+core+bolt+'</defs>'+
+      path('#02091b',10,'#041134',2)+path('#072458',9,'#081b42',1.5)+
+      path(ref('rim'),9,'#05183a')+path(ref('bevel'),5.5,'#0a1e3a',-.5)+
+      path('#0a1726',1.1,ref('core'),0,true)+screws[id].map(screw).join('')+detail+'</svg>';
   }
   function decorate(){
     const show=root.dataset.readerTools==='blue';
@@ -489,6 +523,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
       if(current)continue;
       const slot=document.createElement('span');
       slot.className='cdq-metal-tool';
+      slot.dataset.cdqMatte=id;
       slot.setAttribute('aria-hidden','true');
       slot.innerHTML=artwork(id,d);
       button.prepend(slot);
@@ -600,7 +635,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
   for(const button of document.querySelectorAll('button,[role="button"]')){
    if(button.closest('#viewer'))continue; // PDF controls are authored form fields, not application icons.
    if(button.closest('.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action]'))continue;
-   if(useBlue&&button.matches('#previousField,#nextField,#dismissKeyboard,#doneFields,#undoEdit,#redoEdit'))continue;
+   if(useBlue&&button.matches('#back,#minus,#plus,#menu,#previousField,#nextField,#dismissKeyboard,#doneFields,#undoEdit,#redoEdit'))continue;
    const key=action(button);if(!key)continue;
    let icon=button.querySelector(':scope > svg:not([data-file-artwork]),:scope > [data-cdq-home-icon],:scope > .action-icon,:scope > .ico,:scope > .icon,:scope > .cdq-secondary-icon-v2710');
    if(!icon&&/^[×✕Xx+−–✎⚙★☆↻←]+$/.test(button.textContent.trim())){icon=document.createElement('span');button.replaceChildren(icon);}

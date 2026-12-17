@@ -176,7 +176,9 @@ function locName(id){var l=inventoryIndexV2724().locationById.get(String(id));re
 function locIcon(id){return String(id)==='SHOP'?'⌂':'▣'}
 function catIcon(a){var c=cat(a).toLowerCase();if(/indicat/.test(c))return'▤';if(/cell|load/.test(c))return'◈';if(/câble|cable|fil/.test(c))return'◌';if(/connect/.test(c))return'⬡';if(/carte/.test(c))return'▦';if(/clavier|keyboard/.test(c))return'⌨';return'◇'}
 function setStatus(msg,type){if(!statusEl)return;statusEl.textContent=msg||'';statusEl.className='cdq-im-status'+(type?' '+type:'')}
-function header(title,sub,back){titleEl.textContent=title;titleEl.setAttribute('aria-description',sub||'');backBtn.hidden=!back}
+function header(title,sub,back){titleEl.textContent=title;titleEl.setAttribute('aria-description',sub||'');backBtn.hidden=!back;
+  window.cdqPcTrail?.inventory(body,back?state.view:'home',title,state,setView,findArticle,inventoryScopeV2631,inventoryAllowedV2631);
+}
 function currentArticles(){
   var q=state.query.toLocaleLowerCase('fr').trim(),c=state.category;
   return ((state.inv&&state.inv.articles)||[]).filter(a=>String(a.actif).toUpperCase()!=='FALSE').filter(a=>(!q||articleSearchText(a).includes(q))&&(c==='Tous'||cat(a)===c)&&(!state.locationFilter||qty(a.articleId,state.locationFilter)>0)&&(!state.lowOnly||isLow(a)));

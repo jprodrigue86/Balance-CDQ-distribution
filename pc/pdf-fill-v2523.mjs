@@ -81,8 +81,8 @@ export async function fillPdf(values,{blob,strict=true,onlyEmpty=false,library=n
     const font=approved||v34?null:await lib.embedFont(L.StandardFonts.HelveticaBold);
     for(const [name] of entries){
       const field=form.getFieldMaybe(name);if(!field)continue;
-      if(v34)continue;
-      if(approved){updateApprovedIdentityAppearanceV2735(lib,L,field);continue;}
+      // Regenerate V34 client appearances so the prefilling survives a standalone PDF rendering.
+      if(v34||approved){updateApprovedIdentityAppearanceV2735(lib,L,field);continue;}
       // Some approved PDFs contain a non-widget kid without a rectangle.
       // Update only identity widgets with actual geometry; keep every field,
       // script and original kid in the document unchanged.

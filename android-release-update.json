@@ -1,51 +1,57 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.12/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.13/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "139dee2f2238939a1cb781c81c7702634cad0e0e65b8ad59c7494c3818ea9a56",
-    "artifactId": 16944185123,
-    "productSha256": "e546c7dbf35495d3dca69b104cd8575840a857b922dac115bb716ab2c4599cf2",
-    "runId": 49675053684,
-    "sourceCommit": "9c9194332dde3b9c9797bbb0addad3e473f4ab44",
-    "version": "30.11"
+    "archiveSha256": "d0c679a07bda8d7e547423f7340117f38e741fdb4c68a40eafa743bedd7ef114",
+    "artifactId": 16957018295,
+    "productSha256": "e88e5c2e5c102a22c56840abe248d6ea09da029b7a8d6b281563d82e6c866b9a",
+    "runId": 49706440651,
+    "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
+    "version": "30.12"
   },
-  "buildRunId": 49706440651,
-  "bytes": 155233714,
+  "buildRunId": 50167739073,
+  "bytes": 155558038,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Confirmer sur téléphone l’enregistrement et la réouverture d’un rapport dans Drive, la reprise après coupure, les conflits entre comptes, la charge simultanée et la lecture d’une facture photographiée."
+    "Effectuer les 19 essais d’enregistrement et de réouverture dans Drive, avec lecture indépendante.",
+    "Terminer le bris de sceau, la création et la remise du ZIP et le portail."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1151,
-    "manifestSha256": "013bf5788c25ef9884c05229906e2e477ae568884be4802a8f37dc5d70555be9",
-    "path": "native/v30.12/",
+    "files": 1160,
+    "manifestSha256": "34ac37be344972992cdc923b9d840171a89fbfbeb09c48edde7ccd1a05ffe7d6",
+    "path": "native/v30.13/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "7d1937d84a5e539e2df0032791d739b8ffd016d8",
+  "publicationCommit": "07caf717591286a0d25f04641cd07d086af1a5ee",
   "releaseValidation": {
     "criteria": [
-      "Les 27 fichiers PDF restent identiques. Calcul des échéances vérifié sur 13 modèles dans le lecteur en environnement isolé.",
-      "Démarrage de la version signée sur émulateur Android."
+      "Douze modèles de balances et un certificat de poids avec leurs copies de lecture. Illustration du camion conservée.",
+      "APK signé lancé sur Android 35 isolé.",
+      "Contrôles en environnement isolé, sans compte client."
     ],
-    "ownerDecisionSha256": "f089a71e061332ff384c160d62b520336b9a285c5a32f46010dfc0ed7c35e0f1",
+    "ownerDecisionSha256": "147b8d07530ec3cceb27b86c4e75b224d705ce0db4aa33076ccfd3d42c9ce31c",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Couleurs personnalisées des menus et fenêtres",
-    "Murs musicaux composés à partir du décor original",
-    "PC · Accueil, icônes, inventaire, calibration, calcul et colonne Nom",
-    "PC · Thème du lecteur PDF et sauvegarde déjà transmise à la fermeture",
-    "PC · Installation Windows et raccourcis",
-    "Lecteur PDF · Calcul du prochain étalonnage selon la date et la fréquence",
-    "PC · Couleurs du cadre principal du lecteur PDF"
+    "Thèmes et personnalisation",
+    "Navigation et Dossier",
+    "Bannières et calendrier PC en lecture seule",
+    "Calcul des points et N/É",
+    "13 modèles Bleu du logo 09 et ouvertures",
+    "Icônes et lecteur",
+    "Noël et connexion Windows",
+    "Lettrage carré des rapports et des QR",
+    "Kit CDQ2-1",
+    "Ouverture des dossiers et des rapports",
+    "Table avec colonne – alignement des bandeaux"
   ],
-  "sha256": "e88e5c2e5c102a22c56840abe248d6ea09da029b7a8d6b281563d82e6c866b9a",
+  "sha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
-  "versionCode": 3012,
-  "versionName": "30.12"
+  "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
+  "versionCode": 3013,
+  "versionName": "30.13"
 }

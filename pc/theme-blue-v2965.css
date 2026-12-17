@@ -366,3 +366,1162 @@ html[data-cdq-palette] {
 }
 }
 }
+
+/* Shared phone/desktop palette. Keep priority below temporary seasonal art.
+   Only paints fills. Never fade a container, glyph or child node. */
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  html:root[data-cdq-skin] {
+    --menu-ink:var(--skin-ink)!important;--menu-foreground:var(--skin-ink)!important;
+    --menu-base:var(--skin-panel)!important;--menu-card:var(--skin-control)!important;
+    --menu-page:var(--skin-page)!important;--menu-line:var(--skin-line)!important;
+    --menu-muted:color-mix(in srgb,var(--skin-ink),var(--skin-page) 21%)!important;
+    --menu-active:var(--skin-active)!important;--menu-accent:var(--skin-accent)!important;
+    --cdq-ink:var(--skin-ink)!important;--cdq-page:var(--skin-page)!important;
+    --cdq-surface:var(--skin-panel)!important;--cdq-row-surface:var(--skin-row)!important;
+    --cdq-raised:var(--skin-control)!important;--cdq-control-surface:var(--skin-control)!important;
+    --cdq-line:var(--skin-line)!important;
+    & body {background-color:var(--skin-page)!important;color:var(--skin-ink)!important}
+    &[data-cdq-background-v2793="current"] :where(body,.container,.cdq-workspace-page,#cdqPcHomeControls) {background-image:none!important}
+    &:not([data-cdq-background-v2793="current"]) body {
+      background-image:var(--cdq-bg-v2793)!important;background-size:var(--cdq-personal-fit,cover)!important;background-position:center!important;
+    }
+    & :is(.container,.top-bar,#cdqPcHomeControls,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqSendPendingRowV2892,.company-wrapper,.cdq-drive-toolbar,.cdq-drive-list,.cdq-settings-panel) {
+      background:transparent!important;
+    }
+    & :is(.cdq-settings-card,.cdq-workspace-card,.cdq-im-card,.cdq-invoice-panel,.cdq-cal-section,.cdq-im-shell,
+      .cdq-drive-items,.deadline-body,.cdq-cal-body,#companyMenu,#cdqPcFileMenu,[data-personal-entry],[data-season-card],
+      #cdqPersonalEditor,.modal:not(#cdqSettingsModalV2294>.modal),.cdq-modal-card,[role=menu],.cdq-report-sheet-v2578) {
+      background:var(--skin-panel)!important;color:var(--skin-menu)!important
+    }
+    & :is(.m5-files,#filesContainer,.folder-content,#companyList,#companyMenu .company-list,.cdq-drive-items,.cdq-workspace-list) {background:transparent!important}
+    & :is(.cdq-workspace-row,.company-item,.file-row,.cdq-desktop-folder-row,.folder-header,.cdq-cal-model,.cdq-pc-file-table tbody tr):not(.selected,[aria-selected=true],[data-selected=true],[data-error]) {
+      background:var(--skin-row)!important;color:var(--skin-menu)!important
+    }
+    & .cdq-desktop-folder-row :is(.folder-header,.folder-name) {background:transparent!important}
+    & #cdqDrivePageV2638 .cdq-workspace-row :is(.open,.pin,.open>span,.open strong,.open small):not([aria-pressed=true]) {
+      background-color:transparent!important;border-color:transparent!important;box-shadow:none!important;
+      color:var(--skin-menu)!important;-webkit-text-fill-color:currentColor!important
+    }
+    & :is(#companyButton,#cdqCreateClientV2640) {
+      background:var(--skin-chooser)!important;--cdq-control-surface:var(--skin-chooser)!important;
+      color:var(--skin-company)!important;
+    }
+    & #companyButton :is(span,.cdq-company-label) {color:var(--skin-company)!important;-webkit-text-fill-color:currentColor!important}
+    & :is(#companySearch,.cdq-pc-file-search,.cdq-workspace-search,#cdqImHomeSearch,.cdq-cal-search input) {
+      --cdq-control-surface:var(--skin-search)!important;background:var(--skin-search)!important;color:var(--skin-menu)!important;
+      border-radius:12px!important;box-shadow:none!important
+    }
+    & .cdq-pc-file-search input {color:var(--skin-menu)!important;background:transparent!important;outline:0 none!important;border:0!important;box-shadow:none!important}
+    & :is(.cdq-pc-file-search:focus-within,#companySearch:focus-visible,.cdq-workspace-search:focus-visible) {
+      outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important
+    }
+    & :is(.cdq-pc-file-search input,#companySearch,.cdq-workspace-search)::placeholder {color:color-mix(in srgb,var(--skin-menu) 80%,transparent)!important;opacity:1!important}
+    & :is(#cdqSendPendingOpenV20261112,#cdqTaskStatus3011) {background:var(--skin-task)!important;color:var(--skin-label)!important}
+    & #cdqSendPendingOpenV20261112 :is(.cdq-progress-label,.cdq-pending-label) {color:var(--skin-label)!important;-webkit-text-fill-color:currentColor!important}
+    & :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden]) {
+      --cdq-control-surface:var(--skin-tile)!important;background:var(--skin-tile)!important;color:var(--skin-label)!important
+    }
+    & :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button :is(span:last-child,.cdq-home-label-line-v2890) {
+      color:var(--skin-label)!important;-webkit-text-fill-color:currentColor!important
+    }
+    & #cdqSendPendingOpenV20261112 :is(#cdqGlobalProgressV2293,.cdq-task-idle-v2967) {background:transparent!important}
+    & #cdqSendPendingOpenV20261112 .cdq-task-idle-v2967:not([data-activity-kind=error]){color:var(--skin-label)!important}
+    & .bottom-nav {background:var(--skin-nav)!important}
+    & .bottom-nav>button:not([data-cdq-current=true]) {background:transparent!important}
+    & .bottom-nav>button small, & #cdqPcAccount, & #cdqPcAccount :is(div,span,strong) {
+      --cdq-nav-label:var(--skin-nav-ink)!important;color:var(--skin-nav-ink)!important;-webkit-text-fill-color:var(--skin-nav-ink)!important
+    }
+    & .bottom-nav>button[data-cdq-current=true] {background:var(--skin-current)!important;box-shadow:inset 3px 0 var(--skin-accent)!important}
+    &[data-cdq-skin=edition].cdq-desktop-v2676 #cdqPcAccount::before {
+      content:"";position:absolute;bottom:100%;left:50%;width:35px;height:6px;transform:translateX(-50%) skewX(-30deg);
+      background:linear-gradient(90deg,#55afff 28%,transparent 28% 36%,#1659d4 36% 64%,transparent 64% 72%,#e33443 72%);pointer-events:none
+    }
+    & :is(#cdqPcFileColumns,thead:not(#viewer *)) {background:var(--skin-header)!important;color:var(--skin-header-ink)!important}
+    & #cdqPcFileColumns>* {color:var(--skin-header-ink)!important;-webkit-text-fill-color:currentColor!important}
+    &:not([data-cdq-season]) :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-cal-head,.cdq-invoice-title,.cdq-settings-head-v2967,.deadline-head) {
+      background:var(--skin-header)!important;color:var(--skin-header-ink)!important
+    }
+    &:not([data-cdq-season]) :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-cal-head,.cdq-invoice-title,.cdq-settings-head-v2967,.deadline-head) :is(h1,h2,h3,.cdq-pc-home-title,#deadline-title){
+      color:var(--skin-header-ink)!important;-webkit-text-fill-color:currentColor!important
+    }
+    & :is(.cdq-settings-tabs,.cdq-theme-menu-3011,.cdq-drive-toolbar,.cdq-cal-tabs,.cdq-workspace-crumbs,.cdq-workspace-actions,[role=menu],.cdq-personal-entry) button:not([data-danger],.danger,[aria-pressed=true],[aria-selected=true]),
+    & :is(.cdq-cal-card,.cdq-im-tile,.cdq-display-group,.cdq-icon-choice-v2514):not([aria-pressed=true]) {
+      background:var(--skin-control)!important;color:var(--skin-label)!important
+    }
+    & :is(.cdq-settings-tabs,.cdq-workspace-tabs,.cdq-personal-entry,.cdq-drive-toolbar) button:is([aria-pressed=true],[aria-selected=true]),
+    & :is(.file-row,.cdq-desktop-folder-row,.folder-header,.company-item,.cdq-workspace-row):is(.selected,[aria-selected=true],[data-selected=true]){
+      background:var(--skin-select)!important;box-shadow:inset 3px 0 var(--skin-mark)!important;color:var(--skin-ink)!important
+    }
+    @media (hover:hover){
+      & :is(.bottom-nav>button,.file-row,.cdq-desktop-folder-row,.folder-header,.company-item,.cdq-workspace-row,.cdq-drive-toolbar>button,.cdq-theme-menu-3011>button,
+        .cdq-personal-entry button,#companyButton,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,.cdq-settings-tabs button,[role=menu] button):hover:not(:disabled,[aria-disabled=true],.selected,[data-cdq-current=true],[aria-pressed=true],[aria-selected=true]) {
+        box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;border-color:color-mix(in srgb,var(--skin-line) 85%,#001734)!important
+      }
+    }
+    & :is(.bottom-nav>button,.company-item,.file-row,.cdq-workspace-row,.cdq-drive-toolbar>button,#companyButton,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,.cdq-settings-tabs button,.cdq-personal-entry button):active:not(:disabled,[aria-disabled=true]){
+      box-shadow:inset 0 0 0 100vmax #2675de55!important
+    }
+    &.cdq-desktop-v2676 .cdq-drive-toolbar {display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))!important;gap:10px!important}
+    &.cdq-desktop-v2676 .cdq-drive-toolbar>button {width:100%!important;min-width:0!important;padding-inline:12px!important;gap:9px!important;justify-content:center!important}
+  }
+  html #cdqSettingsModalV2294 #cdq-settings-panel-appearance {
+    &>[data-personal-entry]:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;order:-2}
+    &>[data-season-card] {order:-1}
+    &>:is([data-personal-entry],[data-season-card])[hidden] {display:none!important}
+    & .cdq-display-group[data-replaced-palette] {display:none!important}
+    & [data-skins] {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr));gap:7px;min-width:0}
+    & [data-edit-appearance] {grid-column:2!important;grid-row:1!important;align-self:center!important;position:static!important}
+    & [data-active-appearance] {grid-column:1/-1;grid-row:3}
+    & [data-skin-choice] {display:grid!important;grid-template-columns:52px minmax(0,1fr) 14px!important;grid-area:auto!important;gap:8px!important;align-items:center;text-align:left!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;padding:7px 9px!important;line-height:1.2!important;font-size:14px!important;box-sizing:border-box!important}
+    & .skin-chips {display:flex!important;gap:2px!important;background:transparent!important;align-items:stretch}
+    & .skin-chips i {height:22px;width:16px;background:var(--chip)!important;border:1px solid #8194ac66!important;border-radius:3px!important}
+  }
+  #cdqPersonalEditor .personal-preview button[data-inside] {background:var(--inside)!important;color:var(--inside-ink)!important;-webkit-text-fill-color:currentColor!important}
+  #cdqPersonalEditor .personal-field.skin-opacity {display:grid;grid-template-columns:auto minmax(64px,1fr) 48px!important;align-items:center;gap:8px}
+  #cdqPersonalEditor .skin-opacity input {min-width:0;width:100%;accent-color:var(--skin-accent,#2675de)}
+ }
+}
+
+/* Écrans PC et Android. L'état du pointeur ne doit jamais déplacer le texte,
+   effacer le fond de recherche ni éclaircir les icônes elles-mêmes. */
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  html:root[data-cdq-skin] {
+    & :is(#companySearch,.cdq-pc-file-search,.cdq-pc-file-search input) {
+      color:var(--skin-menu)!important;
+      -webkit-text-fill-color:currentColor!important;
+      caret-color:currentColor!important;
+    }
+    & :is(#companySearch,.cdq-pc-file-search input)::placeholder {
+      -webkit-text-fill-color:currentColor!important;
+    }
+    & :is(#companyButton,#cdqCreateClientV2640,#companyList .company-item,
+        #cdqTopActionsV2204>button,#cdqClientActionsV2640>button):focus-visible {
+      outline:2px solid var(--skin-accent)!important;outline-offset:-4px!important;
+    }
+    @media (hover:hover) {
+      & #cdqCreateClientV2640:enabled:hover {
+        box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+        border-color:color-mix(in srgb,var(--skin-line) 85%,#001734)!important;
+      }
+    }
+    /* :active doit gagner aussi quand la souris survole encore la commande. */
+    & :is(#companyButton,#cdqCreateClientV2640,#companyList .company-item,
+        #cdqTopActionsV2204>button,#cdqClientActionsV2640>button):active:not(:disabled,[aria-disabled=true]) {
+      box-shadow:inset 0 0 0 100vmax #2675de55!important;
+    }
+    & #companyList .company-item[aria-selected=true] {
+      box-shadow:inset 3px 0 var(--skin-mark)!important;
+    }
+  }
+  /* Les cartes PC ont chacune leur bord. L'arrière-plan ne doit pas former
+     un rectangle blanc entre les cartes et dans les coins. */
+  :root.cdq-desktop-v2676[data-cdq-skin="light"] {
+    & #deadline-panel, & #cdqSettingsModalV2294, & #cdqInvoicePageV2590 {
+      background-color:var(--skin-page,var(--menu-user-background,#edf4fc))!important;
+      border:0!important;
+      box-shadow:none!important;
+      border-radius:18px!important;
+    }
+    & #cdqSettingsModalV2294>.modal {
+      background:transparent!important;
+      border:0!important;
+      border-radius:inherit!important;
+      box-shadow:none!important;
+    }
+    & :is(.deadline-head,.deadline-body,.cdq-settings-head-v2967,.cdq-settings-v2294) {
+      border-radius:18px!important;
+      background-clip:padding-box!important;
+    }
+
+    & #cdqPcHomeControls :is(.cdq-task-idle-v2967:not([data-activity-kind=error]),#cdqTaskStatus3011 span:last-child) {
+      color:var(--menu-user-caption,var(--skin-ink))!important;
+    }
+    & #cdqPcHomeControls :is(.cdq-task-idle-v2967[data-activity-kind=error],.cdq-progress-label[role=alert]) {
+      color:#a21d32!important;
+    }
+
+  }
+  html:root[data-cdq-skin="light"] {
+    & :is(.bottom-nav>button small,#companyButton,#cdqTopActionsV2204>button span,
+        #cdqClientActionsV2640>button span,#companyList .cdq-company-name) {
+      text-shadow:none!important;
+    }
+    & :is(#cdqTopActionsV2204,#cdqClientActionsV2640)>button:is(:disabled,[aria-disabled=true]) {
+      opacity:1!important;
+      border-style:dashed!important;
+      & :is(span:last-child,.cdq-home-label-line-v2890) {
+        color:color-mix(in srgb,var(--skin-label) 80%,var(--skin-page))!important;
+      }
+    }
+    & #companyList .cdq-company-name {
+      color:inherit!important;-webkit-text-fill-color:currentColor!important;
+    }
+    & :is(#deadline-panel,#cdqInvoicePageV2590) {
+      & :is(input[type=date],input[type=search],select) {color-scheme:light!important}
+      & :is(summary,button,input,select):focus-visible {
+        outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important;
+      }
+    }
+    & :is(#deadline-panel [data-field=search],#cdqInvoicePageV2590 .cdq-invoice-fields label>span) {
+      background:var(--skin-search)!important;color:var(--skin-menu)!important;
+      &:focus-within {border-color:var(--skin-accent)!important}
+    }
+    & #deadline-panel [data-field=search]::placeholder {
+      color:color-mix(in srgb,var(--skin-menu) 80%,transparent)!important;opacity:1!important;
+    }
+    & #cdqInvoicePageV2590 .cdq-invoice-fields label>span input {
+      background:transparent!important;color:inherit!important;
+    }
+    /* Le dégradé sombre historique est réservé aux filtres, jamais aux lignes.
+       L'onglet sélectionné garde son trait coloré même au survol. */
+    & #deadline-panel .deadline-bands button[data-band] {
+      color:color-mix(in srgb,var(--band),white 40%)!important;
+      border-color:var(--band)!important;
+      & .count-line {color:#fff!important}
+      &[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--band)!important}
+      @media (hover:hover) {
+        &:enabled:hover:not([aria-pressed=true]) {box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important}
+      }
+      &:enabled:active {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+      &:focus-visible {outline-color:white!important;outline-offset:-5px!important}
+    }
+    & #deadline-panel [data-field=rows]>details {
+      background:var(--skin-row,var(--skin-panel,#fff))!important;
+      color:var(--skin-menu)!important;
+      & :is(summary,.equipment-row) :is(strong,span,time) {
+        color:inherit!important;-webkit-text-fill-color:currentColor!important;
+      }
+      & > summary {
+        color:inherit!important;
+        border-radius:11px!important;
+        & > :first-child {overflow-wrap:anywhere}
+        @media (hover:hover) {
+          &:hover {background:var(--skin-hover)!important}
+        }
+      }
+      &[open]>summary {
+        border-radius:11px 11px 0 0!important;
+        background:var(--skin-select,#d6e7ff)!important;
+        box-shadow:inset 3px 0 #2055a7!important;
+      }
+      & > summary:active {background:#2675de55!important}
+      & .equipment-row {
+        color:inherit!important;
+        background:transparent!important;
+        & > :first-child {overflow-wrap:anywhere}
+        @media (hover:hover) {
+          &:is(button):enabled:hover {background:var(--skin-hover)!important}
+        }
+        &:is(button):enabled:active {background:#2675de55!important}
+      }
+    }
+
+    /* Prendre et Enregistrer sont des actions, sans état sélectionné.
+       Les catégories et la suppression de la photo conservent leurs règles. */
+    & #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-import],[data-inv-analyze],[data-inv-save],
+         [data-inv-refresh],.cdq-invoice-saved-actions button:not(.danger)) {
+      color:var(--skin-label)!important;
+      -webkit-text-fill-color:currentColor!important;
+      background:var(--skin-control)!important;
+      border-color:var(--pc-controls,var(--skin-line,#8299b6))!important;
+      box-shadow:none!important;
+      @media (hover:hover) {
+        &:enabled:hover {
+          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+          border-color:var(--skin-accent)!important;
+        }
+      }
+      &:enabled:active {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+    }
+    & #cdqInvoicePageV2590 .cdq-invoice-status.ok {color:#096537!important}
+    & #cdqInvoicePageV2590 .cdq-invoice-status.error {color:#a21d32!important}
+    & #cdqInvoicePageV2590 .cdq-invoice-detected[data-state=ok] {
+      background:#e1f7ec!important;color:#094f2c!important;
+    }
+    & #cdqInvoicePageV2590 .cdq-invoice-detected[data-state=error] {
+      background:#fff1f2!important;color:#94152b!important;
+    }
+    & #cdqInvoicePageV2590 .cdq-invoice-saved-copy {
+      color:var(--skin-menu)!important;
+      & small {color:color-mix(in srgb,var(--skin-menu) 83%,var(--skin-panel))!important}
+    }
+    & #cdqInvoicePageV2590 .cdq-invoice-saved-actions button.danger {
+      color:white!important;
+      -webkit-text-fill-color:currentColor!important;
+      background:#ad2035!important;
+      border-color:#8f1225!important;
+      @media (hover:hover) {
+        &:enabled:hover{background:#951a2b!important}
+      }
+      &:focus-visible {outline-color:white!important;outline-offset:-4px!important}
+      &:enabled:active {background:#701120!important}
+      &:disabled {background:#82414d!important;opacity:1!important}
+    }
+  }
+ }
+}
+
+/* PC et Android. Garder le décor derrière la surface, sans modifier l'opacité
+   de la fenêtre ou de ses descendants. Ne pas recolorer les signaux métier. */
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  html:root[data-cdq-skin] {
+    --menu-label:var(--skin-label)!important;
+    --menu-title:var(--skin-title-ink)!important;
+    --menu-fg:var(--skin-menu)!important;
+    --menu-muted-fg:color-mix(in srgb,var(--skin-menu) 86%,var(--skin-page))!important;
+    --menu-focus:var(--skin-accent)!important;
+    & :is(.cdq-workspace-body,.cdq-im-body,.cdq-invoice-shell,.cdq-admin-panel,
+      .cdq-pending-menu-v2731,[role=listbox],.cdq-update-card,.cdq-update-status,.cdq-cal-shell,
+      .cdq-workspace-result,.cdq-kanban-column,.cdq-workspace-tools,.cdq-settings-tabs,.cdq-workspace-tabs) {
+      background:var(--skin-panel)!important;color:var(--skin-menu)!important
+    }
+    & :is(.cdq-settings-card,.cdq-settings-v2294,.cdq-workspace-card,.cdq-im-card,
+      .cdq-cal-shell,.cdq-workspace-tools,.cdq-workspace-tabs,#cdqPersonalEditor) :is(h2,h3,h4) {
+      color:var(--skin-title-ink)!important;-webkit-text-fill-color:currentColor!important
+    }
+    & :is(.cdq-workspace-result,.cdq-im-price-row,.cdq-op-card,.cdq-cal-model,.cdq-update-line,
+          .cdq-compact-row,.cdq-catalog-row):not(.selected,[data-selected=true],[aria-selected=true],[data-error]) {
+      background:var(--skin-row)!important;color:var(--skin-menu)!important
+    }
+    & :is(.cdq-settings-v2294,.cdq-workspace-page,.cdq-im-shell,.cdq-cal-shell,
+          .cdq-report-sheet-v2578,.cdq-pending-menu-v2731,#cdqPersonalEditor,[role=menu])
+       :is(select,textarea,input:is([type=text],[type=number],[type=date],:not([type]))):not([aria-invalid=true],.cdq-workspace-search,.cdq-cal-search *,#cdqImHomeSearch) {
+      background-color:var(--skin-control)!important;color:var(--skin-label)!important;
+      caret-color:currentColor;-webkit-text-fill-color:currentColor!important
+    }
+    & :is(.cdq-workspace-page,.cdq-im-shell,.cdq-cal-shell,#cdqSettingsModalV2294) input[type=search] {
+      background:var(--skin-search)!important;color:var(--skin-menu)!important;-webkit-text-fill-color:currentColor!important
+    }
+    & :is([data-skins],.cdq-settings-tabs,.cdq-workspace-tabs,.cdq-cal-tabs,.cdq-admin-tabs,
+          .cdq-display-group,.personal-tabs,.personal-slot-list,.personal-icon-options,[role=menu])
+       button:is(.active,.selected,[aria-selected=true],[aria-pressed=true],[data-selected=true],[aria-current=page]):not(.danger,[data-danger]) {
+      background:var(--skin-select)!important;color:var(--skin-ink)!important;
+      -webkit-text-fill-color:currentColor!important;border-color:var(--skin-accent)!important;
+      box-shadow:inset 3px 0 var(--skin-mark)!important
+    }
+    & :is([data-skins],.cdq-settings-tabs,.cdq-workspace-tabs,.cdq-cal-tabs,.cdq-admin-tabs,
+          .cdq-drive-toolbar,.personal-tabs,.personal-slot-list,.personal-icon-options,[role=menu]) button:focus-visible {
+      outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important
+    }
+    & :is(.cdq-workspace-tabs,.cdq-cal-tabs,.cdq-admin-tabs,.cdq-workspace-actions,
+        .personal-tabs,.personal-slot-list,.personal-icon-options,[data-skins],[role=menu],.cdq-pending-menu-v2731) button {
+      @media (hover:hover) {
+        &:enabled:hover:not(.active,.selected,.danger,[data-danger],[aria-pressed=true],[aria-selected=true],[aria-disabled=true]) {
+          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+          border-color:color-mix(in srgb,var(--skin-line) 85%,#001734)!important
+        }
+      }
+      &:enabled:active:not(.danger,[data-danger],[aria-disabled=true]) {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+    }
+    & [data-skins] [data-skin-choice] {
+      min-height:44px!important;border-radius:10px!important;
+      &>b {color:var(--skin-ink)!important;font-size:17px!important;line-height:1}
+      & .skin-chips {height:24px!important;gap:2px!important}
+      & .skin-chips i {width:auto!important;min-width:0;flex:1 1 0;border-color:#8c9aafa6!important}
+    }
+    & [data-skin-choice=edition] .skin-chips i:first-child {--chip:#55afff!important}
+    & .personal-contrast:not(:empty){font-size:12px;line-height:1.35;color:var(--skin-menu)!important}
+    & #cdqPersonalEditor .personal-preview {
+      & .personal-art {background:none!important;filter:none!important}
+      & .personal-art svg {display:block;width:100%!important;height:100%!important}
+      & button[data-chosen] {outline:1px dashed currentColor!important;outline-offset:-3px!important}
+      & .pp-car {background:#000!important;overflow:hidden!important}
+      & .pp-car img {max-width:90%!important;object-fit:contain;height:32px!important}
+    }
+    & #cdqPersonalEditor .personal-preview.desktop {
+      grid-template-columns:minmax(80px,28%) minmax(0,1fr)!important;
+      grid-template-areas:"banner title" "nav task" "nav chooser" "nav search" "nav tools" "nav files"!important;
+      grid-template-rows:38px 25px 27px 25px auto 1fr!important;
+      gap:4px!important;padding:6px!important;min-height:300px!important;
+      &>* {min-width:0;box-sizing:border-box}
+      & .pp-banner {min-height:0!important}
+      & .pp-banner img {max-width:94%!important;height:28px!important}
+      & .pp-title {grid-area:title;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px!important}
+      & .pp-task {grid-area:task;text-align:left!important;padding-inline:6px!important}
+      & .pp-search {grid-area:search;display:flex;align-items:center;gap:5px;text-align:left!important}
+      & .pp-chooser {grid-template-columns:minmax(0,1fr) 26px!important}
+      & .pp-chooser button:last-child {display:grid!important;place-items:center;padding:0!important}
+      & .pp-chooser button:last-child span:not(.personal-art) {display:none}
+      & .pp-nav {display:grid!important;align-content:start!important;grid-auto-rows:minmax(24px,auto)!important;gap:2px!important}
+      & .pp-nav button {display:flex!important;justify-content:start!important;gap:3px!important;white-space:normal!important;text-align:left!important}
+      & .personal-art {height:18px!important;width:18px!important}
+      & .pp-actions {align-content:start}
+      & .pp-actions button {display:flex!important;flex-direction:column!important;gap:3px;justify-content:center;white-space:normal!important}
+      & .pp-actions .personal-art {height:23px!important;width:23px!important}
+      & .pp-files {display:grid!important;align-content:start!important;gap:3px;min-height:0!important}
+      & .pp-columns {justify-content:center!important;font-weight:700!important}
+    }
+    @media(max-width:430px){
+      & #cdqPersonalEditor .personal-preview.desktop .pp-nav button {font-size:8px!important}
+    }
+  }
+ }
+}
+
+/* Réglages communs Android et PC. Une seule surface par carte. La densité
+   historique fixe parfois un fond en ligne via --cdq-control-surface. */
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  html:root[data-cdq-skin] {
+    & #cdqSettingsModalV2294 {
+      background-color:var(--skin-page)!important;
+      & .cdq-settings-v2294 {--menu-base:transparent!important;--cdq-surface:transparent!important}
+      & > .modal, & .cdq-modal-body, & .cdq-settings-v2294, & .cdq-settings-panel,
+      & .cdq-theme-menu-3011 {
+        background:transparent!important;
+      }
+      & .cdq-settings-tabs, & .cdq-settings-panel > :is(section,.cdq-display-group,[data-appearance-panel]) {
+        --cdq-surface:var(--skin-panel)!important;
+        background:var(--skin-panel)!important;
+        color:var(--skin-menu)!important;
+      }
+      & .cdq-settings-panel > :is(.cdq-icon-picker-v2514,.cdq-background-picker-v2793) > p {
+        color:var(--skin-menu)!important;
+      }
+    }
+    &[data-cdq-background-v2793]:not([data-cdq-background-v2793=current]) #cdqSettingsModalV2294 {
+      background-image:var(--cdq-bg-v2793,none)!important;
+      background-size:var(--cdq-personal-fit,cover)!important;
+      background-position:center!important;
+    }
+    & #cdqPersonalEditor {
+      background:var(--skin-panel)!important;
+      &::backdrop {background:var(--skin-page,#080910)!important}
+      & .personal-hex input {
+        font-family:ui-monospace,monospace;letter-spacing:.06em;
+        min-width:0;min-height:38px;
+      }
+      & > header, & > footer {background:transparent!important}
+    }
+    &[data-cdq-background-v2793]:not([data-cdq-background-v2793=current]) #cdqPersonalEditor::backdrop {
+      background-image:var(--cdq-bg-v2793,none)!important;
+      background-size:var(--cdq-personal-fit,cover)!important;
+      background-position:center!important;
+    }
+    /* Les aperçus, pastilles, avertissements et actions métier ont leurs
+       propres couleurs. Ne cibler que les commandes de personnalisation. */
+    & #cdqSettingsModalV2294 :is(.cdq-settings-tabs button,
+        .cdq-theme-menu-3011 > button,.cdq-theme-back-3011,
+        [data-skin-choice],[data-edit-appearance],.cdq-icon-choice-v2514,
+        .cdq-background-grid-v2793 > button,.cdq-phone-preset),
+    & #cdqPersonalEditor :is(.personal-tabs button,.personal-slot-list button,
+        .personal-profile-actions button,header button,footer button) {
+      --cdq-control-surface:var(--skin-control)!important;
+      --cdq-ink:var(--skin-label)!important;
+      color:var(--skin-label)!important;
+      -webkit-text-fill-color:currentColor!important;
+      background:var(--cdq-control-surface)!important;
+      &:is([aria-pressed=true],[aria-selected=true],.personal-primary) {
+        --cdq-control-surface:var(--skin-active)!important;
+        box-shadow:inset 0 -3px var(--skin-mark)!important;
+      }
+      &:focus-visible {outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important}
+      @media (hover:hover) {
+        &:enabled:hover:not([aria-pressed=true],[aria-selected=true],.personal-primary) {
+          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+        }
+      }
+    }
+    & #cdqSettingsModalV2294 :is([data-skin-choice],.cdq-icon-choice-v2514,
+        .cdq-background-grid-v2793 > button) > :is(span:not(.skin-chips,.cdq-icon-preview-v2514,.cdq-bg-thumb-v2793),b) {
+      color:inherit!important;
+    }
+  }
+ }
+}
+
+/* Finitions Clair, uniquement dans la fenêtre de bureau. Laisser les
+   couleurs et transparences du profil sur les fonds, même au survol. */
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  html:root.cdq-desktop-v2676[data-cdq-skin=light] {
+    /* La bande défile toujours avec les grandes polices. Le bord inférieur
+       historique s'arrêtait à angle droit aux deux extrémités. */
+    & #cdqSettingsModalV2294 .cdq-settings-tabs {
+      box-sizing:border-box!important;
+      border:1px solid var(--skin-line)!important;
+      border-radius:12px!important;
+      background-clip:padding-box!important;
+      padding:6px!important;
+      min-width:0;
+    }
+    & #deadline-panel [data-field=rows] .equipment-row {
+      box-sizing:border-box!important;
+      min-width:0;
+      border-radius:9px!important;
+      padding-inline:8px!important;
+      background-clip:padding-box!important;
+    }
+    & #deadline-panel [data-field=rows] button.equipment-row:enabled {
+      @media (hover:hover) {
+        &:hover {box-shadow:inset 0 0 0 1px var(--skin-line)!important}
+      }
+      &:active {box-shadow:inset 0 0 0 1px var(--skin-accent)!important}
+    }
+
+    /* Les catégories et la cinquième période ont le même retour visuel
+       que Calcul. Préserver la couleur des quatre périodes et de Supprimer. */
+    & :is(#deadline-panel button:is([data-field=unknown],[data-field=refresh]),
+           #cdqInvoicePageV2590 .cdq-invoice-category-buttons button[data-cat]) {
+      background:var(--skin-control)!important;
+      border-color:var(--skin-line)!important;
+      color:var(--skin-label)!important;
+      -webkit-text-fill-color:currentColor!important;
+      box-shadow:none!important;
+      & > span {color:inherit!important;-webkit-text-fill-color:currentColor!important}
+    }
+    & :is(#deadline-panel button:is([data-field=unknown],[data-field=refresh]),
+           #cdqInvoicePageV2590 .cdq-invoice-category-buttons button[data-cat],
+           #cdqSettingsModalV2294 .cdq-settings-tabs > button,
+           #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-import],[data-inv-analyze],
+             [data-inv-save],[data-inv-refresh],.cdq-invoice-saved-actions button:not(.danger))) {
+      &:focus-visible {outline:2px solid var(--skin-accent)!important;outline-offset:-4px!important}
+      @media (hover:hover) {
+        &:enabled:hover:not([aria-disabled=true],.active,[aria-selected=true]) {
+          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+          border-color:color-mix(in srgb,var(--skin-line) 85%,#001734)!important;
+        }
+      }
+      &:enabled:active:not([aria-disabled=true]) {
+        box-shadow:inset 0 0 0 100vmax #2675de55!important;
+      }
+    }
+    /* Le contrôleur d'Échéance place les quatre aria-pressed à false
+       uniquement quand le filtre des dates manquantes est sélectionné. */
+    & #deadline-panel:has(.deadline-bands button[data-band][aria-pressed=false]):not(:has(.deadline-bands [aria-pressed=true]))
+      button[data-field=unknown]:not([hidden]),
+    & #cdqInvoicePageV2590 .cdq-invoice-category-buttons button[data-cat].active {
+      background:var(--skin-active)!important;
+      border-color:var(--skin-accent)!important;
+      box-shadow:inset 3px 0 var(--skin-mark)!important;
+      &:enabled:active:not([aria-disabled=true]) {
+        box-shadow:inset 3px 0 var(--skin-mark),inset 0 0 0 100vmax #2675de55!important;
+      }
+    }
+    /* Le repère de la sélection reste visible pendant l'appui. */
+    & #deadline-panel .deadline-bands button[data-band][aria-pressed=true]:enabled:active {
+      box-shadow:inset 0 0 0 2px var(--band),inset 0 0 0 100vmax #2675de55!important;
+    }
+    & #cdqSettingsModalV2294 .cdq-settings-tabs > button[aria-selected=true] {
+      --cdq-held-marker:inset 0 -3px var(--skin-mark);
+    }
+    & :is(.bottom-nav > button[data-cdq-current=true],
+          #cdqSettingsModalV2294 .cdq-settings-tabs > button[aria-selected=true]):enabled:active:not([aria-disabled=true]) {
+      box-shadow:var(--cdq-held-marker,inset 3px 0 var(--skin-accent)),inset 0 0 0 100vmax #2675de55!important;
+    }
+  }
+ }
+}
+
+@layer cdqSeasonalArt {
+ @media screen {
+  html:root body #cdq-settings-panel-appearance [data-season-card] {
+    container-type:inline-size;
+    --season-rule:color-mix(in srgb,currentColor 20%,transparent);
+    --season-focus:var(--menu-focus,#4d9bf7);
+    &[hidden],& [hidden] {display:none!important}
+    & #cdqSeasonGeneral:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+    & [data-season-row],& .cdq-season-switch {
+      display:grid!important;align-items:center!important;grid-template-columns:minmax(0,1fr) auto;
+      gap:12px;padding:10px 0!important;min-height:48px;box-sizing:border-box;
+      border:0!important;border-bottom:1px solid var(--season-rule)!important;border-radius:0!important;
+      text-align:left;line-height:1.3;white-space:normal
+    }
+    & [data-season-row] {grid-template-columns:clamp(114px,25cqi,208px) minmax(0,1fr) auto}
+    & [data-season-row]>img {
+      display:block!important;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:24/5;
+      object-fit:contain!important;border-radius:6px;filter:none!important
+    }
+    & [data-season-row] :is(small,strong) {display:block;line-height:1.35;overflow-wrap:anywhere}
+    & [data-season-row] strong {font-size:1rem}
+    & [data-season-state] {
+      display:flex!important;align-items:center;gap:.48em;margin-top:3px;
+      color:inherit!important;-webkit-text-fill-color:currentColor!important
+    }
+    & [data-season-state]::before {
+      content:'';display:block;flex:none;width:.52em;height:.52em;
+      border:1px solid currentColor;border-radius:50%;opacity:.58
+    }
+    & [data-season-mode=active] [data-season-state]::before {background:#0aa868;opacity:1}
+    & [data-season-mode=hidden] [data-season-state]::before {background:#e89a1f;opacity:1}
+    & [data-season-period]:not([hidden]) {
+      justify-self:end;width:auto!important;max-width:100%!important;white-space:normal!important;
+      line-height:1.3!important;margin:0!important;padding:8px 12px!important;min-height:40px;cursor:pointer
+    }
+    & [data-season-row] > button[data-season-period]:not([hidden]) {
+      display:flex!important;align-items:center!important;justify-content:space-between!important;
+      gap:10px!important;min-height:44px!important;min-width:0!important;max-width:100%!important;
+      padding:7px 0 7px 8px!important;box-sizing:border-box!important;
+      text-align:start!important;overflow-wrap:anywhere!important;
+      border-color:transparent!important;background:transparent!important;
+      color:inherit!important;-webkit-text-fill-color:currentColor!important;
+      &::after {
+        content:''!important;position:static!important;display:block!important;
+        flex:none!important;width:46px!important;height:26px!important;
+        box-sizing:border-box!important;border:1px solid #8c9bab!important;border-radius:99px!important;
+        background:radial-gradient(circle at center,white 8.4px,transparent 9.5px) 3px center / 18px 18px no-repeat #414e5f!important;
+        transition:background-position .14s ease!important;
+      }
+      &[aria-checked=true]::after {
+        background-position:23px center!important;background-color:#145acb!important;
+        border-color:#77adff!important;
+      }
+      @media (prefers-reduced-motion:reduce) {&::after {transition:none!important}}
+      @media (forced-colors:active) {&::after {display:none!important}}
+    }
+    & [data-season-period]:focus-visible {outline:2px solid var(--season-focus)!important;outline-offset:2px}
+    & .cdq-season-switch>span {grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+    & .cdq-season-switch>input[role=switch] {
+      appearance:none!important;grid-area:1/2;justify-self:end;
+      box-sizing:border-box!important;width:46px!important;height:26px!important;
+      min-width:46px!important;min-height:26px!important;max-width:46px!important;max-height:26px!important;
+      cursor:pointer;padding:0!important;margin:0!important;border:1px solid #8c9bab!important;
+      border-radius:99px!important;background:#414e5f!important;
+      &::before {
+        content:''!important;display:block!important;position:static!important;width:18px!important;height:18px!important;
+        border-radius:50%!important;margin:3px!important;background:#fff!important;
+        transform:translateX(0);transition:transform .14s ease
+      }
+      &:checked {background:#145acb!important;border-color:#77adff!important}
+      &:checked::before {transform:translateX(20px)}
+      &:focus-visible {outline:2px solid var(--season-focus)!important;outline-offset:3px}
+      @media (prefers-reduced-motion:reduce) {&::before {transition:none}}
+      @media (forced-colors:active) {appearance:auto!important;&::before {display:none!important}}
+    }
+    & :is(#cdqSeasonHelp,[data-season-status]) {margin:6px 0 0!important;line-height:1.4;white-space:normal}
+    @container (max-width:520px) {
+      & [data-season-row] {grid-template-columns:34% minmax(0,1fr);gap:6px 10px}
+      & [data-season-row]>[data-season-period]:not([hidden]) {
+        grid-column:1/-1;justify-self:stretch;width:100%!important;min-height:44px
+      }
+    }
+  }
+ }
+}
+/* PC uniquement. La scène et la rangée de commandes ont deux zones distinctes. */
+@layer cdqSeasonalArt {
+ .cdq-pc-season-scene {display:none!important}
+ @media screen and (forced-colors:none) {
+  html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene] {
+    --pc-strip:clamp(40px,5.5vh,50px);
+    --pc-scene-total:calc(var(--m5-header) + 5px + var(--pc-strip));
+    &[data-cdq-pc-scene=christmas] {
+      --season-panorama:url('./assets/themes/scenes-3000/winter-banner.webp');
+      --pc-sky:linear-gradient(#031738,#085479 75%,#103766 91%,#d8efff 98%);
+      --pc-prisms:url('./assets/themes/scenes-3000/ice.svg')
+    }
+    &[data-cdq-pc-scene=halloween] {
+      --season-panorama:url('./assets/themes/scenes-3000/october-banner.webp');
+      --pc-ratio:1;--pc-sky:linear-gradient(#010b18,#03203a)
+    }
+    & body #cdqPcHomeHeading ~ .container {top:calc(var(--m5-edge) + var(--pc-scene-total) + var(--m5-gap))!important}
+    & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,.deadline-head,
+        .cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(>.cdq-pc-season-scene) {
+      box-sizing:border-box!important;overflow:visible!important;isolation:isolate;
+      flex:0 0 var(--pc-scene-total)!important;min-height:var(--pc-scene-total)!important;
+      height:var(--pc-scene-total)!important;max-height:var(--pc-scene-total)!important;
+      border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;
+      padding:calc(var(--m5-header) + 5px) 10px 0!important;
+      grid-template-rows:minmax(0,1fr)!important;row-gap:0!important;
+      /* Reprendre le fond et le texte de l'en-tête personnel dans la rangée du titre. */
+      &::before {
+        content:''!important;position:absolute!important;inset:auto 0 0!important;z-index:-1;
+        height:var(--pc-strip)!important;border-radius:11px!important;pointer-events:none!important;
+        background:var(--skin-header,var(--menu-base,#101010))!important
+      }
+      & .cdq-im-head {background:none!important}
+      & [data-cdq-heading-icon-v2675],& > :is([data-pc-home-art],.cdq-deadline-art,img,svg) {display:none!important}
+      & :is(h1,h2,[data-cdq-heading-title-v2671]) {
+        color:var(--skin-header-ink,var(--menu-title,#fff))!important;-webkit-text-fill-color:currentColor!important;
+        font-size:clamp(16px,calc(18px * var(--cdq-pc-text,1)),22px)!important;
+        line-height:1.05!important;margin:0!important;
+      }
+      & :is([data-cdq-heading-subtitle-v2671],.cdq-pc-home-title>p,.cdq-im-title>small) {
+        margin:2px 0 0!important;font-size:13px!important;line-height:1.1!important;
+        white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important
+      }
+      & :is(h1,h2,.cdq-im-title,.cdq-pc-home-title,[data-cdq-heading-center-v2675]) {
+        min-width:0!important;max-width:100%!important;white-space:nowrap!important;
+        text-overflow:ellipsis!important;overflow:hidden!important
+      }
+    }
+    & body .cdq-pc-season-scene {
+      position:absolute!important;inset:0 0 auto 0!important;height:var(--m5-header)!important;
+      display:block!important;contain:layout paint;isolation:isolate;overflow:hidden!important;
+      margin:0!important;padding:0!important;box-sizing:border-box!important;width:100%!important;
+      border:0!important;border-radius:clamp(9px,1.1vw,17px)!important;
+      pointer-events:auto!important;user-select:none!important;
+    }
+    &:not([data-cdq-pc-scene=bmw]) body .cdq-pc-season-scene {
+      /* Rendu à l'échelle naturelle du panorama, y compris en fenêtre étroite. */
+      container-type:size;--pc-shore:calc(100% * var(--pc-ratio));
+      background:var(--pc-sky)!important;
+      box-shadow:inset 0 0 0 1px #8cc0da57!important;
+      &::before,&::after {
+        content:''!important;display:block!important;position:absolute!important;inset:auto auto calc(100% - var(--pc-shore)) 0!important;
+        height:auto!important;width:min(100%,calc(480cqh * var(--pc-ratio)))!important;
+        aspect-ratio:24/5;z-index:-1;pointer-events:none!important;
+        background:var(--season-panorama) center/contain no-repeat!important;
+        mask-image:linear-gradient(90deg,#000 36%,transparent 51%)!important
+      }
+      &::after {left:auto!important;right:0!important;mask-image:linear-gradient(-90deg,#000 36%,transparent 51%)!important}
+      &:has(>.pc-panorama:empty)::before {mask-image:none!important}
+      &:has(>.pc-panorama:empty)::after {display:none!important}
+      & :is(span,i) {
+        display:block!important;position:absolute!important;pointer-events:none!important;box-sizing:border-box;
+        margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+        min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+        width:auto;height:auto
+      }
+      & .pc-panorama {inset:0 0 auto;height:var(--pc-shore);z-index:-2}
+      & .pc-landscape {
+        inset:0 auto 0 var(--ridge-left);width:var(--ridge-width);
+        background:var(--season-panorama) center 85%/auto var(--ridge-zoom) no-repeat;
+        mask-image:linear-gradient(90deg,transparent,#000 20%)
+      }
+      & .pc-landscape:nth-child(even) {
+        transform:scaleX(-1);mask-image:linear-gradient(-90deg,transparent,#000 20%)
+      }
+      & .pc-snowbank {
+        /* Fondu de deux pixels sur la rive. Le sol passe derrière le chevreuil. */
+        --pc-view:min(100cqw,calc(480cqh * var(--pc-ratio)));
+        inset:auto 0 0;height:calc(100% - var(--pc-shore) + 2px);
+        background:
+          radial-gradient(ellipse 32% 88% at 6% 74%,#effbff 12%,#aed2f5 65%,transparent 98%),
+          radial-gradient(ellipse 28% 94% at 95% 69%,#f5fbff 20%,#9cc3ed 70%,transparent 98%),
+          linear-gradient(#5387b9,#b2d9f8 34%,#d8edff 52%,#bbddfb 70%,#83abda);
+        mask-image:linear-gradient(transparent,#000 2px);
+      }
+      & .pc-snowbank > .pc-snow-foot {
+        /* La dernière ligne de la photo coupe la boule de neige de x=1456
+           à x=1568. Terminer sa courbe dans le prolongement du même éclairage. */
+        top:1.5px;right:calc(var(--pc-view) * 160 / 1728);
+        width:calc(var(--pc-view) * 112 / 1728);height:calc(var(--pc-view) * 34 / 1728 + .5px);
+        border-radius:0 0 50% 50% / 0 0 100% 100%!important;
+        background:linear-gradient(110deg,#c1dbf4,#81a5da 15%,#638bc8 40%,#3a69aa 65%,#104980 92%,#5479aa);
+        box-shadow:1px 2px 2px -1px #193e79ad,inset 0 -1px 1px #18396552;
+      }
+      & .pc-aurora {
+        inset:-25% 12% 37%;mask-image:radial-gradient(ellipse,#000,transparent 73%);
+        background:repeating-linear-gradient(109deg,transparent 0 6%,#4bdfb640 9%,#91fcda70 10%,transparent 17%);
+        animation:pc-aurora 11s ease-in-out infinite alternate;
+      }
+      & .pc-sleigh {
+        inset:5% auto auto 0;height:37%;aspect-ratio:440/194;
+        background:url('./assets/themes/scenes-3000/sleigh.webp') center/contain no-repeat;
+        filter:drop-shadow(0 1px 1px #9bd6f794);left:42%;
+        animation:pc-sleigh 19s linear -8s infinite;
+      }
+      & .cdq-scenic-actor[data-actor=buck] {
+        bottom:8%;left:0;height:36.5%;aspect-ratio:302/270;
+        filter:drop-shadow(0 1px 1px #293756a6)
+      }
+      & .cdq-buck-leg,& .cdq-buck-body,& .cdq-buck-head,& .cdq-bat-wings {inset:0}
+      & .cdq-buck-body,& .cdq-buck-head {background:url('./assets/themes/scenes-3000/buck.webp') center/100% 100% no-repeat}
+      .cdq-buck-body{clip-path:polygon(0 0,62% 0,62% 37%,75% 54%,65% 69%,48% 66%,27% 71%,10% 69%,0 78%)}
+.cdq-buck-head{clip-path:polygon(60% 0,100% 0,100% 64%,75% 57%,60% 38%);transform-origin:67% 45%;transform:rotate(var(--graze,0deg))}
+.bat-left,.bat-right,.bat-body{inset:0;background:url('./assets/themes/scenes-3000/bat.webp') center/100% 100% no-repeat}
+.cdq-bat-wings{background:none}
+.bat-left{clip-path:polygon(0 0,51% 0,46% 47%,41% 72%,39% 100%,0 100%);transform-origin:45% 58%;transform:rotate(var(--wing-rise)) scaleX(var(--wing-reach))}
+.bat-right{clip-path:polygon(61% 0,100% 0,100% 100%,49% 100%,54% 73%,58% 57%);transform-origin:56% 62%;transform:rotate(calc(0deg - var(--wing-rise))) scaleX(var(--wing-reach))}
+.bat-body{clip-path:polygon(44% 31%,57% 40%,66% 34%,59% 66%,50% 87%,38% 100%,32% 85%,40% 66%)}
+.cdq-scenic-actor[data-actor=buck] .cdq-buck-leg{clip-path:none;background:none;transform-origin:var(--joint)}
+.cdq-buck-leg>i{inset:0;background:url('./assets/themes/scenes-3000/buck.webp') center/100% 100% no-repeat}
+.buck-upper{clip-path:var(--upper)}.buck-lower{clip-path:var(--lower);transform-origin:var(--knee)}
+.cdq-buck-leg:nth-child(2){--joint:15.6% 63.3%;--knee:7% 77%;--upper:polygon(7% 61%,18% 63%,12% 77%,7% 81%,4% 80%);--lower:polygon(4% 75%,11% 75%,7% 88%,7% 100%,0 100%,0 94%)}
+.cdq-buck-leg:nth-child(3){--joint:21.9% 63.3%;--knee:14.2% 77%;--upper:polygon(14% 60%,30% 63%,20% 74%,17% 81%,11% 80%,10% 74%);--lower:polygon(11% 75%,18% 75%,20% 87%,29% 100%,20% 100%,15% 88%)}
+.cdq-buck-leg:nth-child(4){--joint:52.6% 63.3%;--knee:52.3% 77.8%;--upper:polygon(48% 60%,55% 60%,55% 81%,49% 81%);--lower:polygon(49% 76%,55% 76%,53% 93%,57% 100%,47% 100%)}
+.cdq-buck-leg:nth-child(5){--joint:58.9% 63.3%;--knee:58.9% 79.6%;--upper:polygon(53% 59%,65% 59%,61% 72%,61% 82%,55% 82%);--lower:polygon(55% 77%,61% 77%,61% 91%,66% 100%,58% 100%,55% 92%)}
+
+      & .pc-snow {
+        inset:-112px -72px 0;
+        background:radial-gradient(circle at 21px 7px,#fff 0 1px,transparent 1.4px),
+          radial-gradient(circle at 131px 72px,#f6feffdf .8px,transparent 1.6px),
+          radial-gradient(circle at 73px 43px,#f7fdffdf .6px,transparent 1.1px);
+        background-size:147px 112px;animation:pc-snow 6s linear infinite;
+      }
+      & .pc-near {
+        background:radial-gradient(circle at 11px 39px,#fff9 1.3px,transparent 2px),
+          radial-gradient(circle at 98px 93px,#ffffffdc 1px,transparent 1.6px);
+        background-size:123px 112px;animation:pc-snow 3.9s linear -1s infinite;
+        opacity:.62;transition:opacity .35s
+      }
+      &:hover .pc-near {opacity:1}
+      & .pc-ice {
+        inset:0;box-shadow:inset 0 4px 6px -4px #e6faff,inset 0 -3px 3px -2px #d5f5ffae;
+        background:linear-gradient(180deg,#d4e8f571,transparent 6%)
+      }
+      & .pc-ice::before,& .pc-ice::after {
+        content:'';position:absolute;inset:-1px auto auto 0;width:100%;height:100%;
+        background:var(--pc-prisms) 10% bottom/auto 24% no-repeat,
+          var(--pc-prisms) 22% bottom/auto 15% no-repeat,
+          var(--pc-prisms) 34% bottom/auto 9% no-repeat,
+          var(--pc-prisms) 43% bottom/auto 13% no-repeat,
+          var(--pc-prisms) 48% bottom/auto 7% no-repeat;
+        transform:scaleY(-1);opacity:.93
+      }
+      & .pc-ice::after {height:86%;transform:scale(-1);background-position:2% bottom,17% bottom,27% bottom,38% bottom,47% bottom}
+      & .pc-bat {inset:0 auto auto 0;height:22%;aspect-ratio:440/229;filter:drop-shadow(0 .4px .55px #ffc67299)}
+      & .pc-spider {
+        top:7%;right:12%;height:24%;aspect-ratio:390/270;
+        background:url('./assets/themes/scenes-3000/spider.webp') center/contain no-repeat;
+        animation:pc-spider 5.4s ease-in-out infinite alternate;filter:drop-shadow(0 .4px .6px #c7dcff)
+      }
+      & .pc-spider::before {
+        content:'';position:absolute;left:50%;bottom:83%;height:350%;width:1px;background:#d3ddee9e
+      }
+      & .pc-ghost {
+        bottom:11%;left:25%;height:38%;aspect-ratio:1;opacity:.65;
+        background:url('./assets/themes/scenes-3000/apparitions.webp') left center/300% 100% no-repeat;
+        animation:pc-ghost 18s ease-in-out infinite alternate;transition:filter .4s
+      }
+      &:hover .pc-ghost {filter:brightness(1.5)}
+      &:not([data-running]) * {animation-play-state:paused!important}
+      @media (prefers-reduced-motion:reduce) {
+        & * {animation:none!important;transition:none!important}
+      }
+    }
+    &[data-cdq-pc-scene=christmas] body {
+      & #companyMenu #companyList > button#cdqCloseClient3013 {
+        display:flex!important;justify-content:center!important;align-items:center!important;
+        min-height:42px!important;padding:10px 12px!important;box-sizing:border-box!important;
+        width:100%!important;border-radius:6px!important;font-size:14px!important;
+        color:var(--skin-label,var(--cdq-ink,#fff))!important;-webkit-text-fill-color:currentColor!important;
+        &:is(:hover,:focus-visible) {background:var(--cdq-selected,#133c82)!important;outline:2px solid #50acff;outline-offset:-3px}
+      }
+      /* À l’accueil, la scène occupe aussi l’ancienne rangée du titre.
+         Sa hauteur totale et celle de la zone de travail ne changent pas.
+         Le sélecteur de compagnie propose déjà la fermeture du dossier.
+         Le raccourci clavier retrouve sa rangée dès qu’il reçoit le focus. */
+      & #cdqPcHomeHeading:has(>.cdq-pc-season-scene) {
+        & > .cdq-pc-home-title {
+          position:absolute!important;inset:100% auto auto 0!important;
+          width:1px!important;height:1px!important;overflow:hidden!important;
+          clip-path:inset(50%)!important;pointer-events:none!important
+        }
+        &:not(:has(>[data-pc-clear-client]:focus-visible)) {
+          padding:0!important;
+          &::before {display:none!important}
+          & > .cdq-pc-season-scene {height:100%!important}
+          & > [data-pc-clear-client] {
+            position:absolute!important;inset:100% 0 auto auto!important;
+            clip-path:inset(50%)!important;pointer-events:none!important
+          }
+        }
+      }
+      & :is(.bottom-nav,.container,.cdq-workspace-body,.cdq-im-body,.cdq-invoice-shell,.cdq-cal-body,.deadline-body,.cdq-settings-panel) {
+        box-shadow:inset 0 2px #d4f4ffbd,inset 0 6px 7px -4px #84cbf8aa,inset 0 -2px 3px -2px #86dfff99!important
+      }
+      /* Les éclats suivent le bord du cadre et le haut du dessin. Ne jamais
+         remplacer le fond du thème, le libellé, la coche ou la zone de clic. */
+      & :is(.bottom-nav,.container)::after {
+        content:''!important;display:block!important;position:absolute!important;
+        inset:0 4px auto!important;height:clamp(8px,1.5vh,14px)!important;
+        background:var(--pc-prisms) 7% bottom/auto 100% no-repeat,
+          var(--pc-prisms) 16% bottom/auto 55% no-repeat,
+          var(--pc-prisms) 73% bottom/auto 65% no-repeat,
+          var(--pc-prisms) 95% bottom/auto 94% no-repeat!important;
+        transform:scaleY(-1)!important;pointer-events:none!important;z-index:2
+      }
+    }
+    &[data-cdq-pc-scene=halloween] body .bottom-nav>button>.cdq-season-corner {
+      inset:2px 3px auto auto!important;
+      width:min(18%,18px)!important;height:11px!important;opacity:.82!important
+    }
+  }
+  @keyframes pc-aurora {
+    from {transform:translateX(-5%) skewY(-4deg) scaleY(.89);opacity:.55}
+    to {transform:translateX(5%) skewY(3deg) scaleY(1.1);opacity:1}
+  }
+  @keyframes pc-sleigh {
+    0% {left:0;transform:translate(-100%,6%)}
+    24% {top:8%}46% {top:1%}72% {top:10%}
+    100% {left:100%;transform:translate(0,0)}
+  }
+  @keyframes pc-snow {to {transform:translateY(112px)}}
+  @keyframes pc-spider {to {transform:translateY(185%) rotate(4deg)}}
+  @keyframes pc-ghost {
+    from {left:15%;transform:translateY(-14%);opacity:.28}
+    50% {transform:translateY(4%);opacity:.95}
+    to {left:78%;transform:translateY(-28%);opacity:.57}
+  }
+ }
+}
+
+/* Dossiers, PC et Android. Seule la ligne reçoit le fond « Lignes et dossiers ».
+   Ne pas traverser le volet d'actions par glissement. */
+@layer cdqSkins {
+  @media screen and (forced-colors:none) {
+    html:root #cdqDrivePageV2638 .cdq-workspace-row {
+      & > :is(.open,.pin), & > .open :is(span,strong,small,svg,img) {
+        background:transparent!important;
+        border-color:transparent!important;
+        box-shadow:none!important;
+      }
+      & > .open {min-width:0!important}
+      & > .open > span {min-width:0!important;overflow-wrap:anywhere!important}
+      & > :is(.open,.pin):focus-visible {
+        outline:2px solid currentColor!important;
+        outline-offset:-2px!important;
+      }
+      & > .pin[aria-pressed=true] {
+        position:relative!important;
+        color:var(--skin-accent,var(--cdq-accent))!important;
+        -webkit-text-fill-color:currentColor!important;
+        /* L'atlas remplace les étoiles vide et pleine par un même dessin.
+           La coche reste lisible sur les deux fonds, même sans couleur. */
+        &::before, &::after {
+          content:""!important;position:absolute!important;pointer-events:none;
+          box-sizing:border-box!important;
+        }
+        &::before {
+          right:1px;bottom:1px;width:16px;height:16px;
+          border:1px solid #102036!important;border-radius:50%!important;
+          background:#ffcd54!important;
+        }
+        &::after {
+          right:5px;bottom:7px;width:8px;height:5px;
+          border:solid #081427!important;border-width:0 0 2px 2px!important;
+          transform:rotate(-45deg)!important;
+        }
+      }
+    }
+    html:root[data-cdq-skin] #cdqDrivePageV2638 {
+      /* Sur téléphone l'icône, le champ et Actualiser partagent un seul fond. */
+      & .cdq-drive-search-row {
+        background:var(--skin-search)!important;
+        border-color:var(--skin-line)!important;
+      }
+      & .cdq-drive-search-row > :is(input,button) {
+        background:transparent!important;box-shadow:none!important;
+      }
+      & .cdq-drive-search-row:focus-within {
+        outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important;
+      }
+      & .cdq-drive-search-row > input:focus-visible {outline:none!important}
+      & .cdq-drive-search-row > button:focus-visible {
+        outline:2px solid currentColor!important;outline-offset:-4px!important;
+      }
+      /* Actualiser reste dans le champ sur téléphone. Seul le bouton
+         réagit au doigt, sans teinter la recherche ni déplacer son texte. */
+      & .cdq-drive-search-row > button[data-drive-refresh] {
+        border-radius:10px!important;
+        @media (hover:hover) {
+          &:enabled:hover {box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important}
+        }
+        &:enabled:active {
+          box-shadow:inset 0 0 0 2px var(--skin-mark),inset 0 0 0 100vmax #2675de55!important;
+        }
+      }
+      & .cdq-drive-toolbar > button[data-drive-favorites][aria-pressed=true]:enabled:active {
+        box-shadow:inset 3px 0 var(--skin-mark),inset 0 0 0 100vmax #2675de55!important;
+      }
+      & .cdq-drive-toolbar > button[data-drive-back]:disabled {
+        opacity:.66!important;border-style:dashed!important;
+      }
+      & .cdq-workspace-crumbs:not(.cdq-pc-trail) > button[aria-current=page] {
+        background:var(--skin-select)!important;color:var(--skin-ink)!important;
+        box-shadow:inset 3px 0 var(--skin-mark)!important;
+      }
+    }
+    html:root[data-cdq-skin=bmw][data-cdq-icon-style=metal-music] #cdqDrivePageV2638 .cdq-drive-action-icon:has(> [data-cdq-drive-bmw]) {
+      & > :not([data-cdq-drive-bmw]) {display:none!important}
+      & > [data-cdq-drive-bmw] {
+        display:block!important;width:100%!important;height:100%!important;
+        background-position:center!important;background-repeat:no-repeat!important;
+        background-size:contain!important;
+      }
+    }
+    html:root #cdqDrivePageV2638 svg[data-cdq-drive-art] {
+      filter:none!important;box-shadow:none!important;background:none!important;
+    }
+    /* Compenser les marges transparentes de l'image HD du jeu métal.
+       Le cadre du bouton, le menu Accueil et les autres jeux restent intacts. */
+    html:root[data-cdq-icon-style=metal-music] #cdqDrivePageV2638
+      [data-drive-root] svg[data-hd-artwork-v2963=home] > image {
+      transform-box:fill-box!important;
+      transform-origin:center!important;
+      transform:translate(.35%,1.7%) scale(1.10)!important;
+    }
+  }
+
+  /* La largeur disponible exclut le menu latéral et le défilement. Sur
+     téléphone, Actualiser reste dans le champ de recherche. */
+  @media screen {
+    html:root #cdqDrivePageV2638 {
+      & .cdq-workspace-body {container:cdqDriveWidth / inline-size}
+      & .cdq-drive-toolbar, & .cdq-drive-search-row {
+        --drive-art:clamp(32px,8.5cqi,36px);
+      }
+      & .cdq-drive-toolbar:not(.cdq-drive-search-row + .cdq-drive-toolbar) {
+        --drive-art:clamp(28px,calc(36px * var(--cdq-pc-icon,1)),42px);
+      }
+      & .cdq-workspace-crumbs:not(.cdq-pc-trail):not([hidden]) {
+        flex-wrap:wrap!important;align-items:center!important;
+        max-height:max(126px,32dvh);overflow-y:auto!important;
+        overflow-x:hidden!important;overscroll-behavior:contain;
+        box-sizing:border-box!important;
+      }
+      & .cdq-workspace-crumbs:not(.cdq-pc-trail) > button + button {
+        position:relative!important;overflow:visible!important;margin-inline-start:16px!important;
+        max-width:calc(100% - 16px)!important;box-sizing:border-box!important;
+        overflow-wrap:anywhere!important;white-space:normal!important;
+        &::before {
+          content:"";position:absolute;pointer-events:none;left:-16px;top:50%;
+          width:6px;height:6px;border:solid var(--skin-ink,currentColor);
+          border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg);
+        }
+      }
+      & .cdq-workspace-crumbs:not(.cdq-pc-trail) > button {min-height:44px!important}
+      @container cdqDriveWidth (max-width:335px) {
+        & .cdq-drive-search-row {
+          grid-template-columns:22px minmax(0,1fr) 48px!important;
+          padding-inline:6px 1px!important;gap:4px!important;
+        }
+        & .cdq-drive-search-row > input::placeholder {font-size:14px!important}
+      }
+      & .cdq-drive-toolbar {
+        display:grid!important;
+        grid-template-columns:repeat(4,minmax(0,1fr))!important;
+        gap:clamp(8px,1.6cqi,14px)!important;
+        align-items:stretch!important;
+        width:100%!important;
+        padding:0!important;
+      }
+      & .cdq-drive-search-row + .cdq-drive-toolbar {
+        grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      }
+      & .cdq-drive-toolbar > button {
+        display:flex!important;
+        align-items:center!important;
+        justify-content:center!important;
+        flex-flow:row nowrap!important;
+        gap:clamp(10px,1.1cqi,13px)!important;
+        margin:0!important;
+        box-sizing:border-box!important;
+        padding:8px 12px!important;
+        width:100%!important;
+        min-width:0!important;
+        height:auto!important;
+        min-height:52px!important;
+        line-height:1.2!important;
+        text-align:center!important;
+        white-space:normal!important;
+        overflow-wrap:anywhere!important;
+      }
+      & :is(.cdq-drive-toolbar,.cdq-drive-search-row) :is(.cdq-drive-action-icon,.cdq-drive-action-icon > svg) {
+        display:block!important;
+        flex:none!important;
+        width:var(--drive-art)!important;
+        height:var(--drive-art)!important;
+        margin:0!important;
+        padding:0!important;
+      }
+      @container cdqDriveWidth (max-width:760px) {
+        & .cdq-drive-toolbar > button {
+          flex-direction:column!important;
+          gap:5px!important;
+          padding:7px 5px!important;
+        }
+      }
+      @container cdqDriveWidth (max-width:500px) {
+        & .cdq-drive-toolbar:not(.cdq-drive-search-row + .cdq-drive-toolbar) {
+          grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        }
+      }
+    }
+  }
+}
+
+/* Le conteneur de bannière existant fixe sa géométrie et ses arrondis. */
+canvas.cdq-bmw-canvas {
+  display:block !important;
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:inherit;
+  background:#000 !important;
+  pointer-events:none !important;
+  user-select:none;
+}
+
+@layer cdqSeasonalArt {
+ @media screen and (forced-colors:none) {
+  [data-skin-choice="bmw"] .skin-chips img {
+    display:block!important;width:56px!important;height:22px!important;object-fit:contain;
+    background:#000!important;border-radius:4px;
+  }
+  html:root[data-cdq-skin="bmw"]:not(.cdq-desktop-v2676) #appHeader:has(>.cdq-bmw-canvas) {
+    position:relative!important;isolation:isolate;overflow:hidden!important;background:#000!important;
+    /* Le tracé de découpe Android appartient au SVG. Le masquer par
+       visibility faisait aussi disparaître toute la zone de dessin. */
+    & > .cdq-bmw-canvas {z-index:5!important;opacity:1!important;visibility:visible!important}
+    & > .header-metal-banner{visibility:hidden!important}
+    & > .cdq-material-header-frame{visibility:visible!important;opacity:0!important}
+    &::before,&::after {content:none!important}
+  }
+  html:root[data-cdq-skin="bmw"]:not(.cdq-desktop-v2676) body
+    :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > button >
+    :is(span,div):first-child:not(:last-child,[data-cdq-photo-icon-v2690]){
+    display:block!important;position:relative!important;inset:auto!important;
+    width:var(--tile-icon09,34px)!important;height:var(--tile-icon09,34px)!important;
+    min-width:0!important;max-width:var(--tile-icon09,34px)!important;
+    flex:0 0 var(--tile-icon09,34px)!important;transform:none!important;
+  }
+  html:root.cdq-desktop-v2676[data-cdq-skin="bmw"] #cdqPcAccount::before {
+    content:"BMW";pointer-events:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+    color:#b6c8e1;font:600 12px/16px Arial,sans-serif;letter-spacing:3px;text-align:center;
+    width:68%;background:linear-gradient(90deg,transparent,#34577e 22%,transparent 23% 77%,#34577e 78%,transparent) center/100% 1px no-repeat;
+  }
+ }
+}
+
+
+/* Le reflet est calculé sur l'alpha du dessin, sans ajout de pixels dans la zone de clic. */
+@layer cdqSeasonalArt {
+ @media screen {
+  html:root:is([data-cdq-pc-scene=christmas],[data-cdq-season=christmas]) {
+   & :is(.cdq-season-corner,.cdq-christmas-snowcap,.cdq-christmas-image-snow-2991,
+     .cdq-christmas-sprite-snow-2991,[data-cdq-christmas-overlay]) {
+     display:none!important
+   }
+   &.cdq-desktop-v2676 :is(.bottom-nav>button,#cdqPcHomeControls button,.cdq-compact-row,
+     .deadline-head,[data-cdq-heading-layout-v2675],.cdq-workspace-page .folder-header) {
+     background-image:none!important
+   }
+   & body :is(.bottom-nav,#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden])
+      >:is(.cdq-secondary-icon-v2710,.cdq-icon-host-v2514,.cdq-workspace-icon,.cdq-action-art-v2655,
+           .cdq-pc-settings-art-v2871,svg,img,span):first-child,
+   & body :is([data-cdq-heading-icon-v2675],.cdq-material-client-icon,.cdq-personal-folder-icon,
+       .cdq-drive-action-icon,#cdqCreateClientV2640>.cdq-secondary-icon-v2710) {
+     --cdq-ice-art:none;
+     @media (forced-colors:none) {
+      --cdq-ice-art:brightness(1.09) saturate(.92)
+        drop-shadow(0 -.85px .23px #dcf8fff5) drop-shadow(0 .65px .48px #51c9ffd4);
+     }
+     filter:var(--cdq-ice-art)!important;
+     & :is(svg,img){filter:none!important}
+   }
+  }
+ }
+}
+/* Cadres de mêmes proportions, exempts des restes de lettres et de traits de l'ancien décor. */
+@media screen {
+ html.cdq-mobile-layout[data-cdq-season=christmas] body
+ :is(#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028) {
+   --cdq-approved-frame:url('./assets/themes/home-3003/offline.webp')!important;
+ }
+ html.cdq-mobile-layout[data-cdq-season=christmas] body
+ #cdqClientActionsV2640>:is([data-client-folder],[data-client-report]) {
+   --cdq-approved-frame:url('./assets/themes/home-3003/list.webp')!important;
+ }
+}

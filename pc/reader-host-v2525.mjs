@@ -1,3 +1,4 @@
+import {contexteBris3013,actionBris3013} from './bris-3013-host.mjs';
 import {captureSavedCalibration,retainSavedCalibration,calibrationSavedFileId} from './calibration-save-v2784.mjs';
 import {createReaderSaveProgressV2758} from './reader-save-progress-v2758.mjs';
 import {reportContextV2754,reportFieldsV2754} from './report-engine-client-v2754.mjs';
@@ -8,7 +9,7 @@ import {createBundledOpeningV2753} from './reader-bundled-opening-v2753.mjs';
 import {validatedReaderStaticArtworkV2753} from './reader-static-artwork-binding-v2753.mjs';
 
 // Filled only by the final package builder; source checkouts use worker OPEN.
-const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"30.09-pc-terrain","manifestSha256":"c9a88cbce53bb9fde4fe75a9f778955bcb79b640f7fae883cb6ea131b833e0fd","normalizerSha256":"c6c180c95f6708f545451785e8e2b7c0799f105a326f6a737414586305199d21"});
+const BUNDLED_OPENING_PIN_V2753=Object.freeze({"build":"30.09-pc-terrain-bleu-09-prive","manifestSha256":"34c6fc722efd63643a20269629f9d086749ee2ac7d99e6feae1859f47f5c957c","normalizerSha256":"f5472be7d75b6f3b823bb26884097b2c96ccb2c7972cead41aa88152228525bf"});
 const bundledOpeningV2753=createBundledOpeningV2753({pin:BUNDLED_OPENING_PIN_V2753});
 
 let active=null;
@@ -106,6 +107,7 @@ async function openReaderInternal(data,context){
     await active.requestClose();
     guardContext();
   }
+  let bris3013=null,brisPending3013=false,brisArchived3013=false;
   const technicianSourceV2767=data.workspaceSource||window.selectorWindow||document.getElementById('app')?.contentWindow;
   const workspaceContextV2767=()=>{try{return technicianSourceV2767?.cdqReaderWorkspaceV2767?.()||null;}catch{return null;}};
   const technicianContextV2767=()=>{try{return technicianSourceV2767?.cdqTechniciansV2767?.()||null;}catch{return null;}};
@@ -116,7 +118,7 @@ async function openReaderInternal(data,context){
   const {work,workEpoch}=context,route=readerRouteV2730(data,sourceBlob);
   const pdfPreparation=(async()=>{
     const derived=await bundledOpeningV2753.prepare(sourceBlob,{epoch:workEpoch??0,getEpoch:()=>work?.stats().epoch??0,checkCurrent:guardContext,fetchBudgetMs:1000,requireEdition:true});guardContext();
-    if(derived)return {blob:derived.blob,preparedVersion:2730,normalized:true};
+    if(derived)return {blob:derived.blob,preparedVersion:2730,normalized:true,sourceSha256:derived.sourceSha256,normalizedSha256:derived.normalizedSha256};
     if(data.readerPreparedVersion===2730)return {blob:sourceBlob,preparedVersion:2730};
     // Only the packaged catalog can establish missing local provenance. A
     // remote name, revision or metadata flag never substitutes for these bytes.
@@ -259,9 +261,28 @@ async function openReaderInternal(data,context){
       if(!guard&&!window.BalanceCDQNative&&!/BalanceCDQAndroid\//i.test(navigator.userAgent)){history.pushState({cdqReader:marker},'',location.href);guard=true;window.addEventListener('popstate',pop);}
       const result=pdfPreparation?await pdfPreparation:null;if(closed)return;if(result?.error){openingFailed(result.error);return;}
       if(!valid()){openingFailed(Error('Le compte ou l’accès Drive a changé.'));return;}
-      tell({type:'CDQ_READER_OPEN',readerRequestId:marker,readerPhaseV2757:data.readerPhaseV2757||0,saveProgressOwnerV2758:data.saveProgressOwnerV2758,blob:sourceBlob,preparedBlob:result?.blob,readerPreparedVersion:result?.preparedVersion===2730?2730:undefined,readerNormalizedV2730:result?.normalized===true,preparedEpoch:workEpoch,staticArtworkV2753:result?.staticArtworkV2753,resumeContextV2767:(()=>{const c=workspaceContextV2767();return c?.ready?{owner:c.owner,sessionId:c.sessionId,clientId:data.reportEngineV2754?.clientId||data.editCopyV2756?.destination?.clientId||c.clientId,fileId:String(data.fileId||''),localCopy:!!data.editCopyV2756,revision:JSON.stringify([data.reportEngineV2754?.reportId||'',data.reportEngineV2754?.baseRevision??null,data.sourceRevisionV2767||''])}:null;})(),techniciansV2767:technicianContextV2767(),initialValues:data.initialValues,modeleId:data.modeleId,reportEngineV2754:data.reportEngineV2754,reportEngineImportV2754:typeof data.onSaveSnapshot==='function'?data.reportEngineImportV2754:null,reportSnapshotV2754:data.reportSnapshotV2754,name:data.name,theme:data.theme,fileId:data.onSave||data.onSaveSnapshot?String(data.fileId||'local-copy'):'',readOnly:!!data.readOnly,autoReportName:data.autoReportName===true,desktop:!!data.workspaceSource?.document.documentElement.classList.contains('cdq-desktop-v2676')});
+      try{bris3013=contexteBris3013(data,result,workspaceContextV2767(),technicianContextV2767())}
+      catch(error){openingFailed(error);return;}
+      tell({type:'CDQ_READER_OPEN',readerRequestId:marker,bris3013,readerPhaseV2757:data.readerPhaseV2757||0,saveProgressOwnerV2758:data.saveProgressOwnerV2758,blob:sourceBlob,preparedBlob:result?.blob,readerPreparedVersion:result?.preparedVersion===2730?2730:undefined,readerNormalizedV2730:result?.normalized===true,preparedEpoch:workEpoch,staticArtworkV2753:result?.staticArtworkV2753,resumeContextV2767:(()=>{const c=workspaceContextV2767();return c?.ready?{owner:c.owner,sessionId:c.sessionId,clientId:data.reportEngineV2754?.clientId||data.editCopyV2756?.destination?.clientId||c.clientId,fileId:String(data.fileId||''),localCopy:!!data.editCopyV2756,revision:JSON.stringify([data.reportEngineV2754?.reportId||'',data.reportEngineV2754?.baseRevision??null,data.sourceRevisionV2767||''])}:null;})(),techniciansV2767:technicianContextV2767(),initialValues:data.initialValues,modeleId:data.modeleId,reportEngineV2754:data.reportEngineV2754,reportEngineImportV2754:typeof data.onSaveSnapshot==='function'?data.reportEngineImportV2754:null,reportSnapshotV2754:data.reportSnapshotV2754,name:data.name,theme:data.theme,fileId:data.onSave||data.onSaveSnapshot?String(data.fileId||'local-copy'):'',readOnly:!!data.readOnly,autoReportName:data.autoReportName===true,desktop:!!data.workspaceSource?.document.documentElement.classList.contains('cdq-desktop-v2676')});
     }
     if(m.type==='CDQ_READER_OPENED'&&m.readerRequestId===marker){opened=true;clearTimeout(timer);if(pendingTechnicianDirectory)techniciansChangedV2767();if(data.reportEngineImportV2754&&m.reportEngineV2754){const imported=reportContextV2754(m.reportEngineV2754),candidate=data.reportEngineImportV2754;if(imported&&imported.reportId===candidate.reportId&&imported.fileId===candidate.fileId&&imported.clientId===candidate.clientId&&imported.destinationId===candidate.destinationId)data.reportEngineV2754=imported;}data.onOpened?.({reportEngineV2754:data.reportEngineV2754});if(prefillValues)tell({type:'CDQ_READER_PREFILL_V2642',fileId:String(data.fileId||''),values:prefillValues});if(pendingClose)requestClose();prepareSecondEngineV2731(handle,frame,valid);}
+    if(m.type==='CDQ_READER_BRIS_3013'&&opened&&m.readerRequestId===marker&&bris3013){
+      const response={type:'CDQ_READER_BRIS_RESULT_3013',readerRequestId:marker,requestId:m.requestId};
+      try{
+        if(m.action==='begin'||m.action==='read')brisPending3013=true;
+        const result=await actionBris3013(bris3013,m,technicianSourceV2767,()=>!closed&&opened&&valid());
+        const record=m.action==='archive'?result.record:m.action==='read'?result.draft?.record:null;
+        if(record?.saved&&record.completed&&record.driveId&&record.driveRevision)brisArchived3013=true;
+        if(m.action==='finish'&&result.ok===true)brisPending3013=false;
+        tell({...response,result});
+      }catch(error){if(!closed)tell({...response,error:error.message||'Reconnexion au dossier nécessaire.'})}
+      return;
+    }
+    if(brisPending3013&&(m.type==='CDQ_READER_CLOSE'||m.type==='CDQ_READER_DISCARD'||!brisArchived3013&&
+      ['CDQ_READER_SAVE_SNAPSHOT_V2754','CDQ_READER_SAVE'].includes(m.type))){
+      if(m.requestId)tell({type:'CDQ_READER_SAVED',requestId:m.requestId,ok:false,error:'Terminez le bris de sceau.'});
+      return;
+    }
     if(m.type==='CDQ_READER_CLOSE')close(m.reusable===true);
     if(m.type==='CDQ_READER_EQUIPMENT_EDIT_V2746'){equipmentGateV2746.accept(m);return;}
     if(m.type==='CDQ_READER_CLOSE_CANCELLED_V2640'){data.workspaceSource?.cdqWorkspaceV2638?.readerCancelled();for(const waiter of closeWaiters){clearTimeout(waiter.timer);waiter.reject(Error('Le rapport courant reste ouvert. Enregistrez-le ou fermez-le avant d’ouvrir le suivant.'));}closeWaiters=[];}

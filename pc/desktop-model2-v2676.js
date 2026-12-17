@@ -5,7 +5,9 @@
   const $=s=>document.querySelector(s),all=(s,scope=document)=>[...scope.querySelectorAll(s)];
 
   let queued=false,menu=null,menuOwner=null,menuButtons=[];
-  function closeMenu(focus=false){if(!menu)return;const owner=menuOwner;for(const [button,parent]of menuButtons){button.removeAttribute('role');if(parent.isConnected)parent.append(button);}menuButtons=[];menu.remove();menu=null;menuOwner=null;if(focus&&owner?.isConnected)owner.focus();}
+  function closeMenu(focus=false){
+    if(!menu){window.cdqDesktopActionsV2797?.close(focus);return;}
+    const owner=menuOwner;for(const [button,parent]of menuButtons){button.removeAttribute('role');if(parent.isConnected)parent.append(button);}menuButtons=[];menu.remove();menu=null;menuOwner=null;if(focus&&owner?.isConnected)owner.focus();}
   function showRowMenu(row,point){
     if(window.cdqDesktopActionsV2797)return window.cdqDesktopActionsV2797.open(row,point);
     closeMenu();const entries=[...row.querySelectorAll(':scope > .cdq-swipe-overlay > button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none');if(!entries.length)return;
@@ -152,7 +154,7 @@
     if(!account){account=document.createElement('div');account.id='cdqPcAccount';account.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29v-5a11 11 0 0 1 22 0v5"/></svg><div><strong></strong><span data-pc-online></span></div>';const nav=$('.bottom-nav');nav?.append(account);}
     const nav=$('.bottom-nav');if(nav&&account.parentElement!==nav)nav.append(account);
     const user=identity();account.title=(user.name||user.email||'Connexion CDQ')+' · PC '+root.dataset.cdqPcVersion;text(account.querySelector('strong'),user.name||user.email||'Connexion CDQ');text(account.querySelector('[data-pc-online]'),navigator.onLine?'En ligne':'Hors ligne');account.dataset.online=String(navigator.onLine);
-    let version=$('#cdqPcVersion');if(!version){version=document.createElement('div');version.id='cdqPcVersion';account.querySelector('div').append(version);}if(version.parentElement!==account.querySelector('div'))account.querySelector('div').append(version);text(version,'PC · '+root.dataset.cdqPcVersion);
+    let version=$('#cdqPcVersion');if(!version){version=document.createElement('div');version.id='cdqPcVersion';account.querySelector('div').append(version);}if(version.parentElement!==account.querySelector('div'))account.querySelector('div').append(version);text(version,'PC '+root.dataset.cdqPcVersion);
   }
   const chromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqPcHomeControls,#cdqPcHomeHeading,#filesContainer,#selectionBar,#sendArea,#message';
   const pagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay,#cdqSettingsModalV2294';
@@ -182,6 +184,8 @@
   function schedule(){chromeChangedV2724=true;queueRenderV2724();}
   function observeDesktopV2724(){
     new MutationObserver(records=>{
+      // La grille peut être reconstruite pendant que le menu est ouvert.
+      if(document.getElementById('cdqPcFileMenu')?.owner?.isConnected===false)closeMenu();
       for(const record of records){
         if(chromeMutationV2724(record))chromeChangedV2724=true;
         const row=record.target.nodeType===1?record.target.closest('#filesContainer .file-row'):record.target.parentElement?.closest('#filesContainer .file-row');
@@ -196,7 +200,7 @@
       if(chromeChangedV2724||fileRootsV2724.size)queueRenderV2724();
     }).observe(root,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['disabled','hidden','open','class','data-cdq-current','data-cdq-palette','data-workspace-route','data-cdq-workspace','data-file-date','data-file-type','data-file-name']});
   }
-  function start(){home();const company=$('#companyMenu');if(company&&window.cdqInstallCompanyChooserV2674&&!window.cdqCompanyChooserV2674)window.cdqCompanyChooserV2674=window.cdqInstallCompanyChooserV2674(company);layout();observeDesktopV2724();addEventListener('resize',()=>{closeMenu();schedule();},{passive:true});addEventListener('online',schedule);addEventListener('offline',schedule);document.addEventListener('cdq:icons-changed',schedule);addEventListener('cdq:drive-cleared-v2632',()=>closeMenu());addEventListener('cdq:access-ready',schedule);document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target))closeMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu)closeMenu(true);});}
+  function start(){home();const company=$('#companyMenu');if(company&&window.cdqInstallCompanyChooserV2674&&!window.cdqCompanyChooserV2674)window.cdqCompanyChooserV2674=window.cdqInstallCompanyChooserV2674(company);layout();observeDesktopV2724();addEventListener('resize',()=>{closeMenu();schedule();},{passive:true});addEventListener('online',schedule);addEventListener('offline',schedule);document.addEventListener('cdq:icons-changed',schedule);addEventListener('cdq:drive-cleared-v2632',()=>closeMenu());addEventListener('cdq:access-ready',schedule);document.addEventListener('pointerdown',e=>{if(e.button!==3&&menu&&!menu.contains(e.target))closeMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu)closeMenu(true);});}
   function positionReader(frame){
     const {left,top,bottom}=layout();
     set(frame,{position:'fixed',top:top+'px',left:left+'px',right:bottom+'px',bottom:bottom+'px',width:Math.max(0,innerWidth-left-bottom)+'px',height:Math.max(0,innerHeight-top-bottom)+'px','z-index':'2800'});

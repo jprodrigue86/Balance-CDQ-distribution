@@ -9,7 +9,8 @@
   const labels=['Accueil','Dossier','Calibration','Calcul','Inventaire','Catalogue','Factures','Opportunités','Corbeille'];
   const paints=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const domReady=document.readyState==='loading'?new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})):Promise.resolve();
-  const decoded=new Map();let preparing,preparingScope,completedGeneration,completedScope;
+  const STALE=Symbol(),ART_TIMEOUT=Symbol(),FONT_ERROR=Symbol();
+  let current,latest;
   const homeScope=()=>cdqAccessState+'|'+(window.cdqDriveEntryV2632?.status?.()||'pending')+'|'+(window.cdqDriveEntryV2632?.canRead()===true?String(typeof utilisateurCourantEmail==='undefined'?'':utilisateurCourantEmail).trim().toLowerCase()+'|'+String(typeof utilisateurCourantRole==='undefined'?'':utilisateurCourantRole):'locked');
   function visible(el){if(!el)return false;const s=getComputedStyle(el),r=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity||1)>0&&r.width>0&&r.height>0;}
   function controls(){return [...document.querySelectorAll('#appHeader,#cdqTopActionsV2204,.bottom-nav')];}
@@ -20,15 +21,58 @@
       if(node.dataset.cdqArtSrcV2685)found.add(node.dataset.cdqArtSrcV2685);
       for(const pseudo of [null,'::before','::after']){
         const style=getComputedStyle(node,pseudo);
-        for(const value of [style.backgroundImage,style.maskImage])for(const match of value.matchAll(/url\(["']?([^"')]+)["']?\)/g))found.add(new URL(match[1],location.href).href);
+        for(const value of new Set([style.backgroundImage,style.maskImage,style.webkitMaskImage].filter(v=>typeof v==='string')))for(const match of value.matchAll(/url\(["']?([^"')]+)["']?\)/g))found.add(new URL(match[1],location.href).href);
       }
     }
     return [...found];
   }
-  function decode(src){
-    if(decoded.has(src))return decoded.get(src);
-    const promise=(async()=>{const img=new Image();let timer;try{img.src=src;await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Image trop lente')),5000);})]);if(!img.naturalWidth)throw Error('Image non chargée');return true;}catch(error){document.documentElement.dataset.cdqStartupArtworkDegradedV2797='true';return false;}finally{clearTimeout(timer);}})();
-    decoded.set(src,promise);promise.catch(()=>decoded.delete(src));return promise;
+  function readScope(){
+    try{return homeScope()+'|'+pending();}catch(_){return null;}
+  }
+  function check(run){
+    if(run!==current||run.generation!==latest||run.scope!==readScope())throw STALE;
+    if(run.scope===null)throw Error('ACCESS');
+  }
+  async function retryDecode(run,load){
+    check(run);
+    try{return await load();}
+    catch(error){
+      if(error?.name!=='EncodingError')throw error;
+      check(run);
+      await paints();
+      check(run);
+      return load();
+    }
+  }
+  async function decode(run,src){
+    // A single five-second budget for both attempts, including the repaint.
+    let timer,stop;
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(ART_TIMEOUT),5000);
+      stop=()=>reject(STALE);
+      run.stops.add(stop);
+    });
+    try{
+      await Promise.race([deadline,retryDecode(run,async()=>{
+        const img=new Image();
+        img.src=src;
+        await img.decode();
+        if(!img.naturalWidth)throw Error('Image non chargée');
+      })]);
+    }finally{
+      clearTimeout(timer);
+      run.stops.delete(stop);
+    }
+  }
+  function decodeAll(run){
+    check(run);
+    run.step='ART_SCAN';
+    const sources=urls();
+    run.step='ART_DECODE';
+    return Promise.all(sources.map(src=>{
+      if(!run.decoded.has(src))run.decoded.set(src,decode(run,src));
+      return run.decoded.get(src);
+    }));
   }
   function snapshot(){
     const nav=[...document.querySelectorAll('.bottom-nav > .bottom-nav-item')];
@@ -64,24 +108,24 @@
     }).join('~')).join('##');
     return {ready,signature};
   }
-  function permissionsReady(){
-    return new Promise(resolve=>{
-      let timer,done=false;
-      const events=['cdq:access-state-v2527','cdq:access-ready','cdq:drive-ready-v2632','cdq:drive-cleared-v2632','cdq:drive-settled-v2927'];
-      const pending=()=>typeof cdqAccessState!=='undefined'&&(cdqAccessState==='pending'||cdqAccessState==='ready'&&window.cdqDriveEntryV2632?.status?.()==='pending');
-      const check=()=>{
-        clearTimeout(timer);
-        if(pending()){timer=setTimeout(check,1000);return;}
-        done=true;for(const name of events)window.removeEventListener(name,wake);resolve();
-      };
-      const wake=()=>{if(done)return;clearTimeout(timer);timer=setTimeout(check,0);};
-      for(const name of events)window.addEventListener(name,wake);
-      check();
-    });
+  const events=['cdq:access-state-v2527','cdq:access-ready','cdq:drive-ready-v2632','cdq:drive-cleared-v2632','cdq:drive-settled-v2927'];
+  const pending=()=>typeof cdqAccessState!=='undefined'&&(cdqAccessState==='pending'||cdqAccessState==='ready'&&window.cdqDriveEntryV2632?.status?.()==='pending');
+  async function permissionsReady(run){
+    while(pending()){
+      await new Promise(resolve=>{
+        const timer=setTimeout(resolve,1000);
+        run.wake=()=>{clearTimeout(timer);resolve();};
+      });
+      run.wake=null;
+      check(run);
+    }
   }
-  async function prepare(){
+  async function prepare(run){
     // DOMContentLoaded includes completion of the deferred navigation modules.
     await domReady;
+    run.step='ACCESS';
+    check(run);
+    run.step='NAV';
     if(!window.cdqWorkspaceV2638?.prepareNavigation||!window.cdqCalibrationV2565?.prepareNavigation||!window.cdqIconThemesV2514?.refresh)throw Error('Navigation indisponible');
     window.cdqWorkspaceV2638.prepareNavigation();
     window.cdqIconThemesV2514.refresh();
@@ -91,36 +135,120 @@
     // Fetch and decode the complete selected artwork while the current account
     // and its Drive access are being checked. The final barrier still verifies
     // the actual palette, labels and geometry before revealing anything.
-    const artwork=paints().then(async()=>{await window.cdqPrepareNavigationArtV2685();await Promise.all(urls().map(decode));});
-    const fonts=document.fonts?document.fonts.ready:Promise.resolve();
-    artwork.catch(()=>{});
+    check(run);
+    run.step='FONTS';
+    const fonts=Promise.resolve(document.fonts?.ready).catch(()=>{throw FONT_ERROR;});
+    run.step='ART_PREP';
+    const artwork=paints().then(async()=>{
+      await retryDecode(run,()=>window.cdqPrepareNavigationArtV2685());
+      return decodeAll(run);
+    });
     await Promise.all([artwork,fonts]);
+    check(run);
+    run.step='GEOMETRY';
     await paints();
+    check(run);
     const prepared=snapshot();
-    await permissionsReady();
+    run.step='ACCESS';
+    await permissionsReady(run);
+    check(run);
+    run.step='HOME';
     await window.cdqStartupPerformanceV2751.waitForHomeClients();
+    check(run);
     let last=prepared.ready?prepared.signature:'',started=performance.now();
     for(;;){
-      await Promise.all(urls().map(decode));
+      await decodeAll(run);
+      check(run);
+      run.step='GEOMETRY';
       await paints();
+      check(run);
+      run.step='HOME';
       await window.cdqStartupPerformanceV2751.waitForHomeClients();
+      check(run);
+      run.step='GEOMETRY';
       const state=snapshot();
-      if(!state.ready){if(performance.now()-started>10000)throw Error('Interface incomplète');last='';continue;}
-      if(state.signature===last){document.documentElement.dataset.cdqStartupReadyV2652='true';return;}
-      if(performance.now()-started>10000)throw Error('La disposition des commandes ne se stabilise pas.');
+      if(!state.ready){
+        if(performance.now()-started>10000){run.step='UI_INCOMPLETE';throw Error(run.step);}
+        last='';continue;
+      }
+      if(state.signature===last)return;
+      if(performance.now()-started>10000){run.step='UI_UNSTABLE';throw Error(run.step);}
       last=state.signature;
     }
   }
-  function wait(){
-    const scope=homeScope();
-    if(!preparing||preparingScope!==scope){preparingScope=scope;preparing=prepare().then(()=>{preparingScope=homeScope();}).catch(error=>{preparing=null;parent.postMessage({type:'CDQ_INTERFACE_FAILED_V2652',reason:error.message},location.origin);throw error;});}
-    return preparing;
+  function stop(run){
+    run.wake?.();
+    for(const cancel of run.stops)cancel();
   }
+  function reset(){
+    delete document.documentElement.dataset.cdqStartupReadyV2652;
+    delete document.documentElement.dataset.cdqStartupArtworkDegradedV2797;
+  }
+  function announce(run){
+    parent.postMessage({type:READY,generation:run.generation,state:cdqAccessState},location.origin);
+  }
+  function finish(run,ok,error){
+    // The only commit point. Never transfer a result between scopes.
+    if(run!==current||run.generation!==latest)return;
+    const scope=readScope();
+    if(error===STALE||scope!==run.scope){
+      launch(scope,run.armed);
+      return;
+    }
+    if(!ok){
+      current=null;
+      stop(run);
+      const reason=error===ART_TIMEOUT?'ART_TIMEOUT':error===FONT_ERROR?'FONTS':run.step;
+      if(reason==='ART_TIMEOUT'||reason==='ART_DECODE')document.documentElement.dataset.cdqStartupArtworkDegradedV2797='true';
+      parent.postMessage({type:'CDQ_INTERFACE_FAILED_V2652',reason,generation:run.generation,state:cdqAccessState},location.origin);
+      run.reject(Error(reason));
+      return;
+    }
+    run.ready=true;
+    document.documentElement.dataset.cdqStartupReadyV2652='true';
+    if(run.armed)announce(run);
+    run.resolve();
+  }
+  function launch(scope,armed){
+    const previous=current;
+    if(previous?.armed&&!previous.ready)armed=true;
+    const run={generation:latest,scope,armed,step:'DOM',stops:new Set(),decoded:new Map()};
+    run.promise=new Promise((resolve,reject)=>{run.resolve=resolve;run.reject=reject;});
+    current=run;
+    reset();
+    if(previous&&!previous.ready){
+      // Local waiters follow the new barrier, not the abandoned operation.
+      previous.resolve(run.promise);
+      stop(previous);
+    }
+    prepare(run).then(()=>finish(run,true),error=>finish(run,false,error));
+    return run.promise;
+  }
+  function request(armed){
+    const scope=readScope(),run=current;
+    if(!run||run.generation!==latest||run.scope!==scope)return launch(scope,armed);
+    if(armed){
+      if(run.ready)announce(run);
+      else run.armed=true;
+    }
+    return run.promise;
+  }
+  function wait(){return request(false);}
   window.cdqStartupFrameV2652={wait};
-  addEventListener('message',async event=>{
+  function accessChanged(){
+    const run=current;
+    if(!run)return;
+    const scope=readScope();
+    if(scope===run.scope){run.wake?.();return;}
+    if(run.ready){current=null;reset();return;}
+    launch(scope,run.armed);
+  }
+  for(const name of events)window.addEventListener(name,accessChanged);
+  addEventListener('message',event=>{
     if(event.source!==parent||event.origin!==location.origin||event.data?.type!==ARM)return;
     const generation=Number(event.data.generation)||0;
-    if(completedGeneration===generation&&completedScope===homeScope()){parent.postMessage({type:READY,generation,state:cdqAccessState},location.origin);return;}
-    try{await wait();completedGeneration=generation;completedScope=homeScope();parent.postMessage({type:READY,generation,state:cdqAccessState},location.origin);}catch(_){}
+    if(!Number.isFinite(generation)||(latest!==undefined&&generation<latest))return;
+    latest=generation;
+    request(true).catch(()=>{});
   });
 })();

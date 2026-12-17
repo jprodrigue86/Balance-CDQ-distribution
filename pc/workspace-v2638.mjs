@@ -15,6 +15,81 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=v=>Number(v).toLocaleString('fr-CA',{maximumFractionDigits:8});
 const GENERAL='0AOGVxTUTIJrQUk9PVA';
 const paths={calcul:'<rect x="6" y="3" width="20" height="26" rx="3"/><path d="M10 7h12v5H10zM10 17h2m4 0h2m4 0h0M10 22h2m4 0h2m4 0v3"/>',opportunities:'<path d="M4 26h24M7 23V13h5v10m4 0V9h5v14m4-9V4M19 4h6v6M7 9l7-4 4 2 7-3"/>',drive:'<path d="M3 9V6h10l3 4h13v16H3z"/>',folder:'<path d="M3 9V6h10l3 4h13v16H3z"/>',report:'<path d="M7 3h13l6 6v20H7zM20 3v6h6M11 14h11m-11 5h11m-11 5h7"/>',camera:'<path d="M3 10h6l3-5h8l3 5h6v17H3z"/><circle cx="16" cy="18" r="6"/>',gallery:'<rect x="3" y="4" width="26" height="24" rx="3"/><circle cx="22" cy="10" r="2"/><path d="M4 24l8-10 7 7 4-4 6 7"/>',file:'<path d="M7 3h13l6 6v20H7zM20 3v6h6"/>'};
+// Dossiers possède un seul jeu de commandes. Leurs gradients restent locaux
+// à chaque dessin. Racine conserve le dessin HD de la maison du thème.
+function driveActionArt(key,theme) {
+  const native=driveNativeArt(key,theme);
+  if(theme!=='metal-music'||!window.CDQBMW?.icon)return native;
+  // Les deux palettes utilisent le même réglage d'icônes. Une bascule
+  // de palette seule ne provoque donc pas un nouvel appel du résolveur.
+  const strokes={
+    back:['M2 11 10.8 3v5c6.4 0 10.5 3.4 11 12-3.4-4.9-7.1-5.4-11-5.4V19Z','M7.2 11l2-1.8m-2 1.8 2 1.8'],
+    favorite:['M12 2l3.1 6.4 7.1 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7.1-1Z','m9.7 13.8 1.5-3.2m1.5 3.2 1.5-3.2'],
+    refresh:['M3.1 10a9.1 9.1 0 0 1 16.7-2.7L21 9M20.9 14a9.1 9.1 0 0 1-16.7 2.7L3 15','M21 3.5V9h-5.5M3 20.5V15h5.5']
+  }[key];
+  const svg=key==='root'?window.CDQBMW.icon('home',64):strokes&&
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="steel" x2=".32" y2="1">
+        <stop stop-color="#a2ccfc"/><stop offset=".25" stop-color="#fff"/><stop offset=".68" stop-color="#a9bdd4"/><stop offset=".9" stop-color="#fafdff"/><stop offset="1" stop-color="#96b2ce"/>
+      </linearGradient></defs>
+      <path d="${strokes[0]}" stroke="url(#steel)"/><path d="${strokes[1]}" stroke="#5cb7ff"/>
+    </svg>`;
+  if(!svg)return native;
+  return native+`<span data-cdq-drive-bmw="${key}" hidden aria-hidden="true" style="background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(svg)}&quot;)"></span>`;
+}
+
+function driveNativeArt(key,theme) {
+  if(theme!=='metal-music' || !['back','favorite','refresh'].includes(key))
+    return workspaceIcon(key,theme);
+
+  const id='cdqDriveArt-'+key;
+  const skull=(x,y,scale,eyes)=>`
+    <g transform="translate(${x} ${y}) scale(${scale})">
+      <path d="M0-24C-14-24-23-15-22-2L-19 7Q-21 13-12 14L-10 21Q0 25 10 21L12 14Q21 13 19 7L22-2C23-15 14-24 0-24Z"
+            fill="url(#${id}-steel)" stroke="#020918" stroke-width="3.3"/>
+      <path d="M-18-6Q-14-20 0-21Q12-20 17-11Q2-17-18-6" fill="#fbfdff" opacity=".38"/>
+      <path d="M-17 2L-12 8L-18 9L-14 12L-9 12L-7 17L-10 19L-13 14L-18 13Z
+               M17 2L12 8L18 9L14 12L9 12L7 17L10 19L13 14L18 13Z" fill="#344762"/>
+      <path d="M-17-7Q-21 9-10 8Q-4 7-2-1ZM17-7Q21 9 10 8Q4 7 2-1Z
+               M0 3L-4 11L0 10L4 11Z" fill="#010711"/>
+      <path d="M-15-2L-5 1Q-14 9-15-2M15-2L5 1Q14 9 15-2" fill="${eyes}"/>
+      <path d="M-9 14Q0 17 9 14M0 15V23M-6 14L-5.5 22M6 14L5.5 22" fill="none" stroke="#081226" stroke-width="2.8"/>
+    </g>`;
+
+  let body;
+  if(key==='back') {
+    // Contour bleu mat d'un seul tenant, sans filtre lumineux ni biseau blanc.
+    body=`<path d="M5 43L45 6V26C78 25 95 48 89 86C81 65 67 57 45 60V80Z"
+                 stroke="#156dde" stroke-width="6.5" stroke-linejoin="round" fill="#0b234d"/>
+          ${skull(40,43,.96,'#45edff')}`;
+  } else if(key==='favorite') {
+    body=`<path d="M48 6L61 33L91 37L69 58L75 88L48 74L21 88L27 58L5 37L35 33Z"
+                 stroke="url(#${id}-blue)" stroke-width="6.5" stroke-linejoin="round" fill="#0a1932"/>
+          <path d="M48 15L48 48L39 35ZM80 39L48 48L68 51ZM69 80L48 48L56 72ZM27 80L48 48L30 61ZM16 39L48 48L36 38Z"
+                fill="#435c87"/>
+          ${skull(48,51,.93,'#ffc13e')}`;
+  } else {
+    const arrow='M5 44C7 10 48-9 76 16L86 6L91 38L59 34L68 25C49 7 20 20 17 44Z';
+    body=`<path d="${arrow}" fill="url(#${id}-blue)" stroke="#082962" stroke-width="2" stroke-linejoin="round"/>
+          <path d="${arrow}" transform="rotate(180 48 48)" fill="url(#${id}-blue)" stroke="#082962" stroke-width="2" stroke-linejoin="round"/>
+          ${skull(48,48,1,'#48eaff')}`;
+  }
+  return `<svg data-cdq-drive-art="${key}" viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none" stroke="none">
+    <defs>
+      <radialGradient id="${id}-steel" cx=".4" cy=".36" r=".72">
+        <stop stop-color="#fff"/><stop offset=".49" stop-color="#dbe5f1"/>
+        <stop offset=".83" stop-color="#75859c"/><stop offset="1" stop-color="#23374f"/>
+      </radialGradient>
+      ${key==='back'?'':`<linearGradient id="${id}-blue" x1="0" y1="0" x2=".7" y2=".85">
+        <stop stop-color="#0a3fba"/><stop offset=".33" stop-color="#328cff"/>
+        <stop offset=".5" stop-color="#63ceff"/><stop offset=".69" stop-color="#1353d7"/>
+        <stop offset="1" stop-color="#0b6ef6"/>
+      </linearGradient>`}
+    </defs>
+    ${body}
+  </svg>`;
+}
+
 export function workspaceIcon(key,style='current'){
   if(key==='refresh')return '<svg'+(style==='metal-music'?' data-cdq-minor-v2965="refresh"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M19.4 9.4A7.8 7.8 0 0 0 6 6.8M4.6 14.6A7.8 7.8 0 0 0 18 17.2"/></svg>';
   const material=window.cdqMaterialIconV2799?.(key,style);if(material)return material;
@@ -102,6 +177,7 @@ function syncHeadings(){
       b.setAttribute('data-cdq-heading-close-v2671','');b.innerHTML=icon('M6 6l12 12 M18 6L6 18');
     }
     for(const b of $$('[data-report-back],[data-cal-back],#cdqImBack',h)){
+      if(window.cdqPcTrail)continue;
       if(b.hasAttribute('data-cdq-heading-back-v2671'))continue;
       b.setAttribute('data-cdq-heading-back-v2671','');b.innerHTML=icon('M19 12H5 M11 6l-6 6 6 6');
     }
@@ -122,7 +198,7 @@ function syncNav(){
   }
   for(const b of $$('.bottom-nav-item',nav))if(['drive','favorites','report','opportunityBoard'].includes(b.dataset.workspaceRoute)||['Drive général','Mon Drive','Favoris','Rapport','Gestion des opportunités'].includes($('small',b)?.textContent.trim()))b.remove();
   syncHome();
-  const theme=iconTheme();document.documentElement.dataset.cdqIconStyle=theme;for(const [selector,key]of [['[data-drive-back] .cdq-drive-action-icon','back'],['[data-drive-favorites] .cdq-drive-action-icon','favorite'],['[data-drive-root] .cdq-drive-action-icon','root'],['[data-drive-refresh] .cdq-drive-action-icon','refresh']])for(const host of $$(selector))if(host.dataset.theme!==theme){host.dataset.theme=theme;host.innerHTML=workspaceIcon(key,theme);}
+  const theme=iconTheme();document.documentElement.dataset.cdqIconStyle=theme;for(const [selector,key]of [['[data-drive-back] .cdq-drive-action-icon','back'],['[data-drive-favorites] .cdq-drive-action-icon','favorite'],['[data-drive-root] .cdq-drive-action-icon','root'],['[data-drive-refresh] .cdq-drive-action-icon','refresh']])for(const host of $$(selector))if(host.dataset.theme!==theme){host.dataset.theme=theme;host.innerHTML=driveActionArt(key,theme);}
   const overlay=activeOverlay();
   for(const [button,route] of [[nav.querySelector('[data-open-deadlines]'),'deadlines'],[nav.querySelector('#cdqPcSettingsNavV2871'),'settings']]){
     if(!button)continue;
@@ -262,7 +338,12 @@ function openDrive(mode, fromNavigation=false){
   driveState={...driveState,mode,id,query:''};loadDrive(false);
 }
 async function loadDrive(append=false,id=driveState.id,force=false){
-  const p=drivePage(),mode=driveState.mode,key=driveCacheKey(mode,id),epoch=++driveEpoch,account=ownerKey();driveState.id=id;if(mode==='drive')driveState.lastDriveId=id;driveState.loading=true;
+  const p=drivePage(),mode=driveState.mode,key=driveCacheKey(mode,id),epoch=++driveEpoch,account=ownerKey();
+  if(!append&&id!==driveState.id){
+    driveState.query='';
+    $('.cdq-workspace-body',p).scrollTop=0;
+  }
+  driveState.id=id;if(mode==='drive')driveState.lastDriveId=id;driveState.loading=true;
   const old=driveCache.peek(id,mode);if(!append){driveState.items=old?.items||[];driveState.crumbs=old?.crumbs||[];driveState.token=old?.nextPageToken||'';}driveState.loading=!old||append;renderDrive();status(p,old&&!append?driveState.items.length+' élément(s)':'Chargement…');
   try{const result=append?await rpc(mode==='favorites'?'obtenirFavorisGenerauxCDQV2521':'obtenirDossierGeneralCDQV2521',...(mode==='favorites'?[driveState.token]:[id,driveState.token])):await driveCache.request(id,mode,{force});if(epoch!==driveEpoch||account!==ownerKey()||!['dossier','favorites'].includes(active))return;
     const seen=new Set();driveState.items=(append?[...driveState.items,...(result.items||[])]:result.items||[]).filter(x=>!seen.has(x.id)&&seen.add(x.id));driveState.crumbs=result.crumbs||[];driveState.token=result.nextPageToken||'';driveState.loading=false;
@@ -270,15 +351,39 @@ async function loadDrive(append=false,id=driveState.id,force=false){
   }catch(e){if(epoch===driveEpoch&&account===ownerKey()){driveState.loading=false;renderDrive();status(p,e.message,true);}}
 }
 function renderDrive(){
+  const previousControl=document.activeElement;
+  const keepCommand=previousControl?.closest?.('#cdqDrivePageV2638') &&
+    ['refresh','favorites','root','back'].find(key=>previousControl.matches('[data-drive-'+key+']'));
+
   const p=drivePage(),body=$('.cdq-workspace-body',p),mode=driveState.mode;const label=mode==='favorites'?'Favoris':'Dossiers',heading=$('.cdq-workspace-head h2',p);
   if(heading.textContent!==label){heading.textContent=label;p.setAttribute('aria-label',label);}
-  body.innerHTML='<input class="cdq-workspace-search" data-drive-search type="search" aria-label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste" value="'+esc(driveState.query)+'"><div class="cdq-workspace-actions cdq-drive-toolbar"><button type="button" data-drive-back><span class="cdq-drive-action-icon">'+workspaceIcon('back',iconTheme())+'</span>Retour</button><button type="button" data-drive-root><span class="cdq-drive-action-icon">'+workspaceIcon('root',iconTheme())+'</span>Racine</button><button type="button" data-drive-favorites aria-pressed="'+(mode==='favorites')+'"><span class="cdq-drive-action-icon">'+workspaceIcon('favorite',iconTheme())+'</span>Favoris</button><button type="button" data-drive-refresh><span class="cdq-drive-action-icon">'+workspaceIcon('refresh',iconTheme())+'</span>Actualiser</button></div><nav class="cdq-workspace-crumbs" aria-label="Chemin du dossier"></nav><div class="cdq-workspace-list" data-drive-list></div><div class="cdq-workspace-actions"><button data-drive-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
+  body.innerHTML='<input class="cdq-workspace-search" data-drive-search type="search" aria-label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste" value="'+esc(driveState.query)+'"><div class="cdq-workspace-actions cdq-drive-toolbar"><button type="button" data-drive-back><span class="cdq-drive-action-icon">'+driveActionArt('back',iconTheme())+'</span>Retour</button><button type="button" data-drive-root><span class="cdq-drive-action-icon">'+driveActionArt('root',iconTheme())+'</span>Racine</button><button type="button" data-drive-favorites aria-pressed="'+(mode==='favorites')+'"><span class="cdq-drive-action-icon">'+driveActionArt('favorite',iconTheme())+'</span>Favoris</button><button type="button" data-drive-refresh><span class="cdq-drive-action-icon">'+driveActionArt('refresh',iconTheme())+'</span>Actualiser</button></div><nav class="cdq-workspace-crumbs" aria-label="Chemin du dossier"></nav><div class="cdq-workspace-list" data-drive-list></div><div class="cdq-workspace-actions"><button data-drive-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
   $('[data-drive-search]',p).oninput=e=>{driveState.query=e.target.value;renderDriveRows(p);};
   $('[data-drive-back]',p).disabled=mode!=='favorites'&&driveState.crumbs.length<2;$('[data-drive-back]',p).onclick=()=>mode==='favorites'?openDrive('drive'):loadDrive(false,driveState.crumbs.at(-2).id);
   $('[data-drive-favorites]',p).onclick=()=>openDrive('favorites');
   $('[data-drive-root]',p).onclick=()=>{driveState.mode='drive';active='dossier';document.documentElement.dataset.cdqWorkspace=active;syncNav();loadDrive(false,GENERAL);};$('[data-drive-refresh]',p).onclick=()=>loadDrive(false,driveState.id,true);
-  for(const crumb of mode==='favorites'?[]:driveState.crumbs){const b=document.createElement('button');b.textContent=crumb.nom;b.onclick=()=>loadDrive(false,crumb.id);$('.cdq-workspace-crumbs',p).append(b);}
+  
+  if(window.cdqPcTrail){
+    const steps=mode==='favorites'
+      ? [['Drive',()=>openDrive('drive')],['Favoris']]
+      : driveState.crumbs.map(c=>[c.id===GENERAL?'Drive':c.nom,()=>loadDrive(false,c.id)]);
+    if(mode==='drive'&&driveState.crumbs[0]?.id!==GENERAL){
+      steps.unshift(['Drive',()=>loadDrive(false,GENERAL)]);
+    }
+    // Utiliser le même parent pour Retour et pour le bouton latéral,
+    // même si le service a omis la racine Drive du chemin retourné.
+    const back=$('[data-drive-back]',p);
+    back.disabled=steps.length<2;
+    back.onclick=steps.at(-2)?.[1]||null;
+    const nav=$('.cdq-workspace-crumbs',p);
+    if(mode==='drive'&&driveState.loading&&!driveState.crumbs.length)nav.setAttribute('aria-busy','true');
+    window.cdqPcTrail.render(body,steps,nav);
+  }else for(const crumb of mode==='favorites'?[]:driveState.crumbs){const b=document.createElement('button');b.textContent=crumb.nom;b.onclick=()=>loadDrive(false,crumb.id);$('.cdq-workspace-crumbs',p).append(b);}
   $('[data-drive-more]',p).hidden=!driveState.token;$('[data-drive-more]',p).disabled=driveState.loading;$('[data-drive-more]',p).onclick=()=>loadDrive(true);renderDriveRows(p);
+  if(keepCommand){
+    const next=$('[data-drive-'+keepCommand+']',p);
+    (next.disabled?$('[data-drive-root]',p):next).focus({preventScroll:true});
+  }
 }
 function renderDriveRows(p){
   const list=$('[data-drive-list]',p);list.replaceChildren();const q=driveState.query.toLocaleLowerCase('fr'),items=driveState.items.filter(x=>(x.nom+' '+(x.path||'')).toLocaleLowerCase('fr').includes(q));

@@ -3,8 +3,16 @@ const atlas={"width":1536,"height":1296,"styles":{"current":[{"x":306,"y":5,"cro
 const source=new URL('./assets/navigation-v2685/icons.webp',import.meta.url).href;
 const rendered=new Map(),pending=new Map(),sheets=new Map();
 function loadSheet(asset){
-  if(!sheets.has(asset))sheets.set(asset,(async()=>{const image=new Image();image.src=new URL('./'+asset,import.meta.url).href;await image.decode();return image;})());
-  return sheets.get(asset);
+  if(sheets.has(asset))return sheets.get(asset);
+  const task=(async()=>{
+    const image=new Image();
+    image.src=new URL('./'+asset,import.meta.url).href;
+    await image.decode();return image;
+  })().catch(error=>{
+    if(sheets.get(asset)===task)sheets.delete(asset);
+    throw error;
+  });
+  sheets.set(asset,task);return task;
 }
 function tileUrl(key){
   if(rendered.has(key))return Promise.resolve(rendered.get(key));
@@ -16,13 +24,21 @@ function tileUrl(key){
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw Error('Navigation artwork cannot be prepared');
     const url=URL.createObjectURL(blob);rendered.set(key,url);return url;
-  })();pending.set(key,task);return task;
+  })().finally(()=>{
+    if(pending.get(key)===task)pending.delete(key);
+  });
+  pending.set(key,task);return task;
 }
 export async function prepareSharedNavigationArtV2685(root=document){
   await Promise.all([...root.querySelectorAll('img[data-cdq-shared-icon-v2685]')].map(async image=>{
     const url=await tileUrl(image.dataset.cdqSharedIconV2685);
     if(image.src===url&&image.complete&&image.naturalWidth)return;
-    if(image.src!==url)image.src=url;await image.decode();
+    if(image.src!==url)image.src=url;
+    try{await image.decode();}
+    catch(error){
+      if(image.src===url)image.removeAttribute('src');
+      throw error;
+    }
   }));
 }
 window.cdqPrepareNavigationArtV2685=prepareSharedNavigationArtV2685;

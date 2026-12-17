@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.12" data-cdq-pc-release="fdeb991bb805199717db9ea3764b02c224a051b0b1d45f5a987609d948dabf36">
-<head><style>@layer cdqSeasonalArt,cdqMenuPalette,cdqPersonalColors;</style>
+<html data-cdq-pc-version="30.13" data-cdq-pc-release="955b77648fd169f74e08724d46ef39a56e728b8cd1519b3f4575046419db9644">
+<head><style>@layer cdqSeasonalArt,cdqSkins,cdqMenuPalette,cdqPersonalColors;</style>
 <script src="./desktop-boot-v2676.js"></script>
 <link rel="stylesheet" href="./pc-modele5.css">
 <link rel="stylesheet" href="./pc-modele5-pages.css">
@@ -59,6 +59,34 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
     exit.type='button'; exit.className='cdq-company-close'; exit.textContent='×';
     exit.setAttribute('aria-label','Fermer la recherche de compagnie'); exit.onclick=()=>close(true);
     menu.append(exit); backdrop.onclick=()=>close(true);
+    // La liste peut se reconstruire pendant une recherche ou rester vide
+    // hors connexion. La fermeture du dossier reste alors accessible.
+    const dismiss = document.createElement('button');
+    dismiss.type='button';
+    dismiss.id='cdqCloseClient3013';
+    dismiss.className='company-item company-reset-item';
+    dismiss.textContent='Fermer le dossier client';
+    let boundId='';
+    function selection() {
+      try {return String(compagnieSelectionnee||'');} catch (_) {return '';}
+    }
+    function syncDismiss() {
+      const id=selection();
+      if (!opened || root.dataset.cdqPcScene!=='christmas' || !id) {
+        if(dismiss.isConnected)dismiss.remove();
+        boundId='';
+        return;
+      }
+      boundId=id;
+      if(list.firstElementChild!==dismiss) list.prepend(dismiss);
+    }
+    dismiss.onclick=()=>{
+      if(!opened||!boundId||selection()!==boundId)return;
+      window.deselectionnerCompagnie();
+      close(true);
+    };
+    new MutationObserver(syncDismiss).observe(list,{childList:true});
+    new MutationObserver(syncDismiss).observe(root,{attributes:true,attributeFilter:['data-cdq-pc-scene']});
     function lockBackground() {
       for (const node of document.body.children) {
         if (node===menu || node===backdrop || /^(SCRIPT|STYLE|LINK)$/.test(node.tagName)) continue;
@@ -70,6 +98,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
       const next=visible();
       if(next===opened)return;
       opened=next; backdrop.hidden=!next; button?.setAttribute('aria-expanded',String(next));
+      syncDismiss();
       if(next)lockBackground();
       else {
         for(const [node,value] of inert)node.inert=value;
@@ -966,7 +995,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.12-pc-terrain">
+<meta name="cdq-package-build" content="30.13-pc-terrain">
 
 
 <script id="cdqBridgeV23">
@@ -1021,7 +1050,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.12-pc-terrain'
+    build:'30.13-pc-terrain'
   });
 }
 
@@ -1034,7 +1063,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.12-pc-terrain'
+        build:'30.13-pc-terrain'
       });
     }
   } catch(e) {}
@@ -6644,7 +6673,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
  #filesContainer .folder.open>.folder-content>.folder[data-branch09]:not([hidden])::before,
  #filesContainer .folder.open>.folder-content>.folder[data-branch09][data-stem09]:not([hidden])::after {
    content:""!important;display:block!important;position:absolute!important;pointer-events:none!important;
-   z-index:2;box-sizing:border-box;left:var(--branch-x09);top:-1px;
+   z-index:2;box-sizing:border-box;left:var(--branch-x09);top:var(--branch-top09,-1px);
    height:var(--branch-h09);width:var(--branch-w09);background:transparent!important;
    border:0!important;border-left:1.5px solid var(--tree-ink,var(--cdq-accent,#43baf9))!important;
    border-bottom:1.5px solid var(--tree-ink,var(--cdq-accent,#43baf9))!important;
@@ -6825,7 +6854,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
   & #cdqPcHomeControls #cdqSendPendingOpenV20261112{position:relative!important}
   & #cdqPcHomeControls .top-bar{grid-area:1/3/2/6!important;width:calc(100% - 55px)!important;max-width:385px!important;justify-self:center!important;margin-inline-end:42px!important}
   & #cdqPcHomeControls .cdq-pc-file-search{grid-area:1/6/2/8!important;width:100%!important}
-  & .container{--cdq-columns:minmax(150px,1fr) repeat(2,minmax(70px,11%)) minmax(64px,9%) minmax(54px,8%) minmax(86px,11%) minmax(54px,7%) 36px!important}
+  & .container{--cdq-columns:minmax(max(150px,var(--tree-min40,0px)),1fr) repeat(2,minmax(70px,11%)) minmax(64px,9%) minmax(54px,8%) minmax(86px,11%) minmax(54px,7%) 36px!important}
   & #filesContainer{--step:31px;--parent-x:17px;scrollbar-gutter:stable;overflow-x:auto!important}
   & #cdqPcFileColumns,& #filesContainer :is(.folder-header,.file-row,.cdq-desktop-folder-row){
     display:grid!important;grid-template-columns:var(--cdq-columns)!important;
@@ -6850,7 +6879,21 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
   & #filesContainer :is(.file-icon,.file-checkbox){margin-left:var(--cdq-shift)!important}
   & #filesContainer .file-row .file-name{padding-left:calc(var(--cdq-shift) + var(--art09) + 6px)!important;padding-right:2px!important;white-space:normal!important}
   & #filesContainer .file-row>.cdq-file-state-v2782{grid-area:1/8!important;justify-self:center!important;position:static!important;transform:none!important;margin:0!important}
-  & #filesContainer .file-row{--cdq-shift:0px}
+  & #filesContainer > .file-row{--cdq-shift:0px}
+  & #filesContainer .folder-header>.folder-name{column-gap:12px!important}
+  & #filesContainer .folder-name>.cdq-personal-folder-icon{margin-inline-end:0!important}
+  & #filesContainer .folder-content>.file-row{
+    --file-start40:calc(25px + var(--cdq-shift));
+    & > :is(.file-icon,.file-checkbox){margin-left:var(--file-start40)!important}
+    & .file-name{padding-left:calc(var(--file-start40) + var(--art09) + 12px)!important}
+  }
+  & #filesContainer .file-row.selected .file-name{position:relative!important}
+  & #filesContainer .file-row.selected .file-name::before{
+    position:absolute!important;top:50%!important;
+    left:calc(var(--file-start40,0px) + var(--art09) - 15px)!important;
+    width:17px!important;height:17px!important;font-size:12px!important;
+    transform:translateY(-50%)!important;pointer-events:none!important
+  }
  }
  @keyframes turn3009{to{transform:rotate(360deg)}}
 }
@@ -6867,16 +6910,21 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
  html.cdq-desktop-v2676 #cdqPcHomeControls #cdqSendPendingOpenV20261112 #cdqGlobalProgressV2293 .cdq-progress-label{white-space:nowrap!important;text-overflow:ellipsis!important;line-height:1.22!important}
  @media(max-width:900px){
   html.cdq-desktop-v2676 body #filesContainer{--step:22px}
-  html.cdq-desktop-v2676 body .container{--cdq-columns:minmax(115px,1fr) repeat(2,minmax(49px,10%)) minmax(48px,9%) minmax(44px,8%) minmax(68px,12%) minmax(44px,8%) 34px!important}
+  html.cdq-desktop-v2676 body .container{--cdq-columns:minmax(max(115px,var(--tree-min40,0px)),1fr) repeat(2,minmax(49px,10%)) minmax(48px,9%) minmax(44px,8%) minmax(68px,12%) minmax(44px,8%) 34px!important}
  }
 }
 /* Même contraste et même largeur utile selon le libellé avec ou sans sélection. */
 @layer cdqSeasonalArt {
- html:root.cdq-desktop-v2676 body #cdqPcHomeControls
+ html:root:not([data-cdq-skin]).cdq-desktop-v2676 body #cdqPcHomeControls
  :is(#cdqTopActionsV2204,#cdqClientActionsV2640) >
  button:is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):not([hidden]){
    background-color:#06080a!important;
    &:enabled:hover {background-color:#151a23!important}
+ }
+ html:root.cdq-desktop-v2676 body #cdqPcHomeControls
+ :is(#cdqTopActionsV2204,#cdqClientActionsV2640) >
+ button:is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):not([hidden]){
+
    &:is([data-client-folder],[data-client-list],[data-client-report]) > span:last-child:not(:first-child){
      width:min-content!important;inline-size:min-content!important;max-width:calc(100% - var(--tile-icon09) - 8px)!important;
      max-inline-size:calc(100% - var(--tile-icon09) - 8px)!important;
@@ -6922,14 +6970,22 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
        const header=el.querySelector(':scope > .folder-header');
        if(!header)continue;
        const depth=(rows.get(parent)?.depth??-1)+1;
-       const shift=Math.min(limit,depth*(desktop?63:28));
+       const shift=desktop?depth*63:Math.min(limit,depth*28);
        set(el,'--cdq-shift',shift+'px');
        rows.set(el,{depth,header,parent,group,shift});
        active.add(header);
+       if(desktop&&!watched.has(el)){watched.add(el);sizes.observe(el)}
+       if(desktop)active.add(el);
        if(!watched.has(header)){watched.add(header);sizes.observe(header)}
      }
      for(const h of watched)if(!active.has(h)){watched.delete(h);sizes.unobserve(h)}
-     const links=new Map();
+     const container=files.closest('.container');
+     if(desktop&&container){
+       let deepest=0;
+       for(const [el,row] of rows)if(el.classList.contains('open')&&row.header.offsetHeight)deepest=Math.max(deepest,row.shift);
+       set(container,'--tree-min40',deepest?'calc('+ (deepest+122) +'px + var(--art09))':'0px');
+     }
+     const links=new Map(),connected40=new Set();
      for(const [el,{parent,group,header,shift}] of rows){
        const p=rows.get(parent);
        if(!p || !parent.classList.contains('open') || p.shift>=shift || el.hidden)continue;
@@ -6943,20 +6999,24 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
        const w=Math.floor((b.left-r.left)/scale-el.clientLeft-x-3);
        const h=Math.round((b.top+b.height/2-r.top)/scale-el.clientTop)+2;
        if(x<1 || w<5 || h<5 || h>header.offsetHeight+2)continue;
-       // Do not carry a trunk through a file list, even under an expanded sibling.
+       // Anchor the first visible elbow at the parent's icon, including
+       // the intervening padding. Later elbows join the preceding stem.
+       const top=desktop&&!connected40.has(parent)?Math.min(-1,Math.round((a.bottom-r.top)/scale-el.clientTop)):-1;
+       connected40.add(parent);
        let next=el.nextElementSibling;
        while(next&&!next.offsetHeight)next=next.nextElementSibling;
-       const stem=next?.matches('.folder') && (!el.classList.contains('open') || el.offsetHeight<=header.offsetHeight+3);
-       links.set(el,{x,w,h,stem,full:header.offsetHeight+2});
+       const stem=next?.matches('.folder') && (desktop || !el.classList.contains('open') || el.offsetHeight<=header.offsetHeight+3);
+       const full=desktop?el.offsetHeight+1-top:header.offsetHeight+2;
+       links.set(el,{x,w,h:h-1-top,top,stem,full});
      }
      for(const [el] of rows){
        const link=links.get(el);
-       if(link)for(const [k,v] of [['branch-x',link.x],['branch-w',link.w],['branch-h',link.h],['stem-h',link.full]])set(el,'--'+k+'09',v+'px');
+       if(link)for(const [k,v] of [['branch-top',link.top],['branch-x',link.x],['branch-w',link.w],['branch-h',link.h],['stem-h',link.full]])set(el,'--'+k+'09',v+'px');
        el.toggleAttribute('data-branch09',!!link);
        el.toggleAttribute('data-stem09',!!link?.stem);
      }
    };
-   new MutationObserver(schedule).observe(files,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+   new MutationObserver(schedule).observe(files,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','data-pc-search-hidden']});
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-cdq-season','data-cdq-icon-style']});
    window.addEventListener('resize',schedule,{passive:true});
    schedule();
@@ -7215,7 +7275,7 @@ function mount(panel,owner){
 </style>
 <div id="accessOverlay" class="access-overlay" data-state="pending" aria-live="polite">
   <div class="access-card">
-    <h2><svg class="cdq-access-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>Rapports D’étalonnages</h2>
+    <h2><svg class="cdq-access-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>Se connecter à <span>Balance CDQ</span></h2>
     <p id="accessStatus">Vérification de votre accès...</p>
     <p id="accessError" class="access-error" style="display:none;"></p>
     <button id="accessConnectionRetryV41" type="button" style="display:none" onclick="verifierAccesApplication()">Réessayer la connexion</button>
@@ -7229,7 +7289,7 @@ function mount(panel,owner){
         autocomplete="email"
         placeholder="nom@exemple.com">
 
-      <label for="accessPinInput">Code d’activation à 6 chiffres — usage unique</label>
+      <label for="accessPinInput">Code à six chiffres</label>
       <input
         id="accessPinInput"
         type="password"
@@ -7244,7 +7304,7 @@ function mount(panel,owner){
       </button>
 
       <p class="access-login-help">
-        Ce code est fourni par l’administrateur et devient inutilisable dès sa validation.
+        Le code fourni par l’administrateur ne sert qu’une fois.
       </p>
     </div>
 
@@ -7453,8 +7513,8 @@ function mount(panel,owner){
       <fieldset id="cdqDeliveryActionsV2866" class="modal-section delivery-actions">
         <legend>Actions</legend>
         <div class="delivery-choices">
-          <label><input id="cdqPublishV2866" type="checkbox" checked><span>Publier dans « Dernière visite »</span></label>
-          <label><input id="cdqEmailV2866" type="checkbox"><span>Envoyer par courriel</span></label>
+          <label><input id="cdqPublishV2866" type="checkbox" checked><span>Publier sur la page client</span></label>
+          <label><input id="cdqEmailV2866" type="checkbox"><span id="cdqZipLabel3013">Envoyer le ZIP des rapports par courriel</span></label>
         </div>
       </fieldset>
       <fieldset id="cdqVisitChoiceV2866" class="modal-section delivery-visit">
@@ -8236,7 +8296,7 @@ function nettoyerAncienCache(){
             const key=String(cursor.key);
             // A retired report may be the only copy left on the device.
             const journal=/\|v19-(?:queue|pdf-save-backup(?:-index)?-v2707|pdf-save-deleted-v2707|pdf-save-recovery-v2680)\|/.test(key);
-            if(!journal){
+            if(!journal&&account&&key.split('|')[1]===account){
               const record=cursor.value||{};
               const daily=record.cacheOwnerV2746&&record.cacheExpiresAtV2746;
               const durable=/\|v19-(?:document-pdf|documents-manifest|offline-sheet-snapshot-v2863)\|/.test(key);
@@ -10539,7 +10599,7 @@ window.cdqHandleAndroidBackV2602=function(){
     if (!node || !host || depth > 80) return;
     if (holdingFileGestureV2731() && host.contains(fileGestureV2731.row)) {deferredRestoreV2731 = true;return;}
     const old = new Map(Array.from(host.children).map(el => [key(el), el]).filter(([k]) => k));
-    const desired = [];
+    const fileRows40 = [], folderRows40 = [];
     const desktopV2695=document.documentElement.classList.contains('cdq-desktop-v2676');
     let filesV2695=node.fichiers||[];
     if(desktopV2695){
@@ -10567,7 +10627,7 @@ window.cdqHandleAndroidBackV2602=function(){
           const oldPhoto=row.querySelector('.file-photo-button,.photo-presence-badge'),freshPhoto=replacement.querySelector('.file-photo-button,.photo-presence-badge');
           if(oldPhoto&&freshPhoto)oldPhoto.replaceWith(freshPhoto);
           const icon=row.querySelector('.file-icon'),freshIcon=replacement.querySelector('.file-icon');if(icon&&freshIcon&&icon.innerHTML!==freshIcon.innerHTML)icon.replaceWith(freshIcon);
-          fileState.set(row,signature);desired.push(row);continue;
+          fileState.set(row,signature);fileRows40.push(row);continue;
         }
         fileDataV2695.set(replacement,dataV2695);
         const check = replacement.querySelector('.file-checkbox');
@@ -10576,7 +10636,7 @@ window.cdqHandleAndroidBackV2602=function(){
         row = replacement;
         fileState.set(row, signature);
       }
-      desired.push(row);
+      fileRows40.push(row);
     }
     for (const child of node.dossiers || []) {
       const id = 'd:' + String(child.id);
@@ -10618,8 +10678,9 @@ window.cdqHandleAndroidBackV2602=function(){
       } else if (el.classList.contains('open')) {
         el.classList.remove('open');
       }
-      desired.push(el);
+      folderRows40.push(el);
     }
+    const desired = desktopV2695 ? folderRows40.concat(fileRows40) : fileRows40.concat(folderRows40);
     const keep = new Set(desired);
     for (const el of Array.from(host.children)) if (!keep.has(el)) el.remove();
     let cursor = host.firstElementChild;
@@ -10787,12 +10848,14 @@ function afficherContenu(
 
 
 function afficherDossierRecursif(dossier, parent){
-  if(dossier.fichiers && dossier.fichiers.length){
-    dossier.fichiers.forEach(function(fichier){
+  const desktop40=document.documentElement.classList.contains('cdq-desktop-v2676');
+  function appendFiles40(){
+    (dossier.fichiers||[]).forEach(function(fichier){
       parent.appendChild(creerLigneFichier(fichier));
     });
   }
 
+  if(!desktop40)appendFiles40();
   if(dossier.dossiers && dossier.dossiers.length){
     dossier.dossiers.forEach(function(sousDossier){
       const folder = document.createElement("div");
@@ -10864,6 +10927,7 @@ function afficherDossierRecursif(dossier, parent){
       if(!document.documentElement.classList.contains("mobile-device"))afficherDossierRecursif(sousDossier, contenu);
     });
   }
+  if(desktop40)appendFiles40();
 }
 
 
@@ -12364,11 +12428,14 @@ function ouvrirConfirmation(portalOnly=false) {
   emailAction.onchange = async () => {
     if (!emailAction.checked || requested || !isCurrent()) return;
     requested = true;
+    const samuel=window.cdqDeliveryActionsV2866.bris?.samuel;
+    if(samuel&&!edited){recipient.value=samuel;status.textContent='';window.cdqDeliveryActionsV2866.render();return;}
     if (!edited) status.textContent = 'Lecture de l’adresse par défaut…';
     try {
       const value = await cdqRpcV2553('obtenirDestinataireClientV2553', [context.clientId]);
       if (!isCurrent() || edited) return;
-      recipient.value = String(value || '').trim();
+      recipient.value = window.cdqDeliveryActionsV2866.bris?.samuel||String(value || '').trim();
+      window.cdqDeliveryActionsV2866.render();
       status.textContent = '';
     } catch {
       if (isCurrent() && !edited) status.textContent = 'Saisissez l’adresse du destinataire.';
@@ -13149,7 +13216,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.12-pc-terrain";
+  const CDQ_BUILD = "30.13-pc-terrain";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13389,12 +13456,19 @@ function cdqCreateFolderLoaderV2527(options) {
   const bgFoldersV2774=new Map(),MAX_FOLDER_PREFETCH_V2774=500;
   const FOLDER_PREFETCH_TTL_V2774=12*60*60*1000;
   function permitted(){return options.allowed()&&options.owner()===owner&&String(options.client())===client&&options.root()===root;}
+  function discardReads3013(message){
+    const previous=[...pending.values()];
+    queue=[];pending.clear();active=0;backgroundActive=0;
+    for(const task of previous){
+      task.reject(new Error(message));
+      task.controller?.abort();
+    }
+  }
   function context(){
     const next=options.root(), email=options.owner(), id=String(options.client()||'');
     if(next!==root||email!==owner||id!==client){
       epoch++;root=next;owner=email;client=id;bgFoldersV2774.clear();
-      for(const task of queue)task.reject(new Error('Le dossier actif a changé.'));
-      queue=[];pending.clear();active=0;backgroundActive=0;
+      discardReads3013('Le dossier actif a changé.');
     }
     return !!root&&!!owner&&!!client&&permitted();
   }
@@ -13407,7 +13481,10 @@ function cdqCreateFolderLoaderV2527(options) {
     const previous=new Map((node.dossiers||[]).map(d=>[String(d.id),d]));
     const children=(loaded.dossiers||[]).map(meta=>{
       const old=previous.get(String(meta.id));
-      if(!old||old.charge===false)return meta;
+      if(!old)return meta;
+      // A shallow refresh has no listing of this existing folder. Keep its
+      // identity so the live read can finish even across multiple refreshes.
+      if(old.charge===false&&(meta.charge!==false||meta.fichiers?.length||meta.dossiers?.length))return meta;
       if(meta.charge===true)return merge(old,meta,sourceClient);
       // A shallow root refresh is not a new listing of an already loaded child.
       // Keep it for the client's cache window; age only schedules a fresh read.
@@ -13430,7 +13507,7 @@ function cdqCreateFolderLoaderV2527(options) {
         if(current!==epoch||!permitted()||!attached(task.node))throw new Error('Le dossier actif a changé.');
         task.loadedAt=task.node._cdqLoadedAtV2527;
         task.before=signatureContenuCache(task.node);
-        return options.request(task.node.id,task.client,task.background&&!task.promoted);
+        return options.request(task.node.id,task.client,task.background&&!task.promoted,task.controller?.signal);
       }).then(result=>{
         if(current!==epoch||!permitted()||!attached(task.node))throw new Error('Le dossier actif a changé.');
         const loaded=result&&result.contenu;
@@ -13459,7 +13536,7 @@ function cdqCreateFolderLoaderV2527(options) {
       else if(!background){existing.promoted=true;options.promote?.(existing.node.id,existing.client);}
       return existing.promise;
     }
-    const task={key,node,background,epoch,client};
+    const task={key,node,background,epoch,client,controller:typeof AbortController==='function'?new AbortController():null};
     task.promise=new Promise((resolve,reject)=>Object.assign(task,{resolve,reject}));
     pending.set(key,task);background?queue.push(task):queue.unshift(task);pump();return task.promise;
   }
@@ -13477,8 +13554,11 @@ function cdqCreateFolderLoaderV2527(options) {
       load(child,true).then(loaded=>plan(loaded,depth+1)).catch(()=>{if(generation===epoch)bgFoldersV2774.delete(id);});
     }
   }
-  function invalidate(){epoch++;for(const task of queue)task.reject(new Error('Actualisation du dossier.'));queue=[];pending.clear();active=0;backgroundActive=0;}
-  return {load,plan,merge,invalidate};
+  function invalidate(){epoch++;bgFoldersV2774.clear();discardReads3013('Actualisation du dossier.');}
+  // Le retour en ligne ou au premier plan peut ne rien ajouter au prechargement.
+  // Reprendre la file existante avec les controles de compte et de visibilite.
+  function resume(){if(queue.length && context())pump();}
+  return {load,plan,merge,invalidate,resume};
 }
 
   const cdqFoldersV2527=cdqCreateFolderLoaderV2527({
@@ -13487,11 +13567,13 @@ function cdqCreateFolderLoaderV2527(options) {
     allowed:()=>cdqAccessState==='ready'&&!!compagnieSelectionnee&&cacheContenuCompagnies[String(compagnieSelectionnee)]===cdqRootContent,
     hidden:()=>document.hidden,offline:()=>navigator.onLine===false,
     promote:(id,client)=>window.cdqRpcBudgetV2751?.promote?.(JSON.stringify(['folder',String(id),String(client)])),
-    request:(id,client,background)=>new Promise((resolve,reject)=>{
+    request:(id,client,background,signal)=>new Promise((resolve,reject)=>{
       let finished=false;
       let timer;const started=()=>{timer=setTimeout(()=>{finished=true;reject(new Error('Le dossier met trop de temps à répondre. Réessayez.'));},90000);};
       const finish=fn=>value=>{if(finished)return;finished=true;clearTimeout(timer);fn(value);};
-      try{const run=()=>{let runner=cdqApiRun().withSuccessHandler(finish(resolve)).withFailureHandler(finish(reject));if(window.cdqApiRun.cdqBudgetV2751)runner=runner.withStartHandler(started);else started();runner.obtenirContenuDossierParesseux(id,client);};if(background&&window.cdqRpcBudgetV2751)window.cdqRpcBudgetV2751.withPriority('background',run);else run();}
+      try{const run=()=>{let runner=cdqApiRun().withSuccessHandler(finish(resolve)).withFailureHandler(finish(reject));if(window.cdqApiRun.cdqBudgetV2751)runner=runner.withStartHandler(started);else started();
+        if(signal&&window.cdqApiRun.cdqReadQueueCancellationV2792&&typeof runner.withQueuedReadSignalV2792==='function')runner=runner.withQueuedReadSignalV2792(signal);
+        runner.obtenirContenuDossierParesseux(id,client);};if(background&&window.cdqRpcBudgetV2751)window.cdqRpcBudgetV2751.withPriority('background',run);else run();}
       catch(error){finish(reject)(error);}
     }),
     loaded:root=>{
@@ -13506,10 +13588,20 @@ function cdqCreateFolderLoaderV2527(options) {
     if(previous===cdqRootContent)cdqBuildFolderMaps(merged);
     return merged;
   };
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cdqFoldersV2527.plan(cdqRootContent);});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)return;
+    cdqFoldersV2527.resume();
+    cdqFoldersV2527.plan(cdqRootContent);
+  });
+  window.addEventListener('online',()=>cdqFoldersV2527.resume());
   window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')cdqFoldersV2527.invalidate();});
 
+  window.addEventListener('cdq:drive-cleared-v2632',()=>cdqFoldersV2527.invalidate());
   function cdqLoadFolderNode(folder,success,failure,retried){
+    const access3013=typeof cdqDriveAccessEpochV2745==='undefined'?0:cdqDriveAccessEpochV2745;
+    const scope3013=window.cdqStableFoldersV2627?.scope?.();
+    const unchanged3013=()=>cdqAccessState==='ready'&&scope3013===window.cdqStableFoldersV2627?.scope?.()&&
+      (typeof cdqDriveAccessEpochV2745==='undefined'||access3013===cdqDriveAccessEpochV2745);
     const folderId=String(folder&&folder.id||"");
     cdqFoldersV2527.load(folder).then(function(loaded){
       if(success)success(loaded);
@@ -13517,9 +13609,12 @@ function cdqCreateFolderLoaderV2527(options) {
     }).catch(function(error){
       const message=String(error&&error.message||error||"");
       if(!retried&&/Le dossier actif a changé|Actualisation du dossier/.test(message)&&
-         String(compagnieSelectionnee||"")&&cdqAccessState==="ready"){
+         String(compagnieSelectionnee||"")&&unchanged3013()){
         let current=null;try{current=cdqFindFolder(folderId);}catch(_){}
-        if(current){setTimeout(function(){cdqLoadFolderNode(current,success,failure,true);},0);return;}
+        if(current){setTimeout(function(){
+          if(unchanged3013())cdqLoadFolderNode(current,success,failure,true);
+          else if(failure)failure(error);
+        },0);return;}
       }
       if(failure)failure(error);
       else if(!/Le dossier actif a changé|Actualisation du dossier/.test(message))afficherErreur(error);
@@ -13535,7 +13630,14 @@ function cdqCreateFolderLoaderV2527(options) {
     folderEl.__cdqLoadV2627=request;
     delete folderEl.dataset.cdqLoadFailedV2627;
     folderEl.classList.add('open','cdq-folder-loading');
-    const valid=()=>owner===api.scope() && folderEl.isConnected && folderEl.__cdqLoadV2627===request;
+    const valid=()=>{
+      if(folderEl.__cdqLoadV2627!==request)return false;
+      if(owner!==api.scope()||!folderEl.isConnected){
+        folderEl.classList.remove('cdq-folder-loading');
+        return false;
+      }
+      return true;
+    };
     cdqLoadFolderNode(folder,function(){
       if(!valid())return;
       folderEl.classList.remove('cdq-folder-loading');
@@ -14140,6 +14242,7 @@ function cdqReadOnce3007(session,query,live){
     ]).then(result=>{
       if(result?.trackingVersion!==2828)throw Error('Le serveur de suivi doit être mis à jour. Aucun nouvel envoi lancé.');
       cdqCheckTrackingReply3007(session,query,result,live);
+      cdqBrisDelivery3013.tracking(String(utilisateurCourantEmail||''),result);
       cdqRetireConfirmedSend2967(String(utilisateurCourantEmail||''),result);
       return result;
     }).finally(()=>clearTimeout(timeout));
@@ -14444,7 +14547,7 @@ function cdqReadOnce3007(session,query,live){
     m.style.display="flex";
   }
 
-  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID(),submitContext,outboxRow){
+  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID(),submitContext,outboxRow,brisMailMode){
     mode='convertir'; // V28.23: no editable original delivery path.
     const profileV2751=cdqSendProfileV2750(files,null,folders.length);
     // Large selections are converted by the durable server queue, once.
@@ -14510,6 +14613,10 @@ function cdqReadOnce3007(session,query,live){
       if(archiveV2754)await cdqReportEngineArchiveV2754.prepare(folders,context,archiveV2754);
       cdqSendGuardV2750(context);
       if(!outboxRow||outboxRow.intentId!==intentId)throw Error('Référence durable de l’envoi absente.');
+      if(outboxRow.command.bris3013){
+        await cdqBrisDelivery3013.stage(outboxRow,context,brisMailMode);
+        cdqSendGuardV2750(context);
+      }
       outboxRow.submitted=true;sendOutbox2967.write(outboxRow);
       cdqRememberSendStep(intentId,total,'soumission');
       cdqSendProgressV2759.localChecks=false;
@@ -14659,6 +14766,8 @@ const sendOutbox2967 = (() => {
         if(interactive)cdqSendCancellation2969.bind(row);
       }
       const existing=!!row;
+      if(row&&!cdqBrisDelivery3013.sameScope(command,row.command))
+        throw cdqHoldSend2967('Cette sélection a déjà une demande en attente avec d’autres bris. Consultez son suivi.');
       if(!row){
         create();
       } else if(interactive && !row.submitted && row.review){
@@ -14833,7 +14942,7 @@ window.cdqPendingSendRows2967=()=>{
     const phase=row.review?(row.reason||'Vérification requise dans le dossier du client.'):navigator.onLine===false?'En pause jusqu’au retour du réseau.':
       c.clientId!==String(compagnieSelectionnee||'')?'Ouvrez le dossier du client pour reprendre la préparation.':'En attente de confirmation du serveur.';
     return {owner:owner.trim().toLowerCase(),source:'send-request',jobId:row.intentId,clientId:c.clientId,clientName:c.companyName,canCancel:!row.submitted&&!row.jobId,
-      fileName:'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
+      fileName:cdqBrisDelivery3013.only(c)?'Bris de sceau à Samuel':'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
   });
 };
 window.cdqCancelPendingSend2968=async function(task){
@@ -14867,11 +14976,22 @@ window.cdqOpenPendingSend2967=async function(task){
     finally{cdqSendCheckingV2708=false;}
   }catch(error){cdqStopProgress(false);afficherErreur(error);}
 };
+// Keep the signed reports queue and its immutable intent. A separate mail-only
+// request uses the same on-disk lock, receipt discipline and actor checks.
+const cdqBrisDelivery3013=Object.freeze({
+  only:c=>!!c.bris3013&&!c.actions.email&&!c.actions.publish,
+  sameScope:(a,b)=>JSON.stringify(a.bris3013||null)===JSON.stringify(b.bris3013||null),
+  tracking:()=>{},checkOnly:async()=>false,
+  stage:async()=>{throw cdqHoldSend2967('La demande contenant un bris reste en attente.');}
+});
 function cdqHoldSend2967(message){return Object.assign(Error(message),{code:'CDQ_SEND_REVIEW'});}
 async function cdqContinueSubmission2967(row,context,interactive) {
+  if(row.command.bris3013)throw cdqHoldSend2967('La demande contenant un bris reste en attente.');
   const c=row.command, id=row.intentId, session='s'+id.replace(/-/g,''), total=c.files.length+c.folders.length;
   if(interactive){cdqStartProgress('check-'+id,total,true);cdqSetProgress({total,message:'Vérification de la demande d’envoi…'});}
-  if(row.submitted){
+  const onlyBris=cdqBrisDelivery3013.only(c);
+  if(onlyBris&&row.submitted&&await cdqBrisDelivery3013.checkOnly(row,context,interactive))return;
+  if(!onlyBris&&row.submitted){
     // A missing network response never authorizes a fresh intent or a forced resend.
     const result=await cdqReadTrackingV2828(session,{sessionId:session,clientId:c.clientId});
     cdqSendGuardV2750(context);
@@ -14900,7 +15020,7 @@ async function cdqContinueSubmission2967(row,context,interactive) {
   if(navigator.onLine===false)throw Error('Envoi en pause. Reprise à la reconnexion.');
   const auth=window.cdqMailTechnicienV20261117;
   let mailMode=null;
-  if(c.actions.email) {
+  if(c.actions.email||c.bris3013) {
     if(interactive)mailMode=await auth.ensure(context);
     else {
       const microsoft=auth.providerForActor(c.owner)==='microsoft';
@@ -14910,7 +15030,8 @@ async function cdqContinueSubmission2967(row,context,interactive) {
     }
   }
   cdqSendGuardV2750(context);
-  const check=await cdqSendPreflightV2780([c.files,c.folders,c.email,c.clientId,24,c.actions,c.visit,mailMode,id]);
+  if(onlyBris)return cdqBrisDelivery3013.stage(row,context,mailMode,interactive);
+  const check=await cdqSendPreflightV2780([c.files,c.folders,c.email,c.clientId,24,c.actions,c.visit,c.actions.email?mailMode:null,id]);
   cdqSendGuardV2750(context);
   const ticket=check?.sendV20261103;
   window.cdqDeliveryActionsV2866.assertTicket(ticket,c.actions,c.visit);
@@ -14932,7 +15053,7 @@ async function cdqContinueSubmission2967(row,context,interactive) {
     }
   }
   row.source=source;delete row.review;delete row.reason;sendOutbox2967.write(row);
-  await cdqRunSendSelection(c.files,c.folders,c.mode,c.email,c.message,c.clientId,force,c.flatten,ticket,id,context,row);
+  await cdqRunSendSelection(c.files,c.folders,c.mode,c.email,c.message,c.clientId,force,c.flatten,ticket,id,context,row,mailMode);
 }
 let cdqOutboxTimer2967=null,cdqOutboxDelay2967=5000,cdqOutboxBusy2967=false;
 let cdqOutboxWake3007=false;
@@ -14957,6 +15078,14 @@ async function cdqResumeOutbox2967(){
       // The read-only server watcher can resume outside the folder. The local
       // freshness gate for a missing job requires its original client.
       try{if(row.command.clientId!==clientId||row.review&&row.submitted){
+        if(cdqBrisDelivery3013.only(row.command)){
+          if(row.submitted&&row.command.clientId===clientId)await sendOutbox2967.exclusively(row.key,async()=>{
+            const stored=sendOutbox2967.read(row.key);
+            if(sameSession3007()&&stored?.intentId===row.intentId)
+              await cdqBrisDelivery3013.checkOnly(stored,cdqSendContextV2750(clientId),false);
+          });
+          continue;
+        }
         if(row.submitted){
           const session='s'+row.intentId.replace(/-/g,'');
           const found=await cdqReadTrackingV2828(session,{sessionId:session,clientId:row.command.clientId});
@@ -15005,7 +15134,14 @@ for(const event of ['online','cdq:access-ready','cdq:client-content-ready-v2745'
    // identical requests; a previous client's tracking must not intercept it.
    if(cdqQueuedSendV2828){cdqTrackingDisposeV2828(cdqQueuedSendV2828);cdqStopProgress(false);}
    if(cdqSendProgressV2759.active)return;
-   let actions,visit;try{actions=window.cdqDeliveryActionsV2866.read();if(actions.publish)visit=window.cdqDeliveryVisitsV2866.read();}catch(error){afficherErreur(error);return;}
+   let actions,visit,bris3013;
+   try{
+     bris3013=window.cdqDeliveryActionsV2866.bris?.read();
+     if(bris3013===false)return;
+     const solo=bris3013&&!document.getElementById('cdqPublishV2866').checked&&!document.getElementById('cdqEmailV2866').checked;
+     actions=solo?{publish:false,email:false}:window.cdqDeliveryActionsV2866.read();
+     if(actions.publish)visit=window.cdqDeliveryVisitsV2866.read();
+   }catch(error){afficherErreur(error);return;}
    const email=String(document.getElementById('emailDestinataire').value||'').trim(),message=document.getElementById('messageEmail').value,files=obtenirFichiersSelectionnes(),folders=obtenirDossiersSelectionnes(),profileV2751=cdqSendProfileV2750(files,null,folders.length),mode=obtenirModeEnvoiSelectionne(),flatten=mode==='convertir'&&!!profileV2751.pdf;
    if(String(utilisateurCourantRole||'')==='lecture'){alert('Le rôle Lecture seule ne peut pas envoyer de fichiers.');return;}
    if (actions.email) {
@@ -15021,7 +15157,7 @@ for(const event of ['online','cdq:access-ready','cdq:client-content-ready-v2745'
    let context;try{context=cdqSendContextV2750(String(compagnieSelectionnee||''))}catch(e){afficherErreur(e);return;}
    cdqSendCheckingV2708=true;
    const command={owner:context.owner,clientId:context.clientId,files:files.map(String),folders:folders.map(String),
-     actions:{...actions},visit,mode,flatten,email:actions.email?email:'',message:actions.email?message:'',companyName:nomCompagnieSelectionnee};
+     actions:{...actions},...(bris3013?{bris3013}:{}),visit,mode,flatten,email:actions.email?email:'',message:actions.email?message:'',companyName:nomCompagnieSelectionnee};
    suspendDeliveryDialog(context);
    try{await sendOutbox2967.execute(command,true);}
    catch(error){cdqStopProgress(false);cdqRestoreSendOptionsV2759(context,error);afficherErreur(error);}
@@ -15736,8 +15872,8 @@ let cdqPrefsSaveTimerV72=null;
 function cdqCollectPreferencesV72(){
   return {
     theme:localStorage.getItem("cdqTheme")||"dark",
-    textSize:"normal",
-    density:"normal",
+    textSize:localStorage.getItem("cdqTextSize")||"normal",
+    density:localStorage.getItem("cdqDensity")||"normal",
     uiScale:cdqGeneralValueV89(),
     uiTextScale:cdqTextValueV89(),
     uiIconScale:cdqIconValueV89(),
@@ -15784,32 +15920,135 @@ function cdqMarkDisplayLocalEditV2212(){
   cdqTouchDisplayRevisionV2215();
 }
 
-function cdqSaveDisplayPreferencesNowV2212(){
-  clearTimeout(cdqPrefsSaveTimerV72);
+// Une préférence ne peut être lue ou envoyée que pour la session CDQ confirmée.
+// Les clés historiques continuent d'alimenter les contrôles déjà installés.
+const legacyOwner3013=(()=>{try{return (localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();}catch{return '';}})();
+const displayOwner3013=()=>window.cdqDriveEntryV2632?.confirmed?.()?utilisateurCourantEmail:'';
+const displayKey3013=user=>'cdqSettings:3013:'+user;
+const activeKey3013='cdqSettingsActive:3013';
+let displayScope3013=null;
+function currentDisplay3013(scope){
+  return !!scope&&scope===displayScope3013&&scope.user===displayOwner3013()&&scope.epoch===cdqDriveAccessEpochV2745;
+}
+function readDisplay3013(user){
   try{
-    if(!Number(localStorage.getItem("cdqUiUpdatedAtV2215")))cdqTouchDisplayRevisionV2215();
-    const prefs=cdqCollectPreferencesV72(), owner=utilisateurCourantEmail, scope=cdqDriveAccessEpochV2745;
+    const value=JSON.parse(localStorage.getItem(displayKey3013(user))||'null');
+    return value?.owner===user&&value.prefs&&typeof value.prefs==='object'?value:null;
+  }catch{return null;}
+}
+function writeDisplay3013(s,prefs,pending){
+  if(!currentDisplay3013(s))return;
+  s.local={owner:s.user,prefs,pending};
+  try{localStorage.setItem(displayKey3013(s.user),JSON.stringify(s.local));}catch{}
+}
+function restoreDisplay3013(s,p){
+  if(!currentDisplay3013(s))return;
+  const rev=Number(p.uiUpdatedAt);
+  localStorage.setItem('cdqUiUpdatedAtV2215',String(Number.isSafeInteger(rev)&&rev>0?rev:0));
+  if(!cdqIsMobileUiV89()){
+    for(const [key,field] of [['cdqUiGeneralScaleV89','uiScale'],['cdqUiTextScaleV89','uiTextScale'],['cdqUiIconScaleV89','uiIconScale']]){
+      if(Number.isFinite(Number(p[field])))localStorage.setItem(key,String(cdqClampScaleV89(p[field])));
+    }
+    if(Number(p.uiScaleMapVersion)===2202)localStorage.setItem('cdqUiGeneralScaleMapV2202Done','1');
+  }
+  cdqApplySharedPreferencesV72(p);
+  // Le profil personnalisé enregistré par le technicien prime sur la palette générique.
+  if(localStorage.getItem('cdqPersonalAppearance:v1:'+s.user))window.cdqPersonalAppearance?.refresh?.();
+}
+function saveDisplay3013(s){
+  if(!currentDisplay3013(s)||!s.local?.pending||s.saving||navigator.onLine===false||
+     !window.cdqDriveEntryV2632?.canRead?.()||localStorage.getItem(activeKey3013)!==s.user)return;
+  const pending=s.local,prefs=pending.prefs;
+  const finish=saved=>{
+    s.saving=false;
+    if(!currentDisplay3013(s))return;
+    if(s.local!==pending){saveDisplay3013(s);return;}
+    const revision=Number(saved?.uiUpdatedAt);
+    if(!Number.isSafeInteger(revision)||revision<prefs.uiUpdatedAt)return;
+    const disk=readDisplay3013(s.user);
+    if(Number(disk?.prefs.uiUpdatedAt)>prefs.uiUpdatedAt)return;
+    writeDisplay3013(s,{...prefs,uiUpdatedAt:revision},false);
+    if(localStorage.getItem(activeKey3013)!==s.user)return;
+    localStorage.setItem('cdqUiUpdatedAtV2215',String(revision));
     cdqPwaSaveDisplayPrefsV2215();
-    if(!owner)return;
-    cdqApiRun().withSuccessHandler(function(saved){
-      const revision=Number(saved?.uiUpdatedAt);
-      if(owner!==utilisateurCourantEmail || scope!==cdqDriveAccessEpochV2745 ||
-         !Number.isSafeInteger(revision) || revision<prefs.uiUpdatedAt ||
-         Number(localStorage.getItem("cdqUiUpdatedAtV2215"))!==prefs.uiUpdatedAt)return;
-      localStorage.setItem("cdqUiUpdatedAtV2215",String(revision));
-      cdqPwaSaveDisplayPrefsV2215();
-    }).withFailureHandler(function(){/* The local preference remains available. */})
+  };
+  try{
+    s.saving=true;
+    cdqApiRun().withSuccessHandler(finish).withFailureHandler(()=>finish(null))
       .enregistrerPreferencesUtilisateurCDQV72(prefs);
-  }catch(e){}
+  }catch{s.saving=false;}
 }
-function cdqScheduleSavePreferencesV72(){
-  cdqPwaSaveDisplayPrefsV2215();
+function cdqSaveDisplayPreferencesNowV2212(delay=0){
   clearTimeout(cdqPrefsSaveTimerV72);
-  const owner=utilisateurCourantEmail,scope=cdqDriveAccessEpochV2745;
-  cdqPrefsSaveTimerV72=setTimeout(()=>{
-    if(owner===utilisateurCourantEmail && scope===cdqDriveAccessEpochV2745)cdqSaveDisplayPreferencesNowV2212();
-  },300);
+  const s=displayScope3013;
+  if(!currentDisplay3013(s)||localStorage.getItem(activeKey3013)!==s.user)return;
+  try{
+    s.edit++;
+    cdqTouchDisplayRevisionV2215();
+    writeDisplay3013(s,cdqCollectPreferencesV72(),true);
+    cdqPwaSaveDisplayPrefsV2215();
+    if(delay)cdqPrefsSaveTimerV72=setTimeout(()=>saveDisplay3013(s),delay);
+    else saveDisplay3013(s);
+  }catch{}
 }
+function cdqScheduleSavePreferencesV72(){cdqSaveDisplayPreferencesNowV2212(300);}
+window.cdqSaveDisplayNow3013=()=>cdqSaveDisplayPreferencesNowV2212();
+
+function cdqLoadSharedPreferencesV72(showMessage){
+  const s=displayScope3013;
+  if(!currentDisplay3013(s)||navigator.onLine===false)return Promise.resolve(null);
+  if(s.loading)return s.loading;
+  const edit=s.edit;
+  const load=new Promise(resolve=>{
+    try{cdqApiRun().withSuccessHandler(resolve).withFailureHandler(()=>resolve(null)).obtenirPreferencesUtilisateurCDQV72();}
+    catch{resolve(null);}
+  });
+  s.loading=load.then(p=>{
+    if(!currentDisplay3013(s)||s.edit!==edit||!p||typeof p!=='object'||
+       localStorage.getItem(activeKey3013)!==s.user)return null;
+    if(s.local?.pending){saveDisplay3013(s);return null;}
+    const remote=Number(p.uiUpdatedAt)||0;
+    if(remote<Number(readDisplay3013(s.user)?.prefs.uiUpdatedAt||0))return null;
+    if(remote<Number(localStorage.getItem('cdqUiUpdatedAtV2215')||0))return null;
+    restoreDisplay3013(s,{...cdqCollectPreferencesV72(),...p});
+    writeDisplay3013(s,cdqCollectPreferencesV72(),false);
+    if(showMessage&&typeof afficherMessage==='function')afficherMessage('Réglages synchronisés.',true);
+    return p;
+  }).catch(()=>null).finally(()=>{s.loading=null;});
+  return s.loading;
+}
+window.cdqLoadSharedPreferencesV72=cdqLoadSharedPreferencesV72;
+function startDisplay3013(){
+  const user=displayOwner3013();
+  if(!user||currentDisplay3013(displayScope3013))return;
+  const s=displayScope3013={user,epoch:cdqDriveAccessEpochV2745,edit:0,local:readDisplay3013(user)};
+  try{
+    const previous=localStorage.getItem(activeKey3013)||legacyOwner3013;
+    localStorage.setItem(activeKey3013,user);
+    window.__cdqDisplayLocalOverrideV2213=false;
+    window.__cdqDisplayLocalEditUntilV2212=0;
+    window.__cdqDisplayResetGuardUntilV2208=0;
+    if(s.local)restoreDisplay3013(s,s.local.prefs);
+    else if(previous!==user){
+      restoreDisplay3013(s,{theme:localStorage.getItem('cdqPersonalPalette:'+user)||'metal',
+        density:'normal',textSize:'normal',longPressMs:'1000',swipeSensitivity:'normal',
+        uiScale:50,uiTextScale:50,uiIconScale:50,uiScaleMapVersion:2202,uiUpdatedAt:0});
+    }
+    if(!s.local)writeDisplay3013(s,cdqCollectPreferencesV72(),false);
+  }catch{}
+  if(s.local?.pending)saveDisplay3013(s);
+  else void cdqLoadSharedPreferencesV72(false);
+}
+window.addEventListener('cdq:access-ready',startDisplay3013);
+window.addEventListener('cdq:drive-ready-v2632',()=>{startDisplay3013();saveDisplay3013(displayScope3013);});
+window.addEventListener('online',()=>{
+  const s=displayScope3013;
+  if(!currentDisplay3013(s))return;
+  if(s.local?.pending)saveDisplay3013(s);else void cdqLoadSharedPreferencesV72(false);
+});
+window.addEventListener('cdq:access-state-v2527',e=>{
+  if(e.detail!=='ready'){displayScope3013=null;clearTimeout(cdqPrefsSaveTimerV72);}
+});
 function cdqApplySharedPreferencesV72(p){
   if(!p||typeof p!=="object")return;
   try{
@@ -15866,7 +16105,7 @@ function cdqApplySharedPreferencesV72(p){
 
       if(migratedServerScale){
         localStorage.setItem("cdqUiGeneralScaleMapV2202Done","1");
-        setTimeout(cdqScheduleSavePreferencesV72,120);
+        // Migration locale. Le prochain réglage explicite utilisera la nouvelle échelle.
       }
     }else{
       if(p.textSize){localStorage.setItem("cdqTextSize",p.textSize);cdqApplyTextSize(p.textSize,true)}
@@ -15877,15 +16116,6 @@ function cdqApplySharedPreferencesV72(p){
     localStorage.setItem("cdqPdfReaderPreferenceV1","cdq");
   }catch(e){}
 }
-function cdqLoadSharedPreferencesV72(showMessage){
-  return new Promise(function(resolve){
-    try{
-      cdqApiRun().withSuccessHandler(function(p){cdqApplySharedPreferencesV72(p);if(showMessage&&typeof afficherMessage==='function')afficherMessage("Réglages synchronisés.",true);resolve(p||{});})
-      .withFailureHandler(function(){resolve(null)}).obtenirPreferencesUtilisateurCDQV72();
-    }catch(e){resolve(null)}
-  });
-}
-window.cdqLoadSharedPreferencesV72=cdqLoadSharedPreferencesV72;
 function cdqOpenDisplaySettings(){
     const m=document.getElementById("cdqDisplayModal");
     const body=m.querySelector(".cdq-modal-body");
@@ -16357,16 +16587,16 @@ window.addEventListener('online', () => {
 
   window.addEventListener("load",function(){
     cdqEnsureUi();
-    cdqApplyTheme(localStorage.getItem("cdqTheme") || (localStorage.getItem("modeRapports")==="light"?"light":"dark"));
+    cdqApplyTheme(localStorage.getItem("cdqTheme") || (localStorage.getItem("modeRapports")==="light"?"light":"dark"),true);
     if(cdqIsMobileUiV89()){
       cdqApplyAllScalesV89(true);
     }else{
-      cdqApplyTextSize(localStorage.getItem("cdqTextSize")||"normal");
-      cdqApplyDensity(localStorage.getItem("cdqDensity")||"normal");
+      cdqApplyTextSize(localStorage.getItem("cdqTextSize")||"normal",true);
+      cdqApplyDensity(localStorage.getItem("cdqDensity")||"normal",true);
     }
     appliquerDroitsRoleInterface();
     setTimeout(cdqCheckUpdate,800);
-    setTimeout(function(){try{cdqLoadSharedPreferencesV72(false);}catch(e){}},1300);
+    startDisplay3013();
   });
 
   
@@ -16387,7 +16617,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.12-pc-terrain";
+const CDQ_V19_BUILD = "30.13-pc-terrain";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -16609,25 +16839,27 @@ async function cdqV19DeleteRecord(type,id){
   }catch(e){return false;}
 }
 
-async function cdqV19DeleteByPrefix(typePrefix){
+async function cdqExpireFolders3013(user,epoch){
+  const valid=()=>user&&user===utilisateurCourantEmail&&epoch===cdqDriveAccessEpochV2745&&window.cdqDriveEntryV2632?.canRead?.();
+  if(!valid()||navigator.onLine===false)return false;
+  const prefix=cdqV19Key('offline-folder-v2658','');
   try{
     const db=await ouvrirBaseCache();
-    await new Promise(function(resolve){
-      const tx=db.transaction(CACHE_STORE_NAME,"readwrite");
+    if(!valid()){db.close();return false;}
+    return await new Promise(function(resolve){
+      const tx=db.transaction(CACHE_STORE_NAME,'readwrite');
       const store=tx.objectStore(CACHE_STORE_NAME);
-      const req=store.openCursor();
-      const marker="|v19-"+typePrefix;
-      req.onsuccess=function(ev){
-        const cur=ev.target.result;
-        if(!cur)return;
-        const k=String(cur.key||"");
-        if(k.indexOf(marker)!==-1)cur.delete();
+      const req=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+      req.onsuccess=()=>{
+        const cur=req.result;if(!cur)return;
+        if(!valid()){tx.abort();return;}
+        if(Number(cur.value?.savedAt||0)<Date.now()-300000)cur.delete();
         cur.continue();
       };
-      tx.oncomplete=function(){db.close();resolve(true);};
-      tx.onerror=function(){db.close();resolve(false);};
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=tx.onabort=()=>{db.close();resolve(false);};
     });
-  }catch(e){}
+  }catch{return false;}
 }
 
 async function cdqV19QueueGet(){
@@ -17109,19 +17341,18 @@ async function cdqSynchroniserEnAttente(){
 window.cdqSynchroniserEnAttente=cdqSynchroniserEnAttente;
 
 async function cdqV19MaybeDailyReset(afterSync){
-  const today=cdqV19Today();
-  const previous=localStorage.getItem(CDQ_V19_DAY_KEY);
-  if(!previous){localStorage.setItem(CDQ_V19_DAY_KEY,today);return;}
+  const user=utilisateurCourantEmail,epoch=cdqDriveAccessEpochV2745;
+  if(!user||!window.cdqDriveEntryV2632?.canRead?.())return;
+  const today=cdqV19Today(),key=CDQ_V19_DAY_KEY+':'+user,previous=localStorage.getItem(key);
+  if(!previous){localStorage.setItem(key,today);return;}
   if(previous===today)return;
-
   const q=await cdqV19QueueGet();
+  if(user!==utilisateurCourantEmail||epoch!==cdqDriveAccessEpochV2745||!window.cdqDriveEntryV2632.canRead())return;
   if(q.length){
-    if(navigator.onLine && !afterSync){await cdqSynchroniserEnAttente();}
+    if(navigator.onLine&&!afterSync)await cdqSynchroniserEnAttente();
     return;
   }
-  // Les snapshots clients de la veille sont supprimés automatiquement.
-  await cdqV19DeleteByPrefix("offline-");
-  localStorage.setItem(CDQ_V19_DAY_KEY,today);
+  if(await cdqExpireFolders3013(user,epoch))localStorage.setItem(key,today);
 }
 
 /* =====================================================
@@ -21000,7 +21231,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.12-pc-terrain";
+const CDQ_V20_BUILD = "30.13-pc-terrain";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -21853,7 +22084,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.12-pc-terrain";
+const CDQ_V21_BUILD = "30.13-pc-terrain";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -22709,8 +22940,8 @@ function styleBottomNav(){
       }
     }
     if(small){
-      small.style.setProperty("color",COLORS[key],"important");
-      small.style.setProperty("-webkit-text-fill-color",COLORS[key],"important");
+      small.style.setProperty("color","var(--skin-nav-ink,"+COLORS[key]+")","important");
+      small.style.setProperty("-webkit-text-fill-color","var(--skin-nav-ink,"+COLORS[key]+")","important");
     }
   });
 
@@ -23189,10 +23420,10 @@ function cdqForceBottomColorV2206(btn,key){
   const label=btn.querySelector(":scope > small");
   if(icon){
     icon.style.setProperty("color",c,"important");
-    icon.style.setProperty("filter","drop-shadow(0 0 5px "+c+")","important");
+    icon.style.setProperty("filter","var(--cdq-ice-art,drop-shadow(0 0 5px "+c+"))","important");
   }
   if(label){
-    label.style.setProperty("color","var(--cdq-ink)","important");
+    label.style.setProperty("color","var(--skin-nav-ink,var(--cdq-ink))","important");
     label.style.setProperty("text-shadow","none","important");
   }
 }
@@ -23581,7 +23812,7 @@ function applyBottom(btn,key){
   if(span){
     window.cdqHomeIconsV2571.paintBottom(span,key);
     span.style.setProperty("color",color,"important");
-    span.style.setProperty("filter","none","important");
+    span.style.setProperty("filter","var(--cdq-ice-art,none)","important");
     span.style.setProperty("text-shadow","none","important");
   }
   const icon=span&&span.querySelector("svg");
@@ -23592,7 +23823,7 @@ function applyBottom(btn,key){
     icon.style.setProperty("opacity","1","important");
   }
   if(label){
-    label.style.setProperty("color",color,"important");
+    label.style.setProperty("color","var(--skin-nav-ink,"+color+")","important");
     label.style.setProperty("text-shadow","none","important");
     label.style.setProperty("filter","none","important");
     label.style.setProperty("opacity","1","important");
@@ -23746,23 +23977,6 @@ function setScaleUiV2208(prefix,value){
   if(label)label.textContent=String(value)+" / 100";
 }
 
-function savePrefsImmediatelyV2208(){
-  const prefs=typeof cdqCollectPreferencesV72==="function"
-    ? cdqCollectPreferencesV72()
-    : {};
-  prefs.uiScale=50;
-  prefs.uiTextScale=50;
-  prefs.uiIconScale=50;
-  prefs.uiScaleMapVersion=2202;
-
-  try{
-    cdqApiRun()
-      .withSuccessHandler(function(){})
-      .withFailureHandler(function(){})
-      .enregistrerPreferencesUtilisateurCDQV72(prefs);
-  }catch(e){}
-}
-
 function cdqResetDisplayScalesV2208(){
   if(window.cdqPersonalSizing?.current()){window.cdqPersonalSizing.reset();return;}
   window.__cdqDisplayResetGuardUntilV2208=Date.now()+7000;
@@ -23783,11 +23997,7 @@ function cdqResetDisplayScalesV2208(){
   setScaleUiV2208("Text",50);
   setScaleUiV2208("Icon",50);
 
-  // Synchronisation serveur immédiate + deuxième tentative après propagation.
-  savePrefsImmediatelyV2208();
-  setTimeout(savePrefsImmediatelyV2208,900);
-
-  if(typeof cdqScheduleSavePreferencesV72==="function")cdqScheduleSavePreferencesV72();
+  window.cdqSaveDisplayNow3013?.();
   if(typeof afficherMessage==="function"){
     try{afficherMessage("Affichage remis à 50 / 50 / 50.",true);}catch(e){}
   }
@@ -24100,6 +24310,10 @@ window.addEventListener("message",function(e){
   if(!cdqFromPwa(e))return;
   const d=e.data||{};
   if(d.type==="CDQ_DISPLAY_PREFS_VALUE" || d.type==="CDQ_DISPLAY_PREFS_BOOTSTRAP"){
+    if(d.type==='CDQ_DISPLAY_PREFS_VALUE'){
+      if(!window.cdqDriveEntryV2632?.confirmed?.()||d.email!==utilisateurCourantEmail||
+         localStorage.getItem('cdqSettingsActive:3013')!==d.email)return;
+    }else if(cdqAccessState==='ready')return;
     applyPrefsV2215(d.prefs||null);
     return;
   }
@@ -25691,7 +25905,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     each('.file-date,.client-stats,.cdq-ui-scale-note,.cdq-ui-scale-ticks', {'color':'var(--cdq-muted)'});
     each('.file-name,.folder-name,.client-info-name', {'color':'var(--cdq-ink)'});
     each('#cdqTopActionsV2204 > .cdq-top-action > span:last-child', {'color':'var(--cdq-ink)'});
-    each('#cdqTopActionsV2204 > .cdq-top-action > svg, #cdqTopActionsV2204 > .cdq-top-action > span:first-child', {'color':'var(--cdq-ink)','stroke':'var(--cdq-ink)','filter':'none','text-shadow':'none'});
+    each('#cdqTopActionsV2204 > .cdq-top-action > svg, #cdqTopActionsV2204 > .cdq-top-action > span:first-child', {'color':'var(--cdq-ink)','stroke':'var(--cdq-ink)','filter':'var(--cdq-ice-art,none)','text-shadow':'none'});
     each('.top-bar,.quick-buttons', {'background':'transparent'});
     each('#cdqTopActionsV2204', {'background':'var(--cdq-page)','border-color':'var(--cdq-line)'});
     // Fond du rail : shell PC.
@@ -25763,9 +25977,6 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
 function organizeAppearance(panel) {
   // Keep the actual controls in place. Some are added after account verification.
   const sections=[
-    ['calendar','Fêtes et anniversaires','[data-season-card]'],
-    ['personal','Personnaliser','[data-personal-entry]'],
-    ['palette','Thème','.cdq-display-group'],
     ['icons','Jeu d’icônes','.cdq-icon-picker-v2514'],
     ['background','Fond de l’application','.cdq-background-picker-v2793'],
     ['startup','Écran de démarrage','[data-cdq-startup-panel-3011]'],
@@ -25785,15 +25996,19 @@ function organizeAppearance(panel) {
     const previous=current;
     current=items.some(item=>item.key===key)?key:'';
     back.hidden=!current;menu.hidden=!!current;
+    for(const entry of panel.querySelectorAll(':scope > :is([data-personal-entry],[data-season-card])'))
+      entry.hidden=!!current;
     for(const {node,key,button} of items){
       node.hidden=key!==current;
       button.setAttribute('aria-expanded',String(!node.hidden));
     }
+
+    const settingsParent=window.cdqPcTrail?.settings(panel,back,items.find(item=>item.key===current)?.button);
     if(current==='startup'&&previous!=='startup'){
       window.cdqStartup3011?.mount?.(slot,()=>window.cdqPersonalAppearance?.account?.()||'');
     }
     if(focus){
-      const target=current?back:items.find(i=>i.key===previous)?.button||menu.firstElementChild;
+      const target=current?(settingsParent||back):items.find(i=>i.key===previous)?.button||menu.firstElementChild;
       target?.focus({preventScroll:true});
     }
     if(focus||current!==previous)panel.scrollTop=0;
@@ -25813,7 +26028,11 @@ function organizeAppearance(panel) {
       button.onclick=()=>show(key,true);
       next.push({node,key,button});
     }
-    if(next.length===items.length&&next.every((item,i)=>item===items[i]))return;
+    if(next.length===items.length&&next.every((item,i)=>item===items[i])){
+      for(const entry of panel.querySelectorAll(':scope > :is([data-personal-entry],[data-season-card])'))
+        entry.hidden=!!current;
+      return;
+    }
     const focus=menu.contains(document.activeElement)?document.activeElement:null;
     items=next;menu.replaceChildren(...items.map(i=>i.button));
     show(current,!!current&&!items.some(i=>i.key===current));
@@ -25845,7 +26064,7 @@ function organizeAppearance(panel) {
     const tabs = document.createElement('div');
     tabs.className = 'cdq-settings-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Catégories de réglages');
     const panels = {};
-    const titles = {sizes: 'Tailles', appearance: 'Apparence', files: 'Fichiers', gestures: 'Gestes', updates: 'Mises à jour', advanced: 'Avancé'};
+    const titles = {sizes: 'Tailles', appearance: 'Thèmes', files: 'Fichiers', gestures: 'Gestes', updates: 'Mises à jour', advanced: 'Avancé'};
     Object.entries(titles).forEach(([key, title]) => {
       const tab = document.createElement('button'); tab.type = 'button'; tab.textContent = title;
       tab.id = 'cdq-settings-tab-' + key; tab.setAttribute('role', 'tab'); tab.dataset.settingsTab = key;
@@ -25870,7 +26089,7 @@ function organizeAppearance(panel) {
     groups.forEach(group => {
       const title = group.querySelector('.cdq-display-label')?.textContent || '';
       const key = /Ajustement/.test(title) ? 'sizes' : /Thème/.test(title) ? 'appearance' : /Lecteur PDF/.test(title) ? 'files' : /Gestes/.test(title) ? 'gestures' : /Mise à jour/.test(title) ? 'updates' : 'advanced';
-      panels[key].appendChild(group);
+      if(key==='appearance'){group.hidden=true;group.dataset.replacedPalette='';}panels[key].appendChild(group);
     });
     panels.files.appendChild(accountCard);
     if (androidCard) panels.updates.appendChild(androidCard);
@@ -26093,7 +26312,7 @@ function organizeAppearance(panel) {
       if(index>=0)window.cdqHomeIconsV2571.paintBottom(host,['home','fav','folder','inventory','invoices','trash'][index]);
       // A filter on the parent would recolor/glow the entire raster rectangle.
       // Clear legacy inline !important rules too, not only the pseudo-element.
-      presentation(host,active,{'filter':'none','text-shadow':'none','box-shadow':'none','background':'transparent'});
+      presentation(host,active,{'filter':'var(--cdq-ice-art,none)','text-shadow':'none','box-shadow':'none','background':'transparent'});
       presentation(button,active,{'filter':'none'});
       if (active) sprite(host, styleId, index);
       else {
@@ -26157,7 +26376,7 @@ function organizeAppearance(panel) {
   }
   function mount(modal) {
     const tab = modal.querySelector('[data-settings-tab="appearance"]');
-    if (tab) tab.textContent = 'Thème';
+    if (tab) tab.textContent = 'Thèmes';
     const theme = Array.from(modal.querySelectorAll('.cdq-display-group')).find(group =>
       group.querySelector(':scope > .cdq-display-label')?.textContent.trim() === 'Thème');
     if (!theme || modal.querySelector('.cdq-icon-picker-v2514')) return;
@@ -26407,7 +26626,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.12-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
+const BUILD='30.13-pc-terrain',ORIGIN='https://jprodrigue86.github.io',BASE=ORIGIN+'/Balance-CDQ-distribution/';
 const jobs=new Map();let serial=0,indicator,update,checking=false,lastCheck=0,available='',deployed='';
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -26779,7 +26998,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
   function renderRoot(){
     if(busy)return;
     const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),back=d.querySelector('[data-report-back]');
-    back.hidden=true;d.querySelector('#cdqReportTitleV2578').textContent='Nouveau rapport';d.querySelector('[data-report-context]').textContent=companyName()||'Dossier client sélectionné';
+    back.hidden=true;d.querySelector('#cdqReportTitleV2578').textContent='Nouveau rapport';window.cdqPcTrail?.report(d);d.querySelector('[data-report-context]').textContent=companyName()||'Dossier client sélectionné';
     body.replaceChildren();
     const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-root-v2578';
     grid.append(
@@ -26792,7 +27011,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
   function renderIntermediate(){
     if(busy)return;
     const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),back=d.querySelector('[data-report-back]');
-    back.hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Balance';d.querySelector('[data-report-context]').textContent='Choisissez le type de rapport';
+    back.hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Balance';window.cdqPcTrail?.report(d);d.querySelector('[data-report-context]').textContent='Choisissez le type de rapport';
     body.replaceChildren();const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-models-v2578';
     INTERMEDIATE.forEach(key=>{const m=MODELS[key];grid.append(button(m.label,'Créer dans le dossier client',()=>createReport(key)));});
     body.append(grid);status('Un toucher crée immédiatement une copie du modèle choisi.',false);setBusy(false);
@@ -26801,7 +27020,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     if(busy)return;
     const client=companyId(),d=ensureOverlay(),body=d.querySelector('[data-report-body]');
     d.querySelector('[data-report-back]').hidden=false;
-    d.querySelector('#cdqReportTitleV2578').textContent='Certificat Poids étalons';
+    d.querySelector('#cdqReportTitleV2578').textContent='Certificat Poids étalons';window.cdqPcTrail?.report(d);
     d.querySelector('[data-report-context]').textContent=companyName()||'Dossier client sélectionné';
     const marker=document.createElement('span');body.replaceChildren(marker);status('Choisissez le nombre et la valeur des poids.',false);
     try{
@@ -26815,7 +27034,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     if(busy)return;
     const client=companyId(),name=companyName();if(!client)return;
     show();const d=ensureOverlay(),body=d.querySelector('[data-report-body]');
-    d.querySelector('[data-report-back]').hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Coordonnées du client';d.querySelector('[data-report-context]').textContent=name;
+    d.querySelector('[data-report-back]').hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Coordonnées du client';window.cdqPcTrail?.report(d);d.querySelector('[data-report-context]').textContent=name;
     body.replaceChildren();const marker=document.createElement('span');body.append(marker);status('Ouverture de la fiche…',false);
     try{
       const module=await import('./client-contacts-v2866.mjs');
@@ -27215,7 +27434,11 @@ window.cdqAuthDriveSeparationV2619=Object.freeze({
   }
   function cancel(){active=false;busy=false;sequence++;cdqGoogleAuthPendingV42=false;afficherConnexionCodePersonnel('Connexion CDQ','');}
   const host=document.getElementById('accessLogin');
-  if(host){const button=document.createElement('button');button.type='button';button.textContent='Se connecter avec Google';button.className='cdq-creator-entry-v2628';button.onclick=start;host.appendChild(button);}
+  if(host){const button=document.createElement('button');button.type='button';button.textContent='Se connecter avec Google';button.className='cdq-creator-entry-v2628';button.onclick=start;
+    const separator=document.createElement('div');
+    separator.className='cdqActivation3013';
+    separator.textContent='ou avec un code d’activation';
+    host.prepend(button,separator);}
   window.cdqCreatorRecoveryV2628={isActive:()=>active,credential,start,cancel};
 })();
 
@@ -27546,7 +27769,7 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
     if (force || !canRead()) return check(!!force);
     return originalClients?.call(this, false, ...args);
   };
-  window.cdqDriveEntryV2632 = Object.freeze({ version: '29.24', canRead, isSessionAdmin, refreshAdminSettings:()=>syncAdminSettings(isSessionAdmin()), status: () => accessStatus, refresh: () => check(true), approvedEmail: () => canRead() ? allowed : '' });
+  window.cdqDriveEntryV2632 = Object.freeze({ version: '29.24', confirmed, canRead, isSessionAdmin, refreshAdminSettings:()=>syncAdminSettings(isSessionAdmin()), status: () => accessStatus, refresh: () => check(true), approvedEmail: () => canRead() ? allowed : '' });
   // Preserve the historical login call site, while replacing the blocking gate.
   window.cdqDriveAccessGateV2620 = Object.freeze({
     version: '26.33', afterLogin: (_companies, state) => {
@@ -27781,6 +28004,131 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
  const get=(k,f)=>{try{return localStorage.getItem(k)??f}catch{return f}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const owner=()=>{try{return String(utilisateurCourantEmail||'').toLowerCase()}catch{return ''}};
  const initial=['home','dossier','calibration','calcul','inventory','catalog','invoices','opportunities','deadlines','settings','trash'];
+function cdqMountTransfer3013(panel,logout){
+  panel.querySelector('[data-theme-transfer-3013]')?.remove();
+  const user=owner(),epoch=cdqDriveAccessEpochV2745;
+  if(!user||!window.cdqDriveEntryV2632?.confirmed?.())return;
+  const section=document.createElement('details'),label=document.createElement('summary');
+  section.setAttribute('data-theme-transfer-3013','');
+  label.textContent='Transférer mes thèmes';
+  label.style.cssText='cursor:pointer;padding:10px 0;font-weight:600';
+  const status=document.createElement('p'),info=document.createElement('p');
+  status.setAttribute('role','status');
+  info.textContent='Le fichier contient votre courriel, vos couleurs et vos profils. Les photos restent sur ce PC. Conservez le fichier dans un emplacement privé.';
+  const input=document.createElement('input');
+  input.type='file';input.accept='application/json,.json';input.hidden=true;
+  const current=()=>section.isConnected&&owner()===user&&epoch===cdqDriveAccessEpochV2745&&window.cdqDriveEntryV2632?.confirmed?.();
+  const trigger=(label,action)=>{
+    const b=button(label,()=>{
+      if(!current())return;
+      try{action();}catch{status.textContent='Transfert impossible. Vérifiez votre session et le stockage de ce PC.';}
+    });
+    b.className='pc17-button';b.style.cssText='margin:0 8px 8px 0;max-width:100%;white-space:normal;overflow-wrap:anywhere';return b;
+  };
+  const save=trigger('Exporter mes thèmes',()=>{
+    const data=window.cdqPersonalAppearance.transfer3013(user);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+    try{const a=document.createElement('a');a.href=url;a.download='Themes-CDQ.json';a.click();}
+    finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  });
+  const load=trigger('Importer mes thèmes',()=>{input.value='';input.click();});
+  const undo=trigger('Annuler le dernier import',()=>{
+    if(window.cdqPersonalAppearance.undoTransfer3013(user)){
+      undo.remove();status.textContent='Thèmes précédents rétablis.';
+    }
+  });
+  input.onchange=async()=>{
+    const file=input.files?.[0];
+    if(!file||!current())return;
+    try{
+      if(file.size>65536)throw Error();
+      const data=JSON.parse(await file.text());
+      if(!current())return;
+      if(!data||data.owner!==user){
+        status.textContent='Choisissez un fichier de thèmes exporté depuis ce compte CDQ.';return;
+      }
+      if(window.cdqPersonalAppearance.transfer3013(user,data)){
+        status.textContent='Thèmes importés sur ce poste.';status.before(undo);
+      }
+    }catch{if(current())status.textContent='Import impossible. Vérifiez le fichier de thèmes CDQ et le stockage disponible.';}
+  };
+  section.append(label,info,save,load,input,status);
+  if(get('cdqPersonalAppearance:v1:'+user+':avant-import',''))status.before(undo);
+  panel.insertBefore(section,logout);
+}
+// Les fichiers et les envois restent dans les files de leur propriétaire.
+// Seul un choix explicite peut associer un ancien brouillon au lecteur courant.
+function cdqMountRecovery3013(panel,logout){
+  panel.querySelector('[data-local-work-3013]')?.remove();
+  const user=owner(),epoch=cdqDriveAccessEpochV2745;
+  if(!user||cdqAccessState!=='ready')return;
+  const area=document.createElement('details'),label=document.createElement('summary');
+  area.setAttribute('data-local-work-3013','');label.textContent='Mes travaux sur ce poste';
+  label.style.cssText='cursor:pointer;padding:10px 0;font-weight:600';
+  const body=document.createElement('div');
+  area.append(label,body);panel.insertBefore(area,logout);
+  const guard=()=>{
+    const c=window.cdqReaderWorkspaceV2767?.();
+    return area.isConnected&&area.open&&c?.ready&&c.owner===user&&c.sessionId&&
+      epoch===cdqDriveAccessEpochV2745&&owner()===user&&cdqAccessState==='ready'?c:null;
+  };
+  const note=text=>{const p=document.createElement('p');p.textContent=text;body.append(p);};
+  const action=(text,fn)=>{
+    const b=button(text,()=>{if(guard())fn();});
+    b.className='pc17-button';b.style.cssText='margin:0 8px 8px 0;max-width:100%;white-space:normal;overflow-wrap:anywhere';body.append(b);return b;
+  };
+  function closeSettings(){document.getElementById('cdqSettingsCloseV2294')?.click();}
+  function list(){
+    body.replaceChildren();
+    if(!area.open)return;
+    const c=guard();
+    if(!c){note('Ouvrez votre espace Drive autorisé pour retrouver vos travaux.');return;}
+    note('Retrouvez les copies et les envois de votre compte dans ce profil du navigateur. Les originaux restent en place.');
+    action('Documents hors ligne',()=>{closeSettings();window.cdqOffline24.open().catch(afficherErreur);});
+    action('Tâches en attente',()=>{closeSettings();window.cdqPendingTasksV20261112.open();});
+    const prefix='cdq-reader-draft-v2767:',latest=new Map();
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(!key?.startsWith(prefix+JSON.stringify([user]).slice(0,-1)+','))continue;
+        try{
+          const raw=localStorage.getItem(key);
+          if(!raw||raw.length>1024*1024)continue;
+          const value=JSON.parse(raw),v=value?.context;
+          if(v?.owner!==user||!v.sessionId||!v.clientId||!v.fileId||!v.revision||
+             !Number.isSafeInteger(value.at)||!value.dirty||!value.fields||
+             value.identity!==JSON.stringify([user,v.sessionId,v.fileId])||key!==prefix+value.identity)continue;
+          if(localStorage.getItem('cdq-recovered:3013:'+value.identity)===String(value.at))continue;
+          const group=JSON.stringify([v.clientId,v.fileId,!!v.localCopy]);
+          if(!latest.has(group)||latest.get(group).at<value.at)latest.set(group,{v,at:value.at});
+        }catch{}
+      }
+    }catch{note('Lecture du stockage des brouillons indisponible.');return;}
+    if(!latest.size){note('Aucun brouillon PDF non enregistré sur ce poste pour ce compte.');return;}
+    note('Sélectionnez d’abord le client du rapport. À la réouverture, CDQ vérifie la version du fichier avant de reprendre le brouillon.');
+    for(const {v,at} of [...latest.values()].sort((a,b)=>b.at-a.at)){
+      const client=toutesLesCompagnies.find(x=>String(x.id)===String(v.clientId));
+      if(!client)continue;
+      const date=new Date(at).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
+      const b=action('Reprendre · '+client.nom+' · '+date,()=>{
+        const now=guard();
+        if(!now||now.sessionId!==c.sessionId||String(v.clientId)!==now.clientId)return;
+        const k='cdq-recover-draft:3013:'+JSON.stringify([user,now.sessionId,v.fileId]);
+        try{
+          // Le marqueur ne contient aucun champ du rapport ni jeton de connexion.
+          if(v.sessionId!==now.sessionId)sessionStorage.setItem(k,JSON.stringify({
+            previous:v.sessionId,clientId:v.clientId,at,expires:Date.now()+120000
+          }));
+          closeSettings();
+          if(v.localCopy)cdqPostToPwa({type:'CDQ_LOCAL_REPORT_OPEN_V2713',localId:v.fileId});
+          else window.cdqOpenPdfV2520(v.fileId).catch(e=>{sessionStorage.removeItem(k);afficherErreur(e);});
+        }catch(e){afficherErreur(e);}
+      });
+      b.disabled=String(v.clientId)!==c.clientId;
+    }
+  }
+  area.ontoggle=list;
+}
  const orderKey=()=> 'cdqPcNavOrder:'+owner();
  function savedOrder(){let a=[];try{a=JSON.parse(get(orderKey(),'[]'))}catch{}if(!Array.isArray(a))a=[];const retired=a.includes('opportunityBoard');a=[...new Set(a.filter(k=>initial.includes(k)))];for(const [key,after]of [['catalog','inventory']])if(!a.includes(key)&&a.includes(after))a.splice(a.indexOf(after)+1,0,key);const order=[...new Set([...a,...initial])];
  if(!a.includes('settings')){
@@ -27812,7 +28160,77 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
    const storage=section('Cache Android','Les anciennes copies de mise à jour sont nettoyées automatiquement. Consultez leur taille et les caches protégés.');
    storage.append(button('Gérer le cache Android',()=>window.BalanceCDQNative.openCacheSettingsV2766()));advanced.append(storage);
   }
+  advanced.querySelectorAll('#cdqChangeAccount3013,[data-theme-transfer-3013],[data-local-work-3013]').forEach(node=>node.remove());
   const logout=$('#cdqAccountLogoutV2647',advanced)||$('[data-cdq-account-logout]',advanced);if(logout)actionCard(advanced,logout,'Compte CDQ','Gérer votre connexion CDQ.','M10 17l5-5-5-5M15 12H3M14 3h7v18h-7');
+  if(logout){
+   const panel=logout.parentElement, identity=panel.querySelector('p');
+   if(identity)identity.textContent=owner();
+   const change=button('Changer de compte',()=>{
+    if(document.querySelector('#cdqSwitch3013')||logout.disabled||cdqAccessState!=='ready'||!owner())return;
+    const initialOwner=owner(), stamp=cdqDriveAccessEpochV2745;
+    const box=document.createElement('dialog');
+    box.id='cdqSwitch3013';
+    box.setAttribute('aria-labelledby','cdqSwitchTitle3013');
+    box.setAttribute('aria-describedby','cdqSwitchOwner3013 cdqSwitchNote3013');
+    box.innerHTML='<h2 id="cdqSwitchTitle3013">Changer de compte ?</h2>'+
+      '<p id="cdqSwitchOwner3013"></p><p id="cdqSwitchNote3013">La session CDQ de ce compte se fermera sur ce PC. Vos brouillons resteront sur ce poste. Vous pourrez ensuite choisir un autre compte autorisé.</p>'+
+      '<p role="alert" hidden></p><footer><button type="button" autofocus>Annuler</button><button type="button">Changer de compte</button></footer>';
+    box.querySelector('#cdqSwitchOwner3013').textContent=initialOwner;
+    const [cancel,go]=box.querySelectorAll('button'),alert=box.querySelector('[role=alert]');
+    const close=()=>box.close();
+    function blocked(){
+     if(cdqAccessState!=='ready'||owner()!==initialOwner||cdqDriveAccessEpochV2745!==stamp||logout.disabled)
+       return 'Le compte a changé. Rouvrez les réglages.';
+     try{
+      const q=window.cdqDriveBackgroundV2746.status();
+      if(q.authorized&&q.owner!==initialOwner)return 'Le compte a changé. Rouvrez les réglages.';
+      if(q.running||q.activeCount||q.pendingCount||window.cdqDriveWritesPendingV2746()||q.nativeQueuedCount||q.nativeError||
+         window.cdqFieldWorkV2729?.state?.()?.active||window.cdqPendingSendRows2967?.().length||
+         window.cdqInvoiceTasks3011?.().length)
+        return 'Une opération est en cours ou en attente. Vérifiez « Tâches en cours » avant de changer de compte.';
+     }catch{return 'Impossible de vérifier les tâches en cours. Réessayez dans un instant.';}
+     return '';
+    }
+    function check(){
+     const reason=blocked();
+     alert.hidden=!reason;alert.textContent=reason;go.disabled=!!reason;
+     return !reason;
+    }
+    cancel.onclick=close;
+    go.onclick=()=>{
+     if(!box.open||!check())return;
+     go.disabled=true;
+     close();
+     // Réutilise la déconnexion existante, y compris ses nettoyages et son rechargement.
+     window.cdqAccountV2647.logout();
+    };
+    const refresh=()=>{if(box.open)check();};
+    const watch=['cdq:drive-write-idle-v2746','cdq:outbox-idle-v2707'];
+    const unsubscribe=window.cdqFieldWorkV2729?.subscribe?.(refresh);
+    box.addEventListener('close',()=>{
+     window.removeEventListener('cdq:access-state-v2527',close);
+     for(const event of watch)window.removeEventListener(event,refresh);
+     unsubscribe?.();
+     box.remove();
+    },{once:true});
+    for(const event of watch)window.addEventListener(event,refresh);
+    window.addEventListener('cdq:access-state-v2527',close);
+    document.body.append(box);
+    check();box.showModal();
+   });
+   change.className='pc17-button';
+   change.id='cdqChangeAccount3013';
+   change.setAttribute('aria-haspopup','dialog');
+   const arrow=document.createElement('span');
+   arrow.className='cdq-settings-action-art-v2708';
+   arrow.setAttribute('aria-hidden','true');
+   arrow.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg>';
+   change.prepend(arrow);
+   panel.insertBefore(change,logout);
+   cdqMountTransfer3013(panel,logout);
+   cdqMountRecovery3013(panel,logout);
+  }
+
  }
  const previous=window.cdqOrganizeSettings;window.cdqOrganizeSettings=function(modal){previous(modal);window.cdqDriveEntryV2632?.refreshAdminSettings?.();organize(modal)};
  let dragging=null,statusTimer,applyQueued=false;
@@ -27930,7 +28348,7 @@ html.cdq-desktop-v2676 body #filesContainer .file-row :is(.file-actions,.file-me
   if(!window.cdqActionArtworkV2657)return;
   window.cdqThemeBlueV2965.decorateSettingsTitle(document.querySelector('#cdqSettingsModalV2294 .cdq-modal-title'));
   for(const button of document.querySelectorAll('button,[role="button"]')){
-   if(button.closest('#cdqPersonalEditor,[data-personal-entry],[data-season-card],[data-cdq-season-ticker],.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action],.file-pending-v2708'))continue;
+   if(button.closest('.cdq-pc-trail,#cdqPersonalEditor,[data-personal-entry],[data-season-card],[data-cdq-season-ticker],.bottom-nav,.cdq-icon-choice-v2514,[data-cdq-heading-icon-v2675],[data-pc-home-art],.cdq-preview-item-v2651')||button.matches('.cdq-swipe-action,[data-file-action],.file-pending-v2708'))continue;
    if(button.matches('[data-cdq-heading-close-v2671],.cdq-settings-close-v2708,#deadline-panel [data-field="close"]')){
      const family=theme(),tone=window.cdqCloseToneV2963(button),signature=family+'|'+tone;
      if(button.dataset.closeDrawingV2963!==signature||!button.querySelector(':scope > svg[data-page-cross]')){
@@ -29220,6 +29638,57 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 
 </script>
 <script type="module" src="mail-provider-v20261117.mjs"></script>
+<style id="cdq-access-pc-3013">
+html #accessOverlay[data-state="input"] {background:#020611!important;padding:10px!important}
+html #accessOverlay.access-overlay[data-state="input"] .access-card {
+ width:min(448px,100%)!important;max-width:448px!important;max-height:calc(100dvh - 20px)!important;
+ background:#080e1c!important;border:1px solid #2455ed!important;border-radius:18px!important;
+ padding:clamp(16px,3vw,28px)!important;box-sizing:border-box;overflow:auto;color:#fff!important;
+ font:15px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
+html #accessOverlay[data-state="input"] .access-card::before {
+ content:"";background:url("./assets/material-v2799/logo.png") center/contain no-repeat;
+ display:block;height:clamp(36px,9vh,68px);margin-bottom:14px}
+html #accessOverlay[data-state="input"] .access-card h2 {font-size:22px!important;color:#fff!important;display:block!important;text-wrap:balance}
+html #accessOverlay[data-state="input"] .access-card h2 span {white-space:nowrap}
+html #accessOverlay[data-state="input"] .cdq-access-lock {display:none!important}
+html #accessOverlay[data-state="input"] :is(#accessStatus,.access-login-help) {color:#c1d4ed!important}
+html #accessOverlay[data-state="input"] #accessError {color:#ffabb8!important}
+html #accessOverlay[data-state="input"] .access-login {margin-top:10px}
+html #accessOverlay[data-state="input"] .access-login label {color:#eef4ff!important;font-weight:600}
+html #accessOverlay[data-state="input"] .access-login input {
+ background:#030915!important;color:#fff!important;border:1px solid #516998!important;
+ border-radius:10px!important;min-height:44px!important;font-size:16px!important;padding:10px 13px!important}
+html #accessOverlay[data-state="input"] .access-login input::placeholder {color:#9cb2d0}
+html #accessOverlay[data-state="input"] .access-card button {
+ background:#113367!important;border:1px solid #416fd7!important;color:#fff!important;
+ width:100%!important;min-height:44px!important;border-radius:10px!important;font:700 16px/1.3 Arial,sans-serif!important;
+ cursor:pointer;padding:10px!important}
+html #accessOverlay[data-state="input"] .access-card button.cdq-creator-entry-v2628 {background:#184dcc!important}
+html #accessOverlay[data-state="input"] .access-card button:hover:not(:disabled) {background:#265add!important}
+html #accessOverlay[data-state="input"] :is(button,input):focus-visible,#cdqSwitch3013 button:focus-visible {
+ outline:2px solid #82d3ff!important;outline-offset:2px!important}
+html #accessOverlay .cdqActivation3013 {display:flex;gap:10px;align-items:center;margin:18px 0 12px;
+ font-size:14px;color:#a9bfdf;text-align:center}
+html #accessOverlay .cdqActivation3013::before,html #accessOverlay .cdqActivation3013::after {
+ content:"";height:1px;flex:1;background:#32486a}
+#cdqSwitch3013 {box-sizing:border-box;width:min(calc(100vw - 28px),460px);max-height:calc(100dvh - 28px);
+ border:1px solid var(--cdq-line,#2455ed);border-radius:16px;overflow:auto;padding:24px;
+ background:var(--cdq-page,#080e1c);color:var(--cdq-ink,#fff);font:16px/1.5 Arial,sans-serif;overflow-wrap:anywhere}
+#cdqSwitch3013::backdrop {background:#000a}
+#cdqSwitch3013 h2 {font-weight:700;font-size:22px;margin:0 0 4px;color:inherit}
+#cdqSwitch3013 p {margin:0 0 16px;color:inherit}
+#cdqSwitch3013 #cdqSwitchOwner3013 {font-weight:700}
+#cdqSwitch3013 [role="alert"] {border-left:3px solid #e78638;padding-left:12px}
+#cdqSwitch3013 footer {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}
+#cdqSwitch3013 footer button {box-sizing:border-box;flex:1 1 auto;padding:10px 14px;border-radius:10px;
+ font:700 15px/1.3 Arial,sans-serif;min-height:44px;border:1px solid var(--cdq-line,#416fd7);
+ background:transparent;color:inherit;cursor:pointer}
+#cdqSwitch3013 footer button:last-child {background:#184dcc;color:#fff}
+#cdqSwitch3013 footer button:hover:not(:disabled) {background:#265add;color:#fff}
+#cdqSwitch3013 footer button:disabled {opacity:.52;cursor:not-allowed}
+#cdq-settings-panel-advanced #cdqChangeAccount3013 {margin-bottom:8px}
+
+</style>
 </body>
 </html>
 
@@ -29231,6 +29700,15 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 
 
 <style id="delivery-dialog-style">
+#modalOverlay .delivery-choices label[hidden], #modalOverlay #cdqBrisBox3013 [hidden], #modalOverlay #cdqBrisBox3013[hidden]{display:none}
+#modalOverlay .delivery-choices label:last-child{grid-column:1/-1}
+#modalOverlay #cdqBrisBox3013{margin-top:8px;overflow-wrap:anywhere}
+#modalOverlay .bris-head-3013, #modalOverlay #cdqBrisPieces3013 label{display:flex;align-items:center;gap:9px;min-height:44px}
+#modalOverlay .bris-head-3013{justify-content:space-between}
+#modalOverlay #cdqBrisRefresh3013{width:auto;flex:none;min-height:40px;border:0;background:transparent;color:var(--cdq-accent,#83cce7);font:inherit;font-size:.9em;text-decoration:underline;cursor:pointer}
+#modalOverlay #cdqBrisPieces3013 label{border-top:1px solid var(--cdq-line,#52616e);padding:6px 0;line-height:1.3;font-size:.93em;cursor:pointer}
+#modalOverlay #cdqBrisPieces3013 small{display:block}
+
 #modalOverlay {
   position: fixed;
   inset: 0;
@@ -29450,3 +29928,1178 @@ html[data-cdq-delivery-text-scaled] #modalOverlay .modal-button {
 #modalOverlay .modal-buttons .confirm-button { white-space: normal; overflow-wrap: anywhere; }
 </style>
 <script type="module" src="./delivery-actions-v2866.mjs"></script>
+
+<style>
+/* Ne pas faire défiler le dossier au bout du menu, même en fenêtre basse. */
+html.cdq-desktop-v2676 #cdqPcFileMenu {
+  overscroll-behavior:contain;
+  scroll-padding-block:6px;
+}
+@layer cdqSkins {
+  @media screen and (forced-colors:none) {
+    /* Le moteur de densité écrit les fonds en ligne. Fournir les couleurs
+       au niveau de chaque ligne, après les variables héritées du cadre PC. */
+    html:root.cdq-desktop-v2676[data-cdq-skin] #filesContainer {
+      & .folder-content {--cdq-surface:transparent!important}
+      & :is(.file-row,.folder-header) {
+        --cdq-row-surface:var(--skin-row)!important;
+        --cdq-ink:var(--skin-menu)!important;
+        --cdq-muted:var(--menu-muted-fg)!important;
+        --cdq-row-border:var(--skin-line)!important;
+        &:is(.selected,[aria-selected=true],[data-selected=true]) {
+          --cdq-row-surface:var(--skin-select)!important;
+          --cdq-ink:var(--skin-ink)!important;
+        }
+        & :is(.folder-arrow,.folder-name-text,.file-name-text,.cdq-pc-file-type),
+        & > [data-cdq-column] {
+          color:var(--cdq-ink)!important;
+          -webkit-text-fill-color:currentColor!important;
+        }
+      }
+    }
+    html:root.cdq-desktop-v2676[data-cdq-skin] #cdqPcFileMenu > button[role=menuitem]:disabled {
+      cursor:default!important;
+      border-style:dashed!important;
+      color:color-mix(in srgb,var(--skin-ink) 72%,var(--skin-page))!important;
+      & .cdq-action-label-v2655 {color:inherit!important;-webkit-text-fill-color:currentColor!important}
+      & .cdq-action-art-v2655 {filter:grayscale(1)!important}
+    }
+  }
+}
+@layer cdqPersonalColors {
+  /* Réserver le repère du compte sans emprunter le ::after du givre.
+     L'ordre personnel des raccourcis reste intact. */
+  html.cdq-desktop-v2676:is([data-cdq-skin=bmw],[data-cdq-skin=edition]) .bottom-nav::before {
+    content:""!important;display:block!important;order:9999;
+    flex:0 0 var(--nav-signature,6px);pointer-events:none
+  }
+  html.cdq-desktop-v2676[data-cdq-skin=bmw] .bottom-nav {--nav-signature:16px}
+  html.cdq-desktop-v2676 body {
+    /* Les onze commandes ont le même axe. En fenêtre étroite, garder
+       la taille choisie des dessins, même avec une barre de défilement. */
+    & .bottom-nav {
+      container:cdqRail / inline-size;
+      /* Onze dessins à la taille choisie, avec leurs bordures. Réduire
+         l'espace entre les lignes lorsque le nom et le logo manquent
+         de hauteur. Le pied garde sa hauteur naturelle, même sur deux lignes. */
+      --nav-room-y:calc(100dvh - 2 * var(--m5-edge) - 11 * (var(--nav-art12) + 2px));
+      --nav-space:clamp(0px,calc((var(--nav-room-y) - 166px) / 12),clamp(2px,.45dvh,6px));
+      row-gap:var(--nav-space)!important;
+      overscroll-behavior-y:contain;
+      scroll-padding-block:8px;
+    }
+    & .bottom-nav>#appHeader {
+      flex-shrink:1!important;
+      min-height:44px!important;
+      margin-bottom:min(calc(7 * var(--m5-unit)),var(--nav-space))!important;
+    }
+    & .bottom-nav>#appHeader img.header-metal-banner {max-height:100%!important}
+    & .bottom-nav>:is(.bottom-nav-item,button,#cdqPcSettingsNavV2871):not([hidden]) {
+      /* Seuls les deux pixels de marge intérieure peuvent disparaître.
+         Si la fenêtre est encore plus basse, le menu reste défilable. */
+      flex-shrink:1!important;
+      padding-block:0!important;
+      min-height:calc(var(--nav-art12) + 2px)!important;
+    }
+    @media (min-width:980px) {
+      & .bottom-nav>button:not([hidden]) {
+        --nav-pad:clamp(5px,calc(15cqi - 19px),calc(11 * var(--m5-unit)));
+        --nav-gap:clamp(6px,calc(14cqi - 16px),calc(13 * var(--m5-unit)));
+        padding-inline:var(--nav-pad)!important;column-gap:var(--nav-gap)!important;
+      }
+      & .bottom-nav>button:not([hidden]) small {
+        /* « Opportunités » est le libellé le plus large. */
+        --nav-room:calc(100cqi - var(--nav-art12) - 2 * var(--nav-pad) - var(--nav-gap) - 4px);
+        font-size:clamp(12px,calc(var(--nav-room) / 6.55),var(--cdq-pc-label-v2871,15px))!important;
+      }
+    }
+    /* La taille mobile de 29 px ne doit jamais brider le calendrier du PC. */
+    & .bottom-nav>button>span:first-child {
+      --cdq-icon-bottom-v2213:var(--nav-art12);
+      display:grid!important;
+      place-items:center!important;
+    }
+    & .bottom-nav>button>span:first-child :is(svg,img) {
+      width:100%!important;height:100%!important;
+      min-width:0!important;min-height:0!important;
+      max-width:100%!important;max-height:100%!important;
+      object-fit:contain!important;
+    }
+    /* Marges transparentes relevées sur les 11 dessins HD bleus. La hauteur
+       visible vise 88 % du carré. Les icônes personnalisées restent intactes. */
+    & .bottom-nav>button {
+      &[data-workspace-route=home]         {--nav-optical:translate(.3%,1.7%) scale(1.054)}
+      &[data-workspace-route=dossier]      {--nav-optical:translate(.1%,1.2%) scale(1.20)}
+      &[data-workspace-route=calibration]  {--nav-optical:translate(.8%,.3%) scale(1.009)}
+      &[data-workspace-route=calcul]       {--nav-optical:translateY(.5%) scale(.966)}
+      &[data-workspace-route=inventory]    {--nav-optical:translate(.2%,.6%)}
+      &[data-workspace-route=catalog]      {--nav-optical:translateX(.6%) scale(1.031)}
+      &[data-workspace-route=invoices]     {--nav-optical:translate(.2%,1.1%) scale(.985)}
+      &[data-workspace-route=opportunities]{--nav-optical:translateY(.6%)}
+      &[data-open-deadlines]              {--nav-optical:translateY(-.7%) scale(1.054)}
+      &[data-workspace-route=trash]        {--nav-optical:translateY(-.4%) scale(.971)}
+      &>span[data-art-source="hd-v2963"]:not([data-cdq-photo-icon-v2690])::after {
+        background-size:contain!important;
+        transform:translateX(-50%) var(--nav-optical,scale(1))!important;
+      }
+      &>span:first-child svg[data-hd-artwork-v2963]>image {
+        transform-origin:center;
+        transform:var(--nav-optical,scale(1));
+      }
+    }
+    /* Le nom occupe toute la première ligne, même pendant une mise à jour. */
+    & #cdqPcAccount {container:cdqAccount / inline-size;min-width:0;flex-shrink:0}
+    & #cdqPcAccount>div {
+      display:grid;min-width:0;max-width:100%;
+      grid-template-columns:max-content max-content minmax(0,1fr);
+      grid-template-rows:auto minmax(26px,auto);
+      align-items:center;column-gap:4px;row-gap:2px;
+    }
+    & #cdqPcAccount strong {
+      grid-column:1/-1;grid-row:1;min-width:0;max-width:100%;
+      overflow-wrap:anywhere;white-space:normal;line-height:1.25;text-wrap:pretty
+    }
+    & #cdqPcAccount [data-pc-online] {grid-column:1;grid-row:2}
+    & #cdqPcVersion {grid-column:2;grid-row:2}
+    & #cdqPcAccount [data-pc-online], & #cdqPcVersion {
+      margin:0!important;font:500 10px/1.25 Arial,sans-serif!important;white-space:nowrap;
+    }
+    & #cdqPcVersion::before {content:"·";margin-right:4px}
+    & #cdqUpdateBanner {display:none!important}
+    & #cdqPcAccount #cdqUpdateBanner.show {
+      grid-column:3;grid-row:2;justify-self:end;display:block!important;box-sizing:border-box;
+      min-width:0;max-width:100%;background:none!important;
+      margin:0!important;padding:0 0 0 7px!important;border:none!important;
+    }
+    & #cdqPcAccount #cdqUpdateBanner>span {display:none!important}
+    & #cdqPcAccount #cdqUpdateBanner>button {
+      display:block;cursor:pointer;box-sizing:border-box;
+      width:max-content;max-width:100%;min-width:0;min-height:24px!important;
+      white-space:normal;text-wrap:balance;
+      margin:0!important;padding:3px 7px!important;border-radius:8px!important;
+      font:700 11px/1.12 Arial,sans-serif!important;
+      color:white!important;-webkit-text-fill-color:white!important;
+      background:#1745b8!important;border:1px solid #5082fa!important;
+    }
+    & #cdqPcAccount #cdqUpdateBanner>button:hover {background:#2258d0!important}
+    & #cdqPcAccount #cdqUpdateBanner>button:active {background:#0c338c!important}
+    & #cdqPcAccount #cdqUpdateBanner>button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+    @container cdqAccount (max-width:185px) {
+      & #cdqPcAccount>div {grid-template-rows:auto minmax(32px,auto)}
+      & #cdqPcAccount [data-pc-online], & #cdqPcVersion {font-size:9px!important}
+      & #cdqPcAccount #cdqUpdateBanner>button {font-size:10px!important;padding-inline:4px!important}
+    }
+    /* La barre compacte mesure moins de 90 px. Ne couper ni le nom ni la version. */
+    @container cdqAccount (max-width:134px) {
+      & #cdqPcAccount>div {grid-template-columns:100%;grid-template-rows:auto auto auto minmax(34px,auto);justify-items:center}
+      & #cdqPcAccount strong {text-align:center;font-size:11px!important}
+      & #cdqPcVersion {grid-column:1;grid-row:3}
+      & #cdqPcVersion::before {content:none}
+      & #cdqPcAccount #cdqUpdateBanner.show {grid-column:1;grid-row:4;padding:0!important;margin-top:2px!important}
+    }
+  }
+}
+
+@layer pcModele5 {
+  html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+    & :is(#cdqImBack,[data-cal-back],[data-report-back]) {display:none!important}
+    & nav.cdq-pc-trail {
+      box-sizing:border-box; display:flex; flex-flow:row wrap; align-items:center;
+      flex:0 0 auto; gap:8px; width:100%; padding:0; margin:0 0 var(--m5-gap,12px);
+      overflow:visible!important; white-space:normal!important; line-height:1.4; grid-column:1/-1;
+    }
+    & .cdq-im-shell>nav.cdq-pc-trail {margin-bottom:0}
+    & nav.cdq-pc-trail>button {
+      flex:0 1 auto!important; max-width:100%; min-width:0!important; min-height:40px!important; height:auto!important;
+      border:1px solid var(--menu-control,var(--pc-edge,#2455ed))!important; border-radius:9px!important;
+      padding:8px 13px!important; margin:0!important; font:700 calc(14px * var(--cdq-pc-text,1))/1.35 Arial,sans-serif!important;
+      white-space:normal!important; overflow-wrap:anywhere; cursor:pointer;
+      color:var(--menu-fg,#fff)!important; background:var(--menu-base,#000)!important;
+    }
+    & nav.cdq-pc-trail>button[aria-current=page] {background:var(--menu-active,#173357)!important;cursor:default}
+    & nav.cdq-pc-trail>button[data-pc-parent]:hover,
+    & nav.cdq-pc-trail>button:not([aria-current]):hover {background:var(--menu-card,#19335c)!important}
+    & nav.cdq-pc-trail>button:focus-visible {outline:2px solid var(--menu-focus,currentColor)!important;outline-offset:2px}
+    /* Un séparateur isolé en fin de ligne est ambigu. Lier le chevron au
+       rectangle suivant, y compris lorsque son nom passe sur plusieurs lignes. */
+    & nav.cdq-pc-trail {gap:8px 6px!important}
+    & nav.cdq-pc-trail>span[aria-hidden=true] {display:none!important}
+    & nav.cdq-pc-trail>span + button {
+      position:relative!important;overflow:visible!important;
+      margin-inline-start:16px!important;max-width:calc(100% - 16px)!important;
+      box-sizing:border-box!important;overflow-wrap:anywhere!important;
+      &::before {
+        content:"";position:absolute;pointer-events:none;left:-16px;top:50%;
+        width:6px;height:6px;border:solid var(--skin-ink,currentColor);
+        border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg);
+      }
+    }
+  }
+}
+/* La page courante et le survol restent distincts, y compris dans Dossier. */
+@layer cdqSkins {
+  @media screen and (forced-colors:none) {
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-skin] nav.cdq-pc-trail {
+      & > button {
+        background:var(--skin-control)!important;color:var(--skin-label)!important;
+        -webkit-text-fill-color:currentColor!important;border-color:var(--skin-line)!important
+      }
+      & > button[aria-current=page] {
+        color:var(--skin-ink)!important;background:var(--skin-select)!important;
+        box-shadow:inset 3px 0 var(--skin-mark)!important
+      }
+      & > span {color:var(--skin-ink)!important}
+      & > button:not([aria-current]):hover {
+        box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+        border-color:color-mix(in srgb,var(--skin-line) 85%,#001734)!important
+      }
+      & > button:not([aria-current]):active {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+    }
+  }
+}
+
+</style>
+<script>
+// PC only. Paths use existing page actions. No client or document data in history.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  if (!root.classList.contains('cdq-desktop-v2676') || window.cdqPcTrail) return;
+  const $ = (selector, host = document) => host?.querySelector(selector);
+  const visible = node => !!node && !node.hidden && node.getClientRects().length > 0;
+  const visibleLast = selector => Array.from(document.querySelectorAll(selector)).filter(visible).at(-1);
+
+  function render(host, steps, existing = null) {
+    const nav = existing || document.createElement('nav');
+    nav.classList.add('cdq-catalog-breadcrumbs', 'cdq-pc-trail');
+    nav.setAttribute('aria-label', 'Fil d’Ariane');
+    nav.replaceChildren();
+    steps.forEach(([label, go, marker], index) => {
+      if (index) {
+        const separator = document.createElement('span');
+        separator.setAttribute('aria-hidden', 'true');
+        separator.textContent = '›';
+        nav.append(separator);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = String(label);
+      if (marker) button.setAttribute(marker, '');
+      if (index === steps.length - 1) {
+        button.setAttribute('aria-current', 'page');
+        button.setAttribute('aria-disabled', 'true');
+        button.tabIndex = -1;
+      } else {
+        button.onclick = go;
+        if (index === steps.length - 2) button.setAttribute('data-pc-parent', '');
+      }
+      nav.append(button);
+    });
+    if (nav !== host.firstElementChild) host.prepend(nav);
+    return nav;
+  }
+
+  function settings(panel, back, choice) {
+    $(':scope > .cdq-pc-trail', panel)?.remove();
+    if (!choice) return;
+    back.hidden = true;
+    const nav = render(panel, [
+      ['Réglages', () => $('#cdq-settings-tab-sizes')?.click()],
+      ['Thèmes', () => back.click()], [choice.textContent]
+    ]);
+    return $('[data-pc-parent]', nav);
+  }
+
+  function report(page) {
+    const host = $('.m5-report-body', page), back = $('[data-report-back]', page);
+    $('.cdq-pc-trail', host)?.remove();
+    if (!back.hidden) render(host, [
+      ['Nouveau rapport', () => back.click()], [$('#cdqReportTitleV2578', page).textContent]
+    ]);
+  }
+
+  // Retain the visited read-only inventory levels, never an edit or a stock action.
+  let inventoryLevels = [];
+  function inventory(body, view, label, state, setView, find, scope, allowed) {
+    const host = body.parentElement, owner = scope();
+    $('.cdq-pc-trail', host)?.remove();
+    if (view === 'home' || inventoryLevels[0]?.owner !== owner) inventoryLevels = [];
+    if (view === 'home') return;
+    const current = inventoryLevels.findIndex(level => level.view === view);
+    if (current !== -1) inventoryLevels.length = current;
+    inventoryLevels = inventoryLevels.filter(level => ['list', 'price', 'detail', 'scanner'].includes(level.view));
+    inventoryLevels.push({owner, view, label, id: state.article?.articleId});
+    const go = (target, id) => {
+      if (!allowed() || scope() !== owner || $('#cdqImConfirm:disabled,#cdqImCreate:disabled', body)) return;
+      const article = target === 'detail' ? find(id) : null;
+      if (target === 'detail' && !article) target = 'list';
+      if (target === 'home') state.pendingMoveKind = '';
+      if (state.view === 'move') state.moveKind = '';
+      setView(target, article ? {article} : undefined);
+    };
+    const steps = [['Inventaire', () => go('home')]];
+    for (const level of inventoryLevels) steps.push([level.label, () => go(level.view, level.id)]);
+    // Inventory replaces the body on each redraw. Keep the path outside its grid.
+    const nav = render(body, steps);
+    body.before(nav);
+  }
+
+  function goBack() {
+    const app = window.cdqWorkspaceV2638;
+    if (!app || (typeof cdqAccessState !== 'undefined' && cdqAccessState !== 'ready')) return false;
+    if (visible($('#cdqPcFileMenu'))) {
+      window.cdqDesktopModel2?.closeMenu(true);
+      return true;
+    }
+    const dialog = visibleLast('dialog[open]:not(#cdqCalibrationDialogV2565, #deadline-panel)');
+    if (dialog) {
+      if (/access|auth|biometric/i.test(dialog.id)) return false;
+      const cancel = $('.copy-cancel,button[data-cancel],button[data-close]', dialog);
+      if (cancel) cancel.click();
+      else if (dialog.requestClose) dialog.requestClose();
+      else if (dialog.dispatchEvent(new Event('cancel', {cancelable: true})) && dialog.open) dialog.close();
+      return true;
+    }
+    const modal = visibleLast('.modal-overlay:not(#cdqSettingsModalV2294)');
+    if (modal) {
+      if (/access|auth|biometric/i.test(modal.id)) return false;
+      $('.cancel-button,.copy-cancel,.delete-cancel,.rename-cancel,.cdq-v19-close,button.close', modal)?.click();
+      return true;
+    }
+    const deadline = $('#deadline-panel[open]');
+    if (deadline) { $('[data-field="close"]', deadline)?.click(); return true; }
+    if (visible($('#cdqSettingsModalV2294'))) {
+      const back = visibleLast('#cdqSettingsModalV2294 [data-pc-parent],#cdqSettingsModalV2294 .cdq-theme-back-3011');
+      (back || $('#cdqSettingsCloseV2294'))?.click();
+      return true;
+    }
+    const trail = visibleLast('.cdq-pc-trail');
+    if (trail?.getAttribute('aria-busy') === 'true') return true;
+    const parent = $('[data-pc-parent]', trail);
+    if (parent) { parent.click(); return true; }
+    const route = app.active();
+    if (route === 'report') { $('[data-report-close]')?.click(); return true; }
+    if (route === 'inventory') { window.cdqInventoryModernV2592?.close(); return true; }
+    if (route === 'invoices') { $('[data-inv-close]')?.click(); return true; }
+    if (route === 'opportunityBoard') { app.navigate('opportunities', {userInitiated:true}); return true; }
+    if (route) return app.back();
+    return !!window.cdqHandleAndroidBackV2602?.();
+  }
+
+  window.cdqPcTrail = {render, report, inventory, settings};
+  const readerActive = () => root.classList.contains('cdq-workspace-reader-open') || visible($('#cdqReaderFrame'));
+  // An X1 press yields down, up and often auxclick. Dispatch only at down.
+  // Leave the PDF host in charge of its own save/close confirmation.
+  // A long press can trigger browser Back on *release*. Keep at most one
+  // history echo per gesture. Never debounce two separate X1 presses.
+  let direct = null;
+  function handle(event) {
+    const key = event.type === 'keydown';
+    if (event.type === 'mousedown' && event.button !== 3) direct = null;
+    if (key ? event.key !== 'BrowserBack' : event.button !== 3) return;
+    if (event.defaultPrevented || readerActive()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === 'mouseup' && direct?.held) {
+      direct.held = false;
+      direct.at = performance.now();
+    }
+    if (event.type !== 'mousedown' && !key) return;
+    // Some drivers report both a mouse press and a key while X1 is down.
+    if (key && (event.repeat || direct?.held)) return;
+    direct = {held: !key, at: performance.now()};
+    goBack();
+  }
+  for (const type of ['mousedown','mouseup','auxclick','keydown']) addEventListener(type, handle, true);
+  addEventListener('blur', () => { direct = null; });
+
+  // Chromium on Windows can translate X1 directly to browser Back. Keep one
+  // same-document entry in the Selector frame, including the home file list.
+  let armed = false;
+  function arm() {
+    const app = window.cdqWorkspaceV2638;
+    if (!app || readerActive() || (typeof cdqAccessState !== 'undefined' && cdqAccessState !== 'ready')) return;
+    const files = typeof compagnieSelectionnee !== 'undefined' && compagnieSelectionnee;
+    if (!app.active() && !files && !visible($('#cdqPcFileMenu')) && !$('#deadline-panel[open]')) return;
+    if (history.state?.cdqPcTrail) { armed = true; return; }
+    if (history.state != null) return;
+    try { history.pushState({cdqPcTrail:true}, ''); armed = true; } catch { /* embedded without history */ }
+  }
+  new MutationObserver(arm).observe(root, {attributes:true, attributeFilter:['data-cdq-workspace']});
+  const deadline = $('#deadline-panel');
+  if (deadline) new MutationObserver(arm).observe(deadline, {attributes:true, attributeFilter:['open']});
+  addEventListener('cdq:client-content-ready-v2745', arm);
+  addEventListener('focusin', event => { if (event.target.closest?.('#cdqPcFileMenu')) arm(); });
+  addEventListener('popstate', event => {
+    if (!armed || event.state != null || readerActive()) return;
+    armed = false;
+    const echo = direct && (direct.held || performance.now() - direct.at <= 350);
+    direct = null;
+    if (!echo) goBack();
+    arm();
+  });
+  arm();
+})();
+
+</script>
+
+<script>
+/* Balance CDQ • BMW. Ressources des maquettes 01, 02 et 03 de décembre 2026.
+ * L'application décide du thème et de la visibilité du conteneur.
+ * Un canvas décoratif par bannière, sans requête distante ni modification du compte.
+ */
+(() => {
+  'use strict';
+  const defaultUrl = './assets/themes/cdq-bmw.webp';
+  const active = new WeakMap();
+  const period = 10;
+  const tau = Math.PI * 2;
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const mix = (a,b,t) => a + (b-a)*t;
+  function smooth(a,b,x) {
+    const t = clamp((x-a)/(b-a));
+    return t*t*(3-2*t);
+  }
+  const windowed = (t,a,b,c,d) => smooth(a,b,t) * (1-smooth(c,d,t));
+
+  // Position horizontale par rapport au stationnement. Les deux branches
+  // se rejoignent hors du champ, avec une marge pour les reflets.
+  function motion(t, half) {
+    const distance = half+630;
+    const start = 3.72, exit = 5.39, enter = 5.51, end = 8.05;
+    const away = clamp((t-start)/(exit-start));
+    const back = clamp((end-t)/(end-enter));
+    const returning = t>=enter;
+    const x = t>=end ? 0 : distance * (returning ? -(back**3) : away**2);
+    // Mêmes angles cumulés à la fin de la boucle, lorsque l'arrêt est complet.
+    const speed = distance * (returning ? 3*back**2/(end-enter) : 2*away/(exit-start));
+    // Le rayon de roulement inclut le pneu. Les deux roues parcourent la
+    // même distance. Seule la roue arrière effectue six tours en patinant.
+    const radius = 68, wheel = x / radius, rate = speed / radius;
+    const u = clamp((t-2.63)/(4.45-2.63));
+    const spin = tau*6*smooth(0,1,u);
+    const slipRate = tau*6*6*u*(1-u)/(4.45-2.63);
+    return {x, wheel, rate, spin, slipRate};
+  }
+
+  function glow(c,x,y,rx,ry,color,strength) {
+    if(strength<.005)return;
+    c.save();
+    c.globalCompositeOperation='lighter';
+    c.globalAlpha*=clamp(strength);
+    c.translate(x,y);
+    c.scale(rx,ry);
+    const grad=c.createRadialGradient(0,0,0,0,0,1);
+    grad.addColorStop(0,color);
+    grad.addColorStop(.4,color+'68');
+    grad.addColorStop(1,color+'00');
+    c.fillStyle=grad;
+    c.fillRect(-1,-1,2,2);
+    c.restore();
+  }
+
+  function track(c,half,t,light,scale) {
+    // Deux filets symétriques, centrés sur le sol et non sur la voiture.
+    const inner=Math.min(350,half*.73), outer=half-12;
+    const span=outer-inner;
+    const f=smooth(1.3,2.76,t), shine=windowed(t,1.3,1.6,2.4,2.76);
+    for (const sign of [-1,1]) {
+      c.save();
+      c.scale(sign,1);
+      const s=c.createLinearGradient(inner,0,outer,0);
+      s.addColorStop(0,'#006ff000');
+      s.addColorStop(.17,'#2d9aff');
+      s.addColorStop(.62,'#0c68f0');
+      s.addColorStop(1,'#003fc400');
+      c.globalAlpha=.68+.27*light;
+      c.lineWidth=Math.max(1.5,1/scale);
+      c.strokeStyle=s;
+      c.beginPath();
+      c.moveTo(inner,226);
+      c.lineTo(outer,265);
+      c.stroke();
+      glow(c,inner+span*.25,236,span*.23,7,'#0866ff',.25);
+      glow(c,inner+span*f,226+39*f,Math.min(140,span*.14),4,'#469eff',shine*.85);
+      c.restore();
+    }
+    const x=mix(-525,525,f);
+    glow(c,x,284,300,10,'#147cff',shine);
+    glow(c,x,284,123,3,'#bef4ff',shine);
+    glow(c,x,289,60,18,'#1d74ff',shine*.47);
+  }
+
+  // Bruit de valeur multi-échelle dérivé du décor de la 03. Les particules
+  // proviennent de la position effective de la roue à l'instant d'émission.
+  let haze;
+  function plumeTexture() {
+    const side=80, tile=document.createElement('canvas');
+    tile.width=tile.height=side;
+    const ctx=tile.getContext('2d'), img=ctx.createImageData(side,side);
+    const grid=new Float32Array(4096);
+    let seed=3012;
+    for(let i=0;i<grid.length;i++) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      grid[i]=seed/4294967296;
+    }
+    function noise(x,y){
+      const a=Math.floor(x), b=Math.floor(y);
+      const u=smooth(0,1,x-a), v=smooth(0,1,y-b);
+      const i=(a&63)+((b&63)<<6);
+      return mix(mix(grid[i],grid[(i+1)&4095],u),
+                 mix(grid[(i+64)&4095],grid[(i+65)&4095],u),v);
+    }
+    for(let i=0;i<side*side;i++) {
+      const x=(i%side)/40-1, y=Math.floor(i/side)/40-1;
+      const fall=clamp(1-x*x-y*y);
+      const u=x+.42*noise(3*x,3*y), v=y+.38*noise(3*y,2*x);
+      let n=0;
+      for(let f=1;f<=32;f*=2)n+=noise(2*u*f,2*v*f)/Math.pow(f,.81);
+      const q=clamp((n-.62)*1.3);
+      img.data[4*i]=96+119*q;
+      img.data[4*i+1]=128+100*q;
+      img.data[4*i+2]=153+98*q;
+      img.data[4*i+3]=210*fall*fall*q;
+    }
+    ctx.putImageData(img,0,0);
+    return tile;
+  }
+  function smoke(c,t,half,foreground) {
+    if(t<1.27||t>6.84)return;
+    if(!haze)haze=plumeTexture();
+    // Distinct, plus petit et bref, le panache d'échappement précède le patinage.
+    for(let i=0;i<53;i++) {
+      const exhaust=i<9;
+      if(foreground&&(exhaust||i%3!==0))continue;
+      const birth=exhaust?1.27+i*.042:2.78+(i-9)*.038;
+      const u=(t-birth)/(exhaust?1.13:2.35);
+      if(u<=0||u>=1)continue;
+      const origin=exhaust?-347:-302+motion(birth,half).x;
+      const x=origin-u*(exhaust?172:280+115*Math.sin(4*i))+26*u*Math.sin(i+u*7);
+      const y=(exhaust?212:254)-u*(exhaust?61:161+53*Math.cos(i))+15*Math.sin(i+7*u);
+      const size=(exhaust?16+u*64:26+u**.7*170)*(.95+.24*Math.sin(9*i));
+      if(x+size < -half)continue;
+      c.save();
+      c.translate(x,y);
+      c.rotate(i*2.73+u*(1+Math.cos(i)));
+      c.globalAlpha=windowed(u,0,.14,.38,1)*(exhaust?.26:foreground?.24:.59);
+      c.drawImage(haze,-size,-size,size*2,size*2);
+      c.restore();
+    }
+  }
+
+  // Projection des rayons de la jante. Le moyeu dépasse du plan de la jante.
+  // La direction de rotation suit le déplacement, sauf au patinage arrière.
+  function wheel(c,x,y,rx,ry,depth,angle,rate) {
+    const opacity=smooth(0,1.45,rate);
+    if(!opacity)return;
+    c.save();
+    c.translate(x,y);
+    c.scale(rx,ry);
+    c.globalAlpha=opacity;
+    c.beginPath();
+    c.arc(0,0,.98,0,tau);
+    c.clip();
+    const rim=c.createRadialGradient(0,0,.06,0,0,1);
+    rim.addColorStop(0,'#030407');
+    rim.addColorStop(.57,'#0a0c11');
+    rim.addColorStop(.77,'#010306');
+    rim.addColorStop(.95,'#141c28');
+    rim.addColorStop(1,'#bacfe6');
+    c.fillStyle=rim;
+    c.fill();
+    // Les dix paires de rayons se répètent à chaque dixième de tour.
+    // Intégrer leur déplacement sur le temps de pose pour que la jante
+    // ne paraisse pas repartir en arrière pendant l'accélération.
+    const arc=Math.min(tau/10,rate/36);
+    const blur=arc/(tau/10);
+    const samples=1+Math.ceil(blur*4);
+    for(let k=0;k<samples;k++) {
+      c.globalAlpha=opacity*(1-.56*blur)/samples;
+      for(let i=0;i<10;i++) {
+        const a=angle+i*tau/10-arc*((k+.5)/samples-.5);
+        for(const offset of [-.13,.13]) {
+          const b=a+offset;
+          const l=.29+.67*Math.max(0,Math.sin(b-.9));
+          c.strokeStyle='rgba(199,222,254,'+l+')';
+          c.lineWidth=.041;
+          c.beginPath();
+          c.moveTo(depth+.13*Math.cos(a),-.04+.13*Math.sin(a));
+          c.quadraticCurveTo(.7*depth+.46*Math.cos(a),.46*Math.sin(a),
+                             .99*Math.cos(b),.99*Math.sin(b));
+          c.stroke();
+        }
+      }
+    }
+    c.globalAlpha=opacity;
+    c.translate(depth,-.04);
+    c.rotate(angle);
+    c.fillStyle='#02050a';
+    c.strokeStyle='#8ba7c7';
+    c.lineWidth=.023;
+    c.beginPath(); c.arc(0,0,.123,0,tau); c.fill(); c.stroke();
+    for(let i=0;i<4;i++) {
+      c.beginPath(); c.moveTo(0,0); c.arc(0,0,.091,i*tau/4,(i+1)*tau/4);
+      c.fillStyle=i%2?'#1a88ff':'#e2f1fd';
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function beam(c,path,power,x,y,span) {
+    c.save();
+    c.globalAlpha=.97*(1-power);
+    c.fillStyle='#02050a';
+    c.fill(path);
+    c.restore();
+    glow(c,x,y,span*1.7,42,'#0757ff',.48*power);
+    glow(c,x,y,span*2.2,3,'#32a9ff',.61*power);
+    glow(c,x,y,span*.31,10,'#6aceff',.73*power);
+  }
+  const silhouette=new Path2D('M71 216 L68 166 80 124 94 104 128 95 Q209 26 291 22 Q431 10 497 43 L555 84 Q701 89 746 137 L765 173 769 247 745 254 479 260 Q428 303 378 257 L154 243 Q118 290 83 221 Z');
+  const near=new Path2D('M488 136 Q538 134 611 152 L612 165 Q602 163 591 170 Q529 178 488 136 Z');
+  const far=new Path2D('M737 147 L752 137 Q764 168 745 172 L737 166 Z');
+  function paint(c,image,t) {
+    const {width:w,height:h}=c.canvas;
+    const scale=Math.min(h/329,w/916), half=w/(2*scale);
+    const {x,rate,wheel:roll,slipRate,spin}=motion(t,half);
+    const light=windowed(t,1.13,1.45,8.62,9.02);
+    c.setTransform(1,0,0,1,0,0);
+    c.fillStyle='#000';
+    c.fillRect(0,0,w,h);
+    c.setTransform(scale,0,0,scale,w/2,(h-313*scale)/2);
+    track(c,half,t,light,scale);
+    smoke(c,t,half,false);
+    if(Math.abs(x)<half+536) {
+      c.save();
+      c.translate(x-418,0);
+      c.fillStyle='#000';
+      c.fill(silhouette);
+      c.globalCompositeOperation='lighter';
+      c.globalAlpha=clamp(.86+.22*light);
+      c.drawImage(image,0,0);
+      c.globalCompositeOperation='source-over';
+      c.globalAlpha=1;
+      wheel(c,116,207,23.75,46.1,.48,roll+spin,rate+slipRate);
+      wheel(c,431,213,38.25,58,.22,roll,rate);
+      beam(c,near,light,551,154,53);
+      beam(c,far,light,749,155,14);
+      glow(c,615,276,153,6,'#1273ff',light*.38);
+      glow(c,428,286,113,3,'#50c7ff',light*.53);
+      c.restore();
+    }
+    smoke(c,t,half,true);
+  }
+
+  function unmount(host) {
+    const state=active.get(host);
+    if(!state)return;
+    active.delete(host);
+    state.dispose();
+  }
+  function mount(host,url=defaultUrl) {
+    if(!host||host.nodeType!==1)return null;
+    const prior=active.get(host);
+    if(prior?.url===url&&prior.canvas.parentNode===host)return prior.canvas;
+    unmount(host);
+    const canvas=document.createElement('canvas');
+    canvas.className='cdq-bmw-canvas';
+    canvas.setAttribute('aria-hidden','true');
+    const ctx=canvas.getContext('2d',{alpha:false});
+    if(!ctx)return null;
+    const car=new Image();
+    let raf=0, visible=true, ready=false, sized=false, closed=false, stamp=null, elapsed=0;
+    let probe=0, covered=false, later=0;
+    const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    function draw(now) {
+      raf=0;
+      if(closed)return;
+      if(!canvas.isConnected){unmount(host);return;}
+      if(now>=probe && (host.id==='appHeader'||host.classList?.contains('cdq-pc-season-scene'))){
+        probe=now+250;
+        const r=host.getBoundingClientRect();
+        const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        // Un en-tête partiellement sorti de l'écran reste animé. Une fenêtre
+        // devant le centre de la bannière suspend son horloge, y compris sur Android.
+        covered=!!top&&!host.contains(top);
+      }
+      if(covered){
+        stamp=null;
+        later=setTimeout(()=>{later=0;sync();},260);
+        return;
+      }
+      if(motion?.matches){stamp=null;elapsed=0;paint(ctx,car,0);return;}
+      if(stamp!==null && now-stamp<1000/32){raf=requestAnimationFrame(draw);return;}
+      if(stamp!==null)elapsed=(elapsed+Math.max(0,now-stamp)/1000)%period;
+      stamp=now;
+      paint(ctx,car,elapsed);
+      raf=requestAnimationFrame(draw);
+    }
+    function sync() {
+      if(closed)return;
+      if(!ready||!sized||!visible||document.hidden) {
+        cancelAnimationFrame(raf);
+        clearTimeout(later);later=0;probe=0;
+        stamp=null;
+        raf=0;
+      } else if(!raf&&!later)raf=requestAnimationFrame(draw);
+    }
+    function resize() {
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      sized=w>0&&h>0;
+      if(sized) {
+        const dpr=Math.min(3,window.devicePixelRatio||1,4096/w,1024/h);
+        const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
+        if(canvas.width!==width||canvas.height!==height) {
+          canvas.width=width;
+          canvas.height=height;
+          ctx.imageSmoothingQuality='high';
+          // Écrire width/height efface le canevas. Repeindre la même phase
+          // avant que le navigateur affiche la nouvelle géométrie.
+          if(ready && visible && !document.hidden)paint(ctx,car,motion?.matches?0:elapsed);
+        }
+      }
+      sync();
+    }
+    const sizeObserver=new ResizeObserver(resize);
+    const observer=new IntersectionObserver(entries=>{
+      visible=entries[entries.length-1].isIntersecting;
+      sync();
+    });
+    function dispose() {
+      closed=true;
+      cancelAnimationFrame(raf);
+      clearTimeout(later);
+      motion?.removeEventListener('change',sync);
+      sizeObserver.disconnect();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange',sync);
+      window.removeEventListener('resize',resize);
+      car.onload=car.onerror=null;
+      canvas.remove();
+    }
+    active.set(host,{canvas,url,dispose});
+    host.appendChild(canvas);
+    sizeObserver.observe(canvas);
+    observer.observe(canvas);
+    document.addEventListener('visibilitychange',sync);
+    motion?.addEventListener('change',sync);
+    window.addEventListener('resize',resize);
+    car.onload=()=>{ready=true;sync();};
+    car.onerror=()=>{unmount(host);};
+    car.src=url;
+    resize();
+    return canvas;
+  }
+  // Icônes automobiles de la maquette. Un dégradé autonome par pictogramme.
+  let iconId=0;
+  function icon(name, size=28) {
+    size=Number.isFinite(size)&&size>0?size:28;
+    const id='cdq-bmw-silver-'+(++iconId);
+    const metal='<defs><linearGradient id="'+id+'" x1="0" x2=".32" y1="0" y2="1"><stop stop-color="#a2ccfc"/><stop offset=".22" stop-color="#fff"/><stop offset=".42" stop-color="#ecf4ff"/><stop offset=".68" stop-color="#a9bdd4"/><stop offset=".9" stop-color="#fafdff"/><stop offset="1" stop-color="#96b2ce"/></linearGradient></defs>';
+    const silver='url(#'+id+') #dfeeff', blue='#5cb7ff';
+    const path=(d,ink=silver,w=1.55)=>'<path d="'+d+'" stroke="'+ink+'" stroke-width="'+w+'"/>';
+    const accent=(d,w=1.55)=>path(d,blue,w);
+    const ring=(cx,cy,r,ink=blue,w=1.4)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" stroke="'+ink+'" stroke-width="'+w+'"/>';
+    const spokes=(x,y,d,ink,w)=>Array.from({length:5},(_,i)=>'<g transform="rotate('+(i*72)+' '+x+' '+y+')">'+path(d,ink,w)+'</g>').join('');
+    const slots=(x,y)=>'<g transform="translate('+x+' '+y+')">'+accent('M0 0l1.25-2.7M2.9 0l1.25-2.7M5.8 0l1.25-2.7',1.48)+'</g>';
+    let g;
+    switch(name) {
+      case 'home':
+        g=path('M1.5 10.5 11 3a1.6 1.6 0 0 1 2 0l9.5 7.5M3.45 9v11.8h17.1V9M6.8 20.8V10.6h10.4v10.2')+
+          accent('M9.25 14h5.5M9.25 17.3h5.5',1.45);
+        break;
+      case 'folder':
+        g=path('M1.9 18.5V5.7a1.8 1.8 0 0 1 1.8-1.8h5.05l2.9 2.85h6.85a1.5 1.5 0 0 1 1.5 1.5V10M2 18.1l2.1-6.7A2.05 2.05 0 0 1 6.05 10h14.8a1.4 1.4 0 0 1 1.35 1.82l-2.25 7.04a1.85 1.85 0 0 1-1.77 1.29H3.55A1.6 1.6 0 0 1 2 18.1Z')+
+          slots(10.05,17.02);
+        break;
+      case 'weight':
+        g=path('M10.25 7.4 8.7 4.9l1.6-2.8h3.4l1.6 2.8-1.55 2.5M7.9 7.65h8.2q1.45 0 1.98 1.45l3.69 10.1a1.71 1.71 0 0 1-1.61 2.3H3.84a1.71 1.71 0 0 1-1.61-2.3L5.92 9.1Q6.45 7.65 7.9 7.65Z')+
+          accent('M7.4 11.85v5.55m3.25-5.55L7.4 14.62l3.25 2.78M16.65 12.27c-1.8-1.4-3.74-.23-3.74 1.37v1.95c0 1.45 1.8 2.52 3.74 1.32v-2.15H15',1.35);
+        break;
+      case 'calc':
+        g=path('M6.65 2.2h10.7a2.7 2.7 0 0 1 2.7 2.7v14.2a2.7 2.7 0 0 1-2.7 2.7H6.65a2.7 2.7 0 0 1-2.7-2.7V4.9a2.7 2.7 0 0 1 2.7-2.7Z M7.72 12.1h.56M11.72 12.1h.56M15.72 12.1h.56M7.72 15.25h.56M11.72 15.25h.56M7.72 18.4h.56M11.72 18.4h.56')+
+          accent('M7.6 5.45h8.8v3.35H7.6ZM16 15.25v3.15');
+        break;
+      case 'box':
+        g=path('M12 1.85 2.35 6.9v10.2L12 22.15l9.65-5.05V6.9ZM2.35 6.9 12 12l9.65-5.1M12 12v10.15')+
+          accent('M7.2 4.4l9.55 5.05v3.2M5.45 14.8l3.35 1.75',1.5);
+        break;
+      case 'book':
+        g=path('M12 5.35Q7.2 2.3 1.9 4.05v15.35Q7.2 17.65 12 20.7q4.8-3.05 10.1-1.3V4.05Q16.8 2.3 12 5.35Zm0 0V20.7M15.3 12q1.7-.65 3.55-.52M15.3 15.1q1.7-.65 3.55-.52')+
+          accent('M5.1 8.1q1.85-.18 3.55.47M5.1 11.35q1.85-.18 3.55.47M15.3 8.57q1.7-.65 3.55-.47',1.42);
+        break;
+      case 'receipt':
+        g=path('M4.25 2.55 6.84 4 9.42 2.55 12 4l2.58-1.45L17.16 4l2.59-1.45v18.9L17.16 20l-2.58 1.45L12 20l-2.58 1.45L6.84 20l-2.59 1.45Z')+
+          accent('M14.75 8.95c-1.65-1.55-5.55-1.2-5.55 1 0 2.9 5.6 1.3 5.6 4.15 0 2.25-3.8 2.75-5.8 1.05M12 6.3v11.4');
+        break;
+      case 'chart':
+        g=path('M3.55 19.55a10.05 10.05 0 1 1 16.9 0ZM4.95 13.9h1.32M6.95 8.95l1.01 1.01M12 6.75v1.41M17.73 13.9h1.32')+
+          ring(12,15,1.7)+accent('M13.1 13.7 17.9 8.2',1.75);
+        break;
+      case 'calendar':
+        g=path('M6.35 2.05v4.48m11.3-4.48v4.48M2.75 9.4h18.5M4.24 4.32a1.88 1.88 0 0 0-1.88 1.88v13.45a1.88 1.88 0 0 0 1.88 1.88h15.52a1.88 1.88 0 0 0 1.88-1.88V6.2a1.88 1.88 0 0 0-1.88-1.88ZM6.18 13.5h.36m-.36 3.8h.36',silver,1.48)+
+          ring(14.98,15.4,3.5)+accent('M14.98 13.8v1.75l1.25.84',1.15);
+        break;
+      case 'gear':
+        g=path('M10 1.8h4l.54 2.27 2.25.96 2.04-1.24 2.82 2.82-1.18 2.15.83 2.02 1.03.22v2l-1.03.22-.83 2.02 1.18 2.15-2.82 2.82-2.04-1.24-2.25.96L14 22.2h-4l-.54-2.27-2.25-.96-2.04 1.24-2.82-2.82 1.18-2.15-.83-2.02L1.67 13v-2l1.03-.22.83-2.02-1.18-2.15 2.82-2.82 2.04 1.24 2.25-.96Z',silver,1.35)+
+          ring(12,12,6.06,silver,1.18)+spokes(12,12,'M12 10.7Q13.05 9 12.45 6.15',blue,1.45)+ring(12,12,1.42,blue,1.24);
+        break;
+      case 'trash':
+        g=path('M2.85 5.85h18.3M8.5 5.85l.73-2.53a1.37 1.37 0 0 1 1.32-1h2.9a1.37 1.37 0 0 1 1.32 1l.73 2.53M4.8 5.85l1.07 14.1a1.72 1.72 0 0 0 1.72 1.59h8.82a1.72 1.72 0 0 0 1.72-1.59l1.07-14.1')+
+          accent('M9.3 10.05l.43 7.35M14.7 10.05l-.43 7.35',1.52);
+        break;
+      case 'offline':
+        g=path('M5.87 8.22a6.21 6.21 0 0 0-.52 2.41A4.43 4.43 0 0 0 6.2 19.4h9M8.59 5.11a6.9 6.9 0 0 1 10.24 5.06 4.83 4.83 0 0 1 1.24 8.82')+
+          accent('M3.1 2.7 21.05 21',1.85);
+        break;
+      case 'note':
+        g=path('M5.15 2.35h13.6a1.65 1.65 0 0 1 1.65 1.65v16a1.65 1.65 0 0 1-1.65 1.65H5.15ZM2.6 6.9h4.35M2.6 12h4.35M2.6 17.1h4.35M10.35 12.3h6.6M10.35 16.35h4.55')+
+          slots(10.1,8.38);
+        break;
+      case 'camera':
+        g=path('M3.6 6.5h3.55l2.1-2.85h5.5l2.1 2.85h3.55a1.95 1.95 0 0 1 1.95 1.95v9.93a1.95 1.95 0 0 1-1.95 1.95H3.6a1.95 1.95 0 0 1-1.95-1.95V8.45A1.95 1.95 0 0 1 3.6 6.5ZM19 9.7h.13')+
+          ring(12,13.35,4.82,blue,1.48)+spokes(12,13.35,'M13.6 13.6l-2.1-4.85',blue,1.11);
+        break;
+      case 'client':
+        g=path('M4.05 4.15h15.9a2.25 2.25 0 0 1 2.25 2.25v11.2a2.25 2.25 0 0 1-2.25 2.25H4.05A2.25 2.25 0 0 1 1.8 17.6V6.4a2.25 2.25 0 0 1 2.25-2.25ZM14.5 9.35h4.55m-4.55 3.2h4.55m-4.55 3.2h2.75')+
+          ring(8.15,10.03,2.33)+accent('M4.7 16.05c.68-2.86 6.22-2.86 6.9 0');
+        break;
+      case 'folderplus':
+        g=path('M1.88 18.38V5.5A1.55 1.55 0 0 1 3.43 3.95h5.8l2.91 2.98h8.43a1.55 1.55 0 0 1 1.55 1.55v9.9a1.55 1.55 0 0 1-1.55 1.55H3.43a1.55 1.55 0 0 1-1.55-1.55ZM4.92 7.3h3.27')+
+          accent('M12 10.16v6.66m-3.33-3.33h6.66',1.85);
+        break;
+      case 'scale':
+        g=path('M12 6.6v14.15M6.8 21.05h10.4M3.08 5.8l7.14-.97m3.56 0 7.14.97M5.3 5.7l-3.8 8.51h7.6ZM18.7 5.7l-3.8 8.51h7.6Z',silver,1.36)+
+          ring(12,4.43,1.86,blue,1.4)+accent('M1.5 14.21c1.06 4.65 6.54 4.65 7.6 0ZM14.9 14.21c1.06 4.65 6.54 4.65 7.6 0Z',1.46);
+        break;
+      case 'report':
+        g=path('M4.5 2.1h9.25l5.75 5.75V21.9h-15ZM13.75 2.1v5.75h5.75M7.95 7.75h2.35M7.95 11.22h7.7')+
+          accent('M8.52 16.1l2.44 2.44 4.62-4.62',1.78);
+        break;
+      case 'pdf':
+        g=path('M4.5 2.1h9.25l5.75 5.75V21.9h-15ZM13.75 2.1v5.75h5.75M7.95 7.75h2.35M7.95 11.22h7.7')+slots(8.42,18.2);
+        break;
+      default: return '';
+    }
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"> '+metal+g+'</svg>';
+  }
+  window.CDQBMW=Object.freeze({mount,unmount,icon});
+})();
+
+// Rester sur les éléments natifs pour conserver gestes, état et raccourcis.
+(() => {
+  'use strict';
+  const root=document.documentElement;
+  const api=window.CDQBMW;
+  const routes={home:'home',dossier:'folder',calibration:'weight',calcul:'calc',
+    inventory:'box',catalog:'book',invoices:'receipt',opportunities:'chart',
+    opportunityBoard:'chart',trash:'trash',settings:'gear'};
+  const icons=[
+    ...Object.entries(routes).map(([route,key])=>['.bottom-nav>button[data-workspace-route="'+route+'"]',key]),
+    ['.bottom-nav>button[data-open-deadlines]','calendar'],['#cdqPcSettingsNavV2871','gear'],
+    ['#cdqV19OfflineStatus','offline'],['#clientNoteButton','note'],['#clientPhotoButton','camera'],
+    ['#cdqClientPortalButton20261028','client'],['#cdqTopDisplayButtonV2204','gear'],
+    ['[data-client-folder]','folderplus'],['[data-client-list]','scale'],['[data-client-report]','report']
+  ];
+  let iconStyle, host;
+  function artwork(){
+    if(iconStyle)return;
+    iconStyle=document.createElement('style');
+    const active='html:root[data-cdq-skin="bmw"][data-cdq-icon-style="metal-music"] body ';
+    const css=icons.map(([selector,key])=>{
+      const svg=api.icon(key,64);
+      if(!svg)return '';
+      const target=active+selector+'>:is(span,svg,div):first-child:not(:last-child,[data-cdq-photo-icon-v2690])';
+      const real=target+':not(.cdq-icon-host-v2514)';
+      const sprite=target+'.cdq-icon-host-v2514::after';
+      // L'ancien moteur masque le span et dessine son atlas dans ::after.
+      // Garder la place des dessins internes des autres tuiles dans le flux.
+      return real+', '+sprite+'{background:transparent url("data:image/svg+xml,'+encodeURIComponent(svg)+
+        '") center/contain no-repeat!important;visibility:visible!important;opacity:1!important;'+
+        'clip-path:none!important;filter:none!important;font-size:0!important}'+
+        sprite+'{content:""!important;display:block!important;transform:translateX(-50%)!important}'+
+        real+'>*, '+real+'::before, '+real+'::after{visibility:hidden!important}';
+    });
+    iconStyle.textContent='@layer cdqSeasonalArt{ @media screen and (forced-colors:none){'+css.join('\n')+'}}';
+    document.head.append(iconStyle);
+  }
+  const normal=matchMedia('screen and (forced-colors:none)');
+  function refresh(){
+    const bmw=root.dataset.cdqSkin==='bmw';
+    if(bmw)artwork();
+    const next=bmw && normal.matches && !root.dataset.cdqSeason &&
+      !root.classList.contains('cdq-desktop-v2676') ? document.getElementById('appHeader') : null;
+    if(host && host!==next)api.unmount(host);
+    host=next;
+    if(host)api.mount(host);
+  }
+  normal.addEventListener('change',refresh);
+  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-cdq-skin','data-cdq-season','class']});
+  window.addEventListener('pageshow',refresh);
+  refresh();
+})();
+
+</script>
+
+<script>
+// Seul le moteur des fêtes choisit la période et le compte.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const hosts = '#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,' +
+    '.cdq-cal-head,.deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header';
+  const layer = '.cdq-pc-season-scene';
+  // Le panorama de 1 728 × 360 s'arrête au milieu du socle du bonhomme.
+  // Réserver 56 unités de sol sous la photo, sans recadrer les deux côtés.
+  const winterShore = 360 / (360+56);
+  const motion = matchMedia('(prefers-reduced-motion:reduce)');
+  const art = matchMedia('screen and (forced-colors:none)');
+  const mounted = new Map();
+  let season, frame = 0, elapsed = 0, last = 0, check = 0, playing;
+  // Landmarks in the original 302 × 270 buck artwork: hip, knee/hock and hoof.
+const limbs=[
+  [[47,171],[21,208],[10,264],-1,32,0],
+  [[66,171],[43,208],[73,264],-1,58,.5],
+  [[159,171],[158,210],[155,264],1,154,.25],
+  [[178,171],[178,215],[184,264],1,182,.75],
+];
+const angle=(x,y)=>Math.atan2(y,x)*180/Math.PI;
+function walk(legs,distance,weight){
+  // During the contact portion, heel movement cancels horizontal body travel.
+  const stride=73,contact=.64;
+  legs.forEach((leg,i)=>{
+    const [hip,knee,hoof,bend,neutral,offset]=limbs[i];
+    const phase=((distance/stride+offset)%1+1)%1;
+    let advance=1-phase/contact,lift=0;
+    if(phase>=contact){
+      const swing=(phase-contact)/(1-contact);
+      advance=swing*swing*(3-2*swing);
+      lift=15*Math.sin(swing*Math.PI)**2;
+    }
+    const x=hoof[0]+weight*(neutral+(advance-.5)*contact*stride-hoof[0]);
+    const y=hoof[1]-weight*lift,dx=x-hip[0],dy=y-hip[1];
+    const upper=Math.hypot(knee[0]-hip[0],knee[1]-hip[1]),lower=Math.hypot(hoof[0]-knee[0],hoof[1]-knee[1]);
+    const reach=Math.hypot(dx,dy),stretch=Math.max(1,reach/(upper+lower));
+    const a=upper*stretch,b=lower*stretch;
+    const along=(a*a-b*b+reach*reach)/(2*reach),side=bend*Math.sqrt(Math.max(0,a*a-along*along));
+    const kx=hip[0]+(along*dx+side*dy)/reach,ky=hip[1]+(along*dy-side*dx)/reach;
+    const thigh=angle(kx-hip[0],ky-hip[1])-angle(knee[0]-hip[0],knee[1]-hip[1]);
+    const shin=angle(x-kx,y-ky)-angle(hoof[0]-knee[0],hoof[1]-knee[1]);
+    leg.style.transform='rotate('+thigh+'deg) scale('+stretch+')';
+    leg.lastElementChild.style.transform='rotate('+(shin-thigh)+'deg)';
+    leg.dataset.contact=String(phase<contact||weight===0);
+  });
+}
+
+
+  function piece(parent, name, tag='span') {
+    const el = document.createElement(tag);
+    el.className = name;
+    parent.append(el);
+    return el;
+  }
+  function build() {
+    const el = document.createElement('div');
+    el.className = 'cdq-pc-season-scene';
+    el.setAttribute('aria-hidden','true');
+    if (season === 'bmw') return {el};
+    const panorama = piece(el,'pc-panorama');
+    if (season === 'christmas') {
+      el.style.setProperty('--pc-ratio',winterShore);
+      const ground = piece(el,'pc-snowbank');
+      piece(ground,'pc-snow-foot','i');
+      piece(el,'pc-aurora');
+      piece(el,'pc-sleigh');
+      const buck = piece(el,'cdq-scenic-actor');
+      buck.dataset.actor = 'buck';
+      piece(buck,'cdq-buck-body');
+      const legs = Array.from({length:4}, () => {
+        const leg = piece(buck,'cdq-buck-leg');
+        piece(leg,'buck-upper','i');
+        piece(leg,'buck-lower','i');
+        return leg;
+      });
+      piece(buck,'cdq-buck-head');
+      piece(el,'pc-snow');
+      piece(el,'pc-snow pc-near');
+      piece(el,'pc-ice');
+      return {el,buck,legs,panorama};
+    }
+    piece(el,'pc-spider');
+    piece(el,'pc-ghost');
+    const bats = Array.from({length:3}, () => {
+      const bat = piece(el,'pc-bat');
+      const wings = piece(bat,'cdq-bat-wings');
+      for (const part of ['left','right','body']) piece(wings,'bat-'+part);
+      return bat;
+    });
+    return {el,bats,panorama};
+  }
+  // Le chalet et le bonhomme restent aux extrémités. Entre eux, prélever le
+  // lac ou la brume du milieu de l'original sans jamais étirer ses pixels.
+  function landscape(scene) {
+    const {width:w,height:h,panorama} = scene;
+    if (!panorama || !w || !h) return;
+    const ratio = w/h;
+    if (scene.ratio === ratio) return;
+    scene.ratio = ratio;
+    for (const strip of [...panorama.children]) strip.remove();
+    const shore = scene.buck ? winterShore : 1;
+    if (ratio <= 4.8*shore) return;
+    // Les fondus restent dans les arbres, hors de la lune et des maisons.
+    // L'intervalle de fondu dépend de la largeur de la NOUVELLE bande.
+    // Le bord gauche doit devenir opaque avant la fin de la bande précédente.
+    // Les côtés de la scène sont opaques sur 36 % de leur largeur de 4,8 h.
+    const edge = .36 * 4.8 * shore;
+    let end = edge;
+    const zooms = [1.05,1.58,1.24,1.88,1.38,1.12,1.72];
+    for (let n=0; end < ratio-edge+.04 && n<48; n++) {
+      const zoom = zooms[n % zooms.length];
+      const width = zoom * 1.49;
+      const x = end - width * .25;
+      const segment = piece(panorama,'pc-landscape','i');
+      segment.style.setProperty('--ridge-left',(100*x/ratio)+'%');
+      segment.style.setProperty('--ridge-width',(100*width/ratio)+'%');
+      segment.style.setProperty('--ridge-zoom',(100*zoom)+'%');
+      end = x + width;
+    }
+  }
+  function deer(scene, seconds, width, height) {
+    const {buck,legs} = scene;
+    const size = height * .365 * 302 / 270;
+    const shore = Math.min(height * winterShore,width / 4.8);
+    const atCabin = shore * 1.42;
+    const atSnowman = width - shore * .99 - size;
+    // Centres de la maison et du bonhomme ancrés sur les bords non recadrés.
+    const phase = (seconds / Math.max(35,width/28) + .185) % 1;
+    const stops = [[0,-size],[.11,atCabin],[.22,atCabin],
+                   [.76,atSnowman],[.89,atSnowman],[1,width+size]];
+    const i = stops.findIndex(([t]) => t > phase);
+    const [t0,x0] = stops[i-1], [t1,x1] = stops[i];
+    const u = (phase-t0)/(t1-t0);
+    const moving = x0 !== x1;
+    const x = x0 + (x1-x0)*(u - .095*Math.sin(2*Math.PI*u));
+    const weight = Math.min(1,u*9,(1-u)*9);
+    const tilt = moving ? 0 : weight*(40+4*Math.sin(15*u));
+    buck.style.setProperty('--graze',tilt+'deg');
+    buck.style.transform = 'translate3d('+x+'px,0,0)';
+    walk(legs,x*302/size,moving ? weight : 0);
+  }
+  function flight(scene, seconds, width, height) {
+    scene.bats.forEach((bat,i)=>{
+      const n = i+1, u = (seconds/[13,16,20][i]+[.29,.54,.73][i])%1;
+      const side = i===1 ? -1 : 1;
+      const t = u*2*Math.PI+n;
+      const wing = .5+.5*Math.sin(seconds*(12-i)+n+.37*Math.sin(t));
+      const x = (-.08+1.16*(side>0?u:1-u))*width;
+      const y = (.32+.14*Math.sin(2*t)+.08*Math.sin(5*t))*height;
+      const size = .75+.32*Math.sin(t-.9);
+      bat.style.transform = 'translate3d('+x+'px,'+y+'px,0) rotate('+
+        (side*15*Math.cos(2*t))+'deg) scale('+side*size+','+size+')';
+      bat.style.setProperty('--wing-reach',.41+.59*wing);
+      bat.style.setProperty('--wing-rise',(24-44*wing)+'deg');
+    });
+  }
+  function paint(scene, time) {
+    if (!scene.width || !scene.height) return;
+    (scene.buck ? deer : flight)(scene,time/1000,scene.width,scene.height);
+  }
+  function activeScene() {
+    for (const scene of mounted.values()) {
+      if (!scene.width || !scene.height) continue;
+      const r = scene.el.getBoundingClientRect();
+      if (document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest(layer) === scene.el) return scene;
+    }
+  }
+  function select(next) {
+    if (playing === next) return;
+    playing?.el.removeAttribute('data-running');
+    playing = next;
+    playing?.el.setAttribute('data-running','');
+  }
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    // N'animer que la bannière au premier plan. Économiser les recalculs en arrière-plan.
+    if (now >= check) {
+      check = now+250;
+      select(activeScene());
+    }
+    if (now-last < 32) return;
+    if (last && playing) elapsed += Math.min(now-last,100);
+    last = now;
+    if (playing) paint(playing,elapsed);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    last = check = 0;
+    if (!season || season === 'bmw' || document.hidden || motion.matches || !mounted.size) {
+      select(null);
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  const sizes = new ResizeObserver(entries => {
+    for (const {target,contentRect} of entries) {
+      const scene = mounted.get(target.parentNode);
+      if (!scene || target !== scene.el) continue;
+      scene.width = contentRect.width;
+      scene.height = contentRect.height;
+      landscape(scene);
+      paint(scene,elapsed);
+    }
+    check = 0;
+  });
+  function sync() {
+    const heads = new Set(season ? document.querySelectorAll(hosts) : []);
+    for (const [host,scene] of mounted) {
+      if (heads.has(host) && host === scene.el.parentNode && scene.season === season) continue;
+      if (scene.season === 'bmw') window.CDQBMW.unmount(scene.el);
+      else sizes.unobserve(scene.el);
+      scene.el.remove();
+      mounted.delete(host);
+    }
+    for (const host of heads) {
+      if (mounted.has(host)) continue;
+      const scene = build();
+      mounted.set(host,scene);
+      scene.season = season;
+      host.append(scene.el);
+      if (scene.season === 'bmw') window.CDQBMW.mount(scene.el);
+      else sizes.observe(scene.el);
+    }
+    refresh();
+  }
+  const pages = new MutationObserver(records => {
+    for (const m of records) {
+      if (mounted.has(m.target) && !mounted.get(m.target).el.isConnected) return sync();
+      for (const node of [...m.addedNodes,...m.removedNodes]) {
+        if (node.nodeType !== 1 || node.matches(layer)) continue;
+        if (node.matches(hosts) || node.querySelector(hosts) || node.querySelector(layer)) return sync();
+      }
+    }
+  });
+  function decide() {
+    const requested = root.dataset.cdqSeason;
+    let next = '';
+    if (art.matches && root.matches('.cdq-desktop-v2676[data-cdq-desktop-model="5"]')) {
+      if (['christmas','halloween'].includes(requested)) next = requested;
+      else if (!requested && root.dataset.cdqSkin === 'bmw' &&
+        typeof window.CDQBMW?.mount === 'function' && typeof window.CDQBMW?.unmount === 'function') next = 'bmw';
+    }
+    if (next === season) return;
+    pages.disconnect();
+    season = next;
+    elapsed = 0;
+    if (season) root.setAttribute('data-cdq-pc-scene',season);
+    else root.removeAttribute('data-cdq-pc-scene');
+    sync();
+    if (season) pages.observe(document.body,{childList:true,subtree:true});
+  }
+  new MutationObserver(decide).observe(root,{attributes:true,attributeFilter:['class','data-cdq-season','data-cdq-skin','data-cdq-desktop-model']});
+  motion.addEventListener('change',refresh);
+  art.addEventListener('change',decide);
+  document.addEventListener('visibilitychange',refresh);
+  decide();
+})();
+
+</script>

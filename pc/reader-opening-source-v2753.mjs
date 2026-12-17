@@ -1,9 +1,9 @@
-const bundledSizes3011=new Set([290308, 565703, 1161962, 1323001, 1390442, 1401829, 1407605, 1413630, 1420405, 1495351, 1752458, 2376130, 2942266]);
+const bundledSizes3011=new Set([263281,356188,849273,1018826,1049821,1065524,1083004,1103222,1122758,1124546,1214760,1302342,2018305]);
 let editions3011;
 async function prepareDirect3011(blob,work,epoch,guard){
   const {createBundledOpeningV2753}=await import('./reader-bundled-opening-v2753.mjs');
   guard();
-  editions3011??=createBundledOpeningV2753({cacheLimit:0,pin:{"build":"30.09-pc-terrain","manifestSha256":"c9a88cbce53bb9fde4fe75a9f778955bcb79b640f7fae883cb6ea131b833e0fd","normalizerSha256":"c6c180c95f6708f545451785e8e2b7c0799f105a326f6a737414586305199d21"}});
+  editions3011??=createBundledOpeningV2753({cacheLimit:0,pin:{"build":"30.09-pc-terrain-bleu-09-prive","manifestSha256":"34c6fc722efd63643a20269629f9d086749ee2ac7d99e6feae1859f47f5c957c","normalizerSha256":"f5472be7d75b6f3b823bb26884097b2c96ccb2c7972cead41aa88152228525bf"}});
   return editions3011.prepare(blob,{epoch,getEpoch:()=>work.stats().epoch,checkCurrent:guard,fetchBudgetMs:1000,requireEdition:true});
 }
 // Only a normalization completed by this host in the current epoch can skip

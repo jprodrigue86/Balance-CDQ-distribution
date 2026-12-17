@@ -45,186 +45,260 @@ export function capacityErrorV2874(value,capacity,unit=''){
   if(!load)return 'Entrez une charge positive ou nulle, avec une unité valide.';
   return less(max,load)?'La charge ou l’étendue vérifiée ne doit pas dépasser la capacité maximale de '+String(capacity).trim()+(unit?' '+unit:'')+'.':'';
 }
-// Select full physical blocks using exact masses. The unit printed on a
-// report can differ from the unit of the technician's test weights.
-function blockTargets(range,reportUnit,e,family){
-  const blockGrams=family==='plancher'?20000n:['camion','train'].includes(family)?500000n:0n;
-  if(!blockGrams||!reportUnit)return null;
-  const block=div(ratio(blockGrams),reportUnit);
-  const blockCount=div(range,block);
-  if(blockCount.n<4n*blockCount.d)return null;
-  const targets=indices=>indices.map(i=>mul(block,ratio(i)));
-  const usable=loads=>loads.every(p=>aligned(p,e)&&textNumber(p)!==null);
-  if(family==='plancher' && blockCount.n===10n && blockCount.d===1n){
-    const approved=targets([1n,2n,4n,6n,8n,10n]);
-    if(usable(approved))return approved;
+
+// Whole nominal grams only. Quantities apply to one load, and weights may
+// be reused at the next test point. The numbered series are separate assets.
+const XYZ=[[10,1],[20,2],[50,1],[100,1],[200,2],[500,5],[1000,1],[2000,2],[5000,2]];
+const CDQ=[[1,1],[2,2],[5,1],...XYZ];
+// Kit CDQ2-1: nominal inventory only. No certificate or validity implied.
+// The eleven sub-gram masses remain manual, as for the other kits.
+const CDQ21=[[1,1],[2,2],[5,1],[10,1],[20,2],[50,1],[100,1],[200,2],[500,1],[1000,1],[2000,2],[5000,1]];
+const inventory=new Map([
+  ['KIT X',XYZ],['KIT Y',XYZ],['KIT Z',XYZ],
+  ['CDQ1882020',CDQ],['CDQ1882022',CDQ],['KIT CDQ2-1',CDQ21],
+  ['X1-X10',[[20000,10]]],['Y1-Y10',[[20000,10]]],['Z1-Z10',[[20000,10]]],
+  ['C1-C50',[[20000,50]]],['B1-B20',[[500000,20]]]
+]);
+function equipment(input){
+  // Normalize this kit before deduplication so an alias never doubles its stock.
+  const kitKey=v=>/^(?:KIT )?CDQC?2\s*[-‐‑]\s*1$/.test(v)?'KIT CDQ2-1':v;
+  const selections=[...new Set([input].flat().flatMap(v=>String(v??'').split(/[+|;,\n]/))
+    .map(v=>v.trim().toUpperCase().replace(/\s+/g,' ').replace(/\s*(?:[-–—]| À )\s*/g,'-')).map(kitKey).filter(Boolean))];
+  const stock=new Map();
+  let unknown=false;
+  for(const key of selections){
+    const item=inventory.get(key);
+    if(!item){unknown=true;continue;}
+    for(const [grams,qty] of item)stock.set(grams,qty+(stock.get(grams)||0));
   }
-  let printable=null;
-  for(const count of [6n,5n,4n]){
-    if(blockCount.n%(blockCount.d*count)!==0n)continue;
-    const blocksPerPoint=blockCount.n/(blockCount.d*count);
-    const loads=targets(Array.from({length:Number(count)},(_,i)=>BigInt(i+1)*blocksPerPoint));
-    if(!usable(loads))continue;
-    if(loads.every(p=>p.d===1n))return loads;
-    printable??=loads;
-  }
-  if(printable)return printable;
-  if(!aligned(range,e)||!textNumber(range))return null;
-  // Find the smallest whole-block group that the scale can display exactly.
-  const perIncrement=e?div(block,e).d:1n;
-  const perDecimal=ratio(block.n*10n**12n,block.d).d;
-  const blocksPerGroup=perIncrement/gcd(perIncrement,perDecimal)*perDecimal;
-  const group=mul(block,ratio(blocksPerGroup));
-  const span=div(range,group);
-  const lastInterior=(span.n-1n)/span.d;
-  const count=lastInterior>=5n?6n:lastInterior+1n;
-  if(count<4n)return null;
-  const loads=[];
-  let previous=0n;
-  for(let i=1n;i<count;i++){
-    const denominator=span.d*count;
-    const nearest=(2n*span.n*i+denominator)/(2n*denominator);
-    const maximum=lastInterior-(count-1n-i);
-    const next=nearest>maximum?maximum:nearest<=previous?previous+1n:nearest;
-    loads.push(mul(group,ratio(next)));
-    previous=next;
-  }
-  loads.push(range);
-  return usable(loads)?loads:null;
-}
-export function verifiedRangePointsV2756(value,names,{family='',unit='',echelon=''}={}){
-  const fields=new Set(names.map(rangeFieldNameV2819)),loads=[...fields].filter(n=>/^charge_point_\d+_charge_utilisee(?:_2)?$/.test(n));
-  const precision=family==='precision'||fields.has('type_plateau')||fields.has('_cdq_precision12_last_focus');
-  // Truck and rail have one additional manual row. Multi-head pairs belong
-  // to individual heads and are not a series of increasing test loads.
-  const rows=loads.length;
-  const extraRow=rows===7 && (family==='camion'||family==='train'||fields.has('B4_Aller_P1_AvantCorrection'));
-  if(precision ? rows!==7 : rows!==6 && !extraRow)return null;
-  if(!Array.from({length:rows},(_,i)=>`charge_point_${i+1}_charge_utilisee`).every(n=>fields.has(n)))return null;
-  const match=String(value??'').trim().match(/^([\d\s\u00a0\u202f.,]+?)\s*([a-zé]+)?$/i);
-  if(!match)return null;
-  let range=decimal(match[1]);if(!range)return null;
-  const targetUnit=massUnit(unit),sourceUnit=match[2]?massUnit(match[2]):targetUnit;
-  if(match[2]&&!sourceUnit||String(unit).trim()&&!targetUnit)return null;
-  if(match[2]&&targetUnit)range=mul(range,div(sourceUnit,targetUnit));
-  const reportUnit=targetUnit||sourceUnit;
-  const e=String(echelon??'').trim()?decimal(echelon):null;
-  if(String(echelon??'').trim()&&!e)return null;
-  let points;
-  if(precision){
-    if(!reportUnit)return null;
-    const quarter=div(range,ratio(4n));if(!aligned(quarter,e))return null;
-    // Prefer 1 g, 10 g, 100 g. Shift decades only when range/increment requires it.
-    const candidates=[];
-    for(let exponent=-9;exponent<=12;exponent++){
-      const grams=exponent<0?ratio(1n,10n**BigInt(-exponent)):ratio(10n**BigInt(exponent));
-      const p=div(grams,reportUnit);
-      if(less(p,quarter)&&aligned(p,e)&&textNumber(p)!==null)candidates.push({p,exponent});
-    }
-    if(candidates.length<3)return null;
-    let start=candidates.findIndex(c=>c.exponent>=0);if(start<0)start=candidates.length-3;
-    start=Math.min(start,candidates.length-3);
-    points=[...candidates.slice(start,start+3).map(c=>c.p),...Array.from({length:4},(_,i)=>mul(quarter,ratio(BigInt(i+1))))];
-  }else{
-    // Older floor forms expose the same first-party field names before their
-    // optional report-engine context is loaded.
-    const kind=family || names.familyHint || (names.includes('essai_cdq_etendue_verifiee')?'plancher':extraRow?'camion':'');
-    points=blockTargets(range,reportUnit,e,kind);
-    let fractional;
-    for(const count of [6,5,4]){
-      if(points)break;
-      const step=div(range,ratio(BigInt(count)));
-      if((step.n*10n)%step.d===0n && aligned(step,e)){
-        const candidate=Array.from({length:count},(_,i)=>mul(step,ratio(BigInt(i+1))));
-        if(step.d===1n){points=candidate;break;}
-        fractional??=candidate;
-      }
-      if(count===6 && reportUnit?.n===1000n && reportUnit.d===1n && range.n===200n && range.d===1n){
-        const approved=[20n,40n,80n,120n,160n,200n].map(n=>ratio(n));
-        if(approved.every(p=>aligned(p,e))){points=approved;break;}
-      }
-    }
-    points??=fractional;
-    if(!points)return null;
-  }
-  if(points.some(p=>!aligned(p,e)))return null;
-  const values=points.map(textNumber);return values.includes(null)?null:values;
+  return {stock,unknown};
 }
 
-export function installVerifiedRangeV2756({surface,names,enabled,read,write,changed,family=()=>'',commitDependency}){
-  const sourceNames=names;
-  names=()=>{
-    const all=sourceNames();
-    const familyHint=all.includes('essai_cdq_etendue_verifiee')?'plancher':'';
-    return Object.assign(all.map(rangeFieldNameV2819),{identity:all.identity||all,familyHint});
-  };
-  let identity=null,eligible=false,writing=false;const owned=new Map(),manual=new Set();
-  let dependencyEpoch=0;
+// Bounded subset sums as disjoint intervals on the smallest common grid.
+// A gap between two blocks must never be interpolated into a usable weight.
+function sums(stock){
+  const weights=[...stock].sort(([a],[b])=>a-b);
+  const grid=weights.reduce((g,[v])=>gcd(g,BigInt(v)),0n);
+  let spans=[[0,0]];
+  for(const [mass,count] of weights){
+    const candidates=[];
+    for(const [lo,hi] of spans){
+      for(let i=0;i<=count;i++)candidates.push([lo+i*mass,hi+i*mass]);
+    }
+    spans=[];
+    for(const pair of candidates.sort(([a],[b])=>a-b)){
+      const last=spans.at(-1);
+      if(last&&pair[0]<=last[1]+Number(grid))last[1]=Math.max(last[1],pair[1]);
+      else spans.push(pair);
+    }
+  }
+  return {grid,spans};
+}
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const min=(a,b)=>a<b?a:b;
+const max=(a,b)=>a>b?a:b;
+
+// Intersect the real stock with the scale increment and the report's exact
+// decimal representation. Avoid enumerating millions of gram combinations.
+function usableLoads(stock,limit,unit,e){
+  let {grid,spans}=sums(stock);
+  if(e)grid=lcm(grid,mul(unit,e).n);
+  grid=lcm(grid,div(unit,ratio(10n**12n)).n);
+  const segments=[];
+  let count=0n;
+  for(const [start,end] of spans){
+    const lo=max(1n,(BigInt(start)+grid-1n)/grid),hi=min(limit,BigInt(end))/grid;
+    if(hi<lo)continue;
+    segments.push({lo,hi,offset:count});
+    count+=hi-lo+1n;
+  }
+  function at(i){
+    for(const {lo,hi,offset} of segments)if(i<=offset+hi-lo)return grid*(lo+i-offset);
+    throw RangeError('Indice de charge invalide');
+  }
+  // Smallest admissible rank at least as heavy as the target; cap at the end.
+  function lower(n,d=1n){
+    const tick=(n+grid*d-1n)/(grid*d);
+    for(const {lo,hi,offset} of segments)if(tick<=hi)return offset+max(0n,tick-lo);
+    return count;
+  }
+  function nearest(n,d,first,last){
+    const right=min(last,max(first,lower(n,d)));
+    if(right===first)return first;
+    return (at(right)+at(right-1n))*d>2n*n?right-1n:right;
+  }
+  return {count,at,lower,nearest,has:g=>{const i=lower(g);return i<count&&at(i)===g;}};
+}
+
+function chooseLoads(stock,loads,precision){
+  const {count,at,has,lower,nearest}=loads;
+  const high=at(count-1n);
+  if(count<=BigInt(precision?7:6))return Array.from({length:Number(count)},(_,i)=>at(BigInt(i)));
+  if(!precision){
+    // Retain CDQ's 200 kg series when using 20 kg blocks.
+    const approved=[20000n,40000n,80000n,120000n,160000n,200000n];
+    if(high===200000n&&stock.has(20000)&&approved.every(has))return approved;
+    for(const n of [6n,5n,4n]){
+      if(high%n)continue;
+      const points=Array.from({length:Number(n)},(_,i)=>high*BigInt(i+1)/n);
+      if(points.every(has))return points;
+    }
+  }
+  const result=[];
+  let start=0n;
+  if(precision){
+    // Prefer three decades followed by four quarters. If the early loads
+    // are unavailable, keep distinct, ascending, attainable low-end points.
+    const lowCount=min(count-4n,lower(high,4n));
+    const anchor=at(0n);
+    const targets=lowCount>=3n&&anchor*400n<high?[anchor,anchor*10n,anchor*100n]:
+      [anchor,high/8n,high/5n];
+    for(let i=0n;i<3n;i++){
+      const last=max(3n,lowCount)-3n+i;
+      const rank=nearest(targets[Number(i)],1n,start,last);
+      result.push(at(rank));start=rank+1n;
+    }
+  }
+  const n=precision?4n:6n;
+  for(let i=1n;i<=n;i++){
+    const rank=nearest(high*i,n,start,count-1n-(n-i));
+    result.push(at(rank));start=rank+1n;
+  }
+  return result;
+}
+
+function plan(value,names,{family='',unit='',echelon='',etalons='',capacity=''}={}){
+  const fields=new Set(names.map(rangeFieldNameV2819));
+  const rows=[...fields].filter(n=>/^charge_point_\d+_charge_utilisee(?:_2)?$/.test(n)).length;
+  const precision=family==='precision'||fields.has('type_plateau')||fields.has('_cdq_precision12_last_focus');
+  const extra=rows===7&&(['camion','train'].includes(family)||fields.has('B4_Aller_P1_AvantCorrection'));
+  // No automatic series for head-specific pairs or a weights certificate.
+  if(precision?rows!==7:rows!==6&&!extra)return {};
+  for(let i=1;i<=rows;i++)if(!fields.has('charge_point_'+i+'_charge_utilisee'))return {};
+  const m=String(value??'').trim().match(/^([\d\s\u00a0\u202f.,]+?)\s*([a-zé]+)?$/i);
+  if(!m)return {};
+  const amount=decimal(m[1]),target=massUnit(unit),source=m[2]?massUnit(m[2]):target;
+  const display=target||source;
+  if(!amount||!source||(!target&&String(unit).trim()))return {};
+  if(source.n<source.d||display.n<display.d)return {message:'Milligrammes en saisie manuelle.'};
+  const increment=String(echelon??'').trim()?decimal(echelon):null;
+  if(String(echelon??'').trim()&&!increment)return {};
+  if(String(capacity??'').trim()&&capacityErrorV2874(value,capacity,unit||m[2]))return {};
+  const {stock,unknown}=equipment(etalons);
+  if(!stock.size)return unknown?{message:'Étalon à confirmer. Saisissez les points manuellement.'}:{};
+  const span=mul(amount,source);
+  const possible=usableLoads(stock,span.n/span.d,display,increment);
+  if(!possible.count)return {message:'Aucune charge possible avec ces étalons et cet échelon.'};
+  const grams=chooseLoads(stock,possible,precision);
+  const points=grams.map(g=>textNumber(div(ratio(g),display)));
+  const messages=[];
+  if(unknown)messages.push('Seuls les étalons reconnus sont utilisés.');
+  if(grams.at(-1)*span.d!==span.n)messages.push('Étendue non atteinte. Dernier point possible à '+points.at(-1)+' '+(unit||m[2])+'.');
+  return {points,message:messages.join(' ')};
+}
+export function verifiedRangePointsV2756(value,names,options){
+  return plan(value,names,options).points??null;
+}
+
+// Plancher also proposes loads in its Open/Calculate actions. Only disable
+// that specific second writer in the CDQ reader, never edit the source PDF.
+export function useReaderLoads3013(actions){
+  for(const scripts of actions instanceof Map?actions.values():Object.values(actions)){
+    if(!Array.isArray(scripts))continue;
+    for(let i=0;i<scripts.length;i++){
+      const s=scripts[i];
+      if(typeof s==='string'&&s.includes('function CDQ_autoCharges(d)')&&s.includes('var CDQ_prefix = "essai_cdq_";')){
+        scripts[i]=s.replace(/^(\s*)CDQ_autoCharges\(d\);/m,'$1/* Charges gérées par le lecteur CDQ. */');
+      }
+    }
+  }
+}
+
+export function installVerifiedRangeV2756({surface,names,enabled,read,write,changed,family=()=>'',commitDependency,notify=()=>{}}){
+  let identity=null,eligible=false,writing=false,dependencyEpoch=0;
+  const owned=new Map(),manual=new Set();
   const loadName=/^charge_point_\d+_charge_utilisee(?:_2)?$/;
   const readingName=/^charge_point_\d+_(?:avant|apres)_correction(?:_2)?$/;
+  const drivers=new Set(['etendue_verifiee','echelon','unite_mesure','capacite_maximale','etalon_utilise','type_balance']);
   const nonempty=v=>String(v??'').trim()!=='';
+  // N/É is reserved for the problem action. Unlike O.L, a dash or a numeric
+  // reading, the marker does not make an automatically owned row manual.
+  const measured=v=>nonempty(v)&&String(v).trim()!=='N/É';
   function initialize(){
-    const all=names(),next=all.identity||all;
+    const fields=names(),next=fields.identity||fields,all=fields.map(rangeFieldNameV2819);
     if(next!==identity){
-      identity=next;owned.clear();manual.clear();
-      // A saved/populated report never gains automatic ownership on reopening.
-      eligible=!all.some(n=>(loadName.test(n)||readingName.test(n))&&nonempty(read(n)));
+      identity=next;owned.clear();manual.clear();dependencyEpoch++;
+      eligible=!all.some(n=>(loadName.test(n)&&nonempty(read(n)))||(readingName.test(n)&&measured(read(n))));
     }
     return all;
   }
   const focus=()=>{if(enabled())initialize();};
   const edit=event=>{
     if(writing||!enabled())return;
-    initialize();const name=rangeFieldNameV2819(event.target?.name);
-    if(loadName.test(name)){manual.add(name);owned.delete(name);}
+    const name=rangeFieldNameV2819(event.target?.name);
+    if(loadName.test(name)){initialize();manual.add(name);owned.delete(name);}
   };
-  const apply=event=>{
-    if(writing||!enabled())return;
-    const all=initialize(),name=rangeFieldNameV2819(event.target?.name);
-    if(loadName.test(name)){edit(event);return;}
-    if(!eligible||!['etendue_verifiee','echelon','unite_mesure','capacite_maximale'].includes(name))return;
-    const current=n=>n===name?event.target.value:read(n);
-    let points=verifiedRangePointsV2756(current('etendue_verifiee'),all,{family:family(),unit:current('unite_mesure'),echelon:current('echelon')});
-    // Precision's existing PDF validation requires capacity before accepting rows
-    // 1–4. Wait for it rather than bypassing that validation or losing ownership
-    // when the sandbox rejects a premature proposal.
-    if(points?.length===7){
-      const capacity=decimal(current('capacite_maximale'));
-      if(!capacity||less(capacity,decimal(points[6])))points=null;
-    }
-    let mutated=false;writing=true;
-    try{for(const field of all.filter(n=>loadName.test(n))){
-      if(manual.has(field))continue;
+  function apply(name,value){
+    const all=initialize();
+    if(!eligible)return;
+    const current=n=>n===name?value:read(n);
+    const capacity=current('capacite_maximale');
+    const kind=family();
+    const precision=kind==='precision'||all.includes('type_plateau')||all.includes('_cdq_precision12_last_focus');
+    // Keep the native precision form's capacity-before-rows validation.
+    if(precision&&!nonempty(capacity)&&!owned.size)return;
+    const {points,message}=precision&&!nonempty(capacity)?{}:plan(current('etendue_verifiee'),all,{
+      family:kind,unit:current('unite_mesure'),echelon:current('echelon'),
+      etalons:current('etalon_utilise'),capacity
+    });
+    let mutated=false;
+    const rows=all.filter(n=>loadName.test(n)).map(field=>{
+      const index=Number(field.split('_')[2])-1;
       const previous=String(read(field)??'');
-      if(owned.has(field)&&previous!==owned.get(field)){manual.add(field);owned.delete(field);continue;}
-      if(!owned.has(field)&&nonempty(previous))continue;
       const stem=field.replace('charge_utilisee','');
-      if(['avant_correction','apres_correction'].some(s=>nonempty(read(stem+s)))){owned.delete(field);manual.add(field);continue;}
-      const value=points?.[Number(field.match(/^charge_point_(\d+)/)[1])-1]??'';
-      if(!value&&!owned.has(field))continue;
-      owned.set(field,value);
-      if(previous!==value){write(field,value);mutated=true;}
-    }}finally{writing=false;}
+      if((owned.has(field)?previous!==owned.get(field):nonempty(previous))||
+        ['avant_correction','apres_correction'].some(s=>measured(read(stem+s)))){
+        manual.add(field);owned.delete(field);
+      }
+      return {field,index,previous};
+    });
+    const anchors=rows.filter(r=>manual.has(r.field)&&r.index<(precision?7:6))
+      .map(r=>({index:r.index,p:decimal(r.previous)})).filter(r=>r.p);
+    writing=true;
+    try{
+      for(const {field,index,previous} of rows){
+        if(manual.has(field))continue;
+        let proposal=points?.[index]??'';
+        if(proposal&&anchors.length){
+          const p=decimal(proposal);
+          if(anchors.some(a=>a.index<index?!less(a.p,p):!less(p,a.p)))proposal='';
+        }
+        if(!proposal&&!owned.has(field))continue;
+        if(proposal)owned.set(field,proposal);else owned.delete(field);
+        if(previous!==proposal){write(field,proposal);mutated=true;}
+      }
+    }finally{writing=false;}
     if(mutated)changed();
-  };
-  // Precision validates rows 1–4 against the sandbox's committed capacity.
-  // A browser change/focusout can precede that commit. Keep the PDF validation
-  // intact and wait for its actual dispatch before proposing dependent values.
+    if(message)notify(message);
+  }
   const dispatch=event=>{
     if(writing||!enabled())return;
-    initialize();const name=rangeFieldNameV2819(event.target?.name),ticket=++dependencyEpoch;
-    if(name!=='capacite_maximale'||typeof commitDependency!=='function'){apply(event);return;}
-    const documentIdentity=identity,value=String(event.target.value??'');
+    const el=event.target,name=rangeFieldNameV2819(el?.name);
+    if(loadName.test(name)){edit(event);return;}
+    if(!drivers.has(name))return;
+    initialize();
+    const ticket=++dependencyEpoch,documentIdentity=identity;
+    const value=name==='etalon_utilise'&&el.multiple&&el.selectedOptions?
+      Array.from(el.selectedOptions,o=>o.value):el.value;
+    if(name!=='capacite_maximale'||typeof commitDependency!=='function'){apply(name,value);return;}
     Promise.resolve(commitDependency(name,value)).then(accepted=>{
       if(accepted===false||ticket!==dependencyEpoch||!enabled())return;
-      initialize();if(identity!==documentIdentity)return;
-      if(String(read(name)??'')!==value)return; // Rejected capacity retains its previous value.
-      apply({target:{name,value}});
-    }).catch(()=>{}); // A failed commit must never supply dependent charges.
+      initialize();if(identity!==documentIdentity||String(read(name)??'')!==value)return;
+      apply(name,value);
+    }).catch(()=>{}); // Never calculate from a rejected capacity.
   };
-  // PDF.js can acknowledge a live numeric commit before blur, suppressing the
-  // browser's change event. Focusout also covers that committed-field path.
   const blur=event=>{if(['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName)&&!loadName.test(rangeFieldNameV2819(event.target?.name)))dispatch(event);};
-  surface.addEventListener('focusin',focus);surface.addEventListener('input',edit);surface.addEventListener('change',dispatch);surface.addEventListener('focusout',blur);
-  return ()=>{dependencyEpoch++;surface.removeEventListener('focusin',focus);surface.removeEventListener('input',edit);surface.removeEventListener('change',dispatch);surface.removeEventListener('focusout',blur);};
+  const listeners=[['focusin',focus],['beforeinput',edit,true],['input',edit],['change',dispatch],['focusout',blur]];
+  for(const args of listeners)surface.addEventListener(...args);
+  return ()=>{dependencyEpoch++;for(const args of listeners)surface.removeEventListener(...args);};
 }

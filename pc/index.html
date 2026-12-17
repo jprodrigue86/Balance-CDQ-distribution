@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.12" data-cdq-pc-release="fdeb991bb805199717db9ea3764b02c224a051b0b1d45f5a987609d948dabf36">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.13" data-cdq-pc-release="955b77648fd169f74e08724d46ef39a56e728b8cd1519b3f4575046419db9644">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -466,6 +466,19 @@ moins de groupes mais des noms plus lisibles.
 #loading .loading-label{font-size:13px!important;line-height:18px!important}
 #loading .loading-bar{height:4px!important;margin-top:7px!important}
 </style>
+<style id="cdq-google-pc-3013">
+#load-help:has(#google-touch-fallback:not([hidden])) {padding:10px}
+#load-help:has(#google-touch-fallback:not([hidden])) .load-card {
+  width:min(448px,100%);padding:clamp(12px,3vw,28px);max-height:calc(100dvh - 20px);
+  overflow:auto;background:#080e1c;border:1px solid #2455ed;border-radius:18px}
+#load-help:has(#google-touch-fallback:not([hidden])) h2::before {
+  content:"";display:block;background:url("./assets/material-v2799/logo.png") center/contain no-repeat;
+  height:64px;margin-bottom:18px}
+#cdqGoogleHelp3013:has([hidden]) {display:none}
+#cdqGoogleHelp3013 summary {cursor:pointer;font-size:14px;color:#a8cdff;margin:12px auto}
+#load-help #google-touch-help {font-size:14px;color:#d0def2}
+#google-touch-fallback {background:#1749c6}
+</style>
 </head>
 <body>
 <div id="cdq-auth-bottom-mask-v2507" aria-hidden="true"></div>
@@ -494,8 +507,10 @@ referrerpolicy="strict-origin-when-cross-origin">
 <h2 id="load-title">Connexion à Balance CDQ</h2>
 <p id="load-message">Vérification de votre accès Balance CDQ…</p>
 <div id="google-button-container" style="display:flex;justify-content:center;min-height:56px"></div>
+<details id="cdqGoogleHelp3013"><summary>La fenêtre Google ne s’ouvre pas ?</summary>
 <button id="google-touch-fallback" type="button" hidden>Continuer avec Google</button>
-<div id="google-touch-help" hidden>Si le bouton Google blanc ne répond pas sur ce téléphone, utilisez « Continuer avec Google ».</div>
+</details>
+<div id="google-touch-help" hidden>Choisissez le compte Google autorisé pour Balance CDQ.</div>
 <button id="google-connect" type="button" hidden>Réessayer la connexion Google</button>
 <button id="load-retry" type="button">Réessayer le chargement</button>
 <a id="open-direct" target="_blank" rel="noopener" style="color:#a8dcff;margin-top:18px">Ouvrir CDQ dans un onglet</a>
@@ -514,7 +529,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.12-pc-terrain';
+const CDQ_PWA_BUILD = '30.13-pc-terrain';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -820,7 +835,7 @@ async function afficherConnexionGoogleV42(data){
   loading.style.display='none';
   app.style.visibility='hidden';
   loadHelp.style.display='flex';
-  document.getElementById('load-title').textContent='Connexion à Balance CDQ';
+  document.getElementById('load-title').textContent='Se connecter à Balance CDQ';
   document.getElementById('load-message').textContent=String(data.message||'Connectez votre compte Google pour continuer.');
   document.getElementById('load-retry').hidden=true;
   document.getElementById('open-direct').hidden=true;
@@ -1267,7 +1282,7 @@ function cdqHandleDisplayPrefsV2215(data,source){
     }
     cdqLastPrefsSaveV2216(map[email]||incoming);
     if(restoreNative)cdqMarkNativeDisplayRestoredV2503();
-    replyToSelector(source,{type:'CDQ_DISPLAY_PREFS_VALUE',prefs:map[email]||incoming});
+    replyToSelector(source,{type:'CDQ_DISPLAY_PREFS_VALUE',email,prefs:map[email]||incoming});
     return true;
   }
 
@@ -1279,7 +1294,7 @@ function cdqHandleDisplayPrefsV2215(data,source){
       cdqLastPrefsSaveV2216(map[email]);
       cdqMarkNativeDisplayRestoredV2503();
     }
-    replyToSelector(source,{type:'CDQ_DISPLAY_PREFS_VALUE',prefs:map[email]||null});
+    replyToSelector(source,{type:'CDQ_DISPLAY_PREFS_VALUE',email,prefs:map[email]||null});
     return true;
   }
 
@@ -1397,9 +1412,12 @@ if(data.type==='CDQ_PREWARM_READER_V2554'){
 }
 
 if(data.type==='CDQ_INTERFACE_FAILED_V2652'){
+  if((data.generation!=null&&Number(data.generation)!==loadGeneration)||
+     (data.state&&data.state!==cdqFrameAccessV2751))return;
   const googleAction=document.getElementById('google-touch-fallback');
   if(cdqGoogleChallengeV42 && googleAction?.hidden===false)return;
   loadHelp.style.display='flex';
+  loadHelp.dataset.cdqStartupError3013=String(loadGeneration);
   document.getElementById('load-title').textContent='Préparation de l’interface';
   document.getElementById('load-message').textContent='Une image ou un module n’a pas pu être chargé. Réessayez le chargement.';
   return;
@@ -1407,6 +1425,15 @@ if(data.type==='CDQ_INTERFACE_FAILED_V2652'){
 if(data.type==='CDQ_SELECTOR_READY' || (data.type==='CDQ_ACCESS_STATE' && data.state!=='pending'))replyToSelector(event.source,{type:'CDQ_FIRST_FRAME_ARM_V2543',generation:loadGeneration});
 if(data.type==='CDQ_FIRST_FRAME_STABLE_V2543'){
   if(Number(data.generation)!==loadGeneration||data.state!==cdqFrameAccessV2751||data.state==='pending')return;
+  // Only clear our own failed-start overlay. Account and authorization
+  // prompts share this container and must remain visible.
+  if(loadHelp.dataset.cdqStartupError3013===String(loadGeneration)){
+    delete loadHelp.dataset.cdqStartupError3013;
+    if(document.getElementById('load-title').textContent==='Préparation de l’interface'&&
+       !(cdqGoogleChallengeV42&&document.getElementById('google-touch-fallback')?.hidden===false)){
+      loadHelp.style.display='none';
+    }
+  }
   cdqFirstFrameStableV2543=true;
   cdqFirstFrameStableSourceV2543='signal';
   cdqAfterReadyWorkV20261114.schedule();

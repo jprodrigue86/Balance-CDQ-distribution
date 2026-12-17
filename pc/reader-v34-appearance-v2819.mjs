@@ -57,7 +57,10 @@ function nativeTrialChoiceAppearanceV2(pdf,form,L,field,text){
         commands.push('BT',`/${fontName} ${row.size} Tf 0 g`,`1 0 0 1 ${row.x} ${h-row.y} Tm ${encoded} Tj`,'ET');
       }
     }else{
-    const firstY=spec?.multiline?h-(fit.padding??3)-size*(fit.ascent??.83):(h-size)/2+size*.22;
+    const rowBaseline3013=authored&&!spec?.multiline&&spec
+      ?h/2-base*(field.getName()==='essai_cdq_commentaire'?746:700)/2048
+      :null;
+    const firstY=rowBaseline3013!==null?rowBaseline3013:spec?.multiline?h-(fit.padding??3)-size*(fit.ascent??.83):(h-size)/2+size*.22;
     fit.lines.forEach((line,index)=>{
       const length=textWidth(line,size),x=align===1?(w-length)/2:align===2?w-3-length:3,y=firstY-index*size*(fit.lineHeight??1.19);
       const encoded='<'+codes(line).map(code=>code.toString(16).padStart(2,'0')).join('')+'>';
@@ -156,4 +159,54 @@ function repairV34KitAppearanceV2871(pdf,form,L){
 }
 
 export function nativeV34Form(form){return form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()===true&&!!form.getFieldMaybe('essai_cdq__recalcul')&&!!form.getFieldMaybe('essai_cdq_client_nom');}
-export function prepareV34Save(pdf,L){const form=appearanceFields3007(pdf.getForm());if(form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()!==true||!form.getFieldMaybe('essai_cdq__recalcul'))return false;persistTrialProblemReadOnlyV2(form);repairV34KitIndices(pdf,form,L);fitTrialTextAppearancesV4(pdf,form,L);repairV34KitAppearanceV2871(pdf,form,L);form.acroForm.dict.set(L.PDFName.of('NeedAppearances'),pdf.context.obj(false));return nativeV34Form(form);}
+
+// Numeric and status glyph extents of CDQForm2918 / FUniform, in 2048 em units.
+// Include the tail of a decimal comma and the accent of N/É.
+const cdqEccentricName3013=/^(?:essai_cdq_)?(?:excentricite_(?:avant|apres)_.+|B4_.+_(?:Avant|Apres)Correction)$/;
+const cdqEccentricBounds3013={
+ '0':[-20,1476],'1':[0,1459],'2':[0,1477],'3':[-20,1477],'4':[0,1456],
+ '5':[-20,1456],'6':[-20,1472],'7':[0,1456],'8':[-20,1477],'9':[-15,1477],
+ '+':[146,1206],'-':[508,741],'.':[-11,298],',':[-366,246],
+ O:[-20,1476],L:[0,1456],N:[0,1456],'/':[-125,1456],'É':[0,1849]
+};
+function cdqEccentricInk3013(text){
+  let low=Infinity,high=-Infinity;
+  for(const c of String(text??'').trim()){
+    const box=cdqEccentricBounds3013[c];
+    if(!box)continue;
+    low=Math.min(low,box[0]);high=Math.max(high,box[1]);
+  }
+  return Number.isFinite(low)?(low+high)/2048:1400/2048;
+}
+
+// Only the vertical displacement of the native, single-line PDF.js appearance
+// changes. Preserve its text (including display formatting), clip, font, colours
+// and horizontal advance. A blank or an unfamiliar appearance is left intact.
+function cdqEccentricAppearance3013(pdf,form,L){
+  const N=L.PDFName.of;
+  const face=form.acroForm.dict.lookupMaybe(N('DR'),L.PDFDict)
+      ?.lookupMaybe(N('Font'),L.PDFDict)?.lookupMaybe(N('FUniform'),L.PDFDict);
+  if(face?.get(N('BaseFont'))?.toString()!=='/RobotoCondensed-Bold'||
+      face.get(N('Encoding'))?.toString()!=='/WinAnsiEncoding')return;
+  for(const field of form.getFields()){
+    if(!cdqEccentricName3013.test(field.getName())||!field.getText?.())continue;
+    for(const widget of field.acroField.getWidgets()){
+      const ap=widget.dict.lookupMaybe(N('AP'),L.PDFDict),old=ap?.lookup(N('N'));
+      if(!(old instanceof L.PDFRawStream))continue;
+      const source=Array.from(L.decodePDFRawStream(old).decode(),c=>String.fromCharCode(c)).join('');
+      const match=/\/FUniform\s+([\d.]+)\s+Tf\s+[^()]*?1\s+0\s+0\s+1\s+0\s+0\s+Tm\s+[-.\d]+\s+([-.\d]+)(\s+Td\s+\(([\d\s\u00a0NOÉL/.,+\-]+)\)\s+Tj\s+ET)/.exec(source);
+      if(!match||source.match(/\bBT\b/g)?.length!==1)continue;
+      const size=Number(match[1]),height=widget.getRectangle().height;
+      if(!(size>0&&height>=size))continue;
+      const y=(height-size*cdqEccentricInk3013(match[4]))/2;
+      if(Math.abs(y-Number(match[2]))<.00001)continue;
+      const end=match.index+match[0].length-match[3].length;
+      const corrected=source.slice(0,end-match[2].length)+y.toFixed(5)+source.slice(end);
+      const next=pdf.context.flateStream(Uint8Array.from(corrected,c=>c.charCodeAt(0)));
+      for(const [key,value] of old.dict.entries())
+        if(!['/Length','/Filter','/DecodeParms'].includes(key.toString()))next.dict.set(key,value);
+      const fresh=ap.clone();fresh.set(N('N'),pdf.context.register(next));widget.dict.set(N('AP'),fresh);
+    }
+  }
+}
+export function prepareV34Save(pdf,L){const form=appearanceFields3007(pdf.getForm());if(form.getFieldMaybe('essai_cdq_probleme_constate')?.isMultiselect?.()!==true||!form.getFieldMaybe('essai_cdq__recalcul'))return false;persistTrialProblemReadOnlyV2(form);repairV34KitIndices(pdf,form,L);fitTrialTextAppearancesV4(pdf,form,L);cdqEccentricAppearance3013(pdf,form,L);repairV34KitAppearanceV2871(pdf,form,L);form.acroForm.dict.set(L.PDFName.of('NeedAppearances'),pdf.context.obj(false));return nativeV34Form(form);}

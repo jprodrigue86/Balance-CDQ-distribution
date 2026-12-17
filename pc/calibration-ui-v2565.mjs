@@ -75,7 +75,25 @@ function ensureNav(){
 }
 function ensureDialog(){if(dialog?.isConnected)return dialog;dialog=document.createElement('dialog');dialog.id='cdqCalibrationDialogV2565';document.body.append(dialog);installCalibrationMediaFallback(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});return dialog;}
 function header(title,back){return '<header class="cdq-cal-head">'+(back?'<button type="button" data-cal-back aria-label="Retour">←</button>':'')+indicatorSvg(31)+'<h2>'+esc(title)+'</h2><button type="button" data-cal-close aria-label="Fermer">✕</button></header>';}
-function shell(title,body,back){const d=ensureDialog();d.innerHTML='<div class="cdq-cal-shell">'+header(title,back)+'<main class="cdq-cal-body">'+body+'</main></div>'; $('[data-cal-close]',d).onclick=()=>d.close();const b=$('[data-cal-back]',d);if(b)b.onclick=goBack;if(!d.open)d.show();window.cdqWorkspaceV2638?.navigate('calibration',{adopt:true});}
+function shell(title,body,back){const d=ensureDialog();d.innerHTML='<div class="cdq-cal-shell">'+header(title,back)+'<main class="cdq-cal-body">'+body+'</main></div>'; $('[data-cal-close]',d).onclick=()=>d.close();const b=$('[data-cal-back]',d);if(b)b.onclick=goBack;
+  if(b && window.cdqPcTrail){
+    b.hidden=true;
+    const {category,manufacturer,view,device,returnView}=state;
+    const steps=[['Calibration',showRoot]];
+    if(view==='alerts'||returnView?.view==='alerts'){
+      steps.push(['Signalements de calibration',showAlerts]);
+    }else if(category){
+      const label=category==='indicator'?'Indicateurs':categories().find(x=>x.id===category)?.label||category;
+      steps.push([label,()=>showCategory(category)]);
+      if(view==='manufacturer'||view==='device'&&manufacturer&&!returnView){
+        const brand=calibrationManufacturerGroup(manufacturer);
+        steps.push([brand,()=>showManufacturer(category,brand)]);
+      }
+    }else if(!device)steps.push([title]);
+    if(device)steps.push([returnView?title:device.model]);
+    window.cdqPcTrail.render($('.cdq-cal-body',d),steps);
+  }
+if(!d.open)d.show();window.cdqWorkspaceV2638?.navigate('calibration',{adopt:true});}
 function goBack(){
   if(state.view==='device'){if(state.returnView){const r=state.returnView;state.returnView=null;return setView(r);}if(state.manufacturer)return showManufacturer(state.category,state.manufacturer);if(state.category)return showCategory(state.category);return showRoot();}
   if(state.view==='manufacturer')return showCategory(state.category);if(state.view==='category')return showRoot();showRoot();

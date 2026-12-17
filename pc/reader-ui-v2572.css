@@ -780,3 +780,73 @@ html[data-reader-theme] {
    border-color:var(--pc-reader-frame,var(--menu-edge,var(--reader-line)))!important;
  }
 }
+
+@layer cdqSkins {
+ @media screen and (forced-colors:none) {
+  /* Les couleurs du document et de ses champs restent celles du modèle. */
+  html[data-cdq-skin] :is(#readerTop,#formNav,#readerNameBar,#more,#closeDialog,#choiceDialog) {
+    background:var(--skin-reader)!important;color:var(--skin-menu)!important;
+  }
+  html[data-cdq-skin] #choiceDialog .choice-footer {background:transparent!important}
+  html[data-cdq-skin] :is(#readerTop,#formNav,#more,#closeDialog,#choiceDialog)
+    button:not(.danger,[data-danger],[data-state=error],[aria-invalid=true]),
+  html[data-cdq-skin] #empty > label.action {
+    --reader-tool-surface:var(--skin-control)!important;
+    background:var(--skin-control)!important;
+    color:var(--skin-label)!important;
+    -webkit-text-fill-color:currentColor!important;
+    &:is(.primary,[aria-expanded=true],[aria-pressed=true],[aria-checked=true]) {
+      background:var(--skin-active)!important;
+      box-shadow:inset 3px 0 var(--skin-mark)!important;
+    }
+    &:focus-visible {outline:2px solid var(--skin-accent)!important;outline-offset:-3px!important}
+    @media (hover:hover) {
+      &:enabled:hover:not(.primary,[aria-expanded=true],[aria-pressed=true],[aria-checked=true]) {
+        box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+      }
+    }
+    &:enabled:active {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+    &:is(.primary,[aria-expanded=true],[aria-pressed=true],[aria-checked=true]):enabled:active {
+      box-shadow:inset 3px 0 var(--skin-mark),inset 0 0 0 100vmax #2675de55!important;
+    }
+  }
+ }
+}
+
+/* Le bandeau d’état et la première commande occupaient la même ligne.
+   Menu ouvert, les messages vont au pied du lecteur, au-dessus de la barre
+   de navigation. Le menu reste immobile quand un message disparaît. */
+@media screen {
+  html body:has(#more:not([hidden])) {
+    --cdq-menu-foot:calc(54px + env(safe-area-inset-bottom,0px));
+    --cdq-menu-space:calc(100dvh - var(--cdq-reader-toolbar-bottom-v20261208,calc(64px + var(--reader-safe-top,0px))) - var(--cdq-menu-foot));
+    --cdq-notice-space:min(5rem, max(2.8rem, calc(var(--cdq-menu-space) * .25)));
+  }
+  html body #more:not([hidden]) {
+    max-height:max(48px,calc(var(--cdq-menu-space) - var(--cdq-notice-space) - 12px))!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+  }
+  html body:has(#more:not([hidden])) #status {
+    top:auto!important;
+    bottom:var(--cdq-menu-foot)!important;
+    max-height:var(--cdq-notice-space)!important;
+    overflow:auto!important;
+    overflow-wrap:anywhere;
+  }
+}
+
+/* CDQ 30.13. Les deux champs techniques hors feuille restent dans le
+   formulaire et dans le DOM. Ils ne créent pas de surface de défilement. */
+#viewer .annotationLayer section.textWidgetAnnotation[style*="left: -"]:has(
+  [name="resume_commentaires"], [name="Statut_conformite"]
+) { display: none !important; }
+
+/* Use the live value when the read-only conclusion is retypeset. PDF.js
+   may also supply a separate, lower-resolution saved appearance on reopen.
+   Only that duplicate canvas is suppressed. If an overlay disappears, the
+   default PDF.js paint rules take over, including on historical reports. */
+#viewer .annotationLayer .hasOwnCanvas:has(> svg[data-cdq-summary-line] > text:not(:empty),
+    > svg[data-conclusion-values] > text:not(:empty)) > canvas.annotationContent {
+  display:none;
+}
