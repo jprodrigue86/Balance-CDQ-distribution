@@ -38,53 +38,57 @@ function driveActionArt(key,theme) {
   return native+`<span data-cdq-drive-bmw="${key}" hidden aria-hidden="true" style="background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(svg)}&quot;)"></span>`;
 }
 
-// Le support BMW et le pictogramme d'accueil sont fournis par le résolveur existant.
-function cdqForgedAction(key) {
-  const id='cdqForged'+key+(cdqForgedAction.seq=(cdqForgedAction.seq||0)+1);
-  const paths={
-    back:'M4 44 43 6V26C74 25 94 47 91 86Q74 57 43 62V81Z',
-    favorite:'M48 3 62 31 93 36 70 58 76 90 48 75 20 90 26 58 3 36 34 31Z',
-    refresh:'M5 44A43 43 0 0 1 78 17L90 6 89 38 57 36 66 28A27 27 0 0 0 21 45ZM91 52A43 43 0 0 1 18 79L6 90 7 58 39 60 30 68A27 27 0 0 0 75 51Z'
-  };
-  const metal='url(#'+id+'M)',blue='url(#'+id+'B)',bone='url(#'+id+'S)';
-  const shape=paths[key];
-  const pos=key==='back'?'translate(39 43) scale(.85)':key==='favorite'?'translate(48 51) scale(.83)':'translate(48 48) scale(.87)';
-  const half=flip=>`<g transform="scale(${flip} 1)">
-   <path fill="#101929" stroke="#96b6ca" stroke-width="1.15" d="M2 -2Q8 -9 18 -7L17 1Q15 8 7 7L3 4Z"/>
-   <path d="M2 -3 18 -9 14 -4 5 0Z" fill="#071020"/>
-   <path d="M6 2 15 -2 12 2 8 3Z" fill="#58dfff"/>
-   <path d="M17 4 20 8 14 12 11 19 9 12Z" fill="#293949"/>
-   <path d="M4 -6 16 -11 18 -9 5 -4Z" fill="#fff" opacity=".87"/>
-   <path d="M14 10 19 7 21 10 16 13 12 19" fill="none" stroke="#eaf7ff" stroke-width="1.6"/>
-  </g>`;
+function driveNativeArt(key,theme) {
+  if(theme!=='metal-music' || !['back','favorite','refresh'].includes(key))
+    return workspaceIcon(key,theme);
+
+  const id='cdqDriveArt-'+key;
+  const skull=(x,y,scale,eyes)=>`
+    <g transform="translate(${x} ${y}) scale(${scale})">
+      <path d="M0-24C-14-24-23-15-22-2L-19 7Q-21 13-12 14L-10 21Q0 25 10 21L12 14Q21 13 19 7L22-2C23-15 14-24 0-24Z"
+            fill="url(#${id}-steel)" stroke="#020918" stroke-width="3.3"/>
+      <path d="M-18-6Q-14-20 0-21Q12-20 17-11Q2-17-18-6" fill="#fbfdff" opacity=".38"/>
+      <path d="M-17 2L-12 8L-18 9L-14 12L-9 12L-7 17L-10 19L-13 14L-18 13Z
+               M17 2L12 8L18 9L14 12L9 12L7 17L10 19L13 14L18 13Z" fill="#344762"/>
+      <path d="M-17-7Q-21 9-10 8Q-4 7-2-1ZM17-7Q21 9 10 8Q4 7 2-1Z
+               M0 3L-4 11L0 10L4 11Z" fill="#010711"/>
+      <path d="M-15-2L-5 1Q-14 9-15-2M15-2L5 1Q14 9 15-2" fill="${eyes}"/>
+      <path d="M-9 14Q0 17 9 14M0 15V23M-6 14L-5.5 22M6 14L5.5 22" fill="none" stroke="#081226" stroke-width="2.8"/>
+    </g>`;
+
+  let body;
+  if(key==='back') {
+    // Contour bleu mat d'un seul tenant, sans filtre lumineux ni biseau blanc.
+    body=`<path d="M5 43L45 6V26C78 25 95 48 89 86C81 65 67 57 45 60V80Z"
+                 stroke="#156dde" stroke-width="6.5" stroke-linejoin="round" fill="#0b234d"/>
+          ${skull(40,43,.96,'#45edff')}`;
+  } else if(key==='favorite') {
+    body=`<path d="M48 6L61 33L91 37L69 58L75 88L48 74L21 88L27 58L5 37L35 33Z"
+                 stroke="url(#${id}-blue)" stroke-width="6.5" stroke-linejoin="round" fill="#0a1932"/>
+          <path d="M48 15L48 48L39 35ZM80 39L48 48L68 51ZM69 80L48 48L56 72ZM27 80L48 48L30 61ZM16 39L48 48L36 38Z"
+                fill="#435c87"/>
+          ${skull(48,51,.93,'#ffc13e')}`;
+  } else {
+    const arrow='M5 44C7 10 48-9 76 16L86 6L91 38L59 34L68 25C49 7 20 20 17 44Z';
+    body=`<path d="${arrow}" fill="url(#${id}-blue)" stroke="#082962" stroke-width="2" stroke-linejoin="round"/>
+          <path d="${arrow}" transform="rotate(180 48 48)" fill="url(#${id}-blue)" stroke="#082962" stroke-width="2" stroke-linejoin="round"/>
+          ${skull(48,48,1,'#48eaff')}`;
+  }
   return `<svg data-cdq-drive-art="${key}" viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none" stroke="none">
-   <defs>
-    <linearGradient id="${id}M" x2=".34" y2="1"><stop stop-color="#f5ffff"/><stop offset=".24" stop-color="#5c89aa"/><stop offset=".43" stop-color="#ebf9ff"/><stop offset=".62" stop-color="#1e477e"/><stop offset=".84" stop-color="#b5e4ff"/><stop offset="1" stop-color="#10234c"/></linearGradient>
-    <linearGradient id="${id}B" x2=".16" y2="1"><stop stop-color="#78dfff"/><stop offset=".19" stop-color="#097ddb"/><stop offset=".42" stop-color="#063978"/><stop offset=".54" stop-color="#061436"/><stop offset=".84" stop-color="#064fa6"/><stop offset="1" stop-color="#16bfff"/></linearGradient>
-    <radialGradient id="${id}S" cx=".37" cy=".24" r=".78"><stop stop-color="#fff"/><stop offset=".32" stop-color="#c3d2df"/><stop offset=".54" stop-color="#728699"/><stop offset=".7" stop-color="#e5eef8"/><stop offset=".88" stop-color="#506072"/><stop offset="1" stop-color="#142136"/></radialGradient>
-   </defs>
-   <g stroke-linejoin="round">
-    <path d="${shape}" transform="translate(0 2.6)" fill="#071127" stroke="#040915" stroke-width="4"/>
-    <path d="${shape}" fill="${blue}" stroke="${metal}" stroke-width="3.4"/>
-    <path d="${shape}" stroke="#94e7ff" stroke-width="1.2" transform="translate(5.28 5.28) scale(.89)" opacity=".72"/>
-   </g>
-   <g transform="${pos}">
-    <path fill="${bone}" stroke="#071329" stroke-width="3" d="M-22 -3C-28 -37 28 -37 22 -3L19 3 22 10 14 15 12 24 6 28H-6L-12 24 -14 15 -22 10 -19 3Z"/>
-    <path d="M-18 -11Q-13 -26 5 -22" stroke="#fff" opacity=".85" stroke-width="2.4" stroke-linecap="round"/>
-    ${half(1)}${half(-1)}
-    <path d="M0 4 -4 13 -1 12 0 10 2 13 4 13Z" fill="#090e1c"/>
-    <path d="M-10 17Q0 20 10 17L8 22Q0 25 -8 22Z" fill="${metal}" stroke="#26354a"/>
-    <path d="M-6 17V23M-2 18V24M2 18V24M6 17V23M-10 20Q0 22 10 20" stroke="#243242" stroke-width="1.5"/>
-   </g>
+    <defs>
+      <radialGradient id="${id}-steel" cx=".4" cy=".36" r=".72">
+        <stop stop-color="#fff"/><stop offset=".49" stop-color="#dbe5f1"/>
+        <stop offset=".83" stop-color="#75859c"/><stop offset="1" stop-color="#23374f"/>
+      </radialGradient>
+      ${key==='back'?'':`<linearGradient id="${id}-blue" x1="0" y1="0" x2=".7" y2=".85">
+        <stop stop-color="#0a3fba"/><stop offset=".33" stop-color="#328cff"/>
+        <stop offset=".5" stop-color="#63ceff"/><stop offset=".69" stop-color="#1353d7"/>
+        <stop offset="1" stop-color="#0b6ef6"/>
+      </linearGradient>`}
+    </defs>
+    ${body}
   </svg>`;
 }
-
-function driveNativeArt(key,theme) {
-  if(theme==='metal-music' && ['back','favorite','refresh'].includes(key))
-    return cdqForgedAction(key);
-  return workspaceIcon(key,theme);
-}
-
 
 export function workspaceIcon(key,style='current'){
   if(key==='refresh')return '<svg'+(style==='metal-music'?' data-cdq-minor-v2965="refresh"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M19.4 9.4A7.8 7.8 0 0 0 6 6.8M4.6 14.6A7.8 7.8 0 0 0 18 17.2"/></svg>';
