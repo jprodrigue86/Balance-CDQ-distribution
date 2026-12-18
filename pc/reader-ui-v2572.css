@@ -1,3 +1,5 @@
+
+@layer cdqRestingControls;
 /* Keep the PDF page and its annotation layer on one stable CSS-pixel grid.
    PDF.js changes its bitmap rounding denominator when the delayed raster
    starts. Letting that denominator resize the page moves the anchored PDF
@@ -850,3 +852,43 @@ html[data-reader-theme] {
     > svg[data-conclusion-values] > text:not(:empty)) > canvas.annotationContent {
   display:none;
 }
+
+/* Les actions gardent leur cadre et leur pictogramme au repos. */
+@layer cdqRestingControls {
+ @media screen and (forced-colors:none) {
+  html:root body :is(#companySearch,#bulkCompanySearch,.company-search,
+    .cdq-pc-file-search,.cdq-pc-file-search input,input[type="search"],
+    input[placeholder^="Rechercher"],[data-drive-search]):not(:active) {
+    background-color:var(--cdq-rest-field,rgba(133,145,162,.085))!important;
+    background-image:none!important;
+    box-shadow:none!important;
+    caret-color:currentColor!important;
+  }
+  html:root body :is(button,[role="button"]):is(:hover,:focus,.primary):not(:active,
+    [aria-pressed=true],[aria-current]:not([aria-current=false]),[aria-selected=true],
+    [aria-checked=true],[aria-expanded=true],.active,.selected,.is-active,.is-selected,
+    .danger,.destructive,[disabled],[aria-disabled=true]) {
+    --cdq-selected:rgba(135,145,162,.09);
+    --cdq-control-surface:rgba(135,145,162,.09);
+    background-color:var(--cdq-control-surface)!important;
+  }
+  html:root body :is(#companySearch,#bulkCompanySearch):focus:not(:active) {
+    border-color:rgba(148,163,184,.55)!important;
+  }
+  html:root body :is(button,[role=button],input):focus-visible {
+    outline:2px solid currentColor!important;
+    outline-offset:-3px!important;
+  }
+  html:root body #closeDialog > :is(#saveClose,#discard,#keepEditing):not(:active) {
+    --cdq-selected:rgba(135,145,162,.09);
+    --cdq-control-surface:rgba(135,145,162,.09);
+    background-color:var(--cdq-control-surface)!important;
+    color:inherit!important;
+    box-shadow:none!important;
+  }
+  html:root body #closeDialog > button:active {
+    --cdq-contact:rgba(46,125,224,.28)!important;
+  }
+ }
+}
+

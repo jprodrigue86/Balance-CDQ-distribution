@@ -1,57 +1,51 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.13/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.14/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "d0c679a07bda8d7e547423f7340117f38e741fdb4c68a40eafa743bedd7ef114",
-    "artifactId": 16957018295,
-    "productSha256": "e88e5c2e5c102a22c56840abe248d6ea09da029b7a8d6b281563d82e6c866b9a",
-    "runId": 49706440651,
-    "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
-    "version": "30.12"
+    "archiveSha256": "a6fbb8792632ceee1b0a1f4d7863a3557d12b4dcc0361c8b6822c10647fa4e2e",
+    "artifactId": 17168658021,
+    "productSha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
+    "proofSha256": "c3abec1127351a2f39b694229ea671277cdabc1c61d33433c01d7748324b4782",
+    "runId": 50167739073,
+    "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
+    "version": "30.13"
   },
-  "buildRunId": 50167739073,
-  "bytes": 155558038,
+  "buildRunId": 50192321261,
+  "bytes": 155639958,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Effectuer les 19 essais d’enregistrement et de réouverture dans Drive, avec lecture indépendante.",
-    "Terminer le bris de sceau, la création et la remise du ZIP et le portail."
+    "Rendu final des icônes, de la bannière et du givre sur les appareils utilisés sur le terrain",
+    "Les contrôles connectés Android et Drive reportés en 30.13 restent ouverts."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1160,
-    "manifestSha256": "34ac37be344972992cdc923b9d840171a89fbfbeb09c48edde7ccd1a05ffe7d6",
-    "path": "native/v30.13/",
+    "files": 1159,
+    "manifestSha256": "d98bb6d81a03ee5d5c9505bbf4dda177ea132edf732d9cd113d53ee845a9228a",
+    "path": "native/v30.14/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "07caf717591286a0d25f04641cd07d086af1a5ee",
+  "publicationCommit": "e6f7139ccfab193c7897ff11dc58941f8fcf8c1e",
   "releaseValidation": {
     "criteria": [
-      "Douze modèles de balances et un certificat de poids avec leurs copies de lecture. Illustration du camion conservée.",
-      "APK signé lancé sur Android 35 isolé.",
-      "Contrôles en environnement isolé, sans compte client."
+      "Signature et identité Android, comparaison des deux produits avec les parents publiés, conservation des PDF",
+      "Démarrage Android sur émulateur GitHub, contrôle Edge sur Windows et lanceur vérifié",
+      "Vérification des archives privées et de la distribution publique"
     ],
-    "ownerDecisionSha256": "147b8d07530ec3cceb27b86c4e75b224d705ce0db4aa33076ccfd3d42c9ce31c",
+    "ownerDecisionSha256": "2d366fc3a60926dde37568cfd2a4b6a1a524f8931494fc3dbd538891867c84a5",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Thèmes et personnalisation",
-    "Navigation et Dossier",
-    "Bannières et calendrier PC en lecture seule",
-    "Calcul des points et N/É",
-    "13 modèles Bleu du logo 09 et ouvertures",
-    "Icônes et lecteur",
-    "Noël et connexion Windows",
-    "Lettrage carré des rapports et des QR",
-    "Kit CDQ2-1",
-    "Ouverture des dossiers et des rapports",
-    "Table avec colonne – alignement des bandeaux"
+    "Recherche de compagnie et boutons de fin de PDF",
+    "Commandes métalliques dans Dossiers sur PC",
+    "Givre et bannière de Noël",
+    "Icônes de fenêtre et raccourci Windows"
   ],
-  "sha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
+  "sha256": "4e118ec36c5adaf3a06eaeedb78455c7be39c2653921a2439406fe1645a68ba2",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
-  "versionCode": 3013,
-  "versionName": "30.13"
+  "sourceCommit": "a9e93d4b7543b7123f1e7f105535911c3cc3c4c6",
+  "versionCode": 3014,
+  "versionName": "30.14"
 }
