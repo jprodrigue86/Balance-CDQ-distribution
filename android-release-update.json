@@ -1,57 +1,47 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.13/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.15/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "d0c679a07bda8d7e547423f7340117f38e741fdb4c68a40eafa743bedd7ef114",
-    "artifactId": 16957018295,
-    "productSha256": "e88e5c2e5c102a22c56840abe248d6ea09da029b7a8d6b281563d82e6c866b9a",
-    "runId": 49706440651,
-    "sourceCommit": "7eee8726cecd64b3260a4f99cf861f7e55ee620b",
-    "version": "30.12"
+    "archiveSha256": "a6fbb8792632ceee1b0a1f4d7863a3557d12b4dcc0361c8b6822c10647fa4e2e",
+    "artifactId": 17168658021,
+    "productSha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
+    "proofSha256": "c3abec1127351a2f39b694229ea671277cdabc1c61d33433c01d7748324b4782",
+    "runId": 50167739073,
+    "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
+    "version": "30.13"
   },
-  "buildRunId": 50167739073,
-  "bytes": 155558038,
+  "buildRunId": 50197549674,
+  "bytes": 155553942,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Effectuer les 19 essais d’enregistrement et de réouverture dans Drive, avec lecture indépendante.",
-    "Terminer le bris de sceau, la création et la remise du ZIP et le portail."
+    "Aucune validation de compte connecté ou de sauvegarde Drive dans ce retour."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1160,
-    "manifestSha256": "34ac37be344972992cdc923b9d840171a89fbfbeb09c48edde7ccd1a05ffe7d6",
-    "path": "native/v30.13/",
+    "files": 1159,
+    "manifestSha256": "30af834ba2db5863fa404b8377b696f9b54ffc988825eaa05103aa458db215e2",
+    "path": "native/v30.15/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "07caf717591286a0d25f04641cd07d086af1a5ee",
+  "publicationCommit": "982f1396ed50cbc09cfce332b73ad2f517929d16",
   "releaseValidation": {
     "criteria": [
-      "Douze modèles de balances et un certificat de poids avec leurs copies de lecture. Illustration du camion conservée.",
-      "APK signé lancé sur Android 35 isolé.",
-      "Contrôles en environnement isolé, sans compte client."
+      "Ressources identiques à l’APK public 30.13, signature officielle et contrôle des 27 PDF",
+      "Installation sur la 30.14 et démarrage sur Android 35 sans désinstallation",
+      "PC et pages de téléchargement rétablis par le commit 4e91bb06bbd9242fc5ef78a9069de4a8bc627f32"
     ],
-    "ownerDecisionSha256": "147b8d07530ec3cceb27b86c4e75b224d705ce0db4aa33076ccfd3d42c9ce31c",
+    "ownerDecisionSha256": "01c5f2f2fa6587d60f5beeab81621b4bcf4b4c9cfa8697f3ad9cd731ec232d0f",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Thèmes et personnalisation",
-    "Navigation et Dossier",
-    "Bannières et calendrier PC en lecture seule",
-    "Calcul des points et N/É",
-    "13 modèles Bleu du logo 09 et ouvertures",
-    "Icônes et lecteur",
-    "Noël et connexion Windows",
-    "Lettrage carré des rapports et des QR",
-    "Kit CDQ2-1",
-    "Ouverture des dossiers et des rapports",
-    "Table avec colonne – alignement des bandeaux"
+    "Rétablissement des ressources et du comportement de la 30.13. Seuls les marqueurs de version permettent une installation sur la 30.14."
   ],
-  "sha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
+  "sha256": "8c89893e932d9e3511b71cbdd644ccc8556b36fbe1be8dd8f3884efe69aacec4",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
-  "versionCode": 3013,
-  "versionName": "30.13"
+  "sourceCommit": "a5eec9a47a561246628a1679f0ae8a6b38f993a6",
+  "versionCode": 3015,
+  "versionName": "30.15"
 }
