@@ -1,41 +1,41 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.20/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.22/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
     "productSha256": "9d32ff896d5b5cfbecbc21ea263b320ef9657d7c96a9a71cb6563951f213fd74",
     "version": "30.16"
   },
-  "buildRunId": 50532676770,
+  "buildRunId": 50541918257,
   "bytes": 106427692,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
     "Validation terrain techniciens apres publication.",
-    "Verifier liberation tache Liste telephone et 5554 apres mise a jour."
+    "Verifier liberation tache Liste telephone apres mise a jour et Reconcilier."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1127,
-    "manifestSha256": "49151368428fe9cabdb44d2c2bcee06ea9e816d66b8b17c634d6d286678cfa4d",
-    "path": "native/v30.20/",
+    "manifestSha256": "92c9d67219f6b4419d91e7381a32e142c20809c34f89acee7d2d725f109e278b",
+    "path": "native/v30.22/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "c40c436ddc84a59649ea353580703270beed8dbc",
+  "publicationCommit": "aea40d947c6bd97fc7744fe6dd4a0135ca15d5d0",
   "releaseValidation": {
     "criteria": [
-      "Preuve candidate 11 5558/12346 : premier affichage, Reconcilier, annulation en ligne et hors ligne, chemin heureux crochet vert, calme Liste 8+ minutes, aucune tache heritee."
+      "Preuve candidate 12 : 5554 etat reel revision 421, bouton Reconcilier apparu, classement ancien suivi, aucune tache; 5558/12346 chemin heureux crochet vert, aucune tache revenue 7+ minutes. Reserve affichage barre accueil acceptee par Jean-pierre."
     ],
-    "ownerDecisionSha256": "272f80936b791372a5bf6c1c6a854243883e9339e4d2c8387068921d54041b77",
+    "ownerDecisionSha256": "065f3622abee38bbaea5126b2c72dabe6ddd330e5f392573ec00462e41982474",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Production 30.20: contenu candidate 11 prouve 5558/12346 (file, Reconcilier, calme Liste, nettoyage tache heritee, style, theme defaut, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
+    "Production 30.22: contenu candidate 12 prouve 5554 etat reel 421 et 5558/12346 (Reconcilier toute tache Liste, classement ancien suivi, propriete file, spinner stable, calme, style, theme defaut, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
   ],
-  "sha256": "110f17d8a9470f1749dc18b40a1701069f62cbf2e7ffeb0c868e698911260b8b",
+  "sha256": "cb46b539a113dba27ff281e5e42ac3f23df44caabee7732675045afb7c2ac05d",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "c8532902ad589d152e17f051f0d8e2db35827f07",
-  "versionCode": 3020,
-  "versionName": "30.20"
+  "sourceCommit": "699fac4109308e91852ea0f0110c9df918f4d10d",
+  "versionCode": 3022,
+  "versionName": "30.22"
 }

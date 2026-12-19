@@ -1,8 +1,8 @@
 {
   "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "30.20-pc-production",
-  "buildRunId": 50532676770,
+  "build": "30.22-pc-production",
+  "buildRunId": 50541918257,
   "candidateOnly": false,
   "derivationBase": {
     "archiveSha256": "576838dc9461edbee3ab6dd221083fd95d9cb895766b7b143a80b4cae87b8ed1",
@@ -64,7 +64,7 @@
       "working-layout-2932.mjs"
     ],
     "scope": [
-      "Production 30.20: contenu candidate 11 prouve 5558/12346 (file, Reconcilier, calme Liste, nettoyage tache heritee, style, theme defaut, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
+      "Production 30.22: contenu candidate 12 prouve 5554 etat reel 421 et 5558/12346 (Reconcilier toute tache Liste, classement ancien suivi, propriete file, spinner stable, calme, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
     ]
   },
   "pendingAcceptanceChecks": [
@@ -73,17 +73,17 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "14646880fc9b873b67a7d86d9ab48113a4be6167b7697a32502b4eabc19539cc",
-    "version": "30.16"
+    "release": "788e08d1cb2925296807afc892356f515f83908261535fad2338bcce8195abfb",
+    "version": "30.20"
   },
-  "publicationCommit": "c40c436ddc84a59649ea353580703270beed8dbc",
+  "publicationCommit": "aea40d947c6bd97fc7744fe6dd4a0135ca15d5d0",
   "published": true,
-  "release": "788e08d1cb2925296807afc892356f515f83908261535fad2338bcce8195abfb",
+  "release": "baa0813ffb179916dbab0a987abdc66449b493e4735d21314531ad21bfcd61af",
   "releaseValidation": {
     "criteria": [
-      "Portage PC teste localement sur produit PC 30.16 reel : 48 ancres, menage 36, curseur conserve, 27 PDF intacts, ecran connexion propre. Tour connecte 12346 non fait, session Google requise."
+      "Portage PC candidate 12 teste localement sur generation PC reelle : 50 ancres, menage 36, curseur conserve, 27 PDF intacts. Tour connecte 12346 non fait, session Google requise."
     ],
-    "ownerDecisionSha256": "272f80936b791372a5bf6c1c6a854243883e9339e4d2c8387068921d54041b77",
+    "ownerDecisionSha256": "065f3622abee38bbaea5126b2c72dabe6ddd330e5f392573ec00462e41982474",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
@@ -91,7 +91,7 @@
     "Paquet final approuve : 50 icones meme bleu, banniere logo unique, lignes turquoise navigation retirees, barre Dossier branchee. Android prouve sur 5558 candidate 6, PC memes corrections."
   ],
   "screenshotEvidenceRequired": true,
-  "sourceCommit": "c8532902ad589d152e17f051f0d8e2db35827f07",
-  "version": "30.20",
-  "versionCode": 3020
+  "sourceCommit": "699fac4109308e91852ea0f0110c9df918f4d10d",
+  "version": "30.22",
+  "versionCode": 3022
 }
