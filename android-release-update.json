@@ -1,47 +1,46 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.15/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.16/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "archiveSha256": "a6fbb8792632ceee1b0a1f4d7863a3557d12b4dcc0361c8b6822c10647fa4e2e",
-    "artifactId": 17168658021,
-    "productSha256": "69e6871d0e7dccb6c8631d7f0a8797d9e5c587738dd550f8a912c3f6892c2729",
-    "proofSha256": "c3abec1127351a2f39b694229ea671277cdabc1c61d33433c01d7748324b4782",
-    "runId": 50167739073,
-    "sourceCommit": "1404904dcae75188714a1dc6ccd8738e48495bbe",
-    "version": "30.13"
+    "archiveSha256": "c5f2cdd731861f82f499732e45bb43f8e514cf13d9680b597231b52b5dec4a0a",
+    "artifactId": 17181479158,
+    "productSha256": "8c89893e932d9e3511b71cbdd644ccc8556b36fbe1be8dd8f3884efe69aacec4",
+    "proofSha256": "f38e39e6d0e27e3000d43b0bbd6c68328edd3ea9b3cb246408924175d2c29269",
+    "runId": 50197549674,
+    "sourceCommit": "a5eec9a47a561246628a1679f0ae8a6b38f993a6",
+    "version": "30.15"
   },
-  "buildRunId": 50197549674,
-  "bytes": 155553942,
+  "buildRunId": 50462498857,
+  "bytes": 107430725,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Aucune validation de compte connecté ou de sauvegarde Drive dans ce retour."
+    "Validation terrain par les techniciens apres publication.",
+    "Zoom moins, Essence et Etiquette presents dans le jeu, a confirmer a l'ecran sur le terrain."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1159,
-    "manifestSha256": "30af834ba2db5863fa404b8377b696f9b54ffc988825eaa05103aa458db215e2",
-    "path": "native/v30.15/",
+    "files": 1167,
+    "manifestSha256": "593b38ee9b6cfd66923e6d6fff3b580c9a26fed540b0178c1e5d7673aa24d2c3",
+    "path": "native/v30.16/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "982f1396ed50cbc09cfce332b73ad2f517929d16",
+  "publicationCommit": "3f3caa074a1f138b2150c2d074e000d13a25b381",
   "releaseValidation": {
     "criteria": [
-      "Ressources identiques à l’APK public 30.13, signature officielle et contrôle des 27 PDF",
-      "Installation sur la 30.14 et démarrage sur Android 35 sans désinstallation",
-      "PC et pages de téléchargement rétablis par le commit 4e91bb06bbd9242fc5ef78a9069de4a8bc627f32"
+      "Preuve 5558 candidate 6 : banniere logo unique, 11 selections navigation sans ligne turquoise, barre Dossier themee, mode selection propre, lecteur theme."
     ],
-    "ownerDecisionSha256": "01c5f2f2fa6587d60f5beeab81621b4bcf4b4c9cfa8697f3ad9cd731ec232d0f",
+    "ownerDecisionSha256": "70566cee8e72dd633c1a3277c490829253453bc7e655b0947c5470f925628ec2",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Rétablissement des ressources et du comportement de la 30.13. Seuls les marqueurs de version permettent une installation sur la 30.14."
+    "Paquet final approuve : 50 icones meme bleu, banniere logo unique, lignes turquoise navigation retirees, barre Dossier branchee."
   ],
-  "sha256": "8c89893e932d9e3511b71cbdd644ccc8556b36fbe1be8dd8f3884efe69aacec4",
+  "sha256": "9d32ff896d5b5cfbecbc21ea263b320ef9657d7c96a9a71cb6563951f213fd74",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "a5eec9a47a561246628a1679f0ae8a6b38f993a6",
-  "versionCode": 3015,
-  "versionName": "30.15"
+  "sourceCommit": "91e4e9d87b7eae65fbf46929b1ab076f6874acc8",
+  "versionCode": 3016,
+  "versionName": "30.16"
 }

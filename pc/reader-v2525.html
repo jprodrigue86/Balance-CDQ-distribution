@@ -315,7 +315,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
   const cache=new Map();
   window.cdqActionArtworkV2657=function(key,id='current',palette='dark'){
     key=window.cdqPersonalIcons.canonical(key);
-    if(id==='metal-music'&&(key==='undo'||key==='redo'))return window.cdqPersonalIcons.historyMetal(key);
+    
     const approved=window.cdqHdArtworkV2963(key,id);
     if(approved)return approved;
     if(!Object.hasOwn(glyphs,key))return '';

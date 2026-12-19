@@ -432,7 +432,7 @@ html[data-cdq-palette] {
     & .bottom-nav>button small, & #cdqPcAccount, & #cdqPcAccount :is(div,span,strong) {
       --cdq-nav-label:var(--skin-nav-ink)!important;color:var(--skin-nav-ink)!important;-webkit-text-fill-color:var(--skin-nav-ink)!important
     }
-    & .bottom-nav>button[data-cdq-current=true] {background:var(--skin-current)!important;box-shadow:inset 3px 0 var(--skin-accent)!important}
+    & .bottom-nav>button[data-cdq-current=true] {background:var(--skin-current)!important}
     &[data-cdq-skin=edition].cdq-desktop-v2676 #cdqPcAccount::before {
       content:"";position:absolute;bottom:100%;left:50%;width:35px;height:6px;transform:translateX(-50%) skewX(-30deg);
       background:linear-gradient(90deg,#55afff 28%,transparent 28% 36%,#1659d4 36% 64%,transparent 64% 72%,#e33443 72%);pointer-events:none
@@ -910,7 +910,7 @@ html[data-cdq-palette] {
     }
     & :is(.bottom-nav > button[data-cdq-current=true],
           #cdqSettingsModalV2294 .cdq-settings-tabs > button[aria-selected=true]):enabled:active:not([aria-disabled=true]) {
-      box-shadow:var(--cdq-held-marker,inset 3px 0 var(--skin-accent)),inset 0 0 0 100vmax #2675de55!important;
+      box-shadow:var(--cdq-held-marker,inset 0 0 0 transparent),inset 0 0 0 100vmax #2675de55!important;
     }
   }
  }
@@ -1378,7 +1378,7 @@ html[data-cdq-palette] {
       & .cdq-workspace-crumbs:not(.cdq-pc-trail) > button {min-height:44px!important}
       @container cdqDriveWidth (max-width:335px) {
         & .cdq-drive-search-row {
-          grid-template-columns:22px minmax(0,1fr) 48px!important;
+          grid-template-columns:34px minmax(0,1fr) 48px!important;
           padding-inline:6px 1px!important;gap:4px!important;
         }
         & .cdq-drive-search-row > input::placeholder {font-size:14px!important}

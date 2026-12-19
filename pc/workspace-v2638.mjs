@@ -39,6 +39,10 @@ function driveActionArt(key,theme) {
 }
 
 function driveNativeArt(key,theme) {
+  if(theme==='metal-music' && ['back','favorite','refresh','search'].includes(key)) {
+    const hd=window.cdqHdArtworkV2963?.(key,theme);
+    if(hd)return hd;
+  }
   if(theme!=='metal-music' || !['back','favorite','refresh'].includes(key))
     return workspaceIcon(key,theme);
 

@@ -188,9 +188,9 @@
   }
   if(document.body)installIconDetail();
   else document.addEventListener('DOMContentLoaded',installIconDetail,{once:true});
-  const keys = ['home','deadline','folder','calibration','calcul','inventory','catalogue','invoices','opportunities','settings','trash','select-all','note','photo','rename','move','copy','favorite','send','protect','unlock','duplicate','offline','portal','newfolder','list','report','download','save','cancel','back','search','add','price','scanner','history','import','delete','share','diagnostic','users','zoom-in'];
+  const keys = ['home','deadline','folder','calibration','calcul','inventory','catalogue','invoices','opportunities','settings','trash','select-all','note','photo','rename','move','copy','favorite','send','protect','unlock','duplicate','offline','portal','newfolder','list','report','download','save','cancel','back','search','add','price','scanner','history','import','delete','share','diagnostic','users','zoom-in','refresh','close','pdf','essence','etiquette','annuler-lecteur','refaire-lecteur','zoom-out'];
   const allowed = new Set(keys);
-  const aliases = {dossier:'folder',photos:'photo',fav:'favorite',favorites:'favorite',catalog:'catalogue',drive:'folder',root:'home',opportunityBoard:'opportunities'};
+  const aliases = {dossier:'folder',photos:'photo',fav:'favorite',favorites:'favorite',catalog:'catalogue',drive:'folder',root:'home',opportunityBoard:'opportunities',undo:'annuler-lecteur',redo:'refaire-lecteur',minus:'zoom-out',plus:'zoom-in',fuel:'essence',label:'etiquette'};
   const accent = '#2D68AF';
   const routes = [
     ['#deadline-panel','deadline'],['#cdqSettingsModalV2294','settings'],
