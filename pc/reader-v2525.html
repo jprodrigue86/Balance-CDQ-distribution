@@ -587,7 +587,7 @@ html[data-reader-tools=blue] body #readerTop #redoEdit::before{transform:scaleX(
    const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
    if(owner){
     const saved=JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+owner)||'null');
-    if(families3012.has(saved?.style))return saved.style;
+    if(Number.isSafeInteger(saved?.revision)&&saved.revision>0&&families3012.has(saved?.style))return saved.style;
    }
   }catch(_){}
   // Same default as Selector.clean(null), also when no preference was saved.
