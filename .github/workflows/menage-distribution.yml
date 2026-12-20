@@ -1,6 +1,7 @@
 name: CDQ - menage distribution publique (ponctuel)
 on:
-  workflow_dispatch:
+  push:
+    branches: ["menage/distribution-2026-12-19"]
 permissions:
   contents: write
 jobs:
