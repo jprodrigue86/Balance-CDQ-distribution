@@ -1,0 +1,46 @@
+name: CDQ - menage distribution publique (ponctuel)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  menage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Verifier
+        run: |
+          test "$(git rev-parse HEAD)" = "6fbbea9e94ac1858f4c7e6b97053e85e30c007c1"
+          test -d native/v30.15 && test -d native/v30.16 && test -d native/v30.20 && test -d native/v30.22
+          test -d pc && test -f index.html && test -f installer.html && test -f .github/workflows/pages.yml
+      - name: Archive
+        run: git push origin HEAD:refs/heads/archive-distribution-2026-12-19
+      - name: Supprimer cibles mortes
+        run: |
+          git rm -r --quiet --ignore-unmatch apps-script-manager bundles iphone
+          for d in native/v*; do case "$d" in native/v30.15|native/v30.16|native/v30.20|native/v30.22) ;; *) git rm -r --quiet "$d" ;; esac; done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ("index.html", "installer.html"):
+              p=Path(name); s=p.read_text(encoding="utf-8")
+              s2=re.sub(r'<a\b[^>]*href=["\'][^"\']*iphone/app/[^"\']*["\'][^>]*>.*?</a>','',s,flags=re.I|re.S)
+              s2=re.sub(r'<script\b[^>]*>.*?(?:iphone/app/release\.json).*?</script>','',s2,flags=re.I|re.S)
+              if 'iphone/app/' in s2: raise SystemExit(f'reference iphone restante {name}')
+              if s2!=s: p.write_text(s2,encoding="utf-8")
+          PY
+          git add index.html installer.html
+      - name: Verifier perimetre
+        run: |
+          test -d native/v30.22 && test -d pc && test -f index.html
+          test ! -e apps-script-manager && test ! -e bundles && test ! -e iphone
+          if git diff --cached --name-only | grep -E '^(pc/|native/v30\.(15|16|20|22)/|\.github/workflows/pages\.yml$)'; then exit 1; fi
+      - name: Commit push main
+        run: |
+          git config user.name "CDQ Distribution"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Menage: retirer Apps Script, iPhone et anciennes versions natives"
+          git push origin HEAD:main
