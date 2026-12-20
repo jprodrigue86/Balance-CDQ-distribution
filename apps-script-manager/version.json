@@ -1,7 +1,0 @@
-{
-  "version": "V59",
-  "build": "2026.10.28-v59-verified-storage-dependency",
-  "diagnosticSchema": "cdq-version-diagnostic-v1",
-  "testSchema": "cdq-manager-local-tests-v2",
-  "releaseChecks": "local-synthetic-only"
-}
