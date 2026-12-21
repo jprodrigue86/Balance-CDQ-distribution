@@ -1,43 +1,42 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.25/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.26/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "cb46b539a113dba27ff281e5e42ac3f23df44caabee7732675045afb7c2ac05d",
-    "version": "30.22"
+    "productSha256": "fb19dd343c2cfdbcb5c92a2c600bdb2a87e63361668024be3a47d7e4e03a34ee",
+    "version": "30.25"
   },
-  "buildRunId": 50778914750,
-  "bytes": 140436924,
+  "buildRunId": 50878966821,
+  "bytes": 140445116,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Vérifier la session sur un téléphone de terrain et la conservation des brouillons.",
-    "Enregistrer puis rouvrir un nouveau rapport d’essai et vérifier la synchronisation entre deux comptes autorisés."
+    "Vérifier les dossiers autorisés, la Corbeille, la calibration, la lecture des factures et la sauvegarde sur le téléphone de terrain."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1191,
-    "manifestSha256": "f090571a5c9b47505709dd0fde946488cb3b743d9db1775fe320b8382b726f6d",
-    "path": "native/v30.25/",
+    "manifestSha256": "74ef5ac10af769d9b4c2babeeb81e2015091ffa09ed0d4c482d1bd0b42ec3d29",
+    "path": "native/v30.26/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "32bfdc0d46d5cc762c1595cabbc12f709f74e748",
+  "publicationCommit": "7c14a10b4b5bced77a1f526c8cc0db9864c10dec",
   "releaseValidation": {
     "criteria": [
-      "Mise à niveau de 30.22 sur Android 35 avec conservation de l’identité de l’application et de la signature.",
-      "Deux ouvertures avec réseau sur émulateur, écran d’activation confirmé visuellement. La détection automatique des libellés a échoué au second lancement.",
-      "Moteur de production CDQ Drive vérifié, sans repli Google Drive."
+      "Mise à niveau de la 30.25 sur émulateur Android 35, identité et signature de distribution conservées.",
+      "Deux démarrages de première activation sans réseau, sans connexion technicien.",
+      "Client Cloudflare et inventaire des modèles PDF contrôlés."
     ],
-    "ownerDecisionSha256": "d1719281cf8d651afe372bd5e5c9ffba339e32a4b565c9f9874fb7b09b02b98c",
+    "ownerDecisionSha256": "6e6161dc94326eb858da91d9ad30b73aa301dd34a1a37eba7829785bfbc3a373",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Étalonnage Android 30.25 et CDQ Drive sur Cloudflare."
+    "CDQ Étalonnage Android 30.26 et CDQ Drive sur Cloudflare."
   ],
-  "sha256": "fb19dd343c2cfdbcb5c92a2c600bdb2a87e63361668024be3a47d7e4e03a34ee",
+  "sha256": "5cae25198b0251be692c235a312c9600d049439781aac0a58990f8a7b33dacc1",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "bd71a745edd35d9e70f07c26d59a0d1846bc3ad6",
-  "versionCode": 3025,
-  "versionName": "30.25"
+  "sourceCommit": "49da84deea15fc2e2852bc20579eb2925687ec32",
+  "versionCode": 3026,
+  "versionName": "30.26"
 }

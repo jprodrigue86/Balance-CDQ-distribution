@@ -1,6 +1,7 @@
 {
   "authenticatedDriveTested": false,
-  "build": "30.25-pc-production",
+  "basePublicCommit": "ba14a3de9039527c277b52ba6a2e4d2c49a6aaa2",
+  "build": "30.26-pc-production",
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -10,18 +11,18 @@
   "launcherEnabled": true,
   "pcOrigin": "https://jprodrigue86.github.io",
   "pendingAcceptanceChecks": [
-    "Reconnexion sous Windows et création puis réouverture dans CDQ Drive avec un compte autorisé."
+    "Essai de la session Windows avec un compte autorisé et vérification des données terrain."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "baa0813ffb179916dbab0a987abdc66449b493e4735d21314531ad21bfcd61af",
-    "version": "30.22"
+    "release": "ba47536a9917eb4641d6f4c9c240a38eb49d8a514ccf1d497d537783f65f7bc4",
+    "version": "30.25"
   },
   "published": true,
-  "release": "ba47536a9917eb4641d6f4c9c240a38eb49d8a514ccf1d497d537783f65f7bc4",
+  "release": "8b92a8d4cd0a9b9165d95c1c94df8175a9b4cb0d5ade0fc392298e38368ff867",
   "releaseValidation": {
     "criteria": [
-      "Identité et adresse du profil 30.22 conservées.",
+      "Profil et origine de la 30.25 conservés.",
       "CDQ Drive sans repli Google Drive."
     ],
     "status": "published-by-owner-field-validation-pending"
@@ -30,6 +31,6 @@
   "sourceCommit": "2500f75197d3513f3f4de95437ca6a6de539d567",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.25",
-  "versionCode": 3025
+  "version": "30.26",
+  "versionCode": 3026
 }

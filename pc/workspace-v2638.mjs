@@ -310,26 +310,111 @@ window.cdqSelectedDriveActionsV2752 = Object.freeze({
   authorize:retiredAccountAction, apply:retiredAccountAction
 });
 function openTrash() {
-  const p=page(pageByRoute.trash,'Corbeille');
+  const p=page(pageByRoute.trash,'Corbeille'),body=$('.cdq-workspace-body',p);
   p.hidden=false;
-  const container=$('.cdq-workspace-body',p);
-  container.replaceChildren();
-  const msg=document.createElement('p');
-  msg.setAttribute('role','status');
-  msg.setAttribute('data-workspace-status','');
-  msg.className='cdq-workspace-status';
-  container.append(msg);
-  if (!canRead()) {status(p,'Accès CDQ Drive requis.',true);return;}
-  msg.textContent='Dans CDQ Drive, sélectionnez « Corbeille » pour consulter ou restaurer vos éléments.';
-  const action=document.createElement('button');
-  action.type='button';
-  action.textContent='Ouvrir CDQ Drive';
-  action.onclick=()=>{
-    try {if (canRead()) window.CDQStorage.open();}
-    catch (e) {status(p,e.message,true);}
+  body.replaceChildren();
+  const owner=calibrationIdentity().email,key=ownerKey();
+  if(!owner||!canRead()){status(p,'Votre compte n’a pas accès à la corbeille.',true);return}
+  const make=(tag,cls,text)=>{
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(text)el.textContent=text;
+    return el;
   };
-  container.append(action);
+  const action=(text,click)=>{
+    const b=make('button','',text);b.type='button';b.onclick=click;return b;
+  };
+  const bar=make('div','cdq-workspace-actions');
+  const msg=make('p','cdq-workspace-status');
+  msg.setAttribute('role','status');msg.dataset.workspaceStatus='';
+  const list=make('section','cdq-workspace-list');
+  list.setAttribute('aria-label','Éléments supprimés');
+  const refresh=action('Actualiser',()=>load(null)),more=action('Voir la suite',()=>load(next));
+  bar.append(refresh);more.hidden=true;
+  body.append(bar,msg,list,more);
+  p.scrollTop=body.scrollTop=0;
+  // A request from an earlier opening, session or account cannot refill the page.
+  const same=()=>key===ownerKey()&&canRead();
+  const current=()=>same()&&active==='trash'&&list.isConnected&&!p.hidden;
+  let busy=false,next=null;
+  const lock=value=>{
+    busy=value;
+    list.setAttribute('aria-busy',String(value));
+    for(const b of $$('button',body))b.disabled=value;
+  };
+  function failure(e,writing){
+    if(!current())return;
+    const code=e?.code||e?.message||'';
+    let message='La corbeille est indisponible. Appuyez sur « Actualiser ».';
+    if(writing)message='Restauration à vérifier. Actualisez la corbeille avant de réessayer.';
+    if(navigator.onLine===false)message='Connexion Internet requise pour consulter la corbeille.';
+    else if(code==='CDQ_NAME_CONFLICT')message='Ce nom existe déjà dans le dossier d’origine. Aucun fichier n’a été remplacé.';
+    else if(/CHANGED|CONFLICT/.test(code)&&!/^SESSION_/.test(code))message='Cet élément a changé. Actualisez la corbeille.';
+    else if(e?.httpStatus===403||e?.httpStatus===401||/SESSION_|ROLE_FORBIDDEN|CDQ_ACCESS_DENIED|CDQ_MEMBER_REQUIRED/.test(code))
+      message='Votre accès à la corbeille n’est plus confirmé.';
+    // In case the account has lost its access, do not keep old metadata visible.
+    list.replaceChildren();next=null;more.hidden=true;status(p,message,true);
+    if(writing)window.cdqActivityStatusV2745?.announce?.(message,false);
+  }
+  async function restore(item){
+    if(!current()||busy||!item.restore||calibrationIdentity().role!=='admin')return;
+    lock(true);
+    try{
+      const result=await rpc('cdqTrashV3026',{action:'restore',owner,id:item.id,stamp:item.restore});
+      if(result?.ok!==true||result.owner!==owner||result.restored!==item.id)throw Error('CDQ_TRASH_UNAVAILABLE');
+      if(!same())return;
+      window.cdqActivityStatusV2745?.announce?.(item.folder?'Dossier restauré.':'Fichier restauré.',true);
+      driveCache.invalidate();
+      if(item.folder)window.chargerClients?.(true);
+      if(companyId())window.actualiserCompagnieEnArrierePlan?.(companyId());
+    }catch(e){failure(e,true);return}
+    finally{if(current())lock(false)}
+    if(current())await load(null);
+  }
+  function render(item){
+    const row=make('article','cdq-workspace-row');
+    row.style.flexWrap='wrap';
+    const kind=driveFileKindV2699({kind:item.folder?'folder':'file',nom:item.name});
+    const label=make('div','open');
+    label.style.flex='1 1 155px';
+    label.innerHTML=driveFileIconV2710(kind.key,kind.label);
+    const date=new Date(item.deleted).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
+    const text=make('span');text.style.minWidth='0';
+    text.append(make('strong','',item.name),make('small','',item.location),make('small','','Suppression le '+date));
+    label.append(text);row.append(label);
+    if(item.restore&&calibrationIdentity().role==='admin'){
+      const controls=make('div');
+      controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto';
+      const button=action('Restaurer',()=>{
+        if(!busy&&current())controls.replaceChildren(
+          action('Confirmer',()=>restore(item)),action('Annuler',()=>controls.replaceChildren(button)));
+      });
+      button.setAttribute('aria-label','Restaurer '+item.name);
+      controls.append(button);row.append(controls);
+    }
+    list.append(row);
+  }
+  async function load(cursor){
+    if(!current()||busy)return;
+    if(cursor===null)list.replaceChildren();
+    more.hidden=true;lock(true);
+    status(p,'Chargement de la corbeille…');
+    try{
+      const result=await rpc('cdqTrashV3026',{action:'list',owner,cursor});
+      if(!current())return;
+      if(result?.ok!==true||result.owner!==owner||!Array.isArray(result.items)||result.items.length>40)
+        throw Error('CDQ_TRASH_UNAVAILABLE');
+      for(const item of result.items)render(item);
+      next=result.cursor;
+      more.hidden=!next;
+      const n=list.childElementCount;
+      status(p,n?n+(n===1?' élément':' éléments'):next?'Passez à la page suivante.':'Aucun élément dans votre corbeille.');
+    }catch(e){failure(e,false)}
+    finally{if(current())lock(false)}
+  }
+  void load(null);
 }
+
 function driveCacheKey(mode,id){return ownerKey()+'|'+mode+'|'+id;}
 function openDrive(mode, fromNavigation=false){
   const p=drivePage();p.hidden=false;if(!canRead()){$('.cdq-workspace-body',p).innerHTML='<section class="cdq-workspace-card"><h3>Lecture seule</h3><p>Les dossiers et favoris restent masqués sans accès Drive.</p></section>';return;}

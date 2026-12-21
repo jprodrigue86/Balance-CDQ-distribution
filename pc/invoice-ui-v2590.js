@@ -966,6 +966,54 @@ function infer(t){
   // L’enseigne, le numéro de table et le guide de pourboire ne sont pas des articles.
   return'';
 }
+let previewInvoice3026=null;
+function closeInvoice3026(){
+  const dialog=previewInvoice3026;
+  if(!dialog)return;
+  previewInvoice3026=null;
+  dialog.querySelector('img')?.removeAttribute('src');
+  if(dialog.open)dialog.close();
+  dialog.remove();
+}
+async function viewInvoice3026(item){
+  closeInvoice3026();
+  syncInvoiceScopeV2631();
+  if(!invoiceAllowedV2631()||!savedRows.includes(item)||!item?.id||!page||page.hidden)return;
+  const scope=invoiceScopeV2631,epoch=invoiceEpochV2631,id=String(item.id);
+  const dialog=previewInvoice3026=document.createElement('dialog');
+  dialog.style.cssText='color:white;background:#070b10;border:1px solid #345fbf;border-radius:14px;padding:12px;box-sizing:border-box;width:min(94vw,880px);max-height:94dvh';
+  dialog.setAttribute('aria-label','Aperçu de la facture');
+  const header=document.createElement('header'),title=document.createElement('strong'),back=document.createElement('button');
+  header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px';
+  title.textContent=String(item.nom||'Facture');title.style.overflowWrap='anywhere';
+  back.type='button';back.textContent='Fermer';back.style.cssText='min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid #345fbf;background:black;color:white;cursor:pointer';
+  back.onclick=closeInvoice3026;
+  header.append(title,back);
+  const feedback=document.createElement('p');
+  feedback.setAttribute('role','status');feedback.textContent='Ouverture de la facture…';
+  const image=document.createElement('img');image.alt='Facture';image.hidden=true;
+  image.style.cssText='width:100%;height:auto;max-height:72dvh;object-fit:contain;margin-top:8px';
+  dialog.append(header,feedback,image);
+  dialog.addEventListener('close',()=>{if(previewInvoice3026===dialog)closeInvoice3026()},{once:true});
+  document.body.append(dialog);dialog.showModal();
+  const active=()=>previewInvoice3026===dialog&&dialog.open&&!page.hidden&&invoiceAllowedV2631()&&
+    scope===email()+'|'+userRole()&&epoch===invoiceEpochV2631;
+  try{
+    const result=await rpc('cdqVoirFactureV3026',[id]);
+    if(!active()){if(previewInvoice3026===dialog)closeInvoice3026();return}
+    if(result?.id!==id||typeof result.dataUrl!=='string'||result.dataUrl.length>14*1024*1024||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(result.dataUrl))throw Error('INVOICE_IMAGE_INVALID');
+    image.src=result.dataUrl;
+    await image.decode();
+    if(active()){feedback.hidden=true;image.hidden=false}
+    else if(previewInvoice3026===dialog)closeInvoice3026();
+  }catch{
+    if(active())feedback.textContent='Impossible d’ouvrir cette facture. Vérifiez votre connexion et vos droits, puis réessayez.';
+    else if(previewInvoice3026===dialog)closeInvoice3026();
+  }
+}
+window.addEventListener('cdq:drive-cleared-v2632',closeInvoice3026);
+window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')closeInvoice3026()});
 function renderSaved(){
   if(!page)return;
   var list=$('[data-inv-saved-list]',page);if(!list)return;list.replaceChildren();
@@ -977,14 +1025,14 @@ function renderSaved(){
     var small=document.createElement('small');small.textContent=[item.categorie||'',item.commercant||'',item.date||''].filter(Boolean).join(' · ');
     main.append(strong,small);
     var actions=document.createElement('div');actions.className='cdq-invoice-saved-actions';
-    if(item.url){var view=document.createElement('button');view.type='button';view.textContent='Voir';view.onclick=function(){window.open(item.url,'_blank','noopener')};actions.append(view)}
+    if(item.id){var view=document.createElement('button');view.type='button';view.textContent='Voir';view.onclick=()=>viewInvoice3026(item);actions.append(view)}
     if(userRole()!=='lecture'){var del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Supprimer';del.onclick=function(){deleteSaved(item)};actions.append(del)}
     card.append(main,actions);list.append(card);
   });
 }
 var invoiceScopeV2631='',invoiceEpochV2631=0,invoicePendingV2631=new Map(),invoiceReadCacheV2724=new Map();
 function invoiceAllowedV2631(){return !!email()&&(typeof cdqAccessState==='undefined'||cdqAccessState==='ready')}
-function resetInvoiceCacheV2631(){invoiceQueue3007.clear();invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();savedRows=[];serverTech='';serverStorageMode='checking';serverStorageRevision=0;invoiceScopeV2631=email()+'|'+userRole();if(page){renderSaved();reset()}}
+function resetInvoiceCacheV2631(){closeInvoice3026();invoiceQueue3007.clear();invoiceEpochV2631++;invoicePendingV2631.clear();invoiceReadCacheV2724.clear();savedRows=[];serverTech='';serverStorageMode='checking';serverStorageRevision=0;invoiceScopeV2631=email()+'|'+userRole();if(page){renderSaved();reset()}}
 function syncInvoiceScopeV2631(){if(invoiceScopeV2631!==email()+'|'+userRole())resetInvoiceCacheV2631()}
 function invoiceReadV2631(name,args,force){
   syncInvoiceScopeV2631();
@@ -1300,7 +1348,7 @@ function open(){syncInvoiceScopeV2631();
       page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();return;
     }
     if(page){delete page.dataset.cdqPreviewV2632;page.querySelector('[data-preview-v2632]')?.remove()}if(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready'){if(typeof afficherMessage==='function')afficherMessage('Connectez-vous avant d’ouvrir Factures.',false);return}ensurePage();if(!busy&&!dataUrl){serverStorageMode='checking';reset();}page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();invoiceNav()?.classList.add('cdq-section-open-v2206');if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}
-function close(){clearTimeout(invoiceMonthTimer);if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
+function close(){closeInvoice3026();clearTimeout(invoiceMonthTimer);if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
 function toggle(){page&&!page.hidden?close():open()}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;ensureNav();position()})}
 function start(){invoiceQueue3007.start();ensureNav();window.ouvrirFacturesCDQ=open;window.fermerFacturesCDQ=close;window.cdqFacturesV2590={open:open,close:close,toggle:toggle,resume:()=>{if(!page||!window.cdqDriveEntryV2632?.canRead()||invoiceScopeV2631!==email()+'|'+userRole()||page.dataset.cdqPreviewV2632)return open();page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}};new MutationObserver(function(rows){if(rows.some(function(r){return r.addedNodes.length||r.removedNodes.length}))schedule()}).observe(document.body,{subtree:true,childList:true});addEventListener('resize',schedule,{passive:true});try{visualViewport?.addEventListener('resize',schedule,{passive:true})}catch(_){}window.addEventListener('cdq:access-ready',function(){resetInvoiceCacheV2631();schedule()});window.addEventListener('cdq:access-state-v2527',function(e){if(e.detail!=='ready'){resetInvoiceCacheV2631();close();}});document.addEventListener('click',function(e){var nav=$('.bottom-nav');if(!nav||!page||page.hidden)return;var b=e.target.closest('.bottom-nav-item');if(b&&b!==invoiceNav())close()},true)}

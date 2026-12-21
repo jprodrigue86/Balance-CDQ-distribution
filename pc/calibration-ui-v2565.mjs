@@ -95,7 +95,7 @@ function shell(title,body,back){const d=ensureDialog();d.innerHTML='<div class="
     window.cdqPcTrail.render($('.cdq-cal-body',d),steps);
   }
 if(!d.open)d.show();window.cdqWorkspaceV2638?.navigate('calibration',{adopt:true});}
-function goBack(){
+function goBack(){if(state.view==='loading'){dialog.close();return;}
   if(state.view==='device'){if(state.returnView){const r=state.returnView;state.returnView=null;return setView(r);}if(state.manufacturer)return showManufacturer(state.category,state.manufacturer);if(state.category)return showCategory(state.category);return showRoot();}
   if(state.view==='manufacturer')return showCategory(state.category);if(state.view==='category')return showRoot();showRoot();
 }
@@ -241,14 +241,50 @@ async function syncFeedback(){
 }
 function sync(){syncDetectedOwner();installStyles();ensureNav();decorateRows();syncIdentity();}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}
-function openLibrary(options={}){if(calibrationDataState.status!=='ready'&&!options.device){void ensureCalibrationData();if(calibrationDataState.status!=='ready'){state={view:'root',category:'',manufacturer:'',device:null,returnView:null};shell('Calibration','<div class="cdq-cal-notice"><p>Les données de calibration ne sont pas encore téléchargées sur cet appareil.</p><p>Connectez-vous avec Internet une première fois : elles seront ensuite disponibles hors ligne.</p><button type="button" class="cdq-cal-card" data-cal-retry>Réessayer</button></div>',false);const retry=$('[data-cal-retry]',dialog);if(retry)retry.onclick=()=>{void ensureCalibrationData().then(()=>{if(calibrationDataState.status==='ready')showRoot();});};return;}}if(options.device)return openDevice(options.device,{view:'root'});if(options.manufacturer&&options.category)return showManufacturer(options.category,options.manufacturer);if(options.category)return showCategory(options.category);showRoot();}
-function openFor(manufacturer,model,category){syncDetectedOwner();const d=findCalibration(manufacturer,model)||pendingCalibration(manufacturer,model,category);if(d.manufacturer&&d.model)openDevice(d,{view:'root'});else openLibrary();return d;}
+function openLibrary(options={}){
+  if(calibrationDataState.status!=='ready'){
+    state={view:'loading',options};
+    shell('Calibration','<section class="cdq-cal-section" data-cal-load><p role="status" aria-live="polite">Chargement des données de calibration…</p><button type="button" class="cdq-cal-card" data-cal-retry hidden>Réessayer</button></section>',false);
+    const panel=$('[data-cal-load]',dialog);
+    const retry=$('[data-cal-retry]',panel);
+    retry.onclick=()=>openLibrary(options);
+    void ensureCalibrationData().then(result=>{
+      if(!dialog?.open||!panel.isConnected)return;
+      if(result.status==='ready')return openLibrary(options);
+      const message=!calibrationIdentity().email||['SESSION_EXPIRED','SESSION_REQUIRED'].includes(result.error)
+        ?'La session CDQ doit être renouvelée. Retournez à l’accueil.'
+        :result.error==='ROLE_FORBIDDEN'?'Votre compte CDQ ne donne pas accès à la calibration.'
+        :result.error==='OFFLINE'||navigator.onLine===false?'Le premier téléchargement exige une connexion Internet. Les données seront ensuite disponibles hors ligne.'
+        :'Les données de calibration sont momentanément indisponibles. Réessayez dans un instant.';
+      $('[role="status"]',panel).textContent=message;
+      retry.hidden=false;
+    });
+    return;
+  }
+  if(options.device)return openDevice(options.device,{view:'root'});
+  if(options.manufacturer&&options.model)return openFor(options.manufacturer,options.model,options.category);
+  if(options.manufacturer&&options.category)return showManufacturer(options.category,options.manufacturer);
+  if(options.category)return showCategory(options.category);
+  showRoot();
+}
+function openFor(manufacturer,model,category){syncDetectedOwner();if(calibrationDataState.status!=='ready'){openLibrary({manufacturer,model,category});return null;}const d=findCalibration(manufacturer,model)||pendingCalibration(manufacturer,model,category);if(d.manufacturer&&d.model)openDevice(d,{view:'root'});else openLibrary();return d;}
 function start(){
   installStyles();sync();new MutationObserver(r=>{if(r.some(x=>x.addedNodes.length||x.removedNodes.length))schedule();}).observe(document.body,{subtree:true,childList:true});
   document.addEventListener('cdq:icons-changed',schedule);
   window.addEventListener('cdq:pdf-saved',event=>{discovery.confirmed(event.detail);refreshDetectedView();});
   window.addEventListener('online',()=>syncFeedback());window.addEventListener('focus',()=>syncFeedback());setInterval(()=>{if(!document.hidden)syncFeedback();},120000);
-  window.addEventListener('resize',schedule,{passive:true});window.addEventListener('cdq:access-ready',schedule);window.addEventListener('cdq:calibration-data-ready',()=>{schedule();if(dialog?.open&&(state.view==='root'||state.view==='notes'))showRoot();});document.addEventListener('click',()=>setTimeout(schedule,0),true);
+  window.addEventListener('resize',schedule,{passive:true});window.addEventListener('cdq:access-ready',schedule);window.addEventListener('cdq:calibration-reset',event=>{
+  resetClientDevices();
+  if(event.detail?.denied&&state.view==='loading')return;
+  state={view:'root'};
+  if(dialog){if(dialog.open)dialog.close();dialog.replaceChildren();}
+});
+window.addEventListener('cdq:calibration-data-ready',()=>{
+  schedule();
+  if(!dialog?.open)return;
+  if(state.view==='loading')openLibrary(state.options);
+  else if(state.view==='root')refreshDetectedView();
+});document.addEventListener('click',()=>setTimeout(schedule,0),true);
   window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data||event.data.type!=='CDQ_CALIBRATION_OPEN_V2565')return;openFor(event.data.manufacturer,event.data.model,event.data.category);});
 }
 window.cdqCalibrationV2565={prepareNavigation:()=>{installStyles();ensureNav();},open:openLibrary,openFor,find:findCalibration,refresh:schedule,indicatorSvg,recordSaved:recordSavedCalibration,discovery:()=>discovery.snapshot(),scanStatus:()=>clientScan.snapshot()};

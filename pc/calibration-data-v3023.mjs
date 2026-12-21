@@ -109,6 +109,7 @@ async function idbGet(key){
     const request=db.transaction(STORE,'readonly').objectStore(STORE).get(key);
     request.onsuccess=()=>resolve(request.result);
     request.onerror=()=>reject(request.error);
+    db.close();
   });
 }
 async function idbPut(key,value){
@@ -117,7 +118,8 @@ async function idbPut(key,value){
     const transaction=db.transaction(STORE,'readwrite');
     transaction.objectStore(STORE).put(value,key);
     transaction.oncomplete=()=>resolve();
-    transaction.onerror=()=>reject(transaction.error);
+    transaction.onabort=transaction.onerror=()=>reject(transaction.error);
+    db.close();
   });
 }
 async function idbDelete(key){
@@ -126,7 +128,8 @@ async function idbDelete(key){
     const transaction=db.transaction(STORE,'readwrite');
     transaction.objectStore(STORE).delete(key);
     transaction.oncomplete=()=>resolve();
-    transaction.onerror=()=>reject(transaction.error);
+    transaction.onabort=transaction.onerror=()=>reject(transaction.error);
+    db.close();
   });
 }
 const subtle=()=>globalThis.crypto?.subtle||null;
@@ -164,38 +167,70 @@ export async function purgeCalibrationCache(){
   try{await idbDelete(RECORD);}catch{}
 }
 
-// ---- Chargement : cache d'abord (après connexion), réseau ensuite ----
-let loading=null,loadedFor='';
-export function ensureCalibrationData(){
-  const {email}=calibrationIdentity();
-  if(!email)return Promise.resolve(calibrationDataState);
-  if(loading&&loadedFor===email)return loading;
-  loadedFor=email;
-  loading=(async()=>{
-    if(calibrationDataState.status!=='ready')calibrationDataState.status='loading';
-    try{
-      const cached=await loadCache(email).catch(()=>null);
-      if(cached&&calibrationIdentity().email===email)applyCalibrationPayload(cached,'cache');
-    }catch{/* cache illisible : on retombe sur le réseau, sans rien afficher de faux */}
-    try{
-      const result=await calibrationRpc('cdqObtenirDonneesCalibrationV1',calibrationDataState.revision||'');
-      if(calibrationIdentity().email!==email)return calibrationDataState;
-      if(result?.ok===true&&result.unchanged===true){calibrationDataState.error='';return calibrationDataState;}
-      if(result?.ok!==true||!result.payload)throw Error(result?.message||'Réponse serveur invalide');
-      applyCalibrationPayload(result.payload,'network');
-      await saveCache(email,result.payload).catch(()=>false);
-    }catch(error){
-      calibrationDataState.error=String(error?.message||error||'');
-      if(calibrationDataState.status!=='ready')calibrationDataState.status='empty';
-    }
-    return calibrationDataState;
-  })().finally(()=>{if(loadedFor===email)loading=null;});
-  return loading;
+// Accès CDQ puis cache privé du titulaire. Toute réponse de l'ancienne session est ignorée.
+let owner='',flight=null,epoch=0;
+function forget(denied=false){
+  ++epoch;
+  flight=null;
+  owner='';
+  for(const list of [calibrationNotes,calibrationInventoryModelsV2784,calibrationIndicatorKeysV2566,calibrationSeedDevices])list.length=0;
+  for(const map of [calibrationMethodsV2784,calibrationPendingV2784,calibrationProceduresV2668])map.clear();
+  for(const obj of [catalogueManufacturers,catalogueDevices,calibrationMethodsV2566,calibrationReviewsV2566,calibrationReasonsV2668,calibrationFileIndexData,calibrationManufacturerGroups])fillObject(obj,{});
+  for(const key of Object.keys(calibrationManufacturerEquivalences))calibrationManufacturerEquivalences[key]=[];
+  fillObject(calibrationInventoryReviewV2784,{label:'',reason:'',url:'',checkedAt:''});
+  calibrationNotesSource=calibrationReviewCheckedAtV2566=calibrationPendingLabelV2784=calibrationPendingCheckedAtV2784='';
+  calibrationReviewLabelV2668=calibrationReviewUrlV2668=calibrationReviewCheckedAtV2668='';
+  calibrationMethodKeysV2784=Object.freeze([]);
+  Object.assign(calibrationDataState,{status:'empty',source:null,revision:'',error:''});
+  for(const fn of subscribers){try{fn('reset');}catch{}}
+  window.dispatchEvent(new CustomEvent('cdq:calibration-reset',{detail:{denied}}));
 }
 
+export function ensureCalibrationData(){
+  const {email}=calibrationIdentity();
+  if(owner&&owner!==email)forget();
+  if(!email)return Promise.resolve(calibrationDataState);
+  if(flight)return flight;
+  owner=email;
+  const generation=epoch, current=()=>generation===epoch&&calibrationIdentity().email===email;
+  flight=(async()=>{
+    try{
+      if(calibrationDataState.status!=='ready'){
+        Object.assign(calibrationDataState,{status:'loading',error:''});
+        const cached=await loadCache(email).catch(()=>null);
+        if(!current())return calibrationDataState;
+        if(cached&&validPayload(cached)&&/^[a-f0-9]{64}$/.test(cached.revision||''))applyCalibrationPayload(cached,'cache');
+      }
+      if(navigator.onLine===false||window.cdqOfflineProvisionalV3025){
+        if(calibrationDataState.status!=='ready')Object.assign(calibrationDataState,{status:'empty',error:'OFFLINE'});
+        return calibrationDataState;
+      }
+      const revision=calibrationDataState.status==='ready'?calibrationDataState.revision:'';
+      const result=await calibrationRpc('cdqObtenirDonneesCalibrationV1',revision);
+      if(!current())return calibrationDataState;
+      if(result?.ok===true&&result.unchanged===true&&revision){calibrationDataState.error='';return calibrationDataState;}
+      if(result?.ok!==true||!/^[a-f0-9]{64}$/.test(result.payload?.revision||''))throw Error('CALIBRATION_DATA_INVALID');
+      applyCalibrationPayload(result.payload,'network');
+      if(current())await saveCache(email,result.payload).catch(()=>false);
+    }catch(error){
+      if(!current())return calibrationDataState;
+      const code=String(error?.code||error?.message||'');
+      if(['ROLE_FORBIDDEN','SESSION_EXPIRED','SESSION_REQUIRED'].includes(code)){
+        forget(true);
+        calibrationDataState.error=code;
+        if(code==='ROLE_FORBIDDEN')await purgeCalibrationCache();
+      }else{
+        calibrationDataState.error=code;
+        if(calibrationDataState.status!=='ready')calibrationDataState.status='empty';
+      }
+    }
+    return calibrationDataState;
+  })().finally(()=>{if(generation===epoch)flight=null;});
+  return flight;
+}
 if(typeof window!=='undefined'){
+  window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready'&&owner)forget();});
   window.addEventListener('cdq:access-ready',()=>{void ensureCalibrationData();});
-  window.addEventListener('online',()=>{void ensureCalibrationData();});
-  // Session déjà restaurée avant le chargement du module.
+  window.addEventListener('online',()=>{if(!window.cdqOfflineProvisionalV3025)void ensureCalibrationData();});
   if(calibrationIdentity().email)void ensureCalibrationData();
 }
