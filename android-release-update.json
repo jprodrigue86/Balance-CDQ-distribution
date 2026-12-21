@@ -1,42 +1,42 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.26/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.27/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "fb19dd343c2cfdbcb5c92a2c600bdb2a87e63361668024be3a47d7e4e03a34ee",
-    "version": "30.25"
+    "productSha256": "5cae25198b0251be692c235a312c9600d049439781aac0a58990f8a7b33dacc1",
+    "version": "30.26"
   },
-  "buildRunId": 50878966821,
-  "bytes": 140445116,
+  "buildRunId": 50887924659,
+  "bytes": 140461500,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Vérifier les dossiers autorisés, la Corbeille, la calibration, la lecture des factures et la sauvegarde sur le téléphone de terrain."
+    "Vérifier sur le téléphone la liste des balances, les suppressions groupées, les notifications et la reprise après fermeture, puis la consultation des rapports."
   ],
   "mandatory": false,
   "nativeWeb": {
     "files": 1191,
-    "manifestSha256": "74ef5ac10af769d9b4c2babeeb81e2015091ffa09ed0d4c482d1bd0b42ec3d29",
-    "path": "native/v30.26/",
+    "manifestSha256": "36afd18ef43aaba63c2c1784d0ef2e53fb0422b12e6c595128b7d849a9dce439",
+    "path": "native/v30.27/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "7c14a10b4b5bced77a1f526c8cc0db9864c10dec",
+  "publicationCommit": "9e6bead14ddcb1d537f84342c0865141dba3c6c1",
   "releaseValidation": {
     "criteria": [
-      "Mise à niveau de la 30.25 sur émulateur Android 35, identité et signature de distribution conservées.",
+      "Mise à niveau de la 30.26 sur émulateur Android 35, identité et signature de distribution conservées.",
       "Deux démarrages de première activation sans réseau, sans connexion technicien.",
-      "Client Cloudflare et inventaire des modèles PDF contrôlés."
+      "Permissions Android, service de synchronisation, client Cloudflare et inventaire des modèles PDF contrôlés."
     ],
-    "ownerDecisionSha256": "6e6161dc94326eb858da91d9ad30b73aa301dd34a1a37eba7829785bfbc3a373",
+    "ownerDecisionSha256": "ed2bfea71a49f678d3b8ac3360853f14ef28e34e310ee54c5d74b5360534fed0",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Étalonnage Android 30.26 et CDQ Drive sur Cloudflare."
+    "CDQ Étalonnage Android 30.27 et CDQ Drive sur Cloudflare."
   ],
-  "sha256": "5cae25198b0251be692c235a312c9600d049439781aac0a58990f8a7b33dacc1",
+  "sha256": "0d2fcc584fe1cb2d1890e2676147390d5a44481abe084eac3c69830409935ab2",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "49da84deea15fc2e2852bc20579eb2925687ec32",
-  "versionCode": 3026,
-  "versionName": "30.26"
+  "sourceCommit": "65600875508f05552a047df8a0d48aeca3745edd",
+  "versionCode": 3027,
+  "versionName": "30.27"
 }

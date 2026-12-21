@@ -150,7 +150,27 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     }catch(_){}
     return false;
   }
-  const fields = (controls=surface.querySelectorAll(selector)) => orderFields(Array.from(controls).filter(isNavigableField));
+  // Le DOM PDF.js est stable entre deux reconstructions de la couche.
+  // Toute modification des droits, du type ou de la disposition invalide l'ordre.
+  let navOrder3027=null;
+  const invalidate3027=()=>{navOrder3027=null;};
+  const view3027=owner.defaultView;
+  const observer3027=view3027?.MutationObserver && surface.nodeType===1
+    ?new view3027.MutationObserver(invalidate3027):null;
+  observer3027?.observe(surface,{subtree:true,childList:true,attributes:true,
+    attributeFilter:['readonly','disabled','type','name','hidden','class','style','data-page-number','data-cdq-choice','data-cdq-choice-source']});
+  if(observer3027){
+    view3027.addEventListener('resize',invalidate3027,{passive:true});
+    if(view3027.ResizeObserver)new view3027.ResizeObserver(invalidate3027).observe(surface);
+    owner.fonts?.addEventListener?.('loadingdone',invalidate3027);
+  }
+  function fields(controls){
+    if(observer3027?.takeRecords().length)invalidate3027();
+    if(!controls&&navOrder3027)return navOrder3027.slice();
+    const sorted=orderFields(Array.from(controls||surface.querySelectorAll(selector)).filter(isNavigableField));
+    if(observer3027)navOrder3027=sorted.slice();
+    return sorted;
+  }
   function update(navigable) {
     const list = navigable || fields(), index = list.indexOf(active);
     const visible=list.length>0&&!choiceIsOpen();
@@ -166,7 +186,10 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   function go(step, from = active) {
     if(choiceIsOpen())return false;
     if(from&&!validate(from))return true; // handled: keep native Tab/Enter from leaving an invalid reading
-    const list = fields(), index = list.indexOf(from), target = list[index + step];
+    let list=fields(), index=list.indexOf(from), target=list[index+step];
+    if(target && (!surface.contains(target)||!isNavigableField(target))){
+      invalidate3027();list=fields();index=list.indexOf(from);target=list[index+step];
+    }
     if ((index<0&&step<0) || !target) return false;
     autoChoice=null;
     target.focus({preventScroll:true});
@@ -227,7 +250,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
   previous.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
   done.addEventListener('click', () => {autoChoice=null;done.focus({preventScroll:true}); active = null; update();});
-  return {refresh,advance:field=>go(1,field),reset:() => {autoChoice=null;active = null; update([]);}, fields};
+  return {refresh,advance:field=>go(1,field),reset:() => {invalidate3027();autoChoice=null;active = null; update([]);}, fields};
 }
 
 export function installNativeTextInput(surface){

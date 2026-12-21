@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.26" data-cdq-pc-release="8b92a8d4cd0a9b9165d95c1c94df8175a9b4cb0d5ade0fc392298e38368ff867">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.27" data-cdq-pc-release="c6f64bce66a7edbe8734cb829f778b15c87afe01cd98e4e1688524ef05eb1772">
 <head>
 <meta charset="utf-8">
 <script id="cdq-storage-gate">
@@ -46,7 +46,44 @@
       || /(^|\.)accounts\.google\.com$/.test(host)
       || /(^|\.)google\.com$/.test(host) && /(?:drive|docs|script|sheets)\.google\.com/i.test(decodeURIComponent(url.href));
   }
-  let pending;
+  // Cache only proof of the pinned provider. No response or permission is cached.
+  // Authentication and access checks still run for each operation on the server.
+  let pending, generation=0, verified=null,expiry=0;
+  function invalidate3027(){
+    generation++;
+    clearTimeout(expiry);
+    verified=null;
+    pending=undefined;
+  }
+  for(const event of ['offline','online','pageshow','pagehide','cdq:drive-cleared-v2632','cdq:access-state-v2527']){
+    window.addEventListener(event,invalidate3027);
+  }
+  document.addEventListener('visibilitychange',invalidate3027);
+  function canReuse3027(url,frozen,body){
+    if(frozen.method!=='POST'||frozen.headers.get('content-type')!=='application/json'||
+       url.search||url.hash||typeof body!=='string'||body.length>65536)return false;
+    let op;
+    try{op=JSON.parse(body);}catch{return false;}
+    if(!op||typeof op!=='object'||Array.isArray(op))return false;
+    switch(url.pathname){
+      case '/v2/app/folder':
+      case '/v2/app/clients':
+      case '/v2/app/calibration-data':
+      case '/v2/app/pdf':
+      case '/v2/app/template-compatibility':
+      case '/v2/auth/theme-calendar':
+      case '/v2/auth/report-technicians':
+        return true;
+      case '/v2/app/report-engine-read':
+        return ['status','read','readMany','list','saveStatus'].includes(op.action)&&
+          !!op.payload&&!op.payload.repair&&!op.payload.restore;
+      case '/v2/app/rpc':
+        return ['obtenirPreferencesUtilisateurCDQV72','obtenirStyleIconesCDQV2514',
+          'cdqListerAlertesCalibrationV2566','obtenirEtatPhotosCibles'].includes(op.method)||
+          (op.method==='cdqReportEngineV2754'&&op.args?.[0]==='capabilities');
+      default:return false;
+    }
+  }
   async function probe() {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(), 8000);
@@ -89,11 +126,39 @@
     }
     frozen.signal.throwIfAborted?.();
     online();
-    if (!pending) pending = probe().finally(()=>{ pending=undefined; });
-    await pending;
+    const account=frozen.headers.get('authorization')||'';
+    if(verified&&account!==verified.account)invalidate3027();
+    const reusable=/^Bearer \S+$/.test(account)&&!isRequest&&canReuse3027(url,frozen,init?.body);
+    const fresh=verified&&performance.now()-verified.at<30000;
+    if(pending||!reusable||!fresh){
+      // A fresh check is required for every mutation. Concurrent requests may
+      // share the same unfinished check, as they did before this cache.
+      if(!pending){
+        const epoch=generation;
+        const flight=probe().then(()=>{
+          if(epoch===generation){
+            clearTimeout(expiry);
+            verified=account?{account,at:performance.now()}:null;
+            if(verified)expiry=setTimeout(()=>{verified=null;},30000);
+          }
+        },error=>{
+          if(epoch===generation)invalidate3027();
+          throw error;
+        }).finally(()=>{if(pending===flight)pending=undefined;});
+        pending=flight;
+      }
+      await pending;
+    }
     online();
     if (frozen.signal.aborted) throw frozen.signal.reason || denied();
-    return request(frozen);
+    try{
+      const response=await request(frozen);
+      if(!response.ok||response.redirected)invalidate3027();
+      return response;
+    }catch(error){
+      invalidate3027();
+      throw error;
+    }
   }
   function url(kind,id) {
     requirePortal();
@@ -654,7 +719,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.26-pc-production';
+const CDQ_PWA_BUILD = '30.27-pc-production';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -1048,38 +1113,6 @@ function cdqComparerVersions(a,b) {
   return va.localeCompare(vb,undefined,{numeric:true});
 }
 
-let cdqLiveUpdateBusyV2254=false;
-let cdqLiveUpdateTimerV2254=null;
-let cdqSelectorBuildV2254='';
-
-async function cdqVerifierMiseAJourLiveV2254(){
- // The installed Android/PC release channel owns update checks.
-}
-
-async function repondreEtatMiseAJour(source, buildSelector) {
-  cdqSelectorBuildV2254=String(buildSelector||cdqSelectorBuildV2254||'');
-  return cdqVerifierMiseAJourLiveV2254(source,cdqSelectorBuildV2254,true);
-}
-
-function cdqDemarrerSurveillanceMiseAJourV2254(){
-  return; // Embedded interface updates are delivered by Android.
-
-  if(cdqLiveUpdateTimerV2254)return;
-  cdqLiveUpdateTimerV2254=setInterval(function(){
-    if(document.visibilityState==='visible'&&selectorWindow&&cdqSelectorBuildV2254){
-      cdqVerifierMiseAJourLiveV2254(selectorWindow,cdqSelectorBuildV2254,false);
-    }
-  },30000);
-  document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='visible'&&selectorWindow&&cdqSelectorBuildV2254)
-      setTimeout(function(){cdqVerifierMiseAJourLiveV2254(selectorWindow,cdqSelectorBuildV2254,true)},350);
-  });
-  window.addEventListener('focus',function(){
-    if(selectorWindow&&cdqSelectorBuildV2254)
-      setTimeout(function(){cdqVerifierMiseAJourLiveV2254(selectorWindow,cdqSelectorBuildV2254,true)},250);
-  });
-}
-
 function cdqOpenScriptManagerFromSelectorV2503(){void forcerMiseAJour();return true;}
 
 async function forcerMiseAJour() {
@@ -1236,8 +1269,6 @@ if (selectorWindow && selectorWindow !== event.source) return;
 selectorWindow = event.source;
 selectorOrigin = event.origin;
 selectorReady = true;
-if(data.build)cdqSelectorBuildV2254=String(data.build);
-cdqDemarrerSurveillanceMiseAJourV2254();
 // Native release checks run outside the initial interface render.
 clearTimeout(loadingTimer);
 clearTimeout(slowLoadingTimer);
@@ -1315,9 +1346,6 @@ if (data.type === 'CDQ_OPEN_SCRIPT_MANAGER') {
 cdqOpenScriptManagerFromSelectorV2503(data.url);
 return;
 }
-if (data.type === 'CDQ_CHECK_UPDATE') {
-repondreEtatMiseAJour(event.source, data.build);
-}
 if (data.type === 'CDQ_FORCE_UPDATE') {
 forcerMiseAJour(event.source);
 }
@@ -1326,15 +1354,7 @@ pushReplyTarget = event.source;
 pushSetup.style.display = 'flex';
 }
 if (data.type === 'CDQ_PUSH_REFRESH') {
-if (!firebaseConfigReady()) {
 repondrePush(event.source,'CDQ_PUSH_STATE',{permission:'unconfigured'});
-} else if ('Notification' in window && Notification.permission === 'granted') {
-enregistrerPushPourSource(event.source,false);
-} else {
-repondrePush(event.source,'CDQ_PUSH_STATE',{
-permission:('Notification' in window ? Notification.permission : 'unsupported')
-});
-}
 }
 
 });
@@ -1493,59 +1513,12 @@ const pushSetup = document.getElementById('push-setup');
 const pushAccept = document.getElementById('push-accept');
 const pushCancel = document.getElementById('push-cancel');
 let pushReplyTarget = null;
-let firebaseScriptsLoaded = false;
-const externalScriptLoads = new Map();
-
-function firebaseConfigReady(){return false;}
-async function chargerFirebaseMessaging(){throw Error('Notifications externes désactivées en essai.')}
-function infosAppareilPush(){
-return {
-plateforme: navigator.userAgentData && navigator.userAgentData.platform
-? navigator.userAgentData.platform
-: (navigator.platform || ''),
-appareil: navigator.userAgent || ''
-};
-}
-
-async function obtenirJetonPush(requestPermission){
-if(!firebaseConfigReady()){
-throw new Error('Firebase Push n’est pas encore configuré pour cette application.');
-}
-if(!('Notification' in window) || !('serviceWorker' in navigator)){
-throw new Error('Ce téléphone ou navigateur ne prend pas en charge les notifications Push.');
-}
-
-let permission = Notification.permission;
-if(requestPermission && permission !== 'granted'){
-permission = await Notification.requestPermission();
-}
-if(permission !== 'granted'){
-throw new Error('Permission de notification refusée ou non accordée.');
-}
-
-await chargerFirebaseMessaging();
-const reg = swRegistration || await navigator.serviceWorker.getRegistration();
-if(!reg || !reg.active) throw new Error('Le service de notifications n’est pas prêt. Réessayez après le chargement.');
-const messaging = firebase.messaging();
-const token = await messaging.getToken({
-vapidKey: globalThis.CDQ_FIREBASE_VAPID_KEY,
-serviceWorkerRegistration: reg
-});
-if(!token) throw new Error('Aucun jeton Push n’a été généré.');
-return token;
-}
-
 function repondrePush(source,type,payload){
 replyToSelector(source,Object.assign({type},payload||{}));
 }
 
-async function enregistrerPushPourSource(source,askPermission){
-try{
-const token = await obtenirJetonPush(askPermission);
-repondrePush(source,'CDQ_PUSH_TOKEN',Object.assign({token},infosAppareilPush()));
-}catch(e){
-repondrePush(source,'CDQ_PUSH_ERROR',{message:e && e.message ? e.message : String(e)});
-}
+function enregistrerPushPourSource(source){
+repondrePush(source,'CDQ_PUSH_ERROR',{message:'Firebase Push n’est pas encore configuré pour cette application.'});
 }
 
 pushAccept.addEventListener('click',async()=>{

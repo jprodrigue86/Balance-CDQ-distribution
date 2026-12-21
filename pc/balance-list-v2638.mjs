@@ -149,6 +149,16 @@ function finishEngineListProgressV2872(id,record){
  }
 }
 const publicationReads=new Map();
+function listMessage3027(entry){
+ const pdf=entry?.pdf||{};
+ const prior=Number.isSafeInteger(pdf.revision)&&pdf.revision>0&&pdf.revision<entry.revision
+   ?' Dernière version publiée : '+pdf.revision+'.':'';
+ if(pdf.errorCode==='DRIVE_NOT_FOUND')return 'Liste de balance : dossier ou fichier lié introuvable.'+prior;
+ if(pdf.errorCode==='CONFLICT_REPORT_SCOPE'||pdf.errorCode==='EDIT_NOT_AUTHORIZED')return 'Liste de balance : emplacement ou autorisation de publication à vérifier.'+prior;
+ if(pdf.status==='conflict'||entry?.reconciliationRequired)return 'Liste de balance : vérifier la révision avec « Actualiser la liste ».'+prior;
+ if(entry?.publicationWaitMs>=256500&&entry.polls)return 'Liste de balance : aucune confirmation reçue. Actualisez la liste.'+prior;
+ return 'Liste de balance : '+(pdf.status==='running'?'publication en cours.':'publication en attente.')+prior;
+}
 function schedulePublicationRead(id){
  const k=key(id),entry=engineListsV2754.get(k),stamp=epoch,email=calibrationIdentity().email;
  if(publicationReads.has(k)||!listPublicationPendingV2885(entry)||!canRead()||navigator.onLine===false)return;
@@ -156,7 +166,9 @@ function schedulePublicationRead(id){
  // Keep the previous total wait budget. Only the visible company's first minute polls faster.
  const remaining=256500-waited;
  const backoff=Math.min(30000,1500*2**Math.min(5,entry.polls||0));
- const delay=Math.min(remaining,visibleListReadV2872(id)&&waited<60000?Math.min(2500,backoff):backoff);
+ const hold=Number(entry.pdf?.retryAfterMs);
+ const delay=Math.min(remaining,Math.max(Number.isFinite(hold)&&hold>0?Math.min(300000,hold+250):0,
+  visibleListReadV2872(id)&&waited<15000?Math.min(4500,backoff):backoff));
  if(remaining<=0){const label='Publication Drive à vérifier. Utilisez Actualiser pour réessayer.';cdqListProgressStepV2778(id,0,label,'error');paint(id,label,true);return;}
  const timer=setTimeout(async()=>{
   if(publicationReads.get(k)!==timer)return;
@@ -386,7 +398,7 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
   if(confirmedListFormatV2885(baseline)&&record.folderId)window.cdqInstantFiles2530?.confirm?.({id:pdf.fileId,nom:'Liste de balance.pdf',type:'PDF',revision:pdf.driveRevision,dateModification:pdf.driveRevision},id,record.folderId);
   // Clear retry history only when the composed refresh has also reconciled sources.
    if(pdf?.status==='conflict'){
-     const msg='Drive a signalé un conflit. Ouvrez Liste de balance et utilisez Actualiser pour vérifier la révision.';
+     const msg=listMessage3027(baseline);
      cdqListProgressStepV2778(id,0,msg,'error');paint(id,msg,true);
      if(publicationReads.has(k)){clearTimeout(publicationReads.get(k));publicationReads.delete(k);}
    }else{
@@ -710,9 +722,9 @@ function listTasks(){
   const id=k.slice(prefix.length),entry=engineListsV2754.get(k),publication=needsDriveCheck(entry),running=manualChecksCDQ.has(k)||waitChecks.has(k)||jobs.has(k)||(refreshFlightsV2792.has(k)&&!refreshFlightsV2792.get(k).probing)||engineImportsV2754.has(k)||engineListFlightsV2754.has(k),saving=!!saveWaits.get(k)?.size||!!enginePendingRowsV2754.get(k)?.size,issue=journalErrorsV20261028.get(k)||manualIssuesCDQ.get(k)||failed.get(k)?.message;
   if(!running&&!publication&&!saving&&!issue&&listCalmV3021(id))continue; // calme confirme : un minuteur perime n'est pas une tache
   if(!running&&!publication&&!saving&&!needsUpdate(k)&&!issue)continue; // minuteur seul, sans changement en attente : pas une tache
-  const phase=issue||(publication?'Publication Drive à vérifier':saving?'En attente de la sauvegarde du rapport':running?'Vérification du dossier client':'Vérification en attente');
+  const phase=issue||(publication&&listMessage3027(entry))||(publication?'Publication Drive à vérifier':saving?'En attente de la sauvegarde du rapport':running?'Vérification du dossier client':'Vérification en attente');
   const blocked=publication?receiptBlock3007(k):'';
-  const phaseLabel=publication?(issue||blocked||phase):'';
+  const phaseLabel=publication?(issue||listMessage3027(entry)||blocked||phase):'';
   items.push({source:'balance-list',jobId:k,clientId:id,phaseLabel,owner:account,clientName:root(id)?.nom||root(id)?.name||'',fileName:'Liste de balance.pdf',folderName:'Liste de balance',status:issue?'bloque':'en_cours',phase,canCancel:!publication&&!running,generation:generationOf(k)});
  }
  return items;
@@ -816,7 +828,7 @@ function waitState(id=client()){
   isPaused(k)?'Le suivi de cette liste est en pause.':
   !engineV2754()?'Le service des rapports est indisponible.':'';
  const reason=pending||rows?'La sauvegarde d’un rapport reste à confirmer.':
-  publication?'La publication de la liste reste à confirmer.':'La vérification des rapports reste en attente.';
+  publication?listMessage3027(entry):'La vérification des rapports reste en attente.';
  const message=journalErrorsV20261028.get(k)||block||issue||reason;
  return {...idle,waiting:true,kind:running?'verification':pending||rows?'rapport':publication?'publication':'verification',
   canReconcile:!block&&!journalErrorsV20261028.has(k),revision:entry?.revision||0,message};
@@ -1214,6 +1226,11 @@ async function open(){
 async function openImplV2891(){
   const id=client();if(!id||!canRead())return;restoreClient(id);
   const tree=root(id),file=listFile(id),known=states.get(key(id)),fileId=file?.id||(!tree||tree.charge===false||listFolder(id)?.charge===false?known?.fileId:'');
+  if(fileId&&needsDriveCheck(engineListsV2754.get(key(id)))){
+   const pending=engineListsV2754.get(key(id));
+   paint(id,listMessage3027(pending),pending.pdf?.status==='conflict');
+   schedulePublicationRead(id);
+  }
   if(fileId)return window.cdqOpenPdfV2520?.(fileId,{nom:'Liste de balance.pdf'});
   if(navigator.onLine===false){paint(id,'Aucune liste disponible hors ligne.',true);return;}
   const blocked=failed.get(key(id));if(blocked?.accessNotice&&blocked.stamp===clientFingerprint(id)+'|saved:'+(changes.get(key(id))||0)){paint(id,blocked.accessNotice,true);return;}

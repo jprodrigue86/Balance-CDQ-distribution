@@ -82,7 +82,7 @@
   const online = () => navigator.onLine !== false;
   const permitted = () => window.cdqDriveEntryV2632?.canRead?.() === true;
   const update = () => window.dispatchEvent(new Event('cdq:seasonal-team'));
-  let current='', data=null, epoch=0, timer=0, pending=null, delay=30000;
+  let current='', data=null, epoch=0, timer=0, pending=null, delay=180000;
 
   function receipt(raw, id) {
     const clean=model.receipt(raw,id);
@@ -99,7 +99,7 @@
     current=id;
     ++epoch;
     pending=null;
-    delay=30000;
+    delay=180000;
     data=id ? cached(id) : null;
     update();
   }
@@ -122,7 +122,7 @@
       if (seq!==epoch || !active(id) || !permitted()) return;
       const value=receipt(raw,id);
       if (data && value.revision<data.revision) return;
-      delay=30000;
+      delay=180000;
       if (data && value.revision===data.revision) return;
       data=value;
       try { localStorage.setItem(key(id),JSON.stringify(value)); } catch {}

@@ -127,17 +127,26 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
       // The authenticated status endpoint checks the requested client scope.
       // Tombstone responses omit clientId/fileId; if supplied they must agree.
       const fileId=record.context.fileId||record.pdf?.fileId||'';
-      if(result?.ok!==true||result.reportId!==reportId||result.deleted!==true||result.drivePending!==false||
+      const awaiting3027=result?.drivePending===true;
+      if(result?.ok!==true||result.reportId!==reportId||result.deleted!==true||(!awaiting3027&&result.drivePending!==false)||
         !Number.isSafeInteger(result.revision)||result.revision<Number(record.context.baseRevision||0)||
-        result.clientId!==undefined&&result.clientId!==clientId||result.pdf?.status==='conflict'||
+        result.clientId!==undefined&&result.clientId!==clientId||(!awaiting3027&&result.pdf?.status==='conflict')||
         result.pdf?.fileId&&fileId&&result.pdf.fileId!==fileId||result.fileId&&fileId&&result.fileId!==fileId)return record;
       return serial(record.key,async()=>{
         const current=await storage.get(record.key);
         if(!valid()||!current?.deleted||current.account!==account||current.payload.requestId!==requestId||
           current.context.reportId!==reportId||current.context.clientId!==clientId||current.context.destinationId!==destinationId||
           current.restoredFromRevision!==record.restoredFromRevision||Number(current.context.baseRevision||0)>result.revision)return current||record;
+        if(awaiting3027){
+          if(!current.pending||current.deleteAck&&!current.blocked&&result.pdf?.status!=='conflict')return current;
+          const blocked=current.blocked||result.pdf?.status==='conflict';
+          const pending={...current,deleteAck:true,pending:true,blocked,
+           error:blocked?'La mise à la corbeille reste à vérifier.':'',
+           blockedCodeV378:result.pdf?.errorCode||current.blockedCodeV378||''};
+          await storage.commit(pending,true,current);if(valid())notify(pending);return pending;
+        }
         const updated={...current,context:{...current.context,baseRevision:result.revision},serverRevision:result.revision,
-          deleted:true,deleteAck:true,pending:false,blocked:false,error:'',pdf:{...current.pdf,...result.pdf,status:'deleted',fileId:current.context.fileId||current.pdf?.fileId||''}};
+          deleted:true,deleteAck:true,pending:false,blocked:false,blockedCodeV378:'',errorDetailsV2979:null,error:'',pdf:{...current.pdf,...result.pdf,status:'deleted',fileId:current.context.fileId||current.pdf?.fileId||''}};
         await storage.commit(updated,false,current);if(valid())notify(updated);return updated;
       });
     })();
@@ -241,7 +250,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
       }
       const deleting=record.deleted===true;
       const action=deleting?(record.deleteAck?'status':'delete'):(record.dataSaved?'status':'save');
-      const request=deleting?{reportId:record.context.reportId,clientId:record.context.clientId,baseRevision:record.context.baseRevision,fileId:record.context.fileId||''}:record.dataSaved?{reportId:record.context.reportId,clientId:record.context.clientId}:record.payload;
+      const request=action==='status'?{reportId:record.context.reportId,clientId:record.context.clientId}:deleting?{reportId:record.context.reportId,clientId:record.context.clientId,baseRevision:record.context.baseRevision,fileId:record.context.fileId||''}:record.payload;
       // A rejected optional prepared-PDF attachment has not created any server
       // revision. Resend the SAME request/fields exactly once, leaving bytes
       // in the durable local recovery record, and let the approved server
@@ -273,10 +282,10 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
         const updated={...current,context,...(!same?{lineageReceiptV2816:attempt,unresolvedAncestorV20261103:null}:{}),confirmedRequestIdV2816:attempt,serverRevision:revision,dataSaved:same,pdf:result.pdf,listImpactV2970:result.listImpactV2970||null,error:'',errorDetailsV2979:null,pending:!same||!confirmed,payload:same?current.payload:{...current.payload,baseRevision:revision,fileId:context.fileId,...(context.expectedDriveRevision?{expectedDriveRevision:context.expectedDriveRevision}:{})}};
         await storage.commit(updated,updated.pending,current);notify(updated);
       });
-      if(['conflict','error'].includes(result.pdf?.status)){await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.payload.requestId!==attempt||current.deleted&&current.deleteAck&&!current.pending)return;const updated={...current,error:result.pdf.message||'La publication Drive nécessite une vérification.',blocked:result.pdf.status==='conflict',pending:true};await storage.commit(updated,true,current);notify(updated);if(!updated.blocked)schedule(record.key,5000);});}
-      else if(deleting||result.deleted){if(result.drivePending!==false)schedule(record.key,1500);}
+      if(['conflict','error'].includes(result.pdf?.status)){await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.payload.requestId!==attempt||current.deleted&&current.deleteAck&&!current.pending)return;const updated={...current,error:result.pdf.message||(current.deleted?'La mise à la corbeille reste à vérifier.':'La publication Drive nécessite une vérification.'),blocked:result.pdf.status==='conflict',...(current.deleted?{blockedCodeV378:result.pdf.errorCode||''}:{}),pending:true};await storage.commit(updated,true,current);notify(updated);if(!current.deleted&&!updated.blocked)schedule(record.key,5000);});}
+      else if(deleting||result.deleted){if(!deleting&&result.drivePending!==false)schedule(record.key,1500);}
       else if(result.pdf?.status!=='confirmed')schedule(record.key,1500);
-    }catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return;const failureV2979=reportSaveFailureV2979(error,record);error=Object.assign(Error(failureV2979.message),{code:failureV2979.code});const remoteDeleted=isDeletedReportV2784(error),conflict=failureV2979.blocked||remoteDeleted||/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_/i.test(String(error.code||''));await journal.mark(record.draftKeyV2816,conflict?'conflict':'unconfirmed',error.message);await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.deleted&&current.deleteAck&&!current.pending)return;if(current.payload.requestId!==attempt){if(!current.deleted&&descendantV2816(current,record,record.payload.baseRevision+1)&&!current.unresolvedAncestorV20261103){const held={...current,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(record)};await storage.commit(held,true,current);notify(held);}return;}const updated={...current,...(remoteDeleted?{remoteDeletedV2784:true}:{}),error:remoteDeleted?DELETED_REPORT_MESSAGE_V2784:error.message,errorDetailsV2979:failureV2979.details,blocked:conflict,pending:true};await storage.commit(updated,true,current);notify(updated);if(!conflict)schedule(record.key,5000);}).catch(error=>{if(error?.code!=='LOCAL_EDIT_CONFLICT')throw error;});}
+    }catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return;const failureV2979=reportSaveFailureV2979(error,record);error=Object.assign(Error(failureV2979.message),{code:failureV2979.code});const remoteDeleted=isDeletedReportV2784(error),conflict=failureV2979.blocked||remoteDeleted||/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_/i.test(String(error.code||''));await journal.mark(record.draftKeyV2816,conflict?'conflict':'unconfirmed',error.message);await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.deleted&&current.deleteAck&&!current.pending)return;if(current.payload.requestId!==attempt){if(!current.deleted&&descendantV2816(current,record,record.payload.baseRevision+1)&&!current.unresolvedAncestorV20261103){const held={...current,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(record)};await storage.commit(held,true,current);notify(held);}return;}const updated={...current,...(remoteDeleted?{remoteDeletedV2784:true}:{}),error:remoteDeleted?DELETED_REPORT_MESSAGE_V2784:error.message,errorDetailsV2979:failureV2979.details,blocked:conflict,pending:true};await storage.commit(updated,true,current);notify(updated);if(!record.deleted&&!conflict)schedule(record.key,5000);}).catch(error=>{if(error?.code!=='LOCAL_EDIT_CONFLICT')throw error;});}
     finally{if(leaseTimer)clearInterval(leaseTimer);if(claimed)await journal.release(record.key,leaseOwner).catch(()=>{});sends.delete(record.key);}
   }
   function schedule(id,delay){if(timers.has(id))return;const stamp=generation;timers.set(id,setTimeout(async()=>{timers.delete(id);if(stamp!==generation)return;const record=await storage.get(id).catch(()=>null);if(record?.pending&&!record.blocked)syncRecord(record);},delay));}
