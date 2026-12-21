@@ -112,14 +112,16 @@ jobs:
               await new Promise(resolve => setTimeout(resolve, 5000));
             }
             throw Error('Pages deployment timed out');
-      - name: Verify live PC, iPhone and Android releases
+      - name: Verify live PC, Android and any distributed iPhone release
         shell: bash
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import crypto from 'node:crypto';
           const root='https://jprodrigue86.github.io/Balance-CDQ-distribution/';
-          const releases=[['pc','pc/release.json'],['iphone','iphone/app/release.json'],['android','android-release-update.json']];
+          const releases=[['pc','pc/release.json'],['android','android-release-update.json']];
+          // The iPhone product was retired. Still require its manifest if the directory returns.
+          if(fs.existsSync('iphone')) releases.push(['iphone','iphone/app/release.json']);
           const results=[];
           for(const [platform,path] of releases){
             const expected=JSON.parse(fs.readFileSync(path,'utf8'));
