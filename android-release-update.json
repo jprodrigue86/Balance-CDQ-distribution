@@ -1,41 +1,43 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.22/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.25/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "9d32ff896d5b5cfbecbc21ea263b320ef9657d7c96a9a71cb6563951f213fd74",
-    "version": "30.16"
+    "productSha256": "cb46b539a113dba27ff281e5e42ac3f23df44caabee7732675045afb7c2ac05d",
+    "version": "30.22"
   },
-  "buildRunId": 50541918257,
-  "bytes": 106427692,
+  "buildRunId": 50778914750,
+  "bytes": 140436924,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Validation terrain techniciens apres publication.",
-    "Verifier liberation tache Liste telephone apres mise a jour et Reconcilier."
+    "Vérifier la session sur un téléphone de terrain et la conservation des brouillons.",
+    "Enregistrer puis rouvrir un nouveau rapport d’essai et vérifier la synchronisation entre deux comptes autorisés."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1127,
-    "manifestSha256": "92c9d67219f6b4419d91e7381a32e142c20809c34f89acee7d2d725f109e278b",
-    "path": "native/v30.22/",
+    "files": 1191,
+    "manifestSha256": "f090571a5c9b47505709dd0fde946488cb3b743d9db1775fe320b8382b726f6d",
+    "path": "native/v30.25/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "aea40d947c6bd97fc7744fe6dd4a0135ca15d5d0",
+  "publicationCommit": "32bfdc0d46d5cc762c1595cabbc12f709f74e748",
   "releaseValidation": {
     "criteria": [
-      "Preuve candidate 12 : 5554 etat reel revision 421, bouton Reconcilier apparu, classement ancien suivi, aucune tache; 5558/12346 chemin heureux crochet vert, aucune tache revenue 7+ minutes. Reserve affichage barre accueil acceptee par Jean-pierre."
+      "Mise à niveau de 30.22 sur Android 35 avec conservation de l’identité de l’application et de la signature.",
+      "Deux ouvertures avec réseau sur émulateur, écran d’activation confirmé visuellement. La détection automatique des libellés a échoué au second lancement.",
+      "Moteur de production CDQ Drive vérifié, sans repli Google Drive."
     ],
-    "ownerDecisionSha256": "065f3622abee38bbaea5126b2c72dabe6ddd330e5f392573ec00462e41982474",
+    "ownerDecisionSha256": "d1719281cf8d651afe372bd5e5c9ffba339e32a4b565c9f9874fb7b09b02b98c",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "Production 30.22: contenu candidate 12 prouve 5554 etat reel 421 et 5558/12346 (Reconcilier toute tache Liste, classement ancien suivi, propriete file, spinner stable, calme, style, theme defaut, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
+    "CDQ Étalonnage Android 30.25 et CDQ Drive sur Cloudflare."
   ],
-  "sha256": "cb46b539a113dba27ff281e5e42ac3f23df44caabee7732675045afb7c2ac05d",
+  "sha256": "fb19dd343c2cfdbcb5c92a2c600bdb2a87e63361668024be3a47d7e4e03a34ee",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "699fac4109308e91852ea0f0110c9df918f4d10d",
-  "versionCode": 3022,
-  "versionName": "30.22"
+  "sourceCommit": "bd71a745edd35d9e70f07c26d59a0d1846bc3ad6",
+  "versionCode": 3025,
+  "versionName": "30.25"
 }
