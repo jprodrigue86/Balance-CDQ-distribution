@@ -1,6 +1,6 @@
 {
   "background_color": "#080b10",
-  "description": "Application PC Balance CDQ — navigation à gauche",
+  "description": "CDQ Bureau · Opérations et étalonnage de Balance CDQ",
   "display": "standalone",
   "icons": [
     {
@@ -17,9 +17,9 @@
     }
   ],
   "id": "/Balance-CDQ-distribution/pc/",
-  "name": "Balance CDQ — PC",
+  "name": "CDQ Bureau",
   "scope": "./",
-  "short_name": "Balance CDQ",
+  "short_name": "CDQ Bureau",
   "start_url": "./",
   "theme_color": "#080b10"
 }
