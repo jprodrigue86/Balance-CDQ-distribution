@@ -2,7 +2,7 @@
 // Existing reports and explicit file moves retain their stored destinations.
 const REPORT_FAMILIES = new Set(['plancher','table','cuve3','cuve4','chariot','convoyeur','multitete','tremie3','tremie4','train','suspendue','trackscale','camion','precision']);
 const ROOT_NAMES = Object.freeze({report:'Rapports d’étalonnages',weights:'Certificats de poids étalons'});
-const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').trim().toLowerCase().replace(/\s+/g,' ');
+const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'_]/g,' ').trim().toLowerCase().replace(/\s+/g,' ');
 const failure = (message, code='CREATION_DESTINATION_UNCONFIRMED') => Object.assign(Error(message),{code});
 const id = value => String(value || '');
 
@@ -72,7 +72,7 @@ export async function resolveCreationDestinationV2978({family,clientId,requested
   const read=async folderId=>{
     guard();const reply=await readFolder(folderId,clientId);guard();
     if(reply?.ok===false || reply?.complete===false || reply?.partial || reply?.incomplete || reply?.truncated || reply?.tronque || reply?.nextPageToken ||
-        (reply?.source && String(reply.source).toLowerCase()!=='drive') || !completeCreationFolderV2978(reply?.contenu,folderId,{files:true}))
+        (reply?.source && !['drive','cdq-drive','cdq-cloudflare'].includes(String(reply.source).toLowerCase())) || !completeCreationFolderV2978(reply?.contenu,folderId,{files:true}))
       throw failure('Drive n’a pas confirmé le classement des dossiers de ce client.');
     return reply.contenu;
   };

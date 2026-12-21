@@ -1,97 +1,35 @@
 {
-  "authenticatedDriveCoverage": "",
   "authenticatedDriveTested": false,
-  "build": "30.22-pc-production",
-  "buildRunId": 50541918257,
+  "build": "30.25-pc-production",
   "candidateOnly": false,
-  "derivationBase": {
-    "archiveSha256": "576838dc9461edbee3ab6dd221083fd95d9cb895766b7b143a80b4cae87b8ed1",
-    "artifactId": 17299338169,
-    "productSha256": "154ac7077157fc6c82926d9657931fc7d29c9a18d85dcf6cf6d69cb0867b5303",
-    "proofSha256": "f02d87d5bcf6d710fb4c080f61a4f51be61b963299afcfbfe5c248b14f2af9cc",
-    "release": "14646880fc9b873b67a7d86d9ab48113a4be6167b7697a32502b4eabc19539cc",
-    "runId": 50462498857,
-    "sourceCommit": "91e4e9d87b7eae65fbf46929b1ab076f6874acc8",
-    "version": "30.16"
-  },
+  "channel": "production",
   "desktopModel": 5,
-  "files": 1079,
-  "patchScope": {
-    "changedSourceFiles": [
-      "Selector.html",
-      "balance-list-v2638.mjs",
-      "embedded-rpc.js",
-      "index.html",
-      "installer.html",
-      "reader-v2525.html"
-    ],
-    "menageRetires": [
-      "approved-metal-v2796.css",
-      "approved-metal-v2796.mjs",
-      "assets/approved-metal-v2796/icons.jpg",
-      "assets/background-v2793/approved-brushed-header.avif",
-      "assets/inventory-v2630/photos.json",
-      "assets/inventory-v2631/photos.json",
-      "assets/material-v2799/source.json",
-      "assets/report-art-v2727/table-ohaus-source.json",
-      "assets/report-art-v2730/source.json",
-      "assets/selection/cancel.svg",
-      "assets/selection/copy.svg",
-      "assets/selection/delete.svg",
-      "assets/selection/duplicate.svg",
-      "assets/selection/move.svg",
-      "assets/selection/rename.svg",
-      "assets/selection/select-all.svg",
-      "assets/themes/seasonal-atlas.webp",
-      "calendrier-forge.webp",
-      "client-context-v2638.mjs",
-      "client-portal-ui-20261028.mjs",
-      "drive-transfer-v2751.mjs",
-      "inventory-zoho-v2642.mjs",
-      "layout-v2793.css",
-      "list-consultation-v2755.mjs",
-      "metal-noir-v2793.css",
-      "reader-visual-refresh-v2730.mjs",
-      "report-engine-actions-v2754.mjs",
-      "report-engine-archive-v2754.mjs",
-      "report-engine-selector-v2754.mjs",
-      "report-open-prewarm-v2835.mjs",
-      "startup-performance-v2751.mjs",
-      "ui-regressions-v2783.mjs",
-      "weights-templates-v2871.mjs",
-      "working-layout-2918.mjs",
-      "working-layout-2931.mjs",
-      "working-layout-2932.mjs"
-    ],
-    "scope": [
-      "Production 30.22: contenu candidate 12 prouve 5554 etat reel 421 et 5558/12346 (Reconcilier toute tache Liste, classement ancien suivi, propriete file, spinner stable, calme, menage 40), hote production, feu vert Jean-pierre 2026-12-19."
-    ]
-  },
+  "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
+  "externalConnections": true,
+  "files": 1140,
+  "launcherEnabled": true,
+  "pcOrigin": "https://jprodrigue86.github.io",
   "pendingAcceptanceChecks": [
-    "Validation terrain PC apres publication.",
-    "Tour PC connecte 12346 a faire."
+    "Reconnexion sous Windows et création puis réouverture dans CDQ Drive avec un compte autorisé."
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "788e08d1cb2925296807afc892356f515f83908261535fad2338bcce8195abfb",
-    "version": "30.20"
+    "release": "baa0813ffb179916dbab0a987abdc66449b493e4735d21314531ad21bfcd61af",
+    "version": "30.22"
   },
-  "publicationCommit": "aea40d947c6bd97fc7744fe6dd4a0135ca15d5d0",
   "published": true,
-  "release": "baa0813ffb179916dbab0a987abdc66449b493e4735d21314531ad21bfcd61af",
+  "release": "ba47536a9917eb4641d6f4c9c240a38eb49d8a514ccf1d497d537783f65f7bc4",
   "releaseValidation": {
     "criteria": [
-      "Portage PC candidate 12 teste localement sur generation PC reelle : 50 ancres, menage 36, curseur conserve, 27 PDF intacts. Tour connecte 12346 non fait, session Google requise."
+      "Identité et adresse du profil 30.22 conservées.",
+      "CDQ Drive sans repli Google Drive."
     ],
-    "ownerDecisionSha256": "065f3622abee38bbaea5126b2c72dabe6ddd330e5f392573ec00462e41982474",
     "status": "published-by-owner-field-validation-pending"
   },
   "runtimeQualificationComplete": false,
-  "scope": [
-    "Paquet final approuve : 50 icones meme bleu, banniere logo unique, lignes turquoise navigation retirees, barre Dossier branchee. Android prouve sur 5558 candidate 6, PC memes corrections."
-  ],
-  "screenshotEvidenceRequired": true,
-  "sourceCommit": "699fac4109308e91852ea0f0110c9df918f4d10d",
-  "version": "30.22",
-  "versionCode": 3022
+  "sourceCommit": "2500f75197d3513f3f4de95437ca6a6de539d567",
+  "storage": "cdq-cloudflare",
+  "transition": "existing-profile",
+  "version": "30.25",
+  "versionCode": 3025
 }

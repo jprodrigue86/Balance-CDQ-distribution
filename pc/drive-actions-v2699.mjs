@@ -13,7 +13,7 @@ export function installDriveActionsV2699(row,item,{favorite,rpc,canWrite}){
  add('delete','Supprimer',()=>edit('delete'),true);
  if(window.cdqCopyV2522?.authorized()){actions.append(window.cdqCopyV2522.swipeButton({...item,kind:folder?'folder':'file'}),window.cdqCopyV2522.swipeButton({...item,kind:folder?'folder':'file'},'move'));}
  add('favorite',item.favori?'Retirer des favoris':'Favori',favorite);
- if(!folder)add('send','Envoyer un lien',()=>{const url='https://drive.google.com/file/d/'+encodeURIComponent(item.id)+'/view';window.open('mailto:?subject='+encodeURIComponent(item.nom)+'&body='+encodeURIComponent(url),'_blank','noopener');});
+ if(!folder)add('send','Envoyer un lien',()=>{const url=window.CDQStorage.url('f',item.cdqNode||item.id);window.open('mailto:?subject='+encodeURIComponent(item.nom)+'&body='+encodeURIComponent(url),'_blank','noopener');});
  row.append(actions);desktop.installRowActions(row);
  function edit(mode){
   if(!canWrite())return;const dialog=document.createElement('dialog');dialog.className='cdq-drive-edit-v2699';dialog.setAttribute('aria-label',mode==='rename'?'Renommer':'Supprimer');

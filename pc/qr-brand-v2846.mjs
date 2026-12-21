@@ -2,10 +2,7 @@
 // Keep the capability URL unchanged: QR creation is entirely local, never remote.
 export async function renderBrandedQrV2846(holder, privateUrl, label='Code QR du client') {
   if (!(holder instanceof HTMLElement)) throw Error('CDQ_QR_INVALID_CONTAINER');
-  const value=String(privateUrl||'');
-  if (!value.startsWith('https://') || !value.includes('/client/#')) {
-    throw Error('CDQ_QR_INVALID_LINK');
-  }
+  const value=window.CDQStorage.clientUrl(privateUrl).href;
   const {default:qrcode}=await import('./qrcode-generator-1.4.4.mjs');
   const qr=qrcode(0,'H'); // ECC H is required when a logo covers QR modules.
   qr.addData(value); qr.make();

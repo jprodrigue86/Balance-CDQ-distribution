@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const base=new URL('./',document.currentScript.src), canonicalBase=new URL('https://jprodrigue86.github.io/Balance-CDQ-distribution/pc/'), origin=location.origin;
-  const legacyPath=base.pathname!==canonicalBase.pathname;
+  if(base.href!==canonicalBase.href || origin!==canonicalBase.origin || !location.pathname.startsWith(canonicalBase.pathname))
+    throw Error('Origine de mise à jour PC non autorisée.');
   const current=document.documentElement.dataset.cdqPcRelease;
   const version=document.documentElement.dataset.cdqPcVersion;
   const inside=window.parent!==window;
@@ -63,16 +64,24 @@
   function startupLabel(){if(startupPending)text(document.querySelector('#loading .loading-label'),state.message);}
   document.addEventListener('DOMContentLoaded',startupLabel,{once:true});
   function finishStartup(){startupPending=false;document.documentElement.dataset.cdqPcStartupV2717='ready';text(document.querySelector('#loading .loading-label'),'Chargement');resolveStartup();}
+  let pcDeferredUntil3025=0;
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data?.type!=='CDQ_PC_DEFER_3025'||!reg?.waiting||e.source!==reg.waiting||
+       e.origin!==origin||!latest||latest.release!==e.data.release||current===latest.release)return;
+    applying=false;
+    pcDeferredUntil3025=Date.now()+30000;
+    if(startupPending)finishStartup();
+    status('Mise à jour en attente. Terminez vos saisies et fermez les autres fenêtres CDQ.',true);
+  });
   async function startOnLaunch(){
     document.documentElement.dataset.cdqPcStartupV2717='checking';
     await check(true);
     if(!startupPending)return;
     if(!latest||latest.release===current){finishStartup();return;}
-    if(legacyPath){location.replace(canonicalBase.href);return;}
     document.documentElement.dataset.cdqPcStartupV2717='downloading';
     status('Téléchargement de la mise à jour PC '+latest.version+'…',false,true);
     const deadline=Date.now()+180000;
-    while(Date.now()<deadline&&!installFailed){
+    while(startupPending&&Date.now()<deadline&&!installFailed){
       if(await activeTarget()){
         if (!reloadVerifiedTarget()) finishStartup();
         return;
@@ -89,6 +98,7 @@
       }
       await new Promise(resolve=>setTimeout(resolve,250));
     }
+    if(!startupPending)return;
     status('Mise à jour interrompue. La version actuelle reste disponible.');finishStartup();
   }
   setTimeout(()=>{startupWindow=false;},120000);
@@ -106,8 +116,8 @@
   }
   async function transfersIdle(){try{const frame=document.getElementById('app')?.contentWindow;return !!frame?.cdqPcUpdateSafetyV2695&&await frame.cdqPcUpdateSafetyV2695();}catch{return false;}}
   function scheduleAutomatic(){
-    if(startupPending||autoTimer||applying||!state.available||legacyPath)return;
-    autoTimer=setTimeout(async()=>{autoTimer=null;if(safeIdle()&&await transfersIdle())await apply(true);else scheduleAutomatic();},5000);
+    if(startupPending||autoTimer||applying||!state.available)return;
+    autoTimer=setTimeout(async()=>{autoTimer=null;if(Date.now()>=pcDeferredUntil3025&&safeIdle()&&await transfersIdle())await apply(true);else scheduleAutomatic();},5000);
   }
   function activity(){lastActivity=Date.now();startupWindow=false;}
   for(const type of ['pointerdown','keydown','input','change'])document.addEventListener(type,activity,true);
@@ -176,14 +186,7 @@
     installFailed=false;lastCheck=Date.now();status('Vérification de la mise à jour PC…',false,true);
     checking=(async()=>{
       try{
-        if(legacyPath){
-          const response=await fetch(new URL('release.json',canonicalBase),{cache:'no-store'});
-          if(!response.ok)throw Error('Le nouveau canal PC ne répond pas. Réessayez.');
-          latest=await response.json();
-          status('Ancienne installation PC détectée. Ouvrez la nouvelle installation CDQ pour passer à V'+String(latest.version||'courante')+'.',true);
-          return;
-        }
-        if(!('serviceWorker' in navigator))throw Error('Ce navigateur ne permet pas les mises à jour installables. Ouvrez CDQ dans Safari.');
+        if(!('serviceWorker' in navigator))throw Error('Ce navigateur ne permet pas les mises à jour installables. Ouvrez CDQ dans Edge ou Chrome.');
         const sw = navigator.serviceWorker;
         const options = {scope:base.href,updateViaCache:'none'};
         const existing = await sw.getRegistration(base.href);
@@ -195,10 +198,10 @@
         observeRegistration(reg);
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
         try{
-          const response=await fetch(new URL('release.json',base),{cache:'no-store',signal:controller.signal});
+          const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3025||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         if(reuse && !reg.installing && !reg.waiting && reg.active) {
@@ -222,13 +225,15 @@
   async function apply(automatic=false){
     if(applying||automatic&&!safeIdle())return;
     if(pdfOpen()){status('Fermez le PDF avant de relancer la mise à jour.',true);return;}
-    if(legacyPath){location.href=canonicalBase.href;return;}
     if(!automatic)await check(true);
     if(await finishActive3007())return;
     if(!reg?.waiting||!latest||latest.release===current){await waiting();return;}
     if(!(await waiting()))return;
     if(pdfOpen()){status('Fermez le PDF avant de relancer la mise à jour.',true);return;}
     if(automatic&&(!safeIdle()||!await transfersIdle())){scheduleAutomatic();return;}
+    if(!automatic&&(!await transfersIdle()||pdfOpen())){
+      status('Mise à jour en attente. Terminez les saisies et les transferts en cours.',true);return;
+    }
     if(!automatic&&!confirm('Enregistrez et fermez vos documents avant la mise à jour.\n\nRedémarrer CDQ maintenant ?'))return;
     applying=true;status('Installation de la mise à jour PC…',false,true);
     try{

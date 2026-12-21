@@ -7,9 +7,6 @@ import {calibrationIdentity,calibrationRpc} from './calibration-feedback-v2566.m
 import {createDriveCache} from './drive-cache-v2677.mjs';
 import {saleTypesV2699,pipelinesV2699,stagesV2699,encodeOpportunityV2699,decodeOpportunityV2699,driveFileKindV2699} from './opportunity-fields-v2699.mjs';
 import {installDriveActionsV2699} from './drive-actions-v2699.mjs';
-import {createDriveTrashClientV2713} from './pc-drive-trash-v2718.mjs';
-import {createDriveTrashClientV2713 as legacyTrashV2717} from './pc-drive-trash-v2717.mjs';
-import {createSelectedDriveControllerV2752} from './selected-drive-controller-v2752.mjs';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Number(v).toLocaleString('fr-CA',{maximumFractionDigits:8});
@@ -95,6 +92,7 @@ function driveNativeArt(key,theme) {
 }
 
 export function workspaceIcon(key,style='current'){
+  if(key==='pdf')return '<svg data-file-icon="pdf" viewBox="0 0 64 64" aria-hidden="true"><image href="./assets/theme-blue-2965/pdf.webp" width="64" height="64"/></svg>';
   if(key==='refresh')return '<svg'+(style==='metal-music'?' data-cdq-minor-v2965="refresh"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M19.4 9.4A7.8 7.8 0 0 0 6 6.8M4.6 14.6A7.8 7.8 0 0 0 18 17.2"/></svg>';
   const material=window.cdqMaterialIconV2799?.(key,style);if(material)return material;
   const businessIcon=commercialIcon(key,style);if(businessIcon)return businessIcon;
@@ -102,7 +100,7 @@ export function workspaceIcon(key,style='current'){
   const special=globalThis.window?.cdqSpecialIconsV2658?.svg(key,style);if(special)return special;
   if(!['current','minimal','dark-pro','metal-music','isometric'].includes(style))style='current';
   if(style==='metal-music'&&['calcul','opportunities','drive'].includes(key))return sharedNavigationIconV2685(key,'cdq-workspace-art-v2639','data-icon-theme');
-  const badge={pdf:'PDF',sheet:'XLS',doc:'DOC',slides:'PPT'}[key];
+  const badge={sheet:'XLS',doc:'DOC',slides:'PPT'}[key];
   const body=paths[key]||(badge?paths.file+'<text x="16.5" y="22" text-anchor="middle" fill="currentColor" stroke="none" font-size="7" font-family="Arial,sans-serif" font-weight="700">'+badge+'</text>':paths.file);
   const drawing=style==='dark-pro'
     ?'<rect x="1" y="1" width="30" height="30" rx="7" fill="#111a24" stroke="#71899f"/><g transform="translate(3 3) scale(.81)" stroke="#c5e5f5" stroke-width="2">'+body+'</g>'
@@ -300,39 +298,37 @@ function syncHome(){
   }
 }
 function drivePage(){return page(pageByRoute.dossier,driveState.mode==='favorites'?'Favoris':'Dossiers');}
-const trashAccount=()=>String(window.cdqGoogleDefaultAccountV2294?.()||localStorage.getItem('cdqDefaultGoogleAccountV2294')||calibrationIdentity().email||'').trim().toLowerCase();
-const selectedDriveAccountV2752=()=>String(window.cdqGoogleDefaultAccountV2294?.()||localStorage.getItem('cdqDefaultGoogleAccountV2294')||calibrationIdentity().email||'').trim().toLowerCase();
-const trashClient=createDriveTrashClientV2713({identity:trashAccount,allowed:canRead,writable:canWrite,rpc,actor:()=>String(calibrationIdentity().email||'').trim().toLowerCase(),controller:()=>selectedDriveActionsV2752,selected:legacyTrashV2717({identity:selectedDriveAccountV2752,allowed:canRead,writable:canWrite,native:()=>null,oauth:()=>window.google?.accounts?.oauth2||window.parent.google?.accounts?.oauth2,clientId:()=>window.CDQ_GOOGLE_AUTH_CONFIG?.clientId||window.parent.CDQ_GOOGLE_AUTH_CONFIG?.clientId})});
-let selectedDriveEpochV2752=0;
-const selectedDriveActionsV2752=createSelectedDriveControllerV2752({client:trashClient,account:selectedDriveAccountV2752,actor:()=>String(calibrationIdentity().email||'').trim().toLowerCase(),allowed:canWrite,context:()=>selectedDriveEpochV2752,refresh:payload=>rpc('cdqPrepareSelectedDriveDeletionV2752',payload)});
-window.cdqSelectedDriveActionsV2752=selectedDriveActionsV2752;
-let trashEpoch=0,trashState={owner:'',items:[],next:'',query:'',loading:false,loaded:false};
-function openTrash(){
- const p=page(pageByRoute.trash,'Corbeille');p.hidden=false;
- if(!canRead()){status(p,'Accès Drive requis.',true);return;}
- if(trashState.owner!==trashAccount()){trashClient.reset();trashState={owner:trashAccount(),items:[],next:'',query:'',loading:false,loaded:false};}
- if(!$('[data-trash-list]',p)){
-  $('.cdq-workspace-body',p).innerHTML='<div class="cdq-context-3011" data-trash-account></div><input class="cdq-workspace-search" data-trash-search type="search" placeholder="Rechercher dans la corbeille" aria-label="Rechercher dans la corbeille"><div class="cdq-workspace-actions"><button type="button" data-trash-refresh>Actualiser</button></div><div class="cdq-workspace-list" data-trash-list></div><div class="cdq-workspace-actions"><button type="button" data-trash-more>Charger la suite</button></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
-  $('[data-trash-search]',p).oninput=e=>{trashState.query=e.target.value;renderTrash();};
-  $('[data-trash-refresh]',p).onclick=async()=>{try{await trashClient.authorize();await loadTrash();}catch(e){status(p,e.message,true);}};$('[data-trash-more]',p).onclick=()=>loadTrash(true);
- }
- $('[data-trash-account]',p).textContent=trashAccount();renderTrash();if(!trashState.loaded)loadTrash();
-}
-async function loadTrash(append=false){
- if(trashState.loading)return;const epoch=++trashEpoch,owner=ownerKey(),google=trashAccount(),p=$('#'+pageByRoute.trash);trashState.loading=true;renderTrash();status(p,'Chargement…');
- try{const r=await trashClient.list(append?trashState.next:'');if(epoch!==trashEpoch||owner!==ownerKey()||google!==trashAccount()||!canRead())return;
-  const seen=new Set();trashState.items=(append?[...trashState.items,...r.files]:r.files).filter(x=>!seen.has(x.id)&&seen.add(x.id));trashState.next=r.next;trashState.loaded=true;status(p,trashState.items.length+' élément(s)'+(r.next?' · autres éléments disponibles':''));
- }catch(e){if(epoch===trashEpoch&&owner===ownerKey()&&google===trashAccount())status(p,e.message,true);}
- finally{if(epoch===trashEpoch){trashState.loading=false;renderTrash();}}
-}
-function renderTrash(){
- const p=$('#'+pageByRoute.trash),list=$('[data-trash-list]',p);if(!list)return;list.replaceChildren();
- $('[data-trash-refresh]',p).disabled=trashState.loading;$('[data-trash-more]',p).disabled=trashState.loading;$('[data-trash-more]',p).hidden=!trashState.next;
- const items=trashState.items.filter(x=>x.name.toLocaleLowerCase('fr').includes(trashState.query.toLocaleLowerCase('fr')));
- for(const item of items){const row=document.createElement('article');row.className='cdq-workspace-row cdq-trash-row-v2713';const kind=driveFileKindV2699({kind:item.folder?'folder':'file',mimeType:item.mimeType,nom:item.name});row.innerHTML='<div class="open">'+driveFileIconV2710(kind.key,kind.label)+'<span><strong>'+esc(item.name)+'</strong><small>'+esc(kind.label)+'</small></span></div><button type="button" data-trash-restore>Restaurer</button>';
-  const b=$('[data-trash-restore]',row);b.disabled=!canWrite()||!item.canRestore;b.onclick=async()=>{if(!canWrite())return;const epoch=trashEpoch,owner=ownerKey(),google=trashAccount();b.disabled=true;status(p,'Restauration…');try{await trashClient.restore(item.id);if(epoch!==trashEpoch||owner!==ownerKey()||google!==trashAccount()||!canRead())return;window.dispatchEvent(new CustomEvent('cdq:file-restored-v2746',{detail:{id:String(item.id),folder:item.folder===true,confirmed:true,owner:String(calibrationIdentity().email||'').trim().toLowerCase(),driveAccount:google}}));trashState.items=trashState.items.filter(x=>x.id!==item.id);driveCache.invalidate();renderTrash();status(p,'Élément restauré.');}catch(e){if(epoch===trashEpoch&&owner===ownerKey()&&google===trashAccount()){status(p,e.message,true);b.disabled=!canWrite()||!item.canRestore;}}};list.append(row);
- }
- if(!items.length)list.innerHTML='<section class="cdq-workspace-card"><h3>'+esc(trashState.loading?'Chargement…':trashState.query?'Aucun résultat':trashState.loaded?(trashState.next?'Aucun élément CDQ sur cette page':'Corbeille vide'):'Corbeille')+'</h3></section>';
+// Only the old selected-account operations are held. They must not be
+// replayed as fresh team deletions after changing providers.
+const retiredAccountAction = async () => {
+  throw Object.assign(Error('Suppression historique en attente de vérification dans CDQ Drive.'), {
+    code:'CDQ_DELETE_UNCONFIRMED'
+  });
+};
+window.cdqSelectedDriveActionsV2752 = Object.freeze({
+  account:()=>String(calibrationIdentity().email||'').trim().toLowerCase(),
+  authorize:retiredAccountAction, apply:retiredAccountAction
+});
+function openTrash() {
+  const p=page(pageByRoute.trash,'Corbeille');
+  p.hidden=false;
+  const container=$('.cdq-workspace-body',p);
+  container.replaceChildren();
+  const msg=document.createElement('p');
+  msg.setAttribute('role','status');
+  msg.setAttribute('data-workspace-status','');
+  msg.className='cdq-workspace-status';
+  container.append(msg);
+  if (!canRead()) {status(p,'Accès CDQ Drive requis.',true);return;}
+  msg.textContent='Dans CDQ Drive, sélectionnez « Corbeille » pour consulter ou restaurer vos éléments.';
+  const action=document.createElement('button');
+  action.type='button';
+  action.textContent='Ouvrir CDQ Drive';
+  action.onclick=()=>{
+    try {if (canRead()) window.CDQStorage.open();}
+    catch (e) {status(p,e.message,true);}
+  };
+  container.append(action);
 }
 function driveCacheKey(mode,id){return ownerKey()+'|'+mode+'|'+id;}
 function openDrive(mode, fromNavigation=false){
@@ -394,9 +390,8 @@ function renderDriveRows(p){
   for(const item of items){const row=document.createElement('article');row.className='cdq-workspace-row';const kind=driveFileKindV2699(item);row.dataset.driveKind=kind.key;row.innerHTML='<button type="button" class="open">'+driveFileIconV2710(kind.key,kind.label)+'<span><strong>'+esc(item.nom)+'</strong><small>'+esc(item.path||kind.label)+'</small></span></button><button type="button" class="pin" aria-label="'+esc(item.favori?'Retirer des favoris':'Ajouter aux favoris')+'" aria-pressed="'+!!item.favori+'">'+(item.favori?'★':'☆')+'</button>';
     if(item.kind==='folder')$('.open',row).onpointerenter=()=>driveCache.request(item.id).catch(()=>{});
     $('.open',row).onclick=async()=>{if(item.kind==='folder'){driveState.mode='drive';active='dossier';document.documentElement.dataset.cdqWorkspace=active;syncNav();await loadDrive(false,item.id);}else try{if(item.inClientTree===false){
-      const url=new URL('https://drive.google.com/open');url.searchParams.set('id',item.id);url.searchParams.set('authuser',calibrationIdentity().email);
-      window.open(url.href,'_blank','noopener');
-    }else if(item.mimeType==='application/pdf')await window.cdqOpenPdfV2520?.(item.id,{nom:item.nom});else if(item.mimeType==='application/vnd.google-apps.spreadsheet')await window.cdqOpenSheetV2526?.(item.id);else window.open('https://drive.google.com/file/d/'+encodeURIComponent(item.id)+'/view','_blank','noopener');}catch(e){status(p,e.message,true);}};
+      window.CDQStorage.open('f',item.cdqNode||item.id);
+    }else if(item.mimeType==='application/pdf')await window.cdqOpenPdfV2520?.(item.id,{nom:item.nom});else if(item.mimeType==='application/vnd.google-apps.spreadsheet')await window.cdqOpenSheetV2526?.(item.cdqNode||item.id);else window.CDQStorage.open('f',item.cdqNode||item.id);}catch(e){status(p,e.message,true);}};
     const pin=$('.pin',row);pin.onclick=async()=>{pin.disabled=true;try{const r=await rpc('definirFavoriGeneralCDQV2521',item.id,!item.favori);item.favori=r.favori;driveCache.invalidate();if(driveState.mode==='favorites')driveState.items=driveState.items.filter(x=>x.id!==item.id||item.favori);if(!p.hidden)renderDriveRows(p);}catch(e){status(p,e.message,true);}finally{pin.disabled=false;}};
     row.dataset.fileName=item.nom;if(item.inClientTree!==false)installDriveActionsV2699(row,item,{favorite:()=>pin.click(),rpc,canWrite});list.append(row);
   }
@@ -452,7 +447,7 @@ function adoptPages(){
   const p=$('#'+pageByRoute[active]);if(p&&(p instanceof HTMLDialogElement?!p.open:p.hidden||active==='settings'&&getComputedStyle(p).display==='none')){active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
 }
 function restoreDossierControls(){const host=document.querySelector('.desktop-main')||document.body;for(const name of ['selectionBar','filesContainer','sendArea','message']){const el=document.getElementById(name);if(el&&el.closest('#cdqDossierPageV2638'))host.append(el);}}
-function clearPrivate(){selectedDriveEpochV2752++;commercial.reset();trashEpoch++;trashClient.reset();trashState={owner:'',items:[],next:'',query:'',loading:false,loaded:false};document.getElementById(pageByRoute.trash)?.remove();pendingNavigation=null;homeAfterReader=false;homeReaderSource=null;driveEpoch++;opportunityEpoch++;driveCache.clear();opportunities=[];driveState={mode:'drive',id:GENERAL,lastDriveId:GENERAL,items:[],crumbs:[],token:'',query:'',loading:false};restoreDossierControls();for(const id of ['cdqDossierPageV2638','cdqDrivePageV2638','cdqOpportunitiesPageV2638'])$('#'+id)?.remove();hidePages();active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
+function clearPrivate(){commercial.reset();document.getElementById(pageByRoute.trash)?.remove();pendingNavigation=null;homeAfterReader=false;homeReaderSource=null;driveEpoch++;opportunityEpoch++;driveCache.clear();opportunities=[];driveState={mode:'drive',id:GENERAL,lastDriveId:GENERAL,items:[],crumbs:[],token:'',query:'',loading:false};restoreDossierControls();for(const id of ['cdqDossierPageV2638','cdqDrivePageV2638','cdqOpportunitiesPageV2638'])$('#'+id)?.remove();hidePages();active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
 const workspaceChromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#selectionBar,#sendArea,#message';
 const workspacePagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay';
 const workspaceHeadingsV2724='.cdq-im-top,.cdq-workspace-head,.cdq-invoice-title,.cdq-cal-head,.deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 header';

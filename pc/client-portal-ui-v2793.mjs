@@ -27,12 +27,7 @@ function button(label,handler,cssClass=''){
  const b=document.createElement('button');b.type='button';b.textContent=label;
  if(cssClass)b.className=cssClass;b.onclick=handler;return b;
 }
-function safeUrl(raw){
- const u=new URL(raw);
- if(u.protocol!=='https:'||!u.hostname.endsWith('.workers.dev')||u.pathname!=='/client/'||
- !/^#[a-f0-9]{32}\.[a-f0-9]{64}$/.test(u.hash))throw Error('Le lien client retourné est invalide.');
- return u;
-}
+function safeUrl(raw){return window.CDQStorage.clientUrl(raw);}
 async function open(){
  const openedAt=performance.now();
  close();const stamp=epoch,id=client(),owner=identity().email;

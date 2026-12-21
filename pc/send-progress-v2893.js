@@ -14,8 +14,8 @@
     const outcome=completed?'completed':['cancelled','closed'].includes(result.status)?result.status:rejected||result.status==='blocked'?'blocked':'running';
     const actions=result.actionsV2866,modern=!!actions&&typeof actions.publish==='boolean'&&typeof actions.email==='boolean';
     const publish=modern?actions.publish:true,email=modern?actions.email:true;
-    const provider=result.mailProvider||result.provider||(result.mailMode==='microsoft-server-oauth-v1'?'microsoft':'gmail');
-    const service=provider==='microsoft'?'Microsoft':provider==='gmail'?'Gmail':'le service d’envoi';
+    const provider=result.mailProvider||result.provider||(result.mailMode==='cloudflare-email-v1'?'cloudflare':result.mailMode==='microsoft-server-oauth-v1'?'microsoft':result.mailMode==='gmail-server-oauth-v2'?'gmail':'');
+    const service=provider==='cloudflare'?'Cloudflare':provider==='microsoft'?'Microsoft':provider==='gmail'?'Gmail':'le service d’envoi';
     const units=total+(modern?1:0)+(publish?1:0)+(email?1:0);
     const confirmed=prepared+(modern&&result.archiveDone===true?1:0)+(publish&&result.portalDone===true&&(!modern||result.visitDone===true)?1:0)+(email&&result.mailSent===true&&!rejected?1:0);
     const globalPercent=completed?100:known&&units>0?Math.min(99,Math.floor(100*confirmed/units)):null;

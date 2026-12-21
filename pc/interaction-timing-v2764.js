@@ -5,7 +5,14 @@ function createInteractionTimingV2764({now=()=>performance.now(),persist=()=>{}}
   function save(){try{persist(rows.map(row=>({...row,phases:row.phases.slice()})));}catch{}}
   function start(kind){if(active.has(kind))finish(kind,'replaced');const row={sequence:++sequence,kind,started:now(),phases:[]};active.set(kind,row);return row.sequence;}
   function phase(kind,name){const row=active.get(kind);if(row&&row.phases.length<32)row.phases.push({phase:name,elapsedMs:Math.round(now()-row.started)});}
-  function finish(kind,status='ready'){const row=active.get(kind);if(!row)return;active.delete(kind);rows.push({sequence:row.sequence,kind,status,elapsedMs:Math.round(now()-row.started),phases:row.phases});if(rows.length>30)rows.shift();save();}
+  function finish(kind,status='ready'){const row=active.get(kind);if(!row)return;active.delete(kind);rows.push({sequence:row.sequence,kind,status,elapsedMs:Math.round(now()-row.started),phases:row.phases});if(rows.length>30)rows.shift();save();
+    try {
+      if (kind==='client'||kind==='pdf')
+        window.cdqPerf?.measure(kind==='client'?'list':'pdfOpen',
+          rows[rows.length-1].elapsedMs,'total',
+          status==='ready'?'ok':status==='failed'?'error':'cancel');
+    } catch {}
+  }
   return {start,phase,finish,active:kind=>active.has(kind),snapshot:()=>({schema:'cdq-interaction-timing-v2764',clock:'performance.now',cacheState:'not-certified-cold',journeyIncludesSelectionTime:true,completed:rows.map(x=>({...x,phases:x.phases.slice()})),pending:[...active.values()].map(x=>({kind:x.kind,elapsedMs:Math.round(now()-x.started),phases:x.phases.slice()}))})};
 }
 if(typeof window==='undefined')return;

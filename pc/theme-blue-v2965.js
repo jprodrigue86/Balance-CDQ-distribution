@@ -207,7 +207,7 @@
 
   window.cdqHdAssetV2963 = function (key, theme = 'metal-music') {
     key = canonical(key);
-    return theme === 'metal-music' && allowed.has(key) ? source(key) : '';
+    return key === 'pdf' || (theme === 'metal-music' && allowed.has(key)) ? source(key) : '';
   };
   // Keep native icon pixels/aspect ratios; contain them in the existing square.
   window.cdqHdGeometryV2964 = function () { return [0, 0, 512]; };
@@ -292,7 +292,7 @@
     keyboard:contour('M4 15h56v35H4z')+detail('M11 23h3m5 0h3m5 0h3m5 0h3m5 0h3m5 0h2M12 31h4m5 0h4m5 0h4m5 0h4m5 0h4M19 42h26'),
     help:'<circle cx="32" cy="32" r="25"/>'+detail('M24 24a9 9 0 1 1 13 8c-5 3-5 5-5 9m0 5v2'),
     loading:contour('M32 5a27 27 0 1 1-20 9l5 5a20 20 0 1 0 15-7z'),error:contour('M32 5 60 56H4z')+detail('M32 21v17m0 6v3'),
-    pdf:page('PDF'),sheet:page('XLS'),doc:page('DOC'),slides:page('PPT'),file:page(''),
+    pdf:'<image href="./assets/theme-blue-2965/pdf.webp" width="64" height="64"/>',sheet:page('XLS'),doc:page('DOC'),slides:page('PPT'),file:page(''),
     share:contour('m14 33 31-18 4 6-28 15 28 12-3 7-33-15z')+'<circle cx="11" cy="33" r="7"/><circle cx="48" cy="15" r="8"/><circle cx="48" cy="49" r="8"/>'
   };
   const colors={home:'#49aaff',folder:'#e5b740',newfolder:'#e5b740',calibration:'#50ddce',calcul:'#ffa246',catalogue:'#a9c9e3',invoices:'#f6c251',opportunities:'#63d791',deadline:'#f19370',trash:'#e4696d',portal:'#9e88df',list:'#77c8dd',report:'#5f9fe8',diagnostic:'#6fcbdc',users:'#b498e2','zoom-in':'#72b6da','zoom-out':'#72b6da',gallery:'#6ec9a6',undo:'#78b7dc',redo:'#78b7dc',previous:'#78b7dc',next:'#78b7dc',keyboard:'#9eb2ca',help:'#79badc',pdf:'#e77478',sheet:'#83c991',doc:'#79a9e7',slides:'#e7ac68',file:'#adc0ce',error:'#ee765a',loading:'#70a7d3',share:'#68c7b0'};
