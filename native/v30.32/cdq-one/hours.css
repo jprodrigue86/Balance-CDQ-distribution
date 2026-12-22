@@ -1,0 +1,36 @@
+/* CDQ One • visite et feuille hebdomadaire */
+.hr-columns { align-items: start; }
+.hr-twin, .hr-kpis, .hr-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.hr-twin > *, .hr-columns > *, .hr-fields, .hr-people { min-width: 0; }
+.hr-tabs, .hr-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.hr-tabs .btn { min-width: 0; height: auto; line-height: 1.2; white-space: normal; }
+.hr-kpis > div { display: grid; align-content: center; gap: .24rem; background: linear-gradient(120deg,#071427,#07203b); border: 1px solid #153f86; padding: 12px; border-radius: 12px; }
+.hr-kpis b, .hr-week b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.hr-kpis b { font-size: clamp(.99rem,2.25vw,1.55rem); }
+.hr-kpis span, .hr-note { font-size: .9rem; line-height: 1.45; }
+.hr-kpis span { color: var(--muted); }
+.hr-note, .hr-record { overflow-wrap: anywhere; }
+.hr-fields :is(input,textarea,select) { min-width: 0; min-height: 44px; }
+.hr-fields details { border-block: 1px solid #153f86; }
+.hr-fields details[open] { padding-bottom: 12px; }
+.hr-people { border: 1px solid #153f86; border-radius: 10px; margin: 0; padding: 5px 12px; }
+.hr-people label { display: flex; min-height: 44px; gap: 12px; align-items: center; overflow-wrap: anywhere; }
+.hr-people input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; accent-color: #267cff; }
+.hr-record { display: grid; gap: 5px; }
+.hr-record + .hr-record, .hr-week > * + * { border-top: 1px solid #153f86; }
+.hr-record + .hr-record { padding-top: 12px; }
+.hr-record > .btn { justify-self: start; }
+.hr-fields summary, .hr-week summary, .hr-day { min-height: 46px; display: flex; gap: 8px; align-items: center; }
+.hr-fields summary, .hr-week summary { cursor: pointer; font-weight: 600; }
+.hr-week b, .hr-day span { margin-left: auto; white-space: nowrap; }
+.hr-week summary::before, .hr-fields summary::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; color: var(--accent); border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); margin-inline: 2px; }
+.hr-week details[open] summary::before, .hr-fields details[open] summary::before { transform: rotate(135deg); }
+.hr-week .hr-record { margin: 0 0 12px 14px; }
+.hr-bank output { display: block; margin-top: 10px; }
+@media (max-width: 580px) {
+  .hr-tabs { gap: 6px; }
+  .hr-tabs .btn { flex-flow: column nowrap; gap: 5px; padding: 7px 4px; font-size: .86rem; }
+  .hr-kpis { gap: 5px; }
+  .hr-kpis > div { padding: 9px 6px; }
+  .hr-kpis span { font-size: .77rem; }
+}

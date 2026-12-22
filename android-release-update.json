@@ -1,43 +1,41 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.31/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.32/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "383387cd76eca230196084b7fe3d5e4cc9982f4efc75c7f78713e6b82ae485c9",
-    "version": "30.30"
+    "productSha256": "b812330c4c813e00c4c5508ed4f92e0b060926569880866bdca3780424e650a1",
+    "version": "30.31"
   },
-  "buildRunId": 50957068750,
-  "bytes": 144458329,
+  "buildRunId": 51007167266,
+  "bytes": 146891102,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Essais connectés Android et Windows et restauration de sauvegarde à confirmer.",
-    "Vérifier la sauvegarde et la réouverture dans un dossier d’essai avant de saisir un rapport réel."
+    "Reste à vérifier : drive",
+    "Reste à vérifier : restauration"
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1274,
-    "manifestSha256": "5ccc58f0298ca5bc982048485a984a9c52104242d384bafe391fb5db36cbd9e4",
-    "path": "native/v30.31/",
+    "files": 1271,
+    "manifestSha256": "04f331844ef0a2c9a0e6602e5924fd28dcb655f54128d005bc70fa5bb9284b6c",
+    "path": "native/v30.32/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "ce69589bda85516a8a95db355d9c31b72706a7e5",
+  "publicationCommit": "f1e5f3f8b1e2d2a11fdfee91383f59e10e42574b",
   "releaseValidation": {
     "criteria": [
-      "Échéances, rendez-vous, navigation et bannières vérifiés dans Chromium sur quatre formats avec des profils simulés.",
-      "Comparaison des fonctions Factures et des modèles de rapports.",
-      "Exception de publication limitée à la 30.31."
+      "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "d4474292e1c1bc0fa201b620acdc28e89a7e3ca6dd705db0547064dbea98ca7f",
+    "ownerDecisionSha256": "e0ec718adf0b02753f7a9788facc20c144c9b459842858a49f9800f3469c19c0",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Terrain 30.31 · Rendez-vous dans Échéance, mode actif et navigation unifiée."
+    "CDQ Terrain et Bureau 30.32"
   ],
-  "sha256": "b812330c4c813e00c4c5508ed4f92e0b060926569880866bdca3780424e650a1",
+  "sha256": "3d62ce092f4324b5d7547af84cf5a501c2b649dbcd498fdf25a812f90e17340b",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "6e67398a09f04164fdb7bdd82003034011f1bef2",
-  "versionCode": 3031,
-  "versionName": "30.31"
+  "sourceCommit": "97da9757b81ed75c9a4b8bcb9f3c1e6903db5863",
+  "versionCode": 3032,
+  "versionName": "30.32"
 }

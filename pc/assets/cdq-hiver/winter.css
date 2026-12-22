@@ -243,3 +243,12 @@
   11%,86%{opacity:.74}
   100%{transform:translate3d(var(--drift),calc(100dvh + 9px),0)}
 }
+
+/* === Bannière Noël v6 (vidéo) — ajout 2026-12-21 ===
+   En mode vidéo (html[data-cdq-banner-video]), le fond lac des anciennes
+   bannières (lake-pc.webp / lake-android.webp) et tout acteur dessiné sont
+   neutralisés : la vidéo est le SEUL actif de bannière. Aucune superposition. */
+html[data-cdq-banner-video] :is(.cdq-pc-season-scene,#appHeader[data-scene-mounted]>.cdq-landscape-3000){background-image:none!important}
+html[data-cdq-banner-video] .cdq-landscape-3000>:is(.cdq-scenic-actor,.cdq-scene-aurora,.cdq-scene-smoke,.cdq-scene-lamp,.cdq-official-logo-3000){display:none!important}
+.cdq-winter-view.cdq-winter-video-mode{background:none!important}
+.cdq-winter-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#052752}

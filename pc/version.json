@@ -1,40 +1,39 @@
 {
   "authenticatedDriveTested": false,
-  "basePublicCommit": "d9445aba0ea1dfe8886479a476d2d96b6cab2603",
-  "build": "30.31-pc-production",
-  "buildRunId": 50957068750,
+  "basePublicCommit": "63a381bf673666e97f554630c281a1348588b03d",
+  "build": "30.32-pc-production",
+  "buildRunId": 51007167266,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
   "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
   "externalConnections": true,
-  "files": 1223,
+  "files": 1220,
   "launcherEnabled": true,
   "pcOrigin": "https://jprodrigue86.github.io",
   "pendingAcceptanceChecks": [
-    "Essais connectés Android et Windows et restauration de sauvegarde à confirmer.",
-    "Vérifier la sauvegarde et la réouverture dans un dossier d’essai avant de saisir un rapport réel."
+    "Reste à vérifier : drive",
+    "Reste à vérifier : restauration"
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "2ee494c5f265b0bab58216a98647bcb912cbb916abd47311b76983fe2fb748be",
-    "version": "30.30"
+    "release": "1edf77bf8a7c90d1c629341b1a4648cffb227559523ad34d5339ed29ad98cc0a",
+    "version": "30.31"
   },
+  "publicationCommit": "f1e5f3f8b1e2d2a11fdfee91383f59e10e42574b",
   "published": true,
-  "release": "1edf77bf8a7c90d1c629341b1a4648cffb227559523ad34d5339ed29ad98cc0a",
+  "release": "ba3ff12ab1e1a2e4588098c749c666e2988787909a177072f6f15578061aee6f",
   "releaseValidation": {
     "criteria": [
-      "Échéances, rendez-vous, navigation et bannières vérifiés dans Chromium sur quatre formats avec des profils simulés.",
-      "Comparaison des fonctions Factures et des modèles de rapports.",
-      "Exception de publication limitée à la 30.31."
+      "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "d4474292e1c1bc0fa201b620acdc28e89a7e3ca6dd705db0547064dbea98ca7f",
+    "ownerDecisionSha256": "e0ec718adf0b02753f7a9788facc20c144c9b459842858a49f9800f3469c19c0",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "6e67398a09f04164fdb7bdd82003034011f1bef2",
+  "sourceCommit": "97da9757b81ed75c9a4b8bcb9f3c1e6903db5863",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.31",
-  "versionCode": 3031
+  "version": "30.32",
+  "versionCode": 3032
 }

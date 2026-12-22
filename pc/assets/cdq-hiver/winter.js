@@ -30,6 +30,7 @@
     if(!stage) return;
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w || !h) return;
+    if(stage.classList.contains('cdq-winter-video-mode')){stage.dataset.format=mobile?'mobile':'large';return;}
     // Les deux rives ont leur proportion d'origine. Seule la partie centrale,
     // ciel et lac, s'adapte au format. Pas de rognage du chalet ou du bonhomme.
     const portrait = mobile || w/h<5.7;
@@ -74,7 +75,7 @@
         const old=saved.find(([key])=>key===a.animationName);
         if(old && old[1]!=null) a.currentTime=old[1];
       }
-      if(!stop) stop=window.cdqWinterMotion(stage,{base,mobile:mobile || undefined});
+      if(!stop && !stage.classList.contains('cdq-winter-video-mode')) stop=window.cdqWinterMotion(stage,{base,mobile:mobile || undefined});
     }
     const dialog=host?.closest('dialog[open]');
     const parent=dialog||document.body;
@@ -108,13 +109,21 @@
       cancelAnimationFrame(token);pending=false;
       changes.disconnect();visible.disconnect();sizes.disconnect();stageSize.disconnect();observed.clear();
       stop?.();stage.remove();snow.remove();stage=snow=stop=null;
+      delete root.dataset.cdqBannerVideo;
       return;
     }
+    // Bannière Noël v6 (2026-12-21) : la vidéo remplace ENTIÈREMENT la scène en
+    // couches (rives/lac, lumières, reflet, étoile, canevas motion). Un seul
+    // actif de bannière, aucune superposition. Voir winter.css, bloc v6.
     stage=make(null,'cdq-winter-view');
-    for(let i=0;i<3;i++)make(stage,'cdq-shore');
-    make(stage,'cdq-lights');
-    make(stage,'cdq-reflection');
-    make(stage,'cdq-star');
+    stage.classList.add('cdq-winter-video-mode');
+    root.dataset.cdqBannerVideo='v6';
+    const video=document.createElement('video');
+    video.className='cdq-winter-video';
+    video.src=base+(mobile?'banner-noel-android.mp4':'banner-noel-pc.mp4');
+    video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload='auto';
+    video.setAttribute('aria-hidden','true');
+    stage.append(video);
     stageSize.observe(stage);
     snow=make(document.body,'cdq-fine-snow');
     changes.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','data-scene-mounted']});
