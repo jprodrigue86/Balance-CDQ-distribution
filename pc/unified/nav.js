@@ -14,8 +14,6 @@
     ['clients', 'Clients', 'users', 'Clients des bons'],
     ['drive', 'Docs bons', 'folder', 'Dossiers des bons'],
     ['catalog', 'Pièces', 'catalogue', 'Pièces et services'],
-    ['due', 'Éch. équipe', 'deadline', 'Échéances de l’équipe'],
-    ['calc', 'Conversion', 'calcul', 'Conversion et GRADS'],
     ['quotes', 'Soumissions', 'price'],
     ['expenses', 'Dépenses', 'invoices', 'Reçus de dépenses'],
     ['alerts', 'Avis', 'etiquette'],

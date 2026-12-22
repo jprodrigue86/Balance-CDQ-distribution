@@ -1,8 +1,8 @@
 {
   "authenticatedDriveTested": false,
-  "basePublicCommit": "58b88f3c118a743376dafa74e764f66f0ca969e7",
-  "build": "30.30-pc-production",
-  "buildRunId": 50950284355,
+  "basePublicCommit": "d9445aba0ea1dfe8886479a476d2d96b6cab2603",
+  "build": "30.31-pc-production",
+  "buildRunId": 50957068750,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -17,24 +17,24 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a",
-    "version": "30.29"
+    "release": "2ee494c5f265b0bab58216a98647bcb912cbb916abd47311b76983fe2fb748be",
+    "version": "30.30"
   },
   "published": true,
-  "release": "2ee494c5f265b0bab58216a98647bcb912cbb916abd47311b76983fe2fb748be",
+  "release": "1edf77bf8a7c90d1c629341b1a4648cffb227559523ad34d5339ed29ad98cc0a",
   "releaseValidation": {
     "criteria": [
-      "Bannière, givre, couleurs et navigation vérifiés dans Chromium sur 19 pages et quatre formats avec des profils simulés.",
+      "Échéances, rendez-vous, navigation et bannières vérifiés dans Chromium sur quatre formats avec des profils simulés.",
       "Comparaison des fonctions Factures et des modèles de rapports.",
-      "Exception de publication limitée à la 30.30."
+      "Exception de publication limitée à la 30.31."
     ],
-    "ownerDecisionSha256": "7899e9c8f7cca08f660f25ddcabb4e1afd333e3a9424cb5f48daacd47977f564",
+    "ownerDecisionSha256": "d4474292e1c1bc0fa201b620acdc28e89a7e3ca6dd705db0547064dbea98ca7f",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "fb330b1a99fd9a3c31acc0eccce075583b53535b",
+  "sourceCommit": "6e67398a09f04164fdb7bdd82003034011f1bef2",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.30",
-  "versionCode": 3030
+  "version": "30.31",
+  "versionCode": 3031
 }

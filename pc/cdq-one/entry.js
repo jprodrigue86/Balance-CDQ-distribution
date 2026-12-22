@@ -622,6 +622,7 @@ async function save(label='Mise à jour',options={}){
   const next=copy(options.replace||data)
   next.revision=revision+1
   next.audit.unshift({id:uid('e'),by:user.name,at:new Date().toISOString(),label})
+  if(options.retiredAppointment) next.audit[0].retiredAppointment=options.retiredAppointment
   validateSize(next)
   if(One.team.active && (options.replace||options.remote)) throw Error('Un dossier partagé ne peut pas être remplacé par un import.')
   if(One.team.active)return await saveTeam(next)
@@ -702,7 +703,7 @@ let last=''
 function render(navigate=false){
  if(!data||crash)return
  const p=current()
- if(['calibration','settings','more'].includes(p.name)){
+ if(['calibration','settings','more','due','calc'].includes(p.name)){
    history.replaceState(null,'',last||hash(home()));action(p.name);return
  }
  const def=routes.get(p.name)
@@ -3199,7 +3200,8 @@ globalThis.CDQPrices = Object.freeze([]);
     box.scrollIntoView({block:'nearest'});
   };
   function input(name, label, value = '', type = 'text', extra = '') {
-    const text = type === 'textarea' ? '<textarea name="' + name + '" maxlength="2000" ' + extra + '>' + esc(value || '') + '</textarea>' :
+    const text = type === 'textarea' ? '<textarea name="' + name + '" maxlength="' +
+      (name === 'description' ? Math.max(2000,(value || '').length) : 2000) + '" ' + extra + '>' + esc(value || '') + '</textarea>' :
       '<input name="' + name + '" type="' + type + '" value="' + esc(value || '') + '" maxlength="180" ' + extra + '>';
     return '<label class="pl-label">' + label + text + '</label>';
   }
@@ -3480,7 +3482,8 @@ globalThis.CDQPrices = Object.freeze([]);
       else {
         let i = assigned(o).length, number;
         do { number = 'AP-' + o.number.replace(/^BT-/, '') + '-' + letter(i++); }
-        while (db().visits.some(v => v.number === number));
+        while (db().visits.some(v => v.number === number) ||
+          db().audit.some(e => e.retiredAppointment === number));
         v = {...spec,id:uid('ap'),number,orderId:o.id};
         db().visits.push(v);
       }
@@ -3532,6 +3535,60 @@ globalThis.CDQPrices = Object.freeze([]);
     go('order',{order:o.id,visit:v.id});
     toast('Suite rattachée à la visite.');
   });
+
+  function canUnplan(o,v) {
+    if (!o || !v || !office() || !canSee(o.id) || o.kind !== 'calibration' ||
+        o.id !== v.orderId || !movable(o,v) || v.startedAt || v.completedAt ||
+        v.done || v.signed || v.status && !['open','planned','scheduled'].includes(v.status)) return false;
+    try {
+      const [start,end] = span(v);
+      if (!(start * 60000 > Date.now() && end > start)) return false;
+    } catch { return false; }
+    // In addition to the editor's locks, protect follow-up references,
+    // documents covering multiple visits and related expense submissions.
+    return !['daySheets','hours','trips','lines','billingLines','attachments','reports',
+      'quotes','invoices','expenses','feedback','stock','hourApprovals'].some(k =>
+      (db()[k] || []).some(r => r.visitId === v.id || r.followVisitId === v.id ||
+        r.visitIds?.includes(v.id) || r.lines?.some(l => l.visitId === v.id) ||
+        (r.orderId === o.id && !r.visitId && !r.visitIds?.length)));
+  }
+  act('plUnplan',async el => {
+    const form = el.closest('#plAppointment');
+    const p = O.current().params, o = order(p.order), v = visit(p.visit);
+    const current = () => form && stillCurrent(form) && O.current().name === 'appointment' &&
+      O.current().params.order === o?.id && O.current().params.visit === v?.id &&
+      el.dataset.visit === v?.id && form.dataset.visit === v?.id && !p.sheet &&
+      order(p.order) === o && visit(p.visit) === v && canUnplan(o,v) &&
+      !['blocked','conflict','denied'].includes(O.team.status());
+    const stale = () => toast('Vérifie la synchronisation et rouvre ce rendez-vous.','error');
+    if (!current()) return stale();
+    if (form.querySelector('[data-team-edit],[data-dirty]'))
+      return issue(form,'Enregistre tes modifications ou rouvre le rendez-vous avant de l’annuler.');
+    const number = num(o,v), last = assigned(o).length === 1;
+    const slot = a => join([short(a.date,{year:'numeric'}),range(a)]);
+    const previous = v.planningHistory || [];
+    const instructions = [...previous,v].filter(a => a.note?.trim())
+      .map(a => 'Consignes archivées du ' + slot(a) + ' (rendez-vous annulé)\n' + a.note);
+    // No client, employee, instructions or internal identifier in the audit label.
+    const label = join(['Rendez-vous annulé',o.number,number,slot(v),
+      previous.length && 'Plages précédentes : ' + previous.map(slot).join(' / ')]);
+    const detail = join([o.number,nameOf(o),slot(v),teamNames(v)]) + '. ' +
+      (last ? 'Le bon restera ouvert dans « À planifier ».' : 'Les autres rendez-vous du bon seront conservés.') +
+      (instructions.length ? ' Les consignes seront conservées dans les détails du bon.' : '') +
+      ' L’équipe assignée recevra un avis après synchronisation.';
+    const original = JSON.stringify(v);
+    if (!await confirmAsk('Retirer ce rendez-vous de l’horaire ?',detail)) return;
+    if (!current() || JSON.stringify(v) !== original || form.querySelector('[data-team-edit],[data-dirty]')) return stale();
+    const recipients = unique(v.userIds);
+    if (instructions.length) o.description = [o.description,...instructions].filter(Boolean).join('\n\n');
+    db().visits.splice(db().visits.indexOf(v),1);
+    // An unassigned technician can lose access to this order. Address their
+    // notice to the calendar date, without a stale link or client details.
+    if (recipients.length) notify('Rendez-vous d’étalonnage annulé · ' + slot(v),'plan',{date:v.date},recipients);
+    await save(label,{retiredAppointment:number});
+    go('plan',{date:v.date,order:o.id});
+    toast(last ? 'Rendez-vous annulé. Bon à planifier.' : 'Rendez-vous annulé. Les autres visites sont conservées.');
+  });
   route('appointment','Rendez-vous','deadline',p => {
     const o = order(p.order), v = visit(p.visit), sheet = sheetFor(p);
     if (!o || !canSee(o.id) || (p.visit && (!v || v.orderId !== o.id))) return backTo('Rendez-vous inaccessible.');
@@ -3553,6 +3610,7 @@ globalThis.CDQPrices = Object.freeze([]);
             soft('Modifié par ' + person(a.by) + ' le ' + O.fmtDate(a.at)) + '</div>')) + '</details>' : '') +
         soft('Un avis sera ajouté dans CDQ One pour chaque personne concernée.') + errorBox +
         commit(v ? 'Confirmer la modification' : 'Planifier','plSaveAppointment') +
+        (canUnplan(o,v) ? button('Annuler ce rendez-vous','plUnplan',{visit:v.id},'danger','cancel') : '') +
         link('Retour à l’horaire','plan',{date:validDate(p.date) ? p.date : v?.date || today()},'ghost','back')) + '</div></form>';
   });
   act('plSaveAppointment',async el => {
@@ -5280,57 +5338,9 @@ globalThis.CDQPrices = Object.freeze([]);
     `<option value="${esc(id)}"${value===id?' selected':''}>${esc(t)}</option>`).join('')}</select>`);
   const val=(root,key)=>root.querySelector('[name="'+key+'"]')?.value.trim()||'';
   const day=d=>/^(?:19|20|21)\d\d-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
-  const mass={mg:0.000001,g:0.001,kg:1,t:1000,lb:0.45359237,oz:0.028349523125};
-  const units=Object.keys(mass).map(u=>[u,u]);
   const decimal=s=>/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(s)?Number(s.replace(',','.')):NaN;
-  const show=n=>new Intl.NumberFormat('fr-CA',{maximumSignificantDigits:12}).format(n);
   const numeric=(label,key,value)=>input(label,key,value,'text','inputmode="decimal" maxlength="16"');
   const pair=(a,b)=>`<div class="ex-pair">${a}${b}</div>`;
-  function updateCalc(root) {
-    const get=k=>val(root,k);
-    const cap=decimal(get('capacity')), div=decimal(get('division'));
-    const grads=cap/div;
-    const ok=Number.isFinite(grads) && cap>0 && div>0 && grads>=1 && grads<=Number.MAX_SAFE_INTEGER;
-    const exact=ok && Math.abs(grads-Math.round(grads))<=Number.EPSILON*grads*2;
-    const value=decimal(get('mass'));
-    const converted=value*mass[get('from')]/mass[get('to')];
-    root.querySelector('#ex-grads').textContent=ok ?
-      show(exact?Math.round(grads):grads)+(grads===1?' division':' divisions'):'—';
-    root.querySelector('#ex-precision').textContent=!ok?'Entrez deux valeurs positives. La division ne peut pas dépasser la capacité.':
-      exact?show(cap)+' '+get('unit')+' ÷ '+show(div)+' '+get('unit'):'Le nombre de divisions n’est pas entier. Vérifiez la capacité et la division.';
-    root.querySelector('#ex-convert').textContent=Number.isFinite(converted)?show(converted)+' '+get('to'):'Entrez une masse valide.';
-  }
-  route('calc','Calcul et conversion','calcul',()=>{
-    after(()=>{
-      const root=document.querySelector('#ex-calc');
-      if (!root) return;
-      const calc=()=>updateCalc(root);
-      root.addEventListener('input',calc);
-      root.addEventListener('change',calc);
-      calc();
-    });
-    return '<div id="ex-calc">'+cols(
-      card(title('Divisions et GRADS')+select('Unité commune','unit',units,'kg')+
-        pair(numeric('Capacité','capacity','2000'),numeric('Division','division','0,5'))+
-        '<output aria-live="polite" id="ex-grads"></output><p class="muted" id="ex-precision"></p>'+
-        button('Réinitialiser les divisions','exReset',{},'','refresh')),
-      card(title('Conversion de masse')+numeric('Masse','mass','100')+
-        pair(select('De','from',units,'kg'),select('Vers','to',units,'lb'))+
-        '<output aria-live="polite" id="ex-convert"></output>'+hint('1 lb = 0,45359237 kg')+
-        button('Inverser les unités','exSwap',{},'','refresh')))+ '</div>';
-  });
-  act('exSwap',el=>{
-    const root=el.closest('#ex-calc');
-    const a=root.querySelector('[name="from"]'),b=root.querySelector('[name="to"]');
-    [a.value,b.value]=[b.value,a.value];
-    updateCalc(root);
-  });
-  act('exReset',el=>{
-    const root=el.closest('#ex-calc');
-    for (const [key,value] of [['capacity','2000'],['division','0,5'],['unit','kg']]) root.querySelector(`[name="${key}"]`).value=value;
-    updateCalc(root);
-  });
-
   const categories=['Essence','Repas','Hébergement','Stationnement','Matériel','Autre'];
   const lists=type=>db()[type]||[];
   const visible=r=>office() || r.userId===who().id;
@@ -5483,71 +5493,17 @@ globalThis.CDQPrices = Object.freeze([]);
   });
 
 
-  // Aucune échéance déduite d'une date de rendez-vous.
-  function monthAfter(d,n) {
-    const y=Number(d.slice(0,4)),m=Number(d.slice(5,7))-1+n;
-    const last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
-    return new Date(Date.UTC(y,m,Math.min(Number(d.slice(8)),last))).toISOString().slice(0,10);
-  }
-  const periods=['Dépassé','1 mois ou moins','Entre 1 et 6 mois','6 mois et plus','À vérifier'];
-  function equipment() {
-    const records=new Map();
-    const d=today(), first=monthAfter(d,1), sixth=monthAfter(d,6);
-    for (const o of db().orders) {
-      if (!canSee(o.id)) continue;
-      const c=O.client(o.clientId), model=o.equipment?.trim()||'';
-      const key=JSON.stringify([c.id,fold(model)]);
-      const ref=(db().deadlines||[]).find(r=>r.key===key);
-      const due=ref?.date||'';
-      const group=!day(due)?4:due<d?0:due<=first?1:due<sixth?2:3;
-      const row={o,c,model,key,due,group};
-      if (!records.has(key)||records.get(key).o.created<=o.created) records.set(key,row);
-    }
-    return [...records.values()].sort((a,b)=>a.group-b.group||a.due.localeCompare(b.due)||a.c.name.localeCompare(b.c.name));
-  }
-  function dueRow(r,edit) {
-    const {o,c,due,model,group}=r;
-    const detail=esc(c.name)+(c.site?' · '+esc(c.site):'');
-    const badge=`<span class="badge ${['bad','warn','accent','good','muted'][group]}">${esc(due?fmtDate(due):'À vérifier')}</span>`;
-    const editor=edit && office() && model ?
-      `<div data-due class="stack">`+ input('Prochain étalonnage','next',due,'date')+
-      hint('Effacer la date pour replacer cet équipement dans « À vérifier ».')+
-      row(button('Enregistrer','exDue',{id:o.id},'primary','save')+link('Annuler','due',{},'','close'))+'</div>' :
-      row(link('Fiche client','client',{client:c.id},'small','users')+
-        link(o.number,'order',{order:o.id},'small','bon')+
-        link('Nouveau bon','newOrder',{client:c.id},'small','add')+
-        (office() && model?link('Échéance','due',{edit:o.id},'small','deadline'):''));
-    return card(title(detail,badge)+`<b>${esc(model||'Équipement à préciser sur le bon')}</b>`+editor);
-  }
-  route('due','Échéances','deadline',p=>{
-    const all=equipment(), active=periods[Number(p.group)]?Number(p.group):-1;
-    const filters=periods.map((text,i)=>link(text+' · '+all.filter(r=>r.group===i).length,'due',{group:String(i)},i===active?'small primary':'small')).join('');
-    const list=all.filter(r=>active<0||r.group===active).sort((a,b)=>Number(b.o.id===p.edit)-Number(a.o.id===p.edit));
-    function results(q) {
-      return list.filter(r=>fold([r.model,r.c.name,r.c.site,r.o.number].join(' ')).includes(fold(q))).map(r=>dueRow(r,p.edit===r.o.id)).join('')||card('Aucun équipement dans cette sélection.');
-    }
-    after(()=>{
-      const input=document.querySelector('#ex-search');
-      if (input) input.addEventListener('input',()=>document.querySelector('#ex-results').innerHTML=results(input.value));
-    });
-    return stack(card(title('Prochains étalonnages',link('Mes rendez-vous','plan',{},'small','deadline'))+
-      hint('Une ligne par compagnie et équipement saisi sur les bons accessibles. Le bureau confirme la date manuellement.')+
-      '<div class="ex-filter">'+link('Tous · '+all.length,'due',{},active===-1?'small primary':'small')+filters+'</div>'+
-      input('Rechercher une compagnie ou un équipement','query','','search','id="ex-search"'))+
-      `<div id="ex-results" class="grid2 ex-cols">${results('')}</div>`);
-  });
-  act('exDue',async el=>{
-    const row=equipment().find(r=>r.o.id===el.dataset.id);
-    check(office()&&row?.model,'Seul le bureau peut modifier la date d’un équipement identifié.');
-    const date=val(el.closest('[data-due]'),'next');
-    check(!date||day(date),'Vérifiez la date de l’échéance.');
-    const before=(db().deadlines||[]).find(r=>r.key===row.key);
-    const id=before?.id||uid('due');
-    db().deadlines=(db().deadlines||[]).filter(r=>r.id!==id).concat({id,key:row.key,date});
-    await save('Échéance · '+row.o.number+' · '+(date||'à vérifier'));
-    go('due');
-    O.toast('Échéance enregistrée.');
-  });
+
+  O.orderDate=o=>{
+    if(!o||!canSee(o.id))return '';
+    const model=o.equipment?.trim()||'';
+    const key=JSON.stringify([o.clientId,fold(model)]);
+    const history=db().deadlines;
+    const date=Array.isArray(history)&&history.find(r=>r?.key===key)?.date;
+    if(typeof date!=='string'||!day(date))return '';
+    return card('<span data-order-date>Ancienne date saisie au Bureau · '+esc(fmtDate(date))+'</span>'+
+      (model?hint(esc(model)):''));
+  };
 
 })();
 
@@ -5790,7 +5746,7 @@ globalThis.CDQPrices = Object.freeze([]);
       ['Catalogue et tarifs','catalog','price'], ['Nouvelle pièce ou service','newItem','add'],
       ['Inventaire','inventory','inventory'], ['Dépenses','expenses','invoices'],
       ['Opportunités','opportunities','opportunities'], ['Soumissions','quotes','price'],
-      ['Facturation','invoices','invoices'], ['Échéances','due','deadline']
+      ['Facturation','invoices','invoices'], ['Échéance','due','deadline']
     ]
     return '<section class="columns" style="margin-bottom:18px">' +
       '<div class="card stack" id="team-settings" data-author="'+esc(who().id)+'">' +
@@ -6083,7 +6039,7 @@ globalThis.CDQPrices = Object.freeze([]);
      (O.calibrations?.panel(o,v)||'')+
      sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Suivi requis':'Vérifier et signer','report','report')+
      (o.status==='open'?link(O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'primary','save'):''):
-     '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+
+     '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+O.orderDate(o)+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
    (vs.length?task('Rapport global','Toutes les visites','pdf','report',props):'')+
    task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+
@@ -6097,6 +6053,8 @@ globalThis.CDQPrices = Object.freeze([]);
  act('readNotice',async el=>{
   const n=notices().find(x=>x.id===el.dataset.id);if(!n)return
   if(!n.read.includes(who().id)){n.read.push(who().id);await save('Lecture d’un avis')}
+  if(n.page==='order'&&n.params.visit&&!visit(n.params.visit)&&canSee(n.params.order))
+   return go('order',{order:n.params.order})
   if(O.routes.has(n.page))go(n.page,n.params);else redraw()
  })
  route('audit','Journal local','history',()=>{
@@ -6275,6 +6233,55 @@ globalThis.CDQPrices = Object.freeze([]);
   const priority=()=>blocked()||!!window.cdqReaderWorkspaceV2767?.()?.clientId||
     window.cdqWorkspaceV2638?.active()||api.editing()||document.hidden;
   const guardPanel=()=>workspace?.document.querySelector('dialog[open],#team-locked');
+  // Keep the existing kg ↔ lb form and GRADS page exactly as supplied.
+  // Additional units reuse the same offline converter as the native page.
+  async function otherUnits(){
+    if(root.dataset.cdqWorkspace!=='calcul')return;
+    const card=document.getElementById('cdqCalculPanel-convert');
+    if(!card||card.querySelector('[data-cdq-other-units]'))return;
+    const {convertMass,massUnits}=await import(new URL('./weighing-calculations-v2638.mjs',document.baseURI).href);
+    if(!card.isConnected||card.querySelector('[data-cdq-other-units]'))return;
+    const box=document.createElement('details');
+    box.dataset.cdqOtherUnits='';
+    box.innerHTML='<summary>Autres unités de masse</summary><form><div class="cdq-workspace-grid">'+
+      '<label>Valeur<input name="amount" inputmode="decimal" required></label>'+
+      '<label>De<select name="from"></select></label><label>Vers<select name="to"></select></label></div>'+
+      '<div class="cdq-workspace-actions"><button type="button">Inverser</button><button>Convertir</button></div>'+
+      '<output class="cdq-workspace-result" aria-live="polite"></output></form>';
+    const form=box.querySelector('form'),out=form.querySelector('output');
+    const {amount,from,to}=form.elements;
+    const units=Object.keys(massUnits);
+    const fill=(field,choices,value)=>{
+      field.replaceChildren(...choices.map(u=>new Option(u,u)));
+      if(choices.includes(value))field.value=value;
+    };
+    fill(from,units,'g');
+    function targets(value){
+      // kg ↔ lb stays exclusively in the original form.
+      const standard=u=>u==='kg'||u==='lb';
+      fill(to,units.filter(u=>u!==from.value&&!(standard(u)&&standard(from.value))),value);
+    }
+    targets('kg');
+    from.onchange=()=>targets(to.value);
+    form.oninput=()=>{out.textContent=''};
+    const calculate=()=>{
+      try{
+        const n=convertMass(amount.value,from.value,to.value);
+        if(!Number.isFinite(n))throw Error('Entrez une masse valide.');
+        out.textContent=n.toLocaleString('fr-CA',{maximumSignificantDigits:12})+' '+to.value;
+      }catch(e){out.textContent=e.message}
+    };
+    form.onsubmit=e=>{e.preventDefault();calculate()};
+    form.querySelector('[type=button]').onclick=()=>{
+      const unit=from.value;
+      from.value=to.value;targets(unit);
+      if(amount.value)calculate();
+    };
+    card.append(box);
+  }
+  new MutationObserver(()=>otherUnits().catch(()=>{}))
+    .observe(root,{attributes:true,attributeFilter:['data-cdq-workspace']});
+  otherUnits().catch(()=>{});
   function finish(){
     if(!booting)return;
     booting=false;clearTimeout(deadline);resolveFirst();
@@ -6304,8 +6311,63 @@ globalThis.CDQPrices = Object.freeze([]);
     return !!(remote?.dirty||remote?.pending||remote?.reload||guardPanel()||
       w.document.querySelector('#plOrder,#plAppointment,[data-dirty]'));
   }
+  // This read-only projection only exists while the signed-in account has the
+  // original deadline screen open. Never hand its controller the team database.
+  function deadlineSchedule(){
+    const desk=document.getElementById('deadline-panel');
+    const session=window.cdqDeadlineSession?.();
+    if(!desk?.open||!session||!valid()||switchingMode||
+       String(session.owner).trim().toLowerCase()!==window.cdqDriveEntryV2632?.approvedEmail())return null;
+    if(!workspace?.ready){
+      if(!mounting)prepare().catch(()=>{});
+      return null;
+    }
+    const one=workspace.window.One,m=one.remote(),scope=m?.scope;
+    const state=one.team.status();
+    if(!scope||state==='denied'||scope.role!==active.role||scope.actor!==active.actor||
+        scope.space!==active.space||!one.team.active)return null;
+    const db=one.db(),now=Math.floor(Date.now()/60000);
+    const confirmed=navigator.onLine!==false&&state==='synced'&&!m.pending&&!m.dirty&&!m.reload;
+    const key=JSON.stringify([session.sessionId,session.clients.map(c=>c.id),active.role,m.base,db.revision,confirmed,now]);
+    if(deadlineMemo?.key===key&&deadlineMemo.data===db&&deadlineMemo.active===active)
+      return deadlineMemo.projection;
+    const authorized=new Set(session.clients.map(c=>c.id));
+    const clients=new Map(),orders=new Map();
+    const names=new Map(db.users.map(u=>[u.id,u.name]));
+    for(const o of db.orders){
+      if(o.kind!=='calibration'||o.sourceOrderId||o.status!=='open'||
+         !authorized.has(o.clientId)||!one.canSee(o.id))continue;
+      const record={id:o.id,number:o.number,count:o.scaleCount,visits:[],missed:false,completed:false};
+      orders.set(o.id,record);
+      if(!clients.has(o.clientId))clients.set(o.clientId,[]);
+      clients.get(o.clientId).push(record);
+    }
+    const seen=new Set();
+    for(const v of db.visits){
+      const ref=orders.get(v.orderId);
+      if(!ref||!v.id||seen.has(v.id)||v.cancelled||v.canceled||
+         ['cancelled','canceled','deleted'].includes(v.status)||!v.userIds?.length)continue;
+      seen.add(v.id);
+      if(v.userIds.every(id=>one.visitDone(v.id,id))){ref.completed=true;continue}
+      try{
+        const date=v.end<v.start?new Date(Date.parse(v.date+'T00:00:00Z')+86400000).toISOString().slice(0,10):v.date;
+        const end=one.localMinute(date,v.end),start=one.localMinute(v.date,v.start);
+        if(end<=now||end<=start){ref.missed=true;continue}
+        ref.visits.push({date:v.date,start:v.start,tech:v.userIds.map(id=>names.get(id)||'Équipe').join(', ')});
+      }catch{ref.missed=true}
+    }
+    const projection={clients,confirmed,role:active.role};
+    deadlineMemo={key,data:db,active,projection};
+    return projection;
+  }
+  let deadlineMemo=null;
+  function releaseSchedule(){
+    deadlineMemo=null;
+    window.dispatchEvent(new Event('cdq:schedule-reset'));
+  }
+
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
-    firstView,cancelInitial,navMode:()=>valid()&&active.modes.length===2?active.role:'',sessionBusy:()=>switchingMode||sessionBusy(),
+    firstView,cancelInitial,deadlineSchedule,navMode:()=>valid()&&active.modes.length===2?active.role:'',sessionBusy:()=>switchingMode||sessionBusy(),
     listAccess:()=>api.access({action:'list'}),
     setAccess:(email,modes,revision,name)=>api.access({action:'set',email,modes,revision,name})
   })});
@@ -6331,7 +6393,7 @@ globalThis.CDQPrices = Object.freeze([]);
     b.type='button';
     b.id='cdqModeToggle';
     b.dataset.modeSwitch=active.role;
-    b.setAttribute('aria-label','Passer à CDQ '+next);
+    b.setAttribute('aria-label','Mode '+current+'. Passer à CDQ '+next);
     b.title='Passer à CDQ '+next;
     // A dedicated two-way arrow avoids confusion with Actualiser and Déplacer.
     b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+
@@ -6340,14 +6402,13 @@ globalThis.CDQPrices = Object.freeze([]);
       '<g stroke-width="1.8" stroke-linejoin="round" fill="url(#cdqModeFace)" stroke="url(#cdqModeEdge)">'+
       '<path d="M5 11h23V4l15 12-15 11v-7H5Z"/><path d="M43 37H20v7L5 32l15-11v7h23Z"/></g>'+
       '<path d="M7 13h23V9l9 7M41 30H18v-4l-9 6" stroke="#a8dbff" stroke-width="1.1" fill="none"/></svg>';
+    // Show the current, server-confirmed mode only. The action and its
+    // destination are described by the tooltip and accessible name.
+    const caption=document.createElement('b');
+    caption.textContent=pc?'Mode actif':'Mode';
     const name=document.createElement('small');
     name.textContent=current;
-    b.append(name);
-    if(pc){
-      const destination=document.createElement('span');
-      destination.textContent=next;
-      b.append(destination);
-    }
+    b.append(caption,name);
     b.addEventListener('click',e=>{
       e.preventDefault();
       if(switchButton!==b||Date.now()<Number(nav.dataset.suppressClickUntilV2708))return;
@@ -6494,6 +6555,14 @@ globalThis.CDQPrices = Object.freeze([]);
     if(visible&&workspace?.ready)window.cdqTerrainNav.update(workspace.window.One.current().name);
   }
   function action(type){
+    if(type==='due'||type==='calc'){
+      // Saved links, notifications and the office shortcut must use the same
+      // command as the original rail, including its access and draft checks.
+      if(valid()&&visible&&!switchingMode){
+        nav.querySelector(type==='due'?'[data-open-deadlines]':'[data-workspace-route="calcul"]')?.click();
+      }
+      return;
+    }
     if(type==='users'&&canManageUsers()&&calibration())window.cdqTerrainAccounts.open();
     if(type==='revoked'){lock();return}
     if(type==='return'||type==='calibration')calibration();
@@ -6558,7 +6627,7 @@ globalThis.CDQPrices = Object.freeze([]);
     ++epoch;++attempt;
     if(active)leave();
     removeModeButton();
-    active=null;checking=null;
+    active=null;checking=null;releaseSchedule();
     unmount();
     window.cdqTerrainNav.detach();window.cdqUnifiedSettings.detach();
   }
