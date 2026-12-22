@@ -1,0 +1,280 @@
+/* Selector controls the grid on Android, the vertical rail on PC, the
+   user's text / artwork sizes, drag, safe insets and scrolling. */
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link {
+  display:flex;
+  position:relative;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  height:auto;
+  min-height:44px;
+  margin:0;
+  gap:var(--cdq-nav-gap,2px);
+  padding:var(--cdq-nav-gap,2px) 0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  touch-action:pan-x;
+  color:var(--cdq-nav-label,var(--skin-nav-ink,var(--cdq-ink,#eef6ff)));
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span {
+  display:block;
+  width:var(--cdq-icon-bottom-v2213,30px)!important;
+  height:var(--cdq-icon-bottom-v2213,30px)!important;
+  margin:0;
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span > :is(img,svg) {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  margin:0;
+  object-fit:contain;
+}
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link > small {
+  font:600 var(--cdq-nav-caption,9px)/1.15 Arial,Helvetica,sans-serif;
+  white-space:nowrap;
+  color:var(--menu-user-caption,inherit);
+}
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link[aria-current=page]::after {
+  content:"";position:absolute;bottom:0;left:20%;right:20%;height:3px;border-radius:3px;
+  background:var(--skin-accent,var(--cdq-accent,#52baff));
+  box-shadow:var(--cdq-nav-indicator-shadow,0 0 5px var(--cdq-accent));
+}
+html body .bottom-nav > .cdq-terrain-link {user-select:none;cursor:pointer}
+html body .bottom-nav > .cdq-terrain-link > :is(span,small) {pointer-events:none}
+html body .bottom-nav > :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {filter:var(--cdq-ice-art,none)}
+@layer cdqWinter {
+  @media screen and (forced-colors:none) {
+    html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas]) body .bottom-nav >
+       :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {
+      content:var(--module-ice-image,normal)!important;
+      filter:none!important;
+    }
+    /* Étalonnage still owns the native 'home' route. Remove the house
+       overlay applied to that route by the original Christmas stylesheet. */
+    html[data-cdq-season=christmas][data-cdq-icon-style=metal-music] body .bottom-nav >
+       button[data-workspace-route=home][data-cdq-etal] > span.cdq-etal-art:first-child {
+      &::after {content:none!important;display:none!important}
+      & > * {visibility:visible!important}
+    }
+  }
+}
+html body .bottom-nav > .cdq-terrain-link:focus-visible {
+  outline:2px solid var(--skin-accent,var(--cdq-accent,#52baff));
+  outline-offset:-3px;
+}
+/* Keep the native sidebar’s button geometry. The existing PC styles target
+   every button's span, caption, hover and active state. */
+@layer pcModele5 {
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+    display:flex!important;position:relative!important;align-items:center!important;
+    justify-content:flex-start!important;flex-flow:row nowrap!important;
+    gap:calc(13 * var(--m5-unit))!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    padding:3px calc(11 * var(--m5-unit))!important;margin:0!important;
+    border-style:solid!important;border-width:1px!important;border-radius:13px!important;box-sizing:border-box!important;
+    color:var(--menu-fg,#f5f5f5)!important;filter:none!important;text-shadow:none!important;
+    touch-action:pan-y;
+  }
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link:not([data-cdq-current=true],:hover) {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  @media(max-width:979px) {
+    html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+      justify-content:center!important;padding-inline:2px!important;
+    }
+  }
+}
+/* Also suppress the native Édition underline while a team page is active. */
+@layer cdqSeasonalArt {
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true] {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-season] body
+    .bottom-nav[data-terrain-active] > button.bottom-nav-item[data-cdq-current=true] {
+    border-image:none!important;
+  }
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true]::after {
+    display:none!important;
+  }
+  html body.selection-active .bottom-nav[data-cdq-platform] > .cdq-terrain-link {
+    display:none!important;
+  }
+}
+
+/* Model 5 already owns one seasonal scene above the company selector.
+   Keep that very node mounted while switching pages so the sleigh, deer
+   and snow continue where they were. Only the selector controls disappear. */
+@layer cdqSeasonalArt {
+  @media screen {
+    html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body {
+      /* The rail is a size container. Its 2.5:1 logo used to shrink to
+         44px when additional destinations were added to the flex list. */
+      & .bottom-nav > #appHeader {
+        flex:0 0 clamp(44px,41cqi,108px)!important;
+      }
+      & .bottom-nav > #appHeader img.header-metal-banner {
+        display:block!important;
+        width:96%!important;
+        height:100%!important;
+        object-fit:contain!important;
+        visibility:visible!important;
+        opacity:1!important;
+      }
+    }
+    html.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-terrain-view] body {
+      & > #cdq-unified-panel {
+        inset:var(--m5-edge) var(--m5-edge) var(--m5-edge) var(--cdq-pc-left)!important;
+      }
+    }
+  }
+  @media screen and (forced-colors:none) {
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene][data-terrain-view] {
+      --cdq-shared-banner:var(--m5-header);
+      /* Christmas uses the former title strip as part of the panorama. */
+      &[data-cdq-pc-scene=christmas] { --cdq-shared-banner:var(--pc-scene-total) }
+      & body > #cdqPcHomeHeading:has(> .cdq-pc-season-scene) {
+        display:grid!important;
+        min-height:var(--cdq-shared-banner)!important;
+        height:var(--cdq-shared-banner)!important;
+        max-height:var(--cdq-shared-banner)!important;
+        padding:0!important;
+        &::before, & > :not(.cdq-pc-season-scene) { display:none!important }
+        & ~ #cdq-unified-panel {
+          top:calc(var(--m5-edge) + var(--cdq-shared-banner) + var(--m5-gap))!important;
+          --cdq-page-strip:max(48px,var(--pc-strip));
+        }
+      }
+    }
+  }
+}
+
+/* Keep native scrolling and a generous hit area. The thumb alone is painted.
+   The workspace shadow tree inherits these colours and dimensions. */
+@layer pcModele5 {
+  @media screen and (forced-colors: none) {
+    html.cdq-desktop-v2676 {
+      --cdq-scroll-accent:var(--skin-accent,var(--cdq-accent,#438de1));
+      --cdq-scroll-ink:var(--skin-ink,var(--cdq-ink,#eef7ff));
+      --cdq-scroll-thumb:color-mix(in srgb,var(--cdq-scroll-accent) 70%,var(--cdq-scroll-ink));
+      --cdq-scroll-hover:color-mix(in srgb,var(--cdq-scroll-accent) 45%,var(--cdq-scroll-ink));
+      --cdq-scroll-size:clamp(12px,.8rem,16px);
+    }
+    @media (pointer: coarse) {
+      html.cdq-desktop-v2676 { --cdq-scroll-size:18px }
+    }
+    /* Model 5 forces scrollbar-width:thin on the rail. In Chromium any
+       non-auto standard property suppresses the arrowless pseudo-elements. */
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+      &, & :not(.cdq-im-tabs) {
+        scrollbar-width:thin!important;
+        scrollbar-color:var(--cdq-scroll-thumb) transparent!important;
+        @supports selector(::-webkit-scrollbar) {
+          scrollbar-width:auto!important;
+          scrollbar-color:auto!important;
+          &::-webkit-scrollbar {
+            width:var(--cdq-scroll-size);
+            height:var(--cdq-scroll-size);
+            background:transparent;
+          }
+          &::-webkit-scrollbar-button { display:none;width:0;height:0 }
+          &::-webkit-scrollbar-corner { background:transparent }
+          &::-webkit-scrollbar-track { background:transparent;margin:7px }
+          &::-webkit-scrollbar-thumb {
+            background:var(--cdq-scroll-thumb) padding-box;
+            border:3px solid transparent;
+            border-radius:99px;
+            min-height:32px;
+            min-width:32px;
+          }
+          &::-webkit-scrollbar-thumb:hover,
+          &::-webkit-scrollbar-thumb:active { background-color:var(--cdq-scroll-hover);border-width:2px }
+        }
+      }
+    }
+  }
+}
+/* The mobile dock always slides by touch. Avoid a second system track
+   pushing the labels into the Android gesture area. */
+@media screen and (forced-colors:none) {
+  html:not(.cdq-desktop-v2676) .bottom-nav[data-cdq-platform=android] {
+    scrollbar-width:none!important;
+    &::-webkit-scrollbar { display:none;width:0;height:0 }
+  }
+}
+
+/* Keep all six mobile columns. On dual accounts the mode follows the
+   first five destinations; the original row still scrolls horizontally. */
+@layer pcModele5 {
+  html[data-cdq-dual-device] body #cdqModeToggle {
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    border-radius:12px!important;cursor:pointer;box-sizing:border-box;
+    color:var(--skin-nav-ink,var(--menu-fg,var(--cdq-ink,#f5f9ff)))!important;
+    text-transform:none!important;letter-spacing:normal;line-height:1.15!important;
+    box-shadow:none!important;user-select:none;
+    & > * { pointer-events:none }
+    & small {color:inherit!important;font:inherit!important}
+    & svg { display:block;filter:drop-shadow(0 1px 1px #0009) }
+    &:focus-visible {outline:2px solid var(--skin-accent,#58b9ff)!important;outline-offset:-4px}
+  }
+  html[data-cdq-dual-device=android] body .bottom-nav #cdqModeToggle {
+    order:4!important;align-self:stretch;flex-direction:column!important;
+    width:100%!important;min-width:0!important;min-height:44px;max-width:none!important;
+    touch-action:pan-x;gap:var(--cdq-nav-gap,2px);padding:var(--cdq-nav-gap,2px) 0!important;margin:0!important;
+    border:0!important;background:transparent!important;
+    font:600 var(--cdq-nav-caption,9px)/1.15 Arial,sans-serif!important;
+    & > svg {width:var(--cdq-icon-bottom-v2213,30px)!important;height:var(--cdq-icon-bottom-v2213,30px)!important}
+  }
+  html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-dual-device=pc] {
+    --cdq-mode-height:clamp(44px,calc(52 * var(--m5-unit)),62px);
+    & body .bottom-nav {
+      bottom:calc(var(--m5-edge) + var(--cdq-mode-height) + var(--m5-gap))!important
+    }
+    & body > #cdqModeToggle {
+      position:fixed!important;left:var(--m5-edge)!important;bottom:var(--m5-edge)!important;
+      height:var(--cdq-mode-height)!important;width:var(--cdq-pc-sidebar)!important;
+      flex-direction:row!important;z-index:1999!important;gap:clamp(5px,.65vw,12px);
+      padding:3px 5px!important;margin:0!important;
+      background:var(--skin-nav,var(--menu-base,#0b1220))!important;
+      border:1px solid var(--skin-nav-line,var(--pc-nav,#2b59c6))!important;
+      font:700 clamp(13px,1vw,17px)/1.15 Arial,sans-serif!important;
+      & small {order:-1}
+      & span {opacity:.78;font-weight:500}
+      & svg {width:26px!important;height:26px!important}
+      &:hover { background:var(--skin-hover,var(--menu-active,#15345f))!important }
+    }
+    @media(max-width:979px) {
+      & body > #cdqModeToggle {
+        flex-direction:column!important;gap:0;
+        & small { order:1;font-size:12px!important }
+        & span { display:none!important }
+        & svg {width:21px!important;height:21px!important}
+      }
+    }
+  }
+  html body:is(.selection-active,.cdq-selection-active) #cdqModeToggle,
+  html:is(.selection-active,.cdq-workspace-reader-open) #cdqModeToggle {display:none!important}
+  @media print {html[data-cdq-dual-device] body #cdqModeToggle{display:none!important}}
+}
+@layer cdqSeasonalArt {
+  @media screen and (forced-colors:none) {
+    html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas])[data-cdq-dual-device=pc] body > #cdqModeToggle {
+      border-image:var(--givre-cdq-nav,url('../assets/cdq-hiver/cadre.svg') 16 38) / 11px min(27px,35%) stretch!important;
+    }
+  }
+}
+
+/* PC does not run the Android seasonal control observer. Give the real
+   profile editor the same nine-slice edge on both platforms. */
+@media screen and (forced-colors:none) {
+  html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas]) #cdqPersonalEditor {
+    & .personal-preview,
+    & .personal-preview :is(.pp-banner,.pp-chooser button,.pp-actions button,.pp-task,.pp-nav,.pp-files) {
+      border-image:var(--givre-cdq, url('../assets/cdq-hiver/cadre.svg') 16 38) / 9px min(20px,34%) stretch!important;
+    }
+  }
+}

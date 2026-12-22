@@ -3,6 +3,20 @@
   'use strict';
   if (window.cdqTerrainTheme) return;
   const root = document.documentElement;
+  // The navigation and isolated workspace use the same local winter artwork.
+  // These are the only drawings with an ice variant. Keep the PDF untouched.
+  const winterKeys = new Set(('add annuler-lecteur back calcul calibration cancel catalogue close copy ' +
+    'deadline delete diagnostic download duplicate essence etiquette favorite folder history home import ' +
+    'inventory invoices list move newfolder note offline opportunities photo portal price protect ' +
+    'refaire-lecteur refresh rename report save scanner search select-all send settings share trash ' +
+    'unlock users zoom-in zoom-out').split(' '));
+  function winterIcon(key) {
+    if (!winterKeys.has(key)) return '';
+    // Relative custom-property URLs would resolve against nav.css in
+    // /unified/ on one surface and Selector.html on the other.
+    const file = new URL('./assets/cdq-hiver/ice-' + key + '.webp',document.baseURI);
+    return 'url("' + file.href + '")';
+  }
   const legacyColors = {
     page: 'page', ink: 'ink', line: 'line', accent: 'accent', mark: 'accent',
     menu: 'ink', label: 'ink', company: 'ink', caption: 'ink',
@@ -42,7 +56,7 @@
     const css = getComputedStyle(root);
     const get = key => css.getPropertyValue(key).trim();
     const {id,label,icons,values,light,decor} = theme;
-    const season = root.dataset.cdqSeason || '';
+    const season = root.dataset.cdqSeason || root.dataset.cdqPcScene || '';
     const vars = {};
     const semantic = light
       ? {muted:'#435c76',good:'#006644',warn:'#834100',bad:'#aa142c'}
@@ -94,12 +108,12 @@
       window.dispatchEvent(new CustomEvent('cdq:terrain-theme',{detail}));
     });
   }
-  window.cdqTerrainTheme=Object.freeze({read,open});
+  window.cdqTerrainTheme=Object.freeze({read,open,winterIcon});
   window.addEventListener('cdq:appearance-rendered',refresh);
   window.addEventListener('cdq:personal-image',refresh);
   window.addEventListener('pageshow',refresh);
   new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:[
-    'data-cdq-season','data-cdq-background-v2793','data-cdq-icon-style','data-cdq-palette'
+    'data-cdq-season','data-cdq-pc-scene','data-cdq-background-v2793','data-cdq-icon-style','data-cdq-palette'
   ]});
   // A personal image can finish loading after the rest of the theme.
   let lastImage='';

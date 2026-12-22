@@ -72,6 +72,8 @@
         image.alt = '';
         image.draggable = false;
         image.src = './cdq-one/assets/icons/' + icon + '.webp';
+        const ice = window.cdqTerrainTheme?.winterIcon?.(icon);
+        if (ice) image.style.setProperty('--module-ice-image',ice);
         holder.replaceChildren(image);
       };
       try {

@@ -1,8 +1,8 @@
 {
   "authenticatedDriveTested": false,
-  "basePublicCommit": "821b401b4540bdc800a5fc326d50f15724e4300b",
-  "build": "30.29-pc-production",
-  "buildRunId": 50937754400,
+  "basePublicCommit": "58b88f3c118a743376dafa74e764f66f0ca969e7",
+  "build": "30.30-pc-production",
+  "buildRunId": 50950284355,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -17,24 +17,24 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "14111a685aa95c779c0717609360218009b1ac1c6616ecf48b3a7178381cc4e1",
-    "version": "30.28"
+    "release": "fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a",
+    "version": "30.29"
   },
   "published": true,
-  "release": "fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a",
+  "release": "2ee494c5f265b0bab58216a98647bcb912cbb916abd47311b76983fe2fb748be",
   "releaseValidation": {
     "criteria": [
-      "Fusion et navigation des deux modes contrôlées avec des profils simulés.",
+      "Bannière, givre, couleurs et navigation vérifiés dans Chromium sur 19 pages et quatre formats avec des profils simulés.",
       "Comparaison des fonctions Factures et des modèles de rapports.",
-      "Exception de publication limitée à la 30.29."
+      "Exception de publication limitée à la 30.30."
     ],
-    "ownerDecisionSha256": "4a7f021b41d3cc4e7e67df8f6d2c0a49b814f77111927e6f1709cb8abf953be1",
+    "ownerDecisionSha256": "7899e9c8f7cca08f660f25ddcabb4e1afd333e3a9424cb5f48daacd47977f564",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "96cd8164cd308241f3f326dc6c38669a97d0f489",
+  "sourceCommit": "fb330b1a99fd9a3c31acc0eccce075583b53535b",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.29",
-  "versionCode": 3029
+  "version": "30.30",
+  "versionCode": 3030
 }

@@ -1,12 +1,12 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.29/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.30/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "e914d7b1386d05699c442d4eab4918884e2cce11f282f2f94ff8c677ec3bcfbc",
-    "version": "30.28"
+    "productSha256": "5e252c920d425b2b79a16d7e77fb6ee227d2c0d9f8ef2ab89c8d8b952ffdd83d",
+    "version": "30.29"
   },
-  "buildRunId": 50937754400,
-  "bytes": 144446041,
+  "buildRunId": 50950284355,
+  "bytes": 144454233,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
@@ -16,28 +16,28 @@
   "mandatory": false,
   "nativeWeb": {
     "files": 1274,
-    "manifestSha256": "c1592d9c3c7fc119b61a3f51d7c4736d355d883a34f390110c12fe058f52163a",
-    "path": "native/v30.29/",
+    "manifestSha256": "158b50da2d7e20f1cf1165df2fd463f6fc510f9e4a28b12f9c9ef1e890649595",
+    "path": "native/v30.30/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "360c5e844f2e3e03ebd9fdca60c1c858bc1ef8e8",
+  "publicationCommit": "6b0d89b0ce2f52a179e51eb0d6b71681862904d7",
   "releaseValidation": {
     "criteria": [
-      "Fusion et navigation des deux modes contrôlées avec des profils simulés.",
+      "Bannière, givre, couleurs et navigation vérifiés dans Chromium sur 19 pages et quatre formats avec des profils simulés.",
       "Comparaison des fonctions Factures et des modèles de rapports.",
-      "Exception de publication limitée à la 30.29."
+      "Exception de publication limitée à la 30.30."
     ],
-    "ownerDecisionSha256": "4a7f021b41d3cc4e7e67df8f6d2c0a49b814f77111927e6f1709cb8abf953be1",
+    "ownerDecisionSha256": "7899e9c8f7cca08f660f25ddcabb4e1afd333e3a9424cb5f48daacd47977f564",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Terrain 30.29 · Ma journée, Étalonnage, Factures et réglages communs."
+    "CDQ Terrain 30.30 · Givre et couleurs des encadrés, bascule Terrain et Bureau dans la barre défilante."
   ],
-  "sha256": "5e252c920d425b2b79a16d7e77fb6ee227d2c0d9f8ef2ab89c8d8b952ffdd83d",
+  "sha256": "383387cd76eca230196084b7fe3d5e4cc9982f4efc75c7f78713e6b82ae485c9",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "96cd8164cd308241f3f326dc6c38669a97d0f489",
-  "versionCode": 3029,
-  "versionName": "30.29"
+  "sourceCommit": "fb330b1a99fd9a3c31acc0eccce075583b53535b",
+  "versionCode": 3030,
+  "versionName": "30.30"
 }
