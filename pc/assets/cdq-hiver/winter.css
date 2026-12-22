@@ -9,18 +9,16 @@
   }
   html[data-cdq-season=christmas] {
     & :is(.cdq-pc-season-scene,#appHeader[data-scene-mounted]>.cdq-landscape-3000) {
-      background:#052752 url(lake-pc.webp) center/100% 100% no-repeat!important;
+      background:#052752!important;
       &::before,&::after{display:none!important;content:none!important}
     }
-    & #appHeader[data-scene-mounted]>.cdq-landscape-3000 {background-image:url(lake-android.webp)!important}
     & :is(.cdq-christmas-image-snow-2991,.cdq-christmas-sprite-snow-2991,[data-cdq-christmas-overlay],.cdq-banner-snow-v2989,[data-cdq-christmas-v2991="header"]){display:none!important}
     & .cdq-winter-view {
       position:absolute!important;inset:0!important;pointer-events:none!important;overflow:hidden!important;
       isolation:isolate;contain:strict;display:block!important;z-index:1;
-      --lake:url(lake-pc.webp);--star-y:26%;
-      &[data-format=mobile]{--lake:url(lake-android.webp);--star-y:28%}
+      --star-y:26%;
+      &[data-format=mobile]{--star-y:28%}
       & > div {display:block!important;position:absolute!important;inset:0;pointer-events:none!important}
-      & .cdq-shore{background-image:var(--lake);background-repeat:no-repeat}
       & .cdq-lights,& .cdq-reflection{
         background:linear-gradient(108deg,#39ffa7 8%,#28ffcf 21%,#0fdaff 36%,#598bff 47%,#af70ff 65%,#8456ff 81%,#38ffbe 95%);
         background-size:165% 100%;mix-blend-mode:color;opacity:.72;
