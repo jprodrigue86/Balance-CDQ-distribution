@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.28" data-cdq-pc-release="14111a685aa95c779c0717609360218009b1ac1c6616ecf48b3a7178381cc4e1">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.29" data-cdq-pc-release="fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a">
 <head>
 <meta charset="utf-8">
 <script id="cdq-storage-gate">
@@ -682,7 +682,7 @@ moins de groupes mais des noms plus lisibles.
 <div class="music-wall-image" aria-hidden="true"></div><div class="cdq-wall-highlight" aria-hidden="true"></div>
 <div class="music-wall-pc" aria-hidden="true"><span class="pc-band white" style="--r:-2deg">Metallica</span><span class="pc-band red" style="--r:1deg">Slayer</span><span class="pc-band blue" style="--r:0deg">Megadeth</span><span class="pc-band white" style="--r:-1deg">Iron Maiden</span><span class="pc-band dim" style="--r:2deg">Judas Priest</span><span class="pc-band white" style="--r:0deg">Black Sabbath</span><span class="pc-band red" style="--r:-2deg">Slipknot</span><span class="pc-band white" style="--r:1deg">Korn</span><span class="pc-band dim" style="--r:0deg">System of a Down</span><span class="pc-band white" style="--r:-1deg">Disturbed</span><span class="pc-band dim" style="--r:2deg">Tool</span><span class="pc-band blue" style="--r:0deg">Deftones</span><span class="pc-band white" style="--r:-2deg">Lorna Shore</span><span class="pc-band red" style="--r:1deg">Cannibal Corpse</span><span class="pc-band white" style="--r:0deg">Despised Icon</span><span class="pc-band dim" style="--r:-1deg">Whitechapel</span><span class="pc-band white" style="--r:2deg">Gojira</span><span class="pc-band blue" style="--r:0deg">Meshuggah</span><span class="pc-band white" style="--r:-2deg">Lamb of God</span><span class="pc-band dim" style="--r:1deg">Behemoth</span><span class="pc-band white" style="--r:0deg">Arch Enemy</span><span class="pc-band blue" style="--r:-1deg">In Flames</span><span class="pc-band white" style="--r:2deg">Children of Bodom</span><span class="pc-band dim" style="--r:0deg">Trivium</span><span class="pc-band white" style="--r:-2deg">Killswitch Engage</span><span class="pc-band white" style="--r:1deg">Parkway Drive</span><span class="pc-band red" style="--r:0deg">August Burns Red</span><span class="pc-band blue" style="--r:-1deg">Periphery</span><span class="pc-band white" style="--r:2deg">Death</span><span class="pc-band dim" style="--r:0deg">Tesseract</span><img class="music-wall-pc-logo" src="./icons/icon-heavy-v3-512.png" alt=""></div>
 <div class="box">
-<div class="loading-title">Rapports D’étalonnages</div>
+<div class="loading-title">CDQ Bureau</div>
 <div class="loading-label">Chargement</div>
 <div class="loading-bar" aria-hidden="true"></div>
 </div>
@@ -690,7 +690,7 @@ moins de groupes mais des noms plus lisibles.
 
 <iframe
 id="app"
-title="Rapports D’étalonnages"
+title="CDQ Bureau"
 src="about:blank"
 loading="eager"
 fetchpriority="high"
@@ -711,7 +711,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 <div id="push-setup" aria-live="polite">
 <div class="push-card">
 <h2>🔔 Notifications d’inventaire</h2>
-<p>Autorise les notifications pour recevoir les alertes de stock bas même lorsque Rapports D’étalonnages est complètement fermé.</p>
+<p>Autorise les notifications pour recevoir les alertes de stock bas même lorsque CDQ Bureau est complètement fermé.</p>
 <button id="push-accept" type="button">Activer les notifications Push</button>
 <button id="push-cancel" type="button">Plus tard</button>
 </div>
@@ -719,7 +719,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.28-pc-production';
+const CDQ_PWA_BUILD = '30.29-pc-production';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -1027,7 +1027,7 @@ if(!cdqFirstFrameStableV2543){
 const remaining = Math.max(0, MIN_LOADING_MS - elapsed);
 clearTimeout(hideLoadingTimer);
 const generation = loadGeneration;
-hideLoadingTimer = setTimeout(() => {
+hideLoadingTimer = setTimeout(async () => {
 if (selectorReady && !selectorAwaitingAccess && generation === loadGeneration && cdqFirstFrameStableV2543) {
   try {
     if (document.documentElement.dataset.cdqStartupHandedOff!=='true' &&
@@ -1036,8 +1036,14 @@ if (selectorReady && !selectorAwaitingAccess && generation === loadGeneration &&
   } catch {}
   document.documentElement.dataset.cdqStartupHandedOff='true';
   window.dispatchEvent(new Event('cdq:startup-end'));
-app.style.visibility = 'visible';
-loading.style.display = 'none';
+const pane=app.contentWindow, access=cdqFrameAccessV2751;
+  if(access==='ready'){
+    try{ await pane.cdqTerrainHost?.firstView() }catch{}
+    if(generation!==loadGeneration || !selectorReady || selectorAwaitingAccess ||
+       access!==cdqFrameAccessV2751 || !cdqFirstFrameStableV2543 || app.contentWindow!==pane)return;
+  }
+  app.style.visibility = 'visible';
+  loading.style.display = 'none';
 }
 }, remaining);
 }
@@ -1550,5 +1556,5 @@ try{const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toL
  void displayImage(owner,'startup');
 }}catch{}
 </script>
-<script defer data-one-host="pc" src="./cdq-one/entry.js"></script></body>
+</body>
 </html>

@@ -1,0 +1,24 @@
+/* The desktop rail and the Android header and sliding strip are unchanged. */
+html[data-terrain-view],html[data-terrain-view] body{overflow:hidden!important}
+html[data-terrain-view] body .container > :not(#appHeader,#cdq-unified-panel,.bottom-nav,style,script,link,#cdqPcAccount,#cdqPcVersion,#cdqPcSidebar,.cdq-pc-sidebar):not(:has(.bottom-nav,#appHeader)) {display:none!important}
+html[data-terrain-view] body :is(#createFolderButton,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqSendPendingRowV2892,#cdqPcHomeControls,#cdqPcHomeHeading){display:none!important}
+html body #cdq-unified-panel[hidden]{display:none!important}
+html[data-terrain-view] body #cdq-unified-panel:not([hidden]){
+  display:block!important;position:fixed;inset:0;z-index:50;
+  padding:0;border:0;margin:0;overflow:hidden;isolation:isolate;
+  background:var(--skin-page,var(--cdq-page,#000));box-sizing:border-box
+}
+@media print {
+ html[data-terrain-view] body #cdq-unified-panel:not([hidden]){position:static!important;overflow:visible!important;border:0!important}
+ html[data-terrain-view] :is(.bottom-nav,#appHeader){display:none!important}
+}
+/* The PC shell's important declarations live inside its own named layer. */
+@layer pcModele5 {
+  html.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-terrain-view] body :is(.container,#cdqPcHomeHeading,#cdqPcHomeControls,.m5-files):not(:has(.bottom-nav)) {
+    display:none!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-desktop-model="5"]:not([data-cdq-season=christmas],[data-cdq-season=halloween]) body .bottom-nav>#appHeader img.header-metal-banner {
+    visibility:visible!important;
+    opacity:1!important;
+  }
+}

@@ -1,0 +1,87 @@
+/* Selector controls the grid on Android, the vertical rail on PC, the
+   user's text / artwork sizes, drag, safe insets and scrolling. */
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link {
+  display:flex;
+  position:relative;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  height:auto;
+  min-height:44px;
+  margin:0;
+  gap:var(--cdq-nav-gap,2px);
+  padding:var(--cdq-nav-gap,2px) 0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  touch-action:pan-x;
+  color:var(--cdq-nav-label,var(--skin-nav-ink,var(--cdq-ink,#eef6ff)));
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span {
+  display:block;
+  width:var(--cdq-icon-bottom-v2213,30px)!important;
+  height:var(--cdq-icon-bottom-v2213,30px)!important;
+  margin:0;
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span > :is(img,svg) {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  margin:0;
+  object-fit:contain;
+}
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link > small {
+  font:600 var(--cdq-nav-caption,9px)/1.15 Arial,Helvetica,sans-serif;
+  white-space:nowrap;
+  color:var(--menu-user-caption,inherit);
+}
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link[aria-current=page]::after {
+  content:"";position:absolute;bottom:0;left:20%;right:20%;height:3px;border-radius:3px;
+  background:var(--skin-accent,var(--cdq-accent,#52baff));
+  box-shadow:var(--cdq-nav-indicator-shadow,0 0 5px var(--cdq-accent));
+}
+html body .bottom-nav > .cdq-terrain-link {user-select:none;cursor:pointer}
+html body .bottom-nav > .cdq-terrain-link > :is(span,small) {pointer-events:none}
+html body .bottom-nav > :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {filter:var(--cdq-ice-art,none)}
+html body .bottom-nav > .cdq-terrain-link:focus-visible {
+  outline:2px solid var(--skin-accent,var(--cdq-accent,#52baff));
+  outline-offset:-3px;
+}
+/* Keep the native sidebar’s button geometry. The existing PC styles target
+   every button's span, caption, hover and active state. */
+@layer pcModele5 {
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+    display:flex!important;position:relative!important;align-items:center!important;
+    justify-content:flex-start!important;flex-flow:row nowrap!important;
+    gap:calc(13 * var(--m5-unit))!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    padding:3px calc(11 * var(--m5-unit))!important;margin:0!important;
+    border-style:solid!important;border-width:1px!important;border-radius:13px!important;box-sizing:border-box!important;
+    color:var(--menu-fg,#f5f5f5)!important;filter:none!important;text-shadow:none!important;
+    touch-action:pan-y;
+  }
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link:not([data-cdq-current=true],:hover) {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  @media(max-width:979px) {
+    html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+      justify-content:center!important;padding-inline:2px!important;
+    }
+  }
+}
+/* Also suppress the native Édition underline while a team page is active. */
+@layer cdqSeasonalArt {
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true] {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true]::after {
+    display:none!important;
+  }
+  html body.selection-active .bottom-nav[data-cdq-platform] > .cdq-terrain-link {
+    display:none!important;
+  }
+}

@@ -319,10 +319,15 @@
   // The original palette ids are part of the application protocol. The richer
   // presets are local to a technician and keep that lower-level palette intact.
   const skinNames = {
-    cdq:'CDQ', light:'Clair', cobalt:'Cobalt poli', neon:'Minuit néon',
+    cdq:'CDQ', degrade:'Dégradé CDQ', light:'Clair', cobalt:'Cobalt poli', neon:'Minuit néon',
     graphite:'Graphite', sapphire:'Saphir', edition:'CDQ Édition noire', bmw:'BMW'
   };
   const skins = {
+    degrade:{base:'metal',chips:['#1058ad','#0b1c36','#000000'],page:'#000000',
+      line:'#1058ad',ink:'#f5f8ff',accent:'#63c9ff',mark:'#2e98ff',
+      panel:['#0b1c36','#061125','#030b19'],nav:['#041630','#000000'],
+      header:['#01030a','#030c20','#01030a'],selected:['#0d3365','#061125'],
+      current:['#092d58','#02050b']},
     bmw:{base:'metal',chips:['#03070d','#5cb7ff','#dfeeff'],page:'#000000',panel:'#000000',
       line:'#19314e',accent:'#5cb7ff',nav:'#000000',tile:['#08121e','#000000','#081223'],
       header:'#03070d',selected:['#081934','#000000'],current:['#071730','#000000']},
@@ -366,6 +371,12 @@
     const stops=override||look.colors[key]||look.colors.fill||baseFill(skinOf(look),key);
     // Multiplier avant de diviser pour arrondir 50 % et 90 % comme le CSS.
     const alpha=Math.round(opacityOf(look,key)*255/100).toString(16).padStart(2,'0');
+    if(look.skin==='degrade' && !override && Array.isArray(stops)){
+      const colors=stops.map(v=>v+alpha);
+      if(key==='headerFill')return 'radial-gradient(ellipse at 50% 100%,#062656'+alpha+',transparent 67%),linear-gradient(100deg,'+colors.join(',')+')';
+      if(key==='navFill')return 'linear-gradient(180deg,'+colors.join(',')+' 70%)';
+      return 'linear-gradient(124deg,'+colors[0]+','+colors[1]+' 54%,'+colors[2]+')';
+    }
     return Array.isArray(stops)?'linear-gradient('+axis+','+stops.map(v=>v+alpha).join(',')+')':stops+alpha;
   }
   function tokens(look) {
@@ -521,6 +532,25 @@
     return read('cdqLastUnlockEmailV2511').trim().toLowerCase();
   }
   const sharedSelector='body,.cdq-workspace-page,#cdqDrivePageV2638,#cdqCalculPageV2638,#cdqOpportunitiesPageV2638,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqCatalogPageV2721,#cdqTrashPageV2713';
+  let lastRendered=null;
+  function terrainPalette(){
+    if(!lastRendered)return null;
+    const look=lastRendered,c=look.colors,values=tokens(look);
+    values['nav-line']=c.nav||values.line;
+    values['control-line']=c.controls||c.actions||values.line;
+    values['header-line']=c.banner||values.line;
+    values.topbar=look.skin==='degrade'&&!c.headerFill&&!c.fill
+      ?surface(look,'headerFill',['#02050b','#051733'],'110deg'):values.header;
+    return {
+      id:look.skin||'legacy-'+look.palette,
+      label:skinNames[look.skin]||palettes[look.palette],
+      icons:look.icons,decor:look.decor,light:look.palette==='light',
+      overrideKeys:look.skin?[]:[...Object.keys(c),...Object.keys(look.opacity||{})],
+      isDefaultGradient:look.skin==='degrade'&&look.icons==='metal-music'&&look.decor==='current'&&
+        !Object.keys(c).length&&!Object.keys(look.opacity||{}).length,
+      values
+    };
+  }
   function renderColors(look){
     const c={...look?.colors},rules=[];
     if(look?.skin){
@@ -582,6 +612,10 @@
     if(!style){style=document.createElement('style');style.id='cdqPersonalColors';document.head.append(style);}
     const css=rules.length?'@layer cdqPersonalColors{'+rules.join('\n')+'}':'';
     if(style.textContent!==css)style.textContent=css;
+    if(!reader){
+      lastRendered=look;
+      window.dispatchEvent(new Event('cdq:appearance-rendered'));
+    }
   }
   function applyLook(look,commitLayers=false){
     applying=true;
@@ -1015,7 +1049,7 @@
     applyLook(retrieve(user).look,'save');
     return true;
   }
-  window.cdqPersonalAppearance=Object.freeze({account:identity,mount,refresh:syncAccount,transfer3013,undoTransfer3013});
+  window.cdqPersonalAppearance=Object.freeze({account:identity,mount,refresh:syncAccount,transfer3013,undoTransfer3013,terrainPalette});
   function start(){
     syncAccount();
     if(reader)return;

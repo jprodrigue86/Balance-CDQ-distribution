@@ -1,1 +1,40 @@
-{"authenticatedDriveTested":false,"basePublicCommit":"85386ce4c3de41f211f6cdf7eed63e119587e601","build":"30.28-pc-production","candidateOnly":false,"channel":"production","desktopModel":5,"engineOrigin":"https://cdq-report-engine.balance-cdq.workers.dev","externalConnections":true,"files":1218,"launcherEnabled":true,"pcOrigin":"https://jprodrigue86.github.io","pendingAcceptanceChecks":["Échange Terrain et Bureau sur Cloudflare avec les profils autorisés.","Essai de mise à niveau, de reprise des brouillons et de lecture des rapports sur téléphone et poste Windows."],"platform":"pc-pwa","previousPublished":{"release":"c6f64bce66a7edbe8734cb829f778b15c87afe01cd98e4e1688524ef05eb1772","version":"30.27"},"published":true,"release":"14111a685aa95c779c0717609360218009b1ac1c6616ecf48b3a7178381cc4e1","releaseValidation":{"criteria":[],"status":"private-integration-pending"},"runtimeQualificationComplete":false,"sourceCommit":"2500f75197d3513f3f4de95437ca6a6de539d567","storage":"cdq-cloudflare","transition":"existing-profile","version":"30.28","versionCode":3028}
+{
+  "authenticatedDriveTested": false,
+  "basePublicCommit": "821b401b4540bdc800a5fc326d50f15724e4300b",
+  "build": "30.29-pc-production",
+  "buildRunId": 50937754400,
+  "candidateOnly": false,
+  "channel": "production",
+  "desktopModel": 5,
+  "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
+  "externalConnections": true,
+  "files": 1223,
+  "launcherEnabled": true,
+  "pcOrigin": "https://jprodrigue86.github.io",
+  "pendingAcceptanceChecks": [
+    "Essais connectés Android et Windows et restauration de sauvegarde à confirmer.",
+    "Vérifier la sauvegarde et la réouverture dans un dossier d’essai avant de saisir un rapport réel."
+  ],
+  "platform": "pc-pwa",
+  "previousPublished": {
+    "release": "14111a685aa95c779c0717609360218009b1ac1c6616ecf48b3a7178381cc4e1",
+    "version": "30.28"
+  },
+  "published": true,
+  "release": "fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a",
+  "releaseValidation": {
+    "criteria": [
+      "Fusion et navigation des deux modes contrôlées avec des profils simulés.",
+      "Comparaison des fonctions Factures et des modèles de rapports.",
+      "Exception de publication limitée à la 30.29."
+    ],
+    "ownerDecisionSha256": "4a7f021b41d3cc4e7e67df8f6d2c0a49b814f77111927e6f1709cb8abf953be1",
+    "status": "published-with-limited-validation"
+  },
+  "runtimeQualificationComplete": false,
+  "sourceCommit": "96cd8164cd308241f3f326dc6c38669a97d0f489",
+  "storage": "cdq-cloudflare",
+  "transition": "existing-profile",
+  "version": "30.29",
+  "versionCode": 3029
+}

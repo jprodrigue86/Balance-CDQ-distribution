@@ -1,44 +1,43 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.28/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.29/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "0d2fcc584fe1cb2d1890e2676147390d5a44481abe084eac3c69830409935ab2",
-    "version": "30.27"
+    "productSha256": "e914d7b1386d05699c442d4eab4918884e2cce11f282f2f94ff8c677ec3bcfbc",
+    "version": "30.28"
   },
-  "buildRunId": 50897167778,
-  "bytes": 144302287,
+  "buildRunId": 50937754400,
+  "bytes": 144446041,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
-    "Les essais connectés de Terrain et Bureau ainsi que la restauration complète demeurent à confirmer.",
-    "Avant de modifier un rapport réel, vérifier dans le dossier d’essai la sauvegarde, la réouverture et la synchronisation entre les deux appareils."
+    "Essais connectés Android et Windows et restauration de sauvegarde à confirmer.",
+    "Vérifier la sauvegarde et la réouverture dans un dossier d’essai avant de saisir un rapport réel."
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1269,
-    "manifestSha256": "5c759452a304c162a80cc6c8f62ff41742683d59e99f01109bd000be5defa4d3",
-    "path": "native/v30.28/",
+    "files": 1274,
+    "manifestSha256": "c1592d9c3c7fc119b61a3f51d7c4736d355d883a34f390110c12fe058f52163a",
+    "path": "native/v30.29/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "0c23d7fc40a855f55ceb85722ef37a994dc14010",
+  "publicationCommit": "360c5e844f2e3e03ebd9fdca60c1c858bc1ef8e8",
   "releaseValidation": {
     "criteria": [
-      "Signature et empreinte de l’APK vérifiées",
-      "Mise à niveau technique contrôlée sur le paquet signé",
-      "État du stockage Cloudflare et refus des requêtes anonymes vérifiés",
-      "Exception de publication pour la version 30.28 uniquement"
+      "Fusion et navigation des deux modes contrôlées avec des profils simulés.",
+      "Comparaison des fonctions Factures et des modèles de rapports.",
+      "Exception de publication limitée à la 30.29."
     ],
-    "ownerDecisionSha256": "51e146070f20a923c77d187a920fbdfad360b41e17db790c0929d463ebc39dc2",
+    "ownerDecisionSha256": "4a7f021b41d3cc4e7e67df8f6d2c0a49b814f77111927e6f1709cb8abf953be1",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Terrain 30.28 avec Étalonnage et CDQ Drive sur Cloudflare."
+    "CDQ Terrain 30.29 · Ma journée, Étalonnage, Factures et réglages communs."
   ],
-  "sha256": "e914d7b1386d05699c442d4eab4918884e2cce11f282f2f94ff8c677ec3bcfbc",
+  "sha256": "5e252c920d425b2b79a16d7e77fb6ee227d2c0d9f8ef2ab89c8d8b952ffdd83d",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "bb522d623120097407bc46f341e49d22736e804b",
-  "versionCode": 3028,
-  "versionName": "30.28"
+  "sourceCommit": "96cd8164cd308241f3f326dc6c38669a97d0f489",
+  "versionCode": 3029,
+  "versionName": "30.29"
 }

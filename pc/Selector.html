@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.28" data-cdq-pc-release="14111a685aa95c779c0717609360218009b1ac1c6616ecf48b3a7178381cc4e1">
+<html data-cdq-pc-version="30.29" data-cdq-pc-release="fbd5fccf3ecd6b87ac926179b80dee49c7221590983e8aab5949ca8cf75bbb2a">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -877,7 +877,7 @@ window.cdqMaterialIconV2799=function(key,theme='current'){
     group(document.getElementById('cdqTopActionsV2204'), ':scope > .cdq-top-action', ':scope > span:last-child:not(:first-child)', ':scope > svg, :scope > span:first-child:not(:last-child)', topLabel, unit);
     const nav = document.querySelector('.bottom-nav');
     if (nav && usable(nav) > 0) {
-      const items = [...nav.querySelectorAll(':scope > .bottom-nav-item')].filter(el => getComputedStyle(el).display !== 'none');
+      const items = [...nav.querySelectorAll(':scope > .bottom-nav-item,:scope > .cdq-terrain-link')].filter(el => getComputedStyle(el).display !== 'none');
       const compact = nav.dataset.cdqSlidingNav === 'true' && !document.documentElement.classList.contains('cdq-desktop-v2676');
       const sizes = items.map(button => {
         const text = button.querySelector('small');
@@ -1201,7 +1201,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.28-pc-production">
+<meta name="cdq-package-build" content="30.29-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1256,7 +1256,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.28-pc-production'
+    build:'30.29-pc-production'
   });
 }
 
@@ -1269,7 +1269,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.28-pc-production'
+        build:'30.29-pc-production'
       });
     }
   } catch(e) {}
@@ -7711,7 +7711,7 @@ function mount(panel,owner){
   </main>
 </div>
 
-<nav class="bottom-nav" data-cdq-sliding-nav="true" aria-label="Navigation principale">
+<nav class="bottom-nav" data-cdq-sliding-nav="true" data-cdq-platform="pc" aria-label="Navigation principale">
 <button type="button" class="bottom-nav-item" data-open-deadlines aria-haspopup="dialog" aria-expanded="false" aria-controls="deadline-panel" aria-label="Échéance"><span><img src="./assets/theme-blue-2965/deadline.webp" alt=""></span><small>Échéance</small></button>
 
   <button type="button" class="bottom-nav-item active home-nav-button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><span class="home-nav-icon">⌂</span><small>Accueil</small></button>
@@ -13448,7 +13448,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.28-pc-production";
+  const CDQ_BUILD = "30.29-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -16858,7 +16858,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.28-pc-production";
+const CDQ_V19_BUILD = "30.29-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -21667,7 +21667,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.28-pc-production";
+const CDQ_V20_BUILD = "30.29-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -22520,7 +22520,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.28-pc-production";
+const CDQ_V21_BUILD = "30.29-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -26973,7 +26973,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.28-pc-production';
+const BUILD='30.29-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -28364,14 +28364,14 @@ function cdqMountRecovery3013(panel,logout){
   }
   area.ontoggle=list;
 }
- const orderKey=()=> 'cdqPcNavOrder:'+owner();
- function savedOrder(){let a=[];try{a=JSON.parse(get(orderKey(),'[]'))}catch{}if(!Array.isArray(a))a=[];const retired=a.includes('opportunityBoard');a=[...new Set(a.filter(k=>initial.includes(k)))];for(const [key,after]of [['catalog','inventory']])if(!a.includes(key)&&a.includes(after))a.splice(a.indexOf(after)+1,0,key);const order=[...new Set([...a,...initial])];
+ const originalOrderKey=()=> 'cdqPcNavOrder:'+owner();
+ const orderKey=()=>{const m=window.cdqTerrainHost?.navMode?.();return originalOrderKey()+(m?'#mode='+m:'')};function savedOrder(){let a=[];try{a=JSON.parse(get(orderKey(),get(originalOrderKey(),'[]')))}catch{}if(!Array.isArray(a))a=[];const stored=a.slice();const retired=a.includes('opportunityBoard');a=[...new Set(a.filter(k=>initial.includes(k)))];for(const [key,after]of [['catalog','inventory']])if(!a.includes(key)&&a.includes(after))a.splice(a.indexOf(after)+1,0,key);const order=[...new Set([...a,...initial])];
  if(!a.includes('settings')){
   const current=order.indexOf('settings');if(current>=0)order.splice(current,1);
   const beforeTrash=order.indexOf('trash');
   order.splice(beforeTrash<0?order.length:beforeTrash,0,'settings');
  }
- if(retired)put(orderKey(),JSON.stringify(order));return order;}
+ const merged=window.cdqTerrainNav?.order?.(order,stored)||order;if(retired)put(orderKey(),JSON.stringify(merged));return merged;}
  function motion(){root.dataset.cdqReducedMotionV2708=get('cdqReducedMotionV2708','false');}
  function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;}
  function section(title,help){const s=document.createElement('section'),h=document.createElement('h3');h.textContent=title;s.append(h);if(help){const p=document.createElement('p');p.textContent=help;s.append(p)}return s;}
@@ -28474,13 +28474,13 @@ function cdqMountRecovery3013(panel,logout){
  document.addEventListener('dragstart', event => {
    if(event.target.closest?.('.bottom-nav'))event.preventDefault();
  },true);
- const navButtons='.bottom-nav-item,#cdqPcSettingsNavV2871';
- const navKey=b=>b.hasAttribute('data-open-deadlines')?'deadlines':b.id==='cdqPcSettingsNavV2871'?'settings':b.dataset.workspaceRoute;
+ const navButtons='.bottom-nav-item,.cdq-terrain-link,#cdqPcSettingsNavV2871';
+ const navKey=b=>b.dataset.terrainPage?'team:'+b.dataset.terrainPage:b.hasAttribute('data-open-deadlines')?'deadlines':b.id==='cdqPcSettingsNavV2871'?'settings':b.dataset.workspaceRoute;
  const touchGuards=new WeakSet();
- function applyOrder(){if(dragging)return;const order=savedOrder();for(const nav of all('.bottom-nav'))if(!touchGuards.has(nav)){touchGuards.add(nav);nav.addEventListener('touchmove',e=>{if(dragging?.nav===nav&&dragging.active)e.preventDefault()},{passive:false})}for(const b of all('.bottom-nav>.bottom-nav-item,.bottom-nav>#cdqPcSettingsNavV2871')){const i=order.indexOf(navKey(b));if(i>=0&&b.style.order!==String(i))b.style.setProperty('order',String(i),'important')}}
+ function applyOrder(){if(dragging)return;const order=savedOrder();for(const nav of all('.bottom-nav'))if(!touchGuards.has(nav)){touchGuards.add(nav);nav.addEventListener('touchmove',e=>{if(dragging?.nav===nav&&dragging.active)e.preventDefault()},{passive:false})}for(const b of all('.bottom-nav>.bottom-nav-item,.bottom-nav>.cdq-terrain-link,.bottom-nav>#cdqPcSettingsNavV2871')){const i=order.indexOf(navKey(b));if(i>=0&&b.style.order!==String(i))b.style.setProperty('order',String(i),'important')}}
  function finish(cancel=false){if(!dragging)return;clearTimeout(dragging.timer);cancelAnimationFrame(dragging.scrollFrame);const {nav,button:b,original,active,pointer,scrolling}=dragging;if(active){if(cancel)put(dragging.key,JSON.stringify(original));else put(dragging.key,JSON.stringify(all(navButtons,nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(navKey)));nav.classList.remove('cdq-nav-dragging-v2708');b.classList.remove('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','false');try{nav.releasePointerCapture(pointer)}catch{};announce(cancel?'Déplacement annulé.':'Ordre des icônes enregistré.')}if(active||scrolling)nav.dataset.suppressClickUntilV2708=String(Date.now()+800);dragging=null;if(active)applyOrder();}
- document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('.bottom-nav>.bottom-nav-item,.bottom-nav>#cdqPcSettingsNavV2871');if(!b||e.button>0)return;const nav=b.parentElement;delete nav.dataset.suppressClickUntilV2708;dragging={button:b,nav,pointer:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,active:false,scroll:nav.scrollTop,key:orderKey(),original:savedOrder()};const current=dragging;current.timer=setTimeout(()=>{if(dragging!==current)return;current.active=true;nav.classList.add('cdq-nav-dragging-v2708');b.classList.add('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','true');try{nav.setPointerCapture(e.pointerId)}catch{};const scroll=()=>{if(dragging!==current||!current.active)return;const rect=nav.getBoundingClientRect();if(current.lastY<rect.top+24)nav.scrollTop-=4;else if(current.lastY>rect.bottom-24)nav.scrollTop+=4;current.scrollFrame=requestAnimationFrame(scroll)};current.scrollFrame=requestAnimationFrame(scroll);navigator.vibrate?.(30);announce('Glissez l’icône à la place voulue.');},Number(get('cdqNavHoldMsV2708','700')))},true);
- document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastY=e.clientY;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollTop=d.scroll-(e.clientY-d.y);e.preventDefault()}}return}e.preventDefault();const buttons=all(navButtons,d.nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2-e.clientY)<Math.abs(a.getBoundingClientRect().top+a.getBoundingClientRect().height/2-e.clientY)?b:a);if(nearest===d.button)return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('.bottom-nav>.bottom-nav-item,.bottom-nav>.cdq-terrain-link,.bottom-nav>#cdqPcSettingsNavV2871');if(!b||e.button>0)return;const nav=b.parentElement;delete nav.dataset.suppressClickUntilV2708;dragging={button:b,nav,pointer:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,active:false,scroll:nav.scrollTop,key:orderKey(),original:savedOrder()};if(b.dataset.terrainPage==='day')return;const current=dragging;current.timer=setTimeout(()=>{if(dragging!==current)return;current.active=true;nav.classList.add('cdq-nav-dragging-v2708');b.classList.add('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','true');try{nav.setPointerCapture(e.pointerId)}catch{};const scroll=()=>{if(dragging!==current||!current.active)return;const rect=nav.getBoundingClientRect();if(current.lastY<rect.top+24)nav.scrollTop-=4;else if(current.lastY>rect.bottom-24)nav.scrollTop+=4;current.scrollFrame=requestAnimationFrame(scroll)};current.scrollFrame=requestAnimationFrame(scroll);navigator.vibrate?.(30);announce('Glissez l’icône à la place voulue.');},Number(get('cdqNavHoldMsV2708','700')))},true);
+ document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastY=e.clientY;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollTop=d.scroll-(e.clientY-d.y);e.preventDefault()}}return}e.preventDefault();const buttons=all(navButtons,d.nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2-e.clientY)<Math.abs(a.getBoundingClientRect().top+a.getBoundingClientRect().height/2-e.clientY)?b:a);if(nearest===d.button||nearest.dataset.terrainPage==='day')return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
  document.addEventListener('pointerup',e=>{if(dragging?.pointer===e.pointerId){if(dragging.active||dragging.scrolling){e.preventDefault();e.stopImmediatePropagation();dragging.nav.dataset.suppressClickUntilV2708=String(Date.now()+800)}finish()}},true);
  document.addEventListener('pointercancel',e=>{if(dragging?.pointer===e.pointerId)finish(true)},true);addEventListener('blur',()=>finish(true));
  window.addEventListener('click',e=>{const nav=e.target.closest?.('.bottom-nav');if(nav&&Date.now()<Number(nav.dataset.suppressClickUntilV2708)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -29859,7 +29859,12 @@ html #accessOverlay .cdqActivation3013::before,html #accessOverlay .cdqActivatio
 #cdq-settings-panel-advanced #cdqChangeAccount3013 {margin-bottom:8px}
 
 </style>
-<script defer data-one-host="pc" src="./cdq-one/entry.js"></script></body>
+<link rel="stylesheet" href="./unified/nav.css">
+<link rel="stylesheet" href="./unified/host.css">
+<script src="./unified/theme-selector.js"></script>
+<script src="./unified/settings.js"></script>
+<script src="./unified/nav.js"></script>
+<script data-one-host="pc" src="./cdq-one/entry.js"></script></body>
 </html>
 
 
@@ -30965,7 +30970,7 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
     inventory:'box',catalog:'book',invoices:'receipt',opportunities:'chart',
     opportunityBoard:'chart',trash:'trash',settings:'gear'};
   const icons=[
-    ...Object.entries(routes).map(([route,key])=>['.bottom-nav>button[data-workspace-route="'+route+'"]',key]),
+    ...Object.entries(routes).map(([route,key])=>['.bottom-nav>button[data-workspace-route="'+route+'"]:not([data-cdq-etal])',key]),
     ['.bottom-nav>button[data-open-deadlines]','calendar'],['#cdqPcSettingsNavV2871','gear'],
     ['#cdqV19OfflineStatus','offline'],['#clientNoteButton','note'],['#clientPhotoButton','camera'],
     ['#cdqClientPortalButton20261028','client'],['#cdqTopDisplayButtonV2204','gear'],
