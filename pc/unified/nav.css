@@ -237,72 +237,32 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   }
 }
 
-/* Keep all six mobile columns. On dual accounts the mode follows the
-   first five destinations; the original row still scrolls horizontally. */
+/* Le contour et le masque partagent les coordonnées 1000 × 210 du SVG.
+   Le tracé habituel revient dès le retrait du décor de fête. */
+@media screen {
+  html[data-cdq-season] #appHeader > .cdq-material-header-frame
+    :is(#cdqMaterialHeaderClipV2799 > path, .cdq-material-header-frame > path) {
+    d:path("M 35 2 H 965 Q 998 2 998 35 V 175 Q 998 208 965 208 H 35 Q 2 208 2 175 V 35 Q 2 2 35 2 Z");
+  }
+}
+
+/* Un seul sélecteur dans Réglages, pour les comptes ayant les deux modes. */
 @layer pcModele5 {
-  html[data-cdq-dual-device] body #cdqModeToggle {
-    display:grid!important;align-items:center!important;place-content:center!important;
-    border-radius:12px!important;cursor:pointer;box-sizing:border-box;
-    color:var(--skin-nav-ink,var(--menu-fg,var(--cdq-ink,#f5f9ff)))!important;
-    text-transform:none!important;letter-spacing:normal;line-height:1.15!important;
-    box-shadow:none!important;user-select:none;
-    & > * { pointer-events:none }
-    & b,& small {
-      color:inherit!important;font:inherit!important;
-      margin:0!important;padding:0!important;white-space:nowrap!important
-    }
-    & b {font-size:.7em!important;font-weight:500!important;line-height:1.1!important}
-    & svg { display:block;filter:drop-shadow(0 1px 1px #0009) }
+  html body #cdqSettingsModalV2294 #cdqModeToggle {
+    display:flex!important;align-items:center;flex:0 0 auto;flex-wrap:wrap;
+    box-sizing:border-box;width:100%;min-height:44px;gap:4px 8px;
+    margin:0;padding:6px 10px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--skin-nav-line,var(--cdq-line,#315b85));
+    color:var(--skin-nav-ink,var(--menu-fg,var(--cdq-ink,#f5f9ff)));
+    background:var(--skin-nav,var(--menu-base,#0b1220));
+    font:600 15px/1.25 Arial,sans-serif;
+    & > svg {display:block;flex:none;width:28px;height:28px}
+    & > b {font:inherit}
+    & > small {font-size:14px;margin-inline-start:auto;color:inherit}
+    &:hover {background:var(--skin-hover,var(--menu-active,#15345f))}
     &:focus-visible {outline:2px solid var(--skin-accent,#58b9ff)!important;outline-offset:-4px}
   }
-  html[data-cdq-dual-device=android] body .bottom-nav #cdqModeToggle {
-    order:4!important;align-self:stretch;justify-items:center;
-    width:100%!important;min-width:0!important;min-height:44px;max-width:none!important;
-    touch-action:pan-x;gap:1px!important;padding:1px 0!important;margin:0!important;
-    border:1px solid var(--skin-nav-line,var(--pc-nav,#2b59c6))!important;
-    background:color-mix(in srgb,currentColor 7%,transparent)!important;
-    font:700 clamp(12px,3.25vw,15px)/1.1 Arial,sans-serif!important;
-    & b {font-size:max(9px,.72em)!important}
-    & > svg {width:clamp(16px,5.3vw,24px)!important;height:clamp(16px,5.3vw,24px)!important}
-  }
-  html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-dual-device=pc] {
-    --cdq-mode-height:clamp(44px,calc(52 * var(--m5-unit)),62px);
-    & body .bottom-nav {
-      bottom:calc(var(--m5-edge) + var(--cdq-mode-height) + var(--m5-gap))!important
-    }
-    & body > #cdqModeToggle {
-      position:fixed!important;left:var(--m5-edge)!important;bottom:var(--m5-edge)!important;
-      height:var(--cdq-mode-height)!important;width:var(--cdq-pc-sidebar)!important;
-      grid-template-columns:auto auto;justify-items:start;
-      z-index:1999!important;gap:1px clamp(7px,1.2vw,20px)!important;
-      padding:3px 5px!important;margin:0!important;
-      background:var(--skin-nav,var(--menu-base,#0b1220))!important;
-      border:1px solid var(--skin-nav-line,var(--pc-nav,#2b59c6))!important;
-      font:700 clamp(16px,1.35vw,22px)/1.1 Arial,sans-serif!important;
-      & svg {grid-area:1 / 2 / 3 / 3;width:30px!important;height:30px!important}
-      &:hover { background:var(--skin-hover,var(--menu-active,#15345f))!important }
-    }
-    @media(max-width:979px) {
-      & body > #cdqModeToggle {
-        gap:1px 4px!important;padding-inline:2px!important;
-        font-size:14px!important;
-        & svg {width:19px!important;height:19px!important}
-      }
-    }
-  }
-  html body:is(.selection-active,.cdq-selection-active) #cdqModeToggle,
-  html:is(.selection-active,.cdq-workspace-reader-open) #cdqModeToggle {display:none!important}
-  @media print {html[data-cdq-dual-device] body #cdqModeToggle{display:none!important}}
-}
-@layer cdqSeasonalArt {
-  @media screen and (forced-colors:none) {
-    html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas])[data-cdq-dual-device=pc] body > #cdqModeToggle {
-      border-image:var(--givre-cdq-nav,url('../assets/cdq-hiver/cadre.svg') 16 38) / 11px min(27px,35%) stretch!important;
-    }
-    html[data-cdq-season=christmas][data-cdq-dual-device=android] body .bottom-nav #cdqModeToggle {
-      border-image:var(--givre-cdq-nav,url('../assets/cdq-hiver/cadre.svg') 16 38) / 7px 13px stretch!important;
-    }
-  }
+  @media print {html body #cdqSettingsModalV2294 #cdqModeToggle{display:none!important}}
 }
 
 /* PC does not run the Android seasonal control observer. Give the real
@@ -344,4 +304,34 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   #deadline-panel [data-cdq-appointment][data-state=open]{opacity:.83;border-inline-start-color:currentColor}
   #deadline-panel [data-cdq-appointment][data-state=partial],
   #deadline-panel [data-cdq-appointment][data-state=review]{border-inline-start-color:#f6b756}
+}
+
+/* Garder la commande de fermeture ou de retour accessible à sa droite. */
+@layer pcModele5 {
+  html body #cdqNoticeBell {
+    position:absolute!important;inset:50% max(60px,calc(55px + var(--m5-pad,10px))) auto auto!important;
+    transform:translateY(-50%)!important;display:grid!important;place-items:center;
+    width:44px!important;height:44px!important;padding:0!important;margin:0!important;
+    color:var(--skin-ink,var(--cdq-ink,#fff))!important;cursor:pointer;pointer-events:auto;
+    background:var(--skin-panel,var(--cdq-surface,#101820))!important;
+    border-radius:50%!important;border:1px solid var(--skin-line,var(--cdq-line,#315b85))!important;
+    z-index:8;box-sizing:border-box;box-shadow:0 2px 4px #0004;
+    & svg {width:28px!important;height:28px!important;pointer-events:none}
+    & em {
+      position:absolute;right:-1px;top:-2px;padding:0 4px;border:1px solid white;
+      color:white!important;background:#be1630!important;border-radius:12px;box-sizing:border-box;
+      font:700 11px/17px Arial,sans-serif;min-width:19px;text-align:center;pointer-events:none
+    }
+    & em:empty {display:none}
+    &:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+  }
+  html body #appHeader > #cdqNoticeBell {right:3%!important}
+  html[data-cdq-pc-scene] body #cdqNoticeBell {
+    top:auto!important;bottom:calc((var(--cdq-page-strip,48px) - 44px) / 2)!important;
+    transform:none!important
+  }
+  html[data-terrain-view] body #cdqNoticeBell,
+  html.cdq-workspace-reader-open body #cdqNoticeBell,
+  html body.selection-active #cdqNoticeBell {display:none!important}
+  @media print {html body #cdqNoticeBell {display:none!important}}
 }

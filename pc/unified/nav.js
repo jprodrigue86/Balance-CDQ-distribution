@@ -7,19 +7,12 @@
   const primary = [
     ['day', 'Ma journée', 'home'],
     ['plan', 'Horaire', 'deadline'],
-    ['orders', 'Bons', 'select-all', 'Bons de travail'],
-    ['hours', 'Mes heures', 'history']
+    ['orders', 'Bons', 'select-all', 'Bons de travail']
   ];
   const shared = [
-    ['clients', 'Clients', 'users', 'Clients des bons'],
-    ['drive', 'Docs bons', 'folder', 'Dossiers des bons'],
     ['catalog', 'Pièces', 'catalogue', 'Pièces et services'],
     ['quotes', 'Soumissions', 'price'],
-    ['expenses', 'Dépenses', 'invoices', 'Reçus de dépenses'],
-    ['alerts', 'Avis', 'etiquette'],
-    ['queue', 'Sauvegardes', 'offline'],
-    ['audit', 'Journal', 'history', 'Journal local'],
-    ['feedback', 'Suggestions', 'note']
+    ['queue', 'Sauvegardes', 'offline']
   ];
   const office = [
     ['ops', 'Opérations', 'portal'],
@@ -30,8 +23,8 @@
   const sections = new Map([
     ['order', 'orders'], ['newOrder', 'orders'], ['lines', 'orders'],
     ['work', 'orders'], ['report', 'orders'], ['trips', 'orders'],
-    ['dayEnd', 'orders'], ['appointment', 'plan'], ['client', 'clients'],
-    ['time', 'hours'], ['newItem', 'catalog']
+    ['dayEnd', 'orders'], ['appointment', 'plan'], ['client', 'calibration'], ['clients', 'calibration'],
+    ['drive', 'orders'], ['hours', 'day'], ['time', 'day'], ['newItem', 'catalog']
   ]);
   let row = null, actions = null, current = null, scrollTask = 0, nativeClick = false;
   let desktop = false, bureau = false, home = null, saved = null;
@@ -47,8 +40,7 @@
       return [...new Set(['team:day', ...stored.filter(k => allowed.has(k)), ...allowed])];
     }
     // Migrate a previous layout in memory until the first explicit drag.
-    // On Android the first six cells stay the same for either role.
-    const primaryKeys = ['team:day', 'team:plan', 'team:orders', 'home', 'team:hours'];
+    const primaryKeys = ['team:day', 'team:plan', 'team:orders', 'home'];
     const others = native.filter(key => key !== 'home');
     if (bureau) {
       if (desktop) primaryKeys.splice(1, 0, 'team:ops');
@@ -153,7 +145,71 @@
     }
   }
   const titleObserver = new MutationObserver(title);
+  // La page d’équipe conserve sa propre cloche dans son en-tête.
+  // Une seule commande est déplacée entre les en-têtes du sélecteur.
+  let bell, bellFrame = 0, count = 0;
+  const headers = '.cdq-settings-head-v2967,.deadline-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.cdq-workspace-head,#cdqPcHomeHeading';
+  function positionBell() {
+    bellFrame = 0;
+    if (!row || !bell) return;
+    const root = document.documentElement;
+    if (root.matches('[data-terrain-view],.cdq-workspace-reader-open') ||
+        document.body.classList.contains('selection-active')) {
+      bell.remove();
+      return;
+    }
+    const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    let target = document.getElementById('appHeader');
+    if (desktop || !target || !visible(target)) {
+      const choices = [...document.querySelectorAll(headers)].filter(visible);
+      target = choices.find(el=>el.closest('dialog[open],#cdqSettingsModalV2294')) ||
+        choices.find(el=>el.id!=='cdqPcHomeHeading') || choices[0];
+    }
+    if (!target) bell.remove();
+    else if (bell.parentNode !== target) target.append(bell);
+  }
+  function queueBell() {
+    if (bell && !bellFrame) bellFrame = requestAnimationFrame(positionBell);
+  }
+  const headerChanges = new MutationObserver(queueBell);
+  function noticeCount(n) {
+    if (!bell || !Number.isSafeInteger(n) || n < 0) return;
+    if (n !== count) {
+      count = n;
+      bell.querySelector('em').textContent = n ? String(n) : '';
+      bell.setAttribute('aria-label','Avis, ' + n + ' non lus');
+    }
+    queueBell();
+  }
+  function createBell() {
+    bell = document.createElement('button');
+    bell.type = 'button';
+    bell.id = 'cdqNoticeBell';
+    bell.setAttribute('aria-label','Avis, 0 non lus');
+    bell.innerHTML = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24c0-3 3-3 3-11a8 8 0 1 1 16 0c0 8 3 8 3 11ZM16 3v2M13 27a3.5 3.5 0 0 0 6 0"/></svg><em aria-hidden="true"></em>';
+    bell.onclick = event => {
+      if (event.currentTarget !== bell || !bell.isConnected || !actions) return;
+      const panel = document.getElementById('cdqSettingsModalV2294');
+      if (panel && !panel.hidden && getComputedStyle(panel).display!=='none') {
+        panel.querySelector('#cdqSettingsCloseV2294')?.click();
+        if (panel.isConnected && !panel.hidden && getComputedStyle(panel).display!=='none') return;
+      }
+      document.querySelector('#deadline-panel[open] [data-field="close"]')?.click();
+      actions.go('alerts');
+    };
+    headerChanges.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-terrain-view','data-cdq-workspace','data-cdq-pc-scene']});
+    headerChanges.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
+    queueBell();
+  }
+  window.addEventListener('cdq:settings-opened',queueBell);
+  document.addEventListener('close',queueBell,true);
+  document.addEventListener('click',queueBell,true);
   function detach() {
+    headerChanges.disconnect();
+    cancelAnimationFrame(bellFrame);
+    bellFrame = count = 0;
+    bell?.remove();
+    bell = null;
     cancelAnimationFrame(scrollTask);
     observer.disconnect();
     titleObserver.disconnect();
@@ -241,6 +297,7 @@
     row.prepend(buttons);
     window.cdqInterfaceV2708?.applyOrder?.();
     observer.observe(row, {attributes:true, subtree:true, attributeFilter:['aria-current']});
+    createBell();
     update('calibration');
     return true;
   }
@@ -278,5 +335,5 @@
       }
     }
   }, true);
-  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order});
+  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount});
 })();

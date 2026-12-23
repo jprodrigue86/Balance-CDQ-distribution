@@ -8,7 +8,7 @@ import {measurementErrorV2736} from './reader-measurements-v2736.mjs';
 const verifier=(v,raison)=>{if(!v)throw Error(raison)};
 const propre=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 const copier=o=>JSON.parse(JSON.stringify(o));
-const ids=row=>[row.clientId,row.reportId,row.reportId,row.reportId+'-scale',row.reportId+'-indicator'];
+const ids=row=>[row.clientId,row.baseRevision?row.reportId+'-r'+row.baseRevision:row.reportId,row.reportId,row.reportId+'-scale',row.reportId+'-indicator'];
 const indexKey=c=>'cdq-bris-index-3013:'+JSON.stringify([c.owner,...ids(c)]);
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -49,18 +49,61 @@ function prevoir(e){
   return null;
 }
 
+// Une coupure peut laisser deux copies de la même reprise. Une filiation
+// n'est valable que pour la révision exacte qui a servi au transfert.
+function issueDe(c,ctx,copy,source){
+  const trace=copy?.interventionCDQ,prior=source?.interventionCDQ;
+  return copy?.dirty&&source?.dirty&&copy.identity!==source.identity&&
+    [copy,source].every(v=>v.context?.localCopy===(c.local!==false)&&v.context.owner===c.owner&&
+      v.context.clientId===c.clientId&&v.context.fileId===ctx.fileId&&v.context.revision===ctx.revision&&
+      v.identity===JSON.stringify([c.owner,v.context.sessionId,ctx.fileId])&&
+      v.interventionCDQ?.technicianId===c.owner&&v.interventionCDQ?.key===JSON.stringify(ids(c)))&&
+    !!prior.localRevision&&Array.isArray(trace.transfers)&&trace.transfers.some(link=>
+      link.sessionId===source.context.sessionId&&link.at===source.at&&link.revision===prior.localRevision);
+}
 export function repriseBris3013(c,ctx,journal,saved){
   if(!c||!ctx||ctx.owner!==c.owner||ctx.clientId!==c.clientId)return saved;
-  if(!c.fresh&&!saved?.interventionCDQ&&!c.request)return saved;
+  if(!c.fresh&&!c.baseRevision&&!saved?.interventionCDQ&&!c.request)return saved;
   const previous=JSON.parse(localStorage.getItem(indexKey(c))||'null');
-  if(!previous)return saved;
+  // Une sauvegarde intermédiaire a été confirmée pendant la fermeture.
+  // La copie source reste intacte jusqu'au prochain point de reprise réussi.
+  const source=c.intermediateFrom;
+  if(source){
+    const {ref,base,at,revision}=source,prior={...c,baseRevision:base},old=journal.read(ref);
+    const trace=old?.interventionCDQ,current=journal.read(ctx);
+    const conflict='Le brouillon a changé depuis la confirmation. Conservez les deux versions.';
+    verifier(!previous&&ctx.localCopy&&ctx.fileId===ref.fileId&&ctx.revision===JSON.stringify([c.reportId,c.baseRevision,''])&&
+      (!current?.dirty||current.identity===old?.identity)&&journal.current(ctx)&&
+      (!saved?.dirty||!saved.identity||saved.identity===old?.identity)&&
+      old?.dirty&&old.at===at&&trace?.localRevision===revision&&trace.key===JSON.stringify(ids(prior))&&
+      trace.intermediateSave===c.request&&JSON.stringify(old.context)===JSON.stringify(ref)&&
+      JSON.stringify(ref)===localStorage.getItem(indexKey(prior))&&
+      localStorage.getItem('cdq-recovered:3013:'+old.identity)!==String(at),conflict);
+    const interventionCDQ={...trace,key:JSON.stringify(ids(c))};
+    delete interventionCDQ.intermediateSave;
+    return {...old,context:ctx,interventionCDQ,rebased:true};
+  }
+  if(!previous){
+    if(saved?.interventionCDQ&&localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(saved.at))return null;
+    return saved;
+  }
   const old=journal.read(previous),trace=old?.interventionCDQ;
-  verifier(previous.owner===c.owner&&previous.clientId===c.clientId&&
-    trace?.key===JSON.stringify(ids(c))&&trace.technicianId===c.owner,'Le brouillon du bris de sceau n’est pas identifiable.');
+  verifier(previous.owner===c.owner&&previous.clientId===c.clientId&&previous.fileId===ctx.fileId&&
+    previous.localCopy===(c.local!==false)&&ctx.localCopy===previous.localCopy&&old?.dirty&&old.context?.owner===c.owner&&
+    old.context.clientId===c.clientId&&old.context.sessionId===previous.sessionId&&
+    old.context.fileId===ctx.fileId&&old.context.revision===previous.revision&&trace?.key===JSON.stringify(ids(c))&&trace.technicianId===c.owner,'Le brouillon du bris de sceau n’est pas identifiable.');
   const transferred=saved?.dirty&&saved.identity!==old.identity&&saved.at===old.at&&
     saved.interventionCDQ?.key===trace.key&&saved.interventionCDQ?.localRevision===trace.localRevision&&
     JSON.stringify(saved.fields)===JSON.stringify(old.fields);
-  if(saved?.dirty&&saved.identity!==old.identity&&!transferred)throw Error('Deux saisies locales sont en attente pour ce rapport. Conservez les deux versions.');
+  const replaced=saved?.dirty&&saved.identity!==old.identity&&saved.interventionCDQ?.key===trace.key&&
+    saved.interventionCDQ?.technicianId===c.owner&&saved.context.revision===ctx.revision&&
+    localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(saved.at);
+  if(saved?.dirty&&saved.identity!==old.identity&&!transferred&&!replaced){
+    // L'écriture de la nouvelle copie a réussi avant celle de l'index.
+    if(issueDe(c,ctx,saved,old))return {...saved,prior:previous,priorRevision:trace.localRevision};
+    // Si l'index est déjà à jour, seul le marqueur de l'ancienne copie manque.
+    if(!issueDe(c,ctx,old,saved))throw Error('Deux saisies locales sont en attente pour ce rapport. Conservez les deux versions.');
+  }
   if(saved?.conflict&&!trace.requestId)throw Error('Le rapport a changé. Conservez le brouillon du bris de sceau.');
   // Une révision avancée ne peut servir à écraser le rapport. Vérifier
   // uniquement le reçu du dernier enregistrement déjà mis en file.
@@ -98,8 +141,11 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   active,blocked,tell,marker,api,assets,onError,currentTechnician}){
   if(!c||!engine||!propre(modeles,c.model))return null;
   const trace=saved?.interventionCDQ;
-  if(!c.fresh&&!trace)return null;
-  const m=modeles[c.model],key=JSON.stringify(ids(c)),autorises=new Set(m.after);
+  if(!c.fresh&&!trace&&!c.baseRevision)return null;
+  let rev=c.baseRevision||0,revision=String(rev),nextRevision=rev+1;
+  verifier(!c.baseRevision||engine.baseRevision===rev||c.confirmOnly&&trace?.requestId===c.request&&
+    engine.baseRevision===nextRevision,'La révision du rapport a changé.');
+  const m=modeles[c.model],autorises=new Set(m.after);let key=JSON.stringify(ids(c));
   verifier(engine.reportId===c.reportId&&engine.clientId===c.clientId&&m.sha256===c.templateSha256&&
     engine.template.sha256===c.sourceSha256,'Le modèle de cette intervention n’a pas pu être confirmé.');
   verifier(!trace||trace.key===key&&trace.technicianId===c.owner&&trace.model===c.model&&trace.date===c.date,
@@ -108,10 +154,16 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   const depart=trace?.depart||Object.fromEntries(m.after.map(n=>[n,initial[n]]));
   const mesures=new Map((trace?.mesures||[]).map(item=>[item.field,item]));
   const intentions=new Map(),waiters=new Map(),ecoutes=[];
-  const journal=trace?copier(trace):{v:1,key,date:c.date,model:c.model,technicianId:c.owner,
+  let journal=trace?copier(trace):{v:1,key,date:c.date,model:c.model,technicianId:c.owner,
     technician:c.technician,depart,mesures:[],required:false};
   let detached=false,presentation=null,working=false,receipt=null,wake=null;
-  let expectedRevision=trace?.localRevision||null;
+  let expectedRevision=saved?.priorRevision||trace?.localRevision||null;
+  if(saved?.prior&&saved.prior.sessionId!==context?.sessionId&&trace&&
+      saved.identity===JSON.stringify([c.owner,saved.prior.sessionId,saved.prior.fileId])){
+    // Ces références sont écrites avec les mesures, avant l'index et les
+    // marqueurs. Elles restent disponibles même si la fenêtre se ferme.
+    (journal.transfers??=[]).push({sessionId:saved.prior.sessionId,at:saved.at,revision:trace.localRevision});
+  }
   const alive=()=>!detached&&active();
   const check=()=>verifier(alive(),'La séance ou le rapport a changé.');
   function persist(){
@@ -119,28 +171,77 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     verifier(context&&context.owner===c.owner&&context.clientId===c.clientId&&checkpoint(),
       'Brouillon non confirmé. Conservez le rapport ouvert et vérifiez l’espace disponible.');
   }
-  function state(){
-    if(detached||!mesures.size&&!journal.required)return null;
+  function assertCurrent(){
+    check();
     if(context){
       const previous=JSON.parse(localStorage.getItem(indexKey(c))||'null');
+      if(saved?.rebased){
+        const {ref,base,at,revision}=c.intermediateFrom;
+        const old=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+saved.identity)||'null');
+        verifier(!previous&&old?.at===at&&old.interventionCDQ?.localRevision===revision&&
+          localStorage.getItem(indexKey({...c,baseRevision:base}))===JSON.stringify(ref)&&
+          localStorage.getItem('cdq-recovered:3013:'+saved.identity)!==String(at),
+          'Le brouillon du bris a été repris dans un autre lecteur.');
+        return;
+      }
       if(previous){
         const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([c.owner,previous.sessionId,previous.fileId]))||'null');
-        verifier(entry?.interventionCDQ?.localRevision===expectedRevision,
+        verifier(entry?.interventionCDQ?.key===key&&
+          (entry.interventionCDQ.localRevision===expectedRevision||
+            entry.interventionCDQ.localRevision===journal.localRevision),
           'Le brouillon du bris a changé dans un autre lecteur. Rouvrez la copie avant de continuer.');
+      }else if(expectedRevision){
+        // Un autre lecteur a pu terminer le rapport. Une interruption entre
+        // l'écriture de la copie et celle de l'index reste récupérable.
+        const id=JSON.stringify([c.owner,context.sessionId,context.fileId]);
+        const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+id)||'null');
+        verifier(entry?.interventionCDQ?.key===key&&
+          [expectedRevision,journal.localRevision].includes(entry.interventionCDQ.localRevision)&&
+          localStorage.getItem('cdq-recovered:3013:'+id)!==String(entry.at),
+          'Le brouillon du bris a été terminé ou repris ailleurs. Rouvrez le rapport.');
       }
     }
+  }
+  function state(){
+    if(detached)return null;
+    assertCurrent();
+    if(!mesures.size&&!journal.required)return null;
+    if(lastSave?.local&&!journal.sealId&&!journal.requestId)journal.intermediateSave=lastSave.id;
+    else delete journal.intermediateSave;
     journal.localRevision=crypto.randomUUID();journal.mesures=[...mesures.values()];return journal;
   }
   function pointer(){
     if(!context||detached)return;
-    expectedRevision=journal.localRevision;
     localStorage.setItem(indexKey(c),JSON.stringify(context));
-    if(saved?.prior&&saved.prior.sessionId!==context.sessionId){
-      const old=JSON.stringify([c.owner,saved.prior.sessionId,saved.prior.fileId]);
-      const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+old)||'null');
-      if(entry?.interventionCDQ?.key===key)localStorage.setItem('cdq-recovered:3013:'+old,String(entry.at));
-      delete saved.prior;
+    expectedRevision=journal.localRevision;
+    if(saved?.rebased){
+      const {ref,base,at,revision}=c.intermediateFrom;
+      const prior=indexKey({...c,baseRevision:base});
+      const old=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+saved.identity)||'null');
+      delete saved.rebased;
+      if(ref.sessionId!==context.sessionId&&old?.at===at&&old.interventionCDQ?.localRevision===revision)
+        localStorage.setItem('cdq-recovered:3013:'+saved.identity,String(at));
+      if(localStorage.getItem(prior)===JSON.stringify(ref)&&
+        (ref.sessionId===context.sessionId||localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(at)))
+        localStorage.removeItem(prior);
     }
+    for(const link of journal.transfers||[]){
+      if(link.sessionId===context.sessionId)continue;
+      const old=JSON.stringify([c.owner,link.sessionId,context.fileId]);
+      const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+old)||'null');
+      if(entry?.identity===old&&entry.at===link.at&&entry.interventionCDQ?.key===key&&
+        entry.interventionCDQ.technicianId===c.owner&&entry.interventionCDQ.localRevision===link.revision)
+        localStorage.setItem('cdq-recovered:3013:'+old,String(entry.at));
+    }
+    delete journal.transfers;
+    if(saved)delete saved.prior;
+  }
+  function clearPointer(){
+    const ref=JSON.parse(localStorage.getItem(indexKey(c))||'null');
+    if(!ref||!context||ref.sessionId!==context.sessionId||ref.fileId!==context.fileId)return;
+    const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([c.owner,ref.sessionId,ref.fileId]))||'null');
+    if(entry?.interventionCDQ?.key===key&&entry.interventionCDQ.localRevision===expectedRevision)
+      localStorage.removeItem(indexKey(c));
   }
   function rpc(action,payload){
     check();
@@ -189,7 +290,12 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     for(const [field,p] of intentions){
       if(p.cible.getAttribute('data-element-id')!==id||!p.event.defaultPrevented)continue;
       const value=p.cible.value;
-      if(p.attendu!==null&&normaliser(value)===normaliser(p.attendu)&&normaliser(value)!==normaliser(p.avant))
+      // Un remplacement volontaire par la même valeur, même zéro,
+      // compte aussi. Une simple mise au point ne produit pas de frappe.
+      const remplace=p.event.inputType?.startsWith('insert')&&typeof p.event.data==='string'&&
+        p.event.data.length>0&&p.attendu===p.avant;
+      if(p.attendu!==null&&normaliser(value)===normaliser(p.attendu)&&
+         (normaliser(value)!==normaliser(p.avant)||remplace))
         note(field,value,'sandbox');
     }
   }
@@ -197,7 +303,9 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     if(!autorises.has(name))return;
     intentions.delete(name);
     if(value)mesures.set(name,copier(value));else mesures.delete(name);
-    if(!mesures.size&&!journal.required)localStorage.removeItem(indexKey(c));
+    if(!mesures.size&&!journal.required){
+      assertCurrent();clearPointer();expectedRevision=null;
+    }
     persist();
   }
   function assess(fields){
@@ -219,10 +327,36 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     if(!observation(report(values),values,entries).eligible)return false;
     journal.required=true;persist();return true;
   }
+  // Une saisie Après suffit pour le formulaire. La question de contrôle
+  // s'affiche uniquement à la fin de l'intervention sur une balance légale.
+  let question=null;
+  const legal=fields=>texte(fields?.[m.legal])==='Oui';
+  async function decision(fields,finaliser=false){
+    if(assess(fields))return true;
+    if(!finaliser||answered||!legal(fields))return true;
+    verifier(!question&&!working,'Une confirmation est déjà en cours.');
+    check();assertCurrent();
+    const controller=new AbortController();
+    question=controller;
+    try{
+      const {demanderBris3013}=await import('./bris-3013-question.mjs');
+      check();
+      const reponse=await demanderBris3013({document,signal:controller.signal});
+      check();assertCurrent();
+      if(controller.signal.aborted||!['oui','non'].includes(reponse))return false;
+      verifier(legal(capture()),'Le statut légal a changé. Vérifiez le rapport.');
+      if(reponse==='oui'){
+        journal.required=true;
+        journal.declaration='oui';
+        persist();
+      }
+      return true;
+    }finally{question=null}
+  }
   function report(values){
-    return {clientId:c.clientId,sourceId:c.reportId,interventionId:c.reportId,scaleId:c.reportId+'-scale',
+    return {clientId:c.clientId,sourceId:c.reportId,interventionId:ids(c)[1],scaleId:c.reportId+'-scale',
       indicatorId:c.reportId+'-indicator',technicianId:c.owner,technician:journal.technician||currentTechnician(),
-      date:c.date,model:c.model,templateSha256:c.templateSha256,revision:'0',currentIntervention:true,
+      date:c.date,model:c.model,templateSha256:c.templateSha256,revision,currentIntervention:true,
       client:values[m.prefix+'client_nom']||c.client,scale:values[m.prefix+'identification_balance']};
   }
   let stageTimer=null,stageTail=Promise.resolve(),changeEpoch=0;
@@ -233,8 +367,11 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     const task=stageTail.catch(()=>{}).then(async()=>{
       check();
       if(epoch!==changeEpoch)return;
-      await rpc('stage',{sealId:journal.sealId,revision:'0',values});
-      if(epoch===changeEpoch){journal.unsynced=false;persist()}
+      assertCurrent();
+      const result=await rpc('stage',{sealId:journal.sealId,revision,values,ifValuesSha256:journal.valueHash});
+      if(result.valueHash)journal.valueHash=result.valueHash;
+      if(epoch===changeEpoch)journal.unsynced=false;
+      persist();
     });
     stageTail=task;return task;
   }
@@ -242,6 +379,10 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     if(!assess(fields))return true;
     verifier(!working,'Complétez le bris de sceau ouvert.');
     working=true;
+    // Le dernier OK peut avoir été acquitté sur l'appareil seulement.
+    // Attendre sa publication avant de figer la clé du premier appel au bris.
+    try{await synchronize();check()}
+    catch(error){working=false;throw error}
     const snapshot=JSON.stringify(projection(m,fields));
     function unchanged(){check();verifier(JSON.stringify(projection(m,capture()))===snapshot,
       'Des réponses ont changé. Reprenez le bris depuis le rapport.')}
@@ -249,14 +390,22 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
       const values=projection(m,fields),row=report(values);
       verifier(row.technician,'Le nom du technicien connecté doit être confirmé avant le classement.');
       journal.technician=row.technician;persist();
-      let draft=(await rpc('read',{report:row,revision:'0'})).draft;
+      let draft=(await rpc('read',{report:row,revision})).draft;
       unchanged();
       if(!draft){
         verifier(!journal.sealId,'Le brouillon du bris n’a pas été retrouvé. Conservez le rapport ouvert.');
-        draft=(await rpc('begin',{report:row,revision:'0',values:valuesFor(row,values)})).draft;
+        draft=(await rpc('begin',{report:row,revision,values:valuesFor(row,values)})).draft;
       }
-      verifier(draft?.key===key&&draft.revision==='0'&&draft.sealId&&draft.technician===row.technician&&
+      verifier(draft?.key===key&&draft.revision===revision&&draft.sealId&&draft.technician===row.technician&&
         (!journal.sealId||journal.sealId===draft.sealId),'La réservation du bris ne correspond pas à ce technicien.');
+      if(journal.unsynced&&journal.values&&JSON.stringify(journal.values)!==JSON.stringify(draft.values)){
+        verifier(!draft.record&&(!journal.valueHash||journal.valueHash===draft.valueHash),
+          'Une autre version du bris est enregistrée. Vos réponses restent sur cet appareil.');
+      }
+      // La prochaine frappe se compare à ce que le technicien va voir,
+      // y compris si un autre appareil a modifié un compteur entre-temps.
+      if(!journal.unsynced&&draft.values)journal.values=copier(draft.values);
+      journal.valueHash=draft.valueHash;
       journal.sealId=draft.sealId;persist();
       if(draft.record){
         verifier(draft.record.technician===row.technician&&draft.record.driveId&&draft.record.driveRevision&&
@@ -274,13 +423,18 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
         read:async()=>draft,
         stage:async(k,id,v)=>{
           verifier(k===key&&id===journal.sealId,'Brouillon inattendu.');
-          if(journal.values&&JSON.stringify(journal.values)===JSON.stringify(v))return true;
+          if(journal.values&&JSON.stringify(journal.values)===JSON.stringify(v)){
+            // Refaire le point de reprise si le stockage a manqué de place.
+            if(journal.unsynced)persist();
+            return true;
+          }
           journal.values=copier(v);journal.unsynced=true;changeEpoch++;persist();
           clearTimeout(stageTimer);
           stageTimer=setTimeout(()=>flushStage().catch(()=>{if(alive())onError(Error('Brouillon du bris conservé sur cet appareil.'))}),850);
         },
         archive:async({record,names,bytes})=>{
           unchanged();await flushStage();unchanged();
+          assertCurrent();
           const result=await rpc('archive',{record,names,pdfBase64:encode(bytes)});
           verifier(result.record?.driveId&&result.record.driveRevision,'Enregistrement Drive non confirmé.');
           return result.record;
@@ -304,16 +458,100 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
       const approved=await completed;
       if(approved)unchanged();
       return approved;
+    }catch(error){
+      // Une panne ne vaut jamais un reçu. Seule une demande de retour
+      // explicite peut suspendre une copie neuve avant l’enregistrement.
+      if(action==='close'&&c.fresh&&journal.required&&!journal.archived&&!journal.requestId&&!presentation&&alive()){
+        unchanged();persist();
+        if(globalThis.confirm?.('Le bris reste à terminer. Conserver le brouillon sur cet appareil et reprendre plus tard ? Le rapport ne sera pas envoyé.')){
+          unchanged();persist();
+          await rpc('pause',{localRevision:journal.localRevision});
+        }
+      }
+      throw error;
     }finally{presentation=null;working=false}
   }
   function beforeSend(requestId){
-    if(!journal.required)return;
+    assertCurrent();
+    if(!journal.required){lastSave={id:requestId};return;}
     verifier(journal.archived,'Confirmez le classement du bris avant la sauvegarde du rapport.');
     journal.requestId=requestId;journal.acknowledged=false;persist();
   }
+  // OK enregistre sans fermer le lecteur. Un reçu ne vaut jamais pour
+  // une intervention ultérieure, même si les deux ont lieu le même jour.
+  let confirmedFile=engine.fileId||'';
+  let lastSave=trace?.intermediateSave?{id:trace.intermediateSave,local:true}:null;
+  let answered=false,intermediate=!!lastSave;
+  const waiting='La sauvegarde précédente attend la confirmation de CDQ Drive. Vos mesures sont conservées. Réessayez dans un instant.';
+  async function synchronize(){
+    const save=lastSave;
+    if(!save)return;
+    verifier(save.local&&!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values,waiting);
+    if(!save.drive)await new Promise(resolve=>{
+      const timer=setTimeout(()=>{delete save.notify;resolve()},3500);
+      save.notify=()=>{clearTimeout(timer);delete save.notify;resolve()};
+    });
+    check();
+    if(lastSave!==save)return verifier(!lastSave,waiting);
+    if(!save.drive){
+      // Un signal Drive perdu n'autorise jamais à choisir la dernière
+      // révision arbitraire du dossier. L'hôte vérifie notre reçu exact.
+      let proof;
+      try{proof=await rpc('intermediate',{saveId:save.id})}
+      catch(error){
+        check();
+        // La confirmation initiale peut arriver pendant la relecture.
+        if(!lastSave&&save.drive===rev)return;
+        throw error;
+      }
+      check();
+      if(lastSave!==save)return verifier(!lastSave&&save.drive===rev,waiting);
+      verifier(proof?.saveId===save.id&&proof.clientId===c.clientId&&proof.reportId===c.reportId&&
+        proof.fileId&&(!confirmedFile||proof.fileId===confirmedFile)&&Number.isSafeInteger(proof.revision)&&
+        proof.revision>rev&&proof.revision<Number.MAX_SAFE_INTEGER,waiting);
+      confirmedFile=proof.fileId;save.drive=proof.revision;
+    }
+    next(save.drive);
+    verifier(!lastSave,waiting);
+  }
+  function next(r){
+    if(!Number.isSafeInteger(r)||r<=rev||r>=Number.MAX_SAFE_INTEGER)return;
+    const preserve=mesures.size>0||journal.required;
+    if(journal.required)verifier(!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values,waiting);
+    assertCurrent();
+    const previous=journal;
+    clearPointer();expectedRevision=null;
+    rev=r;revision=String(r);nextRevision=r+1;
+    c={...c,baseRevision:r,request:'',confirmOnly:false,fresh:false};
+    key=JSON.stringify(ids(c));receipt=null;lastSave=null;
+    journal=preserve?{...previous,key}:{v:1,key,date:c.date,model:c.model,technicianId:c.owner,
+      technician:c.technician,depart:projection(m,capture()),mesures:[],required:false};
+    delete journal.intermediateSave;
+    if(context?.localCopy)context.revision=JSON.stringify([c.reportId,r,'']);
+    if(preserve)persist();else if(context?.localCopy)checkpoint();
+  }
+  function acknowledged(requestId){
+    if(journal.required)return;
+    intermediate=true;
+    clearPointer();expectedRevision=null;mesures.clear();intentions.clear();
+    if(lastSave?.id===requestId){
+      lastSave.local=true;
+      if(lastSave.drive)next(lastSave.drive);
+    }
+  }
   function progress(message){
+    if(lastSave&&!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values&&
+       message.requestId===lastSave.id&&message.stage==='drive'&&
+       message.reportId===c.reportId&&message.clientId===c.clientId&&message.fileId&&message.driveRevision&&
+       (!confirmedFile||confirmedFile===message.fileId)&&Number.isSafeInteger(message.revision)&&
+       message.revision>rev&&message.revision<Number.MAX_SAFE_INTEGER){
+      confirmedFile=message.fileId;lastSave.drive=message.revision;
+      lastSave.notify?.();
+      if(lastSave.local)next(message.revision);
+      return;
+    }
     if(!journal.requestId||message.stage!=='drive'||message.requestId!==journal.requestId||
-       message.reportId!==c.reportId||message.clientId!==c.clientId||message.revision!==1)return;
+       message.reportId!==c.reportId||message.clientId!==c.clientId||message.revision!==nextRevision)return;
     receipt=message;wake?.();
   }
   async function confirm(requestId,wait=false){
@@ -327,22 +565,24 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     });
     check();
     const drive=receipt||await rpc('receipt',{requestId});
-    verifier(drive.fileId&&drive.driveRevision&&drive.revision===1,'Le PDF du rapport reste à confirmer dans Drive.');
-    await rpc('finish',{sealId:journal.sealId,revision:'0',sourceId:drive.fileId,savedRevision:String(drive.revision)});
+    verifier(drive.fileId&&drive.driveRevision&&drive.revision===nextRevision,'Le PDF du rapport reste à confirmer dans Drive.');
+    assertCurrent();
+    await rpc('finish',{sealId:journal.sealId,revision,sourceId:drive.fileId,savedRevision:String(drive.revision)});
     check();
-    journal.required=false;mesures.clear();intentions.clear();detach();
+    confirmedFile=drive.fileId;
+    journal.required=false;mesures.clear();intentions.clear();answered=true;next(drive.revision);
   }
   function detach(){
     if(detached)return;
-    detached=true;clearTimeout(stageTimer);wake?.();
+    question?.abort();detached=true;lastSave?.notify?.();clearTimeout(stageTimer);wake?.();
     for(const remove of ecoutes)remove();
     for(const pending of waiters.values()){clearTimeout(pending.timer);pending.reject(Error('Lecteur fermé.'))}
     waiters.clear();
-    if(!journal.required&&context)localStorage.removeItem(indexKey(c));
+    if(!journal.required&&context)clearPointer();
   }
-  return {state,pointer,receive,sandbox,gate,beforeSend,progress,confirm,detach,assess,history,
+  return {decision,legal,acknowledged,intermediate:()=>intermediate&&!answered,state,assertCurrent,pointer,receive,sandbox,gate,beforeSend,progress,confirm,detach,assess,history,
     measure:name=>mesures.get(name)||null,
     pending:()=>journal.required,tracked:()=>!!(mesures.size||intentions.size||journal.required),
     receipt:()=>journal.requestId&&(journal.acknowledged||c.request===journal.requestId)?journal.requestId:'',
-    back:()=>presentation?.back(),visible:()=>!!presentation};
+    back:()=>question?question.abort():presentation?.back(),visible:()=>!!(question||presentation)};
 }

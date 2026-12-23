@@ -64,7 +64,7 @@
       typeof n.message === 'string' && typeof n.page === 'string' && object(n.params),'Avis incomplet.')
     for (const o of d.orders) valid(ids.clients.has(o.clientId) &&
       typeof o.number === 'string' && typeof o.title === 'string' &&
-      ['open','review','approved','closed'].includes(o.status),'Bon de travail invalide.')
+      ['open','review','approved','closed','cancelled'].includes(o.status),'Bon de travail invalide.')
     const byOrder = new Map(d.orders.map(o=>[o.id,o]))
     for (const o of d.orders) {
       valid(o.kind===undefined || ['calibration','service'].includes(o.kind),'Type de bon invalide.')
@@ -82,6 +82,7 @@
       const t = d.settings.team
       valid(object(t) && typeof t.notice==='string' && t.notice.length<=400 &&
         typeof t.contact==='string' && t.contact.length<=100 &&
+        (t.serviceCopyEmail===undefined || (typeof t.serviceCopyEmail==='string' && t.serviceCopyEmail.length<=254 && (!t.serviceCopyEmail||/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(t.serviceCopyEmail)))) &&
         integer(t.weeklyReminder) && t.weeklyReminder<=40, 'Réglages de l’équipe invalides.')
     }
     if (d.customItems) {
@@ -166,17 +167,173 @@
       valid(!set.has(a.scaleId)&&set.size<o.scaleCount,'Cette balance est déjà enregistrée ou le nombre prévu est atteint.')
       set.add(a.scaleId)
     }
-    for(const o of d.orders)if(o.kind==='calibration' && o.status!=='open')
-      valid(codes.get(o.id)?.size===o.scaleCount,'Rapports d’étalonnage manquants.')
-    const contracts=new Set()
+    const clientsInfo = new Set()
+    const only = (value,names) => object(value) && Object.keys(value).every(k=>names.split(' ').includes(k))
+    const label = (v,max) => typeof v==='string' && v.trim()!=='' && v.length<=max && !/[\u0000-\u001f\u007f]/u.test(v)
+    const stamp = x => typeof x==='string' && x.length===24 && Number.isFinite(Date.parse(x)) && new Date(x).toISOString()===x
+    valid(d.siteInstructions===undefined || Array.isArray(d.siteInstructions))
+    for(const info of d.siteInstructions||[]){
+      valid(only(info,'id access safety hours dock ppe sectors poRequired site contact phone email address') &&
+        ids.clients.has(info.id) && !clientsInfo.has(info.id) &&
+        Object.keys(info).every(k=>k==='poRequired'?typeof info[k]==='boolean':
+          typeof info[k]==='string' && info[k].length<=2000),'Consignes de site invalides.')
+      clientsInfo.add(info.id)
+    }
+    const requests=new Set()
+    valid(d.equipmentRequests===undefined||Array.isArray(d.equipmentRequests))
+    for(const r of d.equipmentRequests||[]){
+      valid(only(r,'id clientId by qty spec date at response file')&&id(r.id)&&!requests.has(r.id)&&
+        ids.clients.has(r.clientId)&&ids.users.has(r.by)&&integer(r.qty)&&r.qty>0&&r.qty<=9999&&day(r.date)&&stamp(r.at)&&
+        only(r.spec,'contact email phone type usage load dimensions capacity division environment legal options wanted notes')&&
+        Object.values(r.spec).every(x=>typeof x==='string'&&x.length<=500)&&
+        (r.response===undefined||typeof r.response==='string'&&r.response.length<=1000)&&
+        (r.file===undefined||file(r.file)&&only(r.file,'id orderId visitId name type data created include size')&&
+          r.file.type==='image/jpeg'&&id(r.file.id)&&r.file.name.length<=145&&r.file.orderId===''&&r.file.visitId===''&&
+          r.file.include===false&&stamp(r.file.created)&&integer(r.file.size)&&r.file.size>0&&r.file.size<=2*1024*1024),'Demande de balance neuve invalide.')
+      requests.add(r.id)
+    }
+    const imagesByActor=new Map()
+    for(const r of d.equipmentRequests||[])if(r.file){
+      const total=(imagesByActor.get(r.by)||0)+r.file.size
+      valid(total<=3*1024*1024,'Photos de demandes trop volumineuses.')
+      imagesByActor.set(r.by,total)
+    }
+    const offers=new Set(), offerPairs=new Set()
+    const offerRate=v=>typeof v==='string' && (v==='' || v.length<=12 && /^\d+([.,]\d{1,3})?$/.test(v) && Number(v.replace(',','.'))<=100)
+    valid(d.equipmentOffers===undefined||Array.isArray(d.equipmentOffers))
+    for(const r of d.equipmentOffers||[]){
+      const pair=JSON.stringify([r?.by,r?.requestId])
+      valid(only(r,'id requestId clientId by at revision fields products tps tvq recipient') &&
+        id(r.id)&&!offers.has(r.id)&&!offerPairs.has(pair)&&stamp(r.at)&&integer(r.revision)&&r.revision>0&&
+        d.users.some(u=>u.id===r.by&&u.role==='bureau')&&
+        (d.equipmentRequests||[]).some(a=>a.id===r.requestId&&a.clientId===r.clientId)&&
+        Array.isArray(r.fields)&&r.fields.length===10&&r.fields.every(s=>typeof s==='string'&&s.length<=180)&&
+        typeof r.products==='string'&&r.products.length<=3000&&offerRate(r.tps)&&offerRate(r.tvq)&&
+        (r.recipient===''||label(r.recipient,254)&&/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(r.recipient)),
+        'Vérifie la demande, les taxes et le courriel du brouillon de soumission.')
+      offers.add(r.id);offerPairs.add(pair)
+    }
+    const partRequests=new Set(), partImagesByActor=new Map()
+    valid(d.partRequests===undefined||Array.isArray(d.partRequests))
+    for(const r of d.partRequests||[]){
+      const o=byOrder.get(r?.orderId), ident=r?.identification, f=r?.file
+      valid(only(r,'id orderId visitId clientId by at description scale qty file identification')&&
+        id(r.id)&&!partRequests.has(r.id)&&o&&o.status!=='cancelled'&&parent.get(r.visitId)===o.id&&
+        r.clientId===o.clientId&&ids.users.has(r.by)&&stamp(r.at)&&
+        typeof r.description==='string'&&r.description.length<=1500&&(r.description.trim()||f)&&
+        typeof r.scale==='string'&&r.scale.length<=160&&integer(r.qty)&&r.qty>0&&r.qty<=9999&&
+        (f===undefined||file(f)&&only(f,'id orderId visitId name type data created include size')&&
+          f.type==='image/jpeg'&&id(f.id)&&f.name.length<=145&&f.orderId===''&&f.visitId===''&&
+          f.include===false&&stamp(f.created)&&integer(f.size)&&f.size>0&&f.size<=2*1024*1024)&&
+        (ident===undefined||only(ident,'by at reference name')&&stamp(ident.at)&&
+          d.users.some(u=>u.id===ident.by&&u.role==='bureau')&&label(ident.reference,100)&&label(ident.name,160)),
+        'Vérifie la pièce et son rattachement à la visite.')
+      if(f){
+        const total=(partImagesByActor.get(r.by)||0)+f.size
+        valid(total<=3*1024*1024,'Les photos de pièces à identifier dépassent 3 Mo. Conserve une description.')
+        partImagesByActor.set(r.by,total)
+      }
+      partRequests.add(r.id)
+    }
+    const serials = new Set(), reports = new Set()
+    function inspectDelivery(manifest,v){
+      valid(only(manifest,'reference items receipts') && label(manifest.reference,120) &&
+        Array.isArray(manifest.items) && manifest.items.length>0 && manifest.items.length<=100 &&
+        Array.isArray(manifest.receipts) && manifest.receipts.length<=500,'Bordereau de livraison invalide.')
+      const due = new Map()
+      for(const item of manifest.items) {
+        valid(only(item,'name qty') && label(item.name,160) && !due.has(item.name) &&
+          integer(item.qty) && item.qty>0 && item.qty<=999999,'Pièce à livrer invalide.')
+        due.set(item.name,item.qty)
+      }
+      const receiptIds=new Set()
+      for(const r of manifest.receipts) {
+        valid(only(r,'id at by recipient reason proof loaded delivered') && id(r.id) && !receiptIds.has(r.id) &&
+          stamp(r.at) && ids.users.has(r.by) && typeof r.proof==='string' && r.proof.length<=160 &&
+          (!r.proof || d.attachments.some(a=>a.id===r.proof && a.type==='image/jpeg' && a.visitId===v.id)) &&
+          [r.loaded,r.delivered].every(a=>Array.isArray(a)&&a.length===manifest.items.length&&a.every(integer)) &&
+          typeof r.recipient==='string' && r.recipient.length<=160 && typeof r.reason==='string' && r.reason.length<=500 &&
+          [...due.values()].some(q=>q>0),'Reçu de livraison invalide.')
+        receiptIds.add(r.id)
+        manifest.items.forEach(({name},i)=>{
+          valid(r.delivered[i]<=r.loaded[i] && r.loaded[i]<=due.get(name),'Vérifie le solde à livrer.')
+          due.set(name,due.get(name)-r.delivered[i])
+        })
+        valid((!r.delivered.some(Boolean)||r.recipient.trim()) &&
+          (![...due.values()].some(Boolean)||r.reason.trim()),'Destinataire ou motif manquant.')
+      }
+    }
+    for(const v of d.visits){
+      const o=byOrder.get(v.orderId)
+      if(v.delivery!==undefined)inspectDelivery(v.delivery,v)
+      if(v.preparations!==undefined){
+        valid(Array.isArray(v.preparations) && new Set(v.preparations.map(a=>a.by)).size===v.preparations.length)
+        for(const a of v.preparations)valid(only(a,'by at tasks key') && ids.users.has(a.by) && stamp(a.at) &&
+          Array.isArray(a.tasks) && new Set(a.tasks).size===a.tasks.length &&
+          a.tasks.every(t=>['weights','tools','parts','documents','access'].includes(t)) &&
+          typeof a.key==='string' && /^[a-f0-9]{64}$/.test(a.key),'Vérification du quart invalide.')
+      }
+      valid(v.calibrations===undefined || (o.kind==='calibration' && Array.isArray(v.calibrations)),'Mauvais type de mandat.')
+      for(const a of v.calibrations||[]){
+        valid(only(a,'reportId scaleId serial conformity revision date by at clientId') &&
+          id(a.reportId) && a.clientId===o.clientId && label(a.scaleId,160) &&
+          a.scaleId===a.scaleId.trim().normalize('NFC').toUpperCase() && (!a.serial||label(a.serial,160)) &&
+          typeof a.serial==='string' && a.serial===a.serial.trim().normalize('NFC').toUpperCase() &&
+          integer(a.revision) && a.revision>0 && a.date===v.date && ids.users.has(a.by) && stamp(a.at) &&
+          ['conforming','nonconforming'].includes(a.conformity),'Reçu d’étalonnage incomplet.')
+        if(!codes.has(o.id))codes.set(o.id,new Set())
+        const set=codes.get(o.id), serial=JSON.stringify([o.id,a.serial])
+        valid(!set.has(a.scaleId) && !reports.has(a.reportId) && (!a.serial || !serials.has(serial)),
+          'La balance ou le rapport est déjà compté. Vérifie le rapprochement.')
+        set.add(a.scaleId); reports.add(a.reportId)
+        if(a.serial)serials.add(serial)
+      }
+    }
+    for(const o of d.orders) {
+      if(o.status==='cancelled'){
+        const r=o.cancellation
+        valid(only(r,'by at reason') && d.users.some(u=>u.id===r.by&&u.role==='bureau') && stamp(r.at) && label(r.reason,300) &&
+          !d.visits.some(v=>v.orderId===o.id && (v.work||v.delivery||v.preparations?.length||v.calibrations?.length||
+            v.startedAt||v.completedAt||v.done||v.signed)) &&
+          !['hours','trips','attachments','lines','billingLines','quotes','reports','invoices','daySheets','expenses','feedback','stock','opportunities']
+             .some(k=>(d[k]||[]).some(r=>r.orderId===o.id)) && !d.orders.some(row=>row.sourceOrderId===o.id),
+          'Le bon est lié à une intervention ou à une autre opération.')
+      }else{
+        valid(o.cancellation===undefined)
+        if(o.kind==='calibration' && o.status!=='open')
+          valid(codes.get(o.id)?.size>=o.scaleCount,'Des balances restent à confirmer.')
+      }
+    }
+    valid(d.signedMail===undefined||Array.isArray(d.signedMail))
+    const drafts=new Set()
+    for(const r of d.signedMail||[]){
+      const ref=d.reports.find(a=>a.id===r.reportId&&a.orderId===r.orderId&&a.status==='signed')
+      valid(only(r,'id by at reportId orderId to message') && id(r.id) && !drafts.has(r.id) && stamp(r.at) &&
+        ids.users.has(r.by) && ref && (ref.userId===r.by||d.users.some(u=>u.id===r.by&&u.role==='bureau')) &&
+        label(r.to,254) && /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(r.to) &&
+        typeof r.message==='string' && r.message.trim() && r.message.length<=2000,
+        'Le brouillon doit désigner le bon signé et une seule adresse.')
+      drafts.add(r.id)
+    }
+    const contracts=new Set(), supplements=new Set()
     for(const line of d.lines)
       valid(byOrder.get(line.orderId)?.kind!=='calibration' && line.ref!=='CDQ-CAL-FLAT',
         'Toute réparation exige un appel de service distinct.')
     for(const l of d.billingLines||[]){
       const o=byOrder.get(l.orderId)
-      if(o?.kind==='calibration' || l.ref==='CDQ-CAL-FLAT'){
+      if(l.ref==='CDQ-CAL-EXTRA'){
+        const contract=d.billingLines.find(x=>x.orderId===l.orderId&&x.ref==='CDQ-CAL-FLAT')
+        valid(o?.kind==='calibration' && contract && !supplements.has(o.id) &&
+          l.clientId===o.clientId && l.visitId===contract.visitId && l.unit==='chaque' && l.version==='excess' &&
+          l.qty===(codes.get(o.id)?.size||0)-contract.included && l.qty>0 && l.price===contract.extraPrice,
+          'Le supplément ne correspond pas à l’entente et au décompte.')
+        supplements.add(o.id)
+      }else if(o?.kind==='calibration' || l.ref==='CDQ-CAL-FLAT'){
         valid(o?.kind==='calibration' && l.ref==='CDQ-CAL-FLAT' && !contracts.has(o.id) &&
           o.clientId===l.clientId && parent.get(l.visitId)===o.id && l.qty===1 && l.unit==='chaque' &&
+          (l.included===undefined || (integer(l.included)&&l.included<=999999)) &&
+          (l.extraPrice==null || (Number.isFinite(l.extraPrice)&&l.extraPrice>=0 && l.extraPrice<=999999 &&
+            Math.abs(l.extraPrice*100-Math.round(l.extraPrice*100))<1e-7)) &&
           l.price>0 && l.price<=999999 && Math.abs(l.price*100-Math.round(l.price*100))<1e-7,
           'Un seul forfait du bureau est permis par étalonnage.')
         contracts.add(o.id)
@@ -369,11 +526,39 @@
     422:'Le serveur a refusé le format du dossier.'
   }
 
+  let previewIdentity
+  function previewAllowed(scope){
+    return !!scope&&!!previewIdentity&&previewIdentity.actor===scope.actor&&
+      previewIdentity.role===scope.role&&previewIdentity.space===scope.space&&previewIdentity.until>Date.now()
+  }
+  const previewRemaining=scope=>previewAllowed(scope)?previewIdentity.until-Date.now():0
+  async function verifySigned(scope,rev,r,draft,cc) {
+    valid(previewAllowed(scope)&&integer(rev)&&rev>0&&r.status==='signed'&&
+      draft?.reportId===r.id&&draft.by===scope.actor)
+    const path='/cdq-one/qualification/team?signed-'
+    const original=await checksum(JSON.stringify([r.id,r.orderId,r.number,r.name,r.clientSig,r.clientAt,
+      r.tech,r.techSig,r.techAt,r.comment,r.reason,r.snapshot]))
+    const version=await checksum(JSON.stringify([draft.id,draft.at,draft.to,draft.message,cc]))
+    const read=async (name,fields={})=>{
+      const data=await request(JSON.stringify({report:r.id,rev,...fields}),scope,path+name)
+      valid(data.role===scope.role&&data.rev===rev&&data.report===r.id&&data.privatePreview===true&&
+        data.fingerprint===original&&typeof data.proof==='string'&&/^[a-f0-9]{64}$/.test(data.proof))
+      return data
+    }
+    const metadata=await read('preview')
+    valid(metadata.draft===version&&integer(metadata.published)&&typeof metadata.subject==='string'&&
+      typeof metadata.qr==='string'&&metadata.qr.length<=100000&&/^data:image\/gif;base64,[A-Za-z0-9+/]+={0,2}$/.test(metadata.qr))
+    const copy=await read('copy',{proof:metadata.proof})
+    valid(copy.proof===metadata.proof&&previewAllowed(scope))
+    return {qr:metadata.qr,published:metadata.published,subject:metadata.subject}
+  }
   async function authorization() {
     if (!enabled()) reject('La synchronisation de qualification est désactivée.',503)
     const auth = await host.CDQOneQualification.authorize()
     if (!id(auth?.actor) || !id(auth?.space) || !/^[\w-]{40,128}$/.test(auth?.token || ''))
       reject(messages[401],401)
+    previewIdentity=auth.signedPreview===true?
+      {actor:auth.actor,space:auth.space,role:auth.role,until:auth.expiresAt}:null
     host.cdqOneReferences3028?.(auth)
     return auth
   }
@@ -441,7 +626,7 @@
   const separateFiles=()=>host.CDQOneQualification?.separateFiles===true
   const pointer=s=>typeof s==='string' && /^cdq1:[a-f0-9]{64}$/.test(s)
   // Un seul ordre pour l'index des fichiers et la relecture de leurs blocs.
-  const collections=['feedback','expenses']
+  const collections=['feedback','expenses','equipmentRequests','partRequests']
   const documents=d=>[...d.attachments,...collections.flatMap(k=>(d[k]||[]).map(x=>x.file).filter(Boolean))]
   function remap(d,convert){
     const next={...d,attachments:d.attachments.map(convert)}
@@ -557,7 +742,7 @@
     }else valid(d.value===null)
     return d
   }
-  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer})
+  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,previewAllowed,previewRemaining,verifySigned})
   if (host.One) host.One.sync = api
   else host.CDQOneSync = api // Worker et tests isolés
 })()

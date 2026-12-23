@@ -153,11 +153,113 @@
     const header=title(office()?'Dossiers de l’équipe':'Mon suivi',link(p.filter==='pending'?'Tout voir':'À traiter',type,p.filter==='pending'?{}:{filter:'pending'},'small','list'));
     const total=receipt && rows.length ? hint('Total de la sélection · '+esc(money(rows.reduce((sum,r)=>sum+r.cents,0)/100))) : '';
     const list=header+total+(rows.map(item=>detail(type,item,picked?.id===item.id)).join('')||card(hint('Aucune fiche dans cette sélection.')));
+    // Les fiches déjà transmises et celles retournées restent traitables.
+    if (receipt && !existing) return stack(hint('Pour un nouveau reçu, utilise la photo ou la lecture automatique dans Factures.')+list);
     const form=editCard(type,p,existing);
     return picked?cols(list,form):cols(form,list);
   }
   route('expenses','Reçus de dépenses','invoices',p=>records('expenses',p));
   route('feedback','Suggestions','note',p=>records('feedback',p));
+
+  // Demandes de pièces. Aucune donnée de cette file n’entre dans le document signé.
+  const partRows=()=>lists('partRequests').filter(r=>canSee(r.orderId)&&(office()||r.by===who().id))
+  const forVisit=(o,v)=>partRows().filter(r=>r.visitId===v.id&&r.orderId===o.id)
+  const mayAsk=(o,v)=>!!o&&!!v&&!office()&&o.status==='open'&&canSee(o.id)&&v.orderId===o.id&&
+    v.userIds.includes(who().id)&&!O.signed(o.id,v.id)
+  O.partAction=(o,v)=>{
+    if(!v||v.orderId!==o.id||!canSee(o.id))return ''
+    const rows=forVisit(o,v), left=rows.filter(r=>!r.identification).length
+    if(!rows.length&&!mayAsk(o,v))return ''
+    const text=left?'Pièces à identifier · '+left:rows.length?'Suivi des pièces · '+rows.length:'Pièce introuvable'
+    return link(text,'partRequests',{order:o.id,visit:v.id},'small','inventory')
+  }
+  const delivery=O.deliveryPanel, cancel=O.cancelPanel, movable=O.canMoveVisit, balances=O.toBill
+  if(delivery)O.deliveryPanel=(o,v)=>delivery(o,v)+O.partAction(o,v)
+  if(cancel)O.cancelPanel=o=>partRows().some(r=>r.orderId===o.id)?'':cancel(o)
+  if(movable)O.canMoveVisit=(o,v)=>!forVisit(o,v).length&&movable(o,v)
+  if(balances)O.toBill=()=>{
+    const n=office()?partRows().filter(r=>!r.identification).length:0
+    return (n?card(title('Pièces à identifier',link(n+' à traiter','partRequests',{},'small','inventory'))):'')+balances()
+  }
+  const partBack=(o,v)=>link('Retour au bon','order',{order:o.id,visit:v.id},'small','back')
+  const watchEditor=()=>after(()=>document.querySelectorAll('[data-part-edit]').forEach(form=>{
+    for(const type of ['input','change'])form.addEventListener(type,()=>{form.dataset.dirty='1'})
+  }))
+  function partDetail(r){
+    const o=O.order(r.orderId),v=O.visit(r.visitId),done=r.identification
+    if(!o||!v||v.orderId!==o.id)return ''
+    const data=done?hint('Référence confirmée · '+esc(done.reference)+' · '+esc(done.name)+' · '+esc(ofUser(done.by))):
+      office()?'<div data-part-edit class="stack">'+
+        input('Référence de la pièce','reference','','text','maxlength="100"')+
+        input('Désignation','partName','','text','maxlength="160"')+
+        button('Confirmer l’identification','partIdentify',{id:r.id},'small','save')+'</div>':
+        hint('En attente de la réponse du Bureau.')
+    return card(title(esc(o.number)+' · '+esc(O.client(o.clientId).name),'<span class="badge">'+(done?'Identifiée':'À traiter')+'</span>')+
+      hint(esc([fmtDate(v.date),v.start,ofUser(r.by)].join(' · ')))+
+      '<p><b>'+esc(r.qty)+' × '+esc(r.description||'Photo de la pièce')+'</b></p>'+
+      hint('Balance · '+esc(r.scale||'Non précisée'))+attachment(r.file)+data+partBack(o,v))
+  }
+  route('partRequests','Pièces à identifier','inventory',p=>{
+    const o=O.order(p.order),v=O.visit(p.visit)
+    if(p.order&&(!v||!o||v.orderId!==o.id||!canSee(o.id))||!p.order&&!office())
+      return card(hint('Visite inaccessible.'))
+    const rows=(o?forVisit(o,v):partRows()).slice().sort((a,b)=>
+      Number(b.id===p.id)-Number(a.id===p.id)||Number(!!a.identification)-Number(!!b.identification)||b.at.localeCompare(a.at))
+    const edit=mayAsk(o,v)
+    watchEditor()
+    const form=edit?card(title('Pièce introuvable')+hint(esc(o.number)+' · '+esc(O.client(o.clientId).name)+' · '+esc(fmtDate(v.date)))+
+      '<div class="stack" data-part-edit id="part-entry">'+area('Description ou photo de l’étiquette','description')+
+      '<label class="field">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
+      pair(input('Quantité','qty','1','number','required min="1" max="9999" step="1" inputmode="numeric"'),
+        input('Balance, si connue','scale','','text','maxlength="160" list="part-scales"'))+
+      '<datalist id="part-scales">'+(O.calibrations?.sheets(o)||[]).map(x=>'<option value="'+esc(x.scaleId)+'"></option>').join('')+'</datalist>'+
+      button('Demander l’identification au Bureau','partAsk',{order:o.id,visit:v.id},'primary','save')+'</div>'+partBack(o,v)):''
+    return stack(hint('Suivi interne. La signature du bon reste disponible. Le Bureau vérifie séparément le tarif, le stock et la facturation.')+
+      (O.remote()?.dirty||O.remote()?.pending?hint('En attente de synchronisation.'): '')+
+      (office()&&o?link('Toutes les demandes','partRequests',{},'small','list'):'')+
+      form+rows.map(partDetail).join('')+(!rows.length&&!edit?hint('Aucune demande accessible.'):''))
+  })
+  act('partAsk',async el=>{
+    const o=O.order(el.dataset.order),v=O.visit(el.dataset.visit),by=who().id,f=el.closest('#part-entry')
+    const current=()=>el.isConnected&&!!f&&O.order(o?.id)===o&&O.visit(v?.id)===v&&who().id===by&&mayAsk(o,v)
+    check(current(),'Rouvre le bon de ta visite.')
+    const description=val(f,'description'),scale=val(f,'scale'),qty=Number(val(f,'qty'))
+    const photo=f.querySelector('[name=photo]').files?.[0]
+    check(description||photo,'Décris la pièce ou ajoute une photo.')
+    check(Number.isInteger(qty)&&qty>0&&qty<=9999,'Vérifie la quantité.')
+    check(!photo||['image/png','image/jpeg','image/webp'].includes(photo.type),'Choisis une photo de l’étiquette.')
+    const file=photo?await O.readFile(photo,'',''):null
+    check(current(),'La visite a changé. Rouvre le bon.')
+    const record={id:uid('piece'),orderId:o.id,visitId:v.id,clientId:o.clientId,by,at:new Date().toISOString(),
+      description,scale,qty,...(file?{file}:{})}
+    check(!forVisit(o,v).some(r=>!r.identification&&r.qty===qty&&fold(r.description)===fold(description)&&
+      fold(r.scale)===fold(scale)&&r.file?.data===file?.data),'Cette pièce est déjà en attente pour cette visite.')
+    const rows=[...lists('partRequests'),record]
+    check(rows.filter(r=>r.by===by).reduce((n,r)=>n+(r.file?.size||0),0)<=3*1024*1024 &&
+      O.sync.localFits({...db(),partRequests:rows}),'Espace insuffisant pour la photo. Conserve plutôt une description.')
+    db().partRequests=rows
+    notify('Pièce à identifier · '+o.number,'partRequests',{order:o.id,visit:v.id,id:record.id},[])
+    await save('Pièce à identifier · '+o.number)
+    delete f.dataset.dirty
+    go('order',{order:o.id,visit:v.id})
+    O.toast('Demande enregistrée. Le Bureau sera avisé à la synchronisation.')
+  })
+  act('partIdentify',async el=>{
+    const r=partRows().find(x=>x.id===el.dataset.id),f=el.closest('[data-part-edit]'),by=who().id
+    const current=()=>office()&&f&&el.isConnected&&who().id===by&&r&&!r.identification&&partRows().includes(r)
+    check(current(),'Demande inaccessible ou déjà traitée.')
+    const reference=val(f,'reference'),name=val(f,'partName'),o=O.order(r.orderId)
+    check(reference&&name,'Indique la référence et la désignation sans prix.')
+    if(!await O.confirmAsk('Confirmer la pièce sans la facturer ?',o.number+' · '+r.qty+' × '+reference+' · '+name))return
+    check(current(),'La demande a changé.')
+    r.identification={by,at:new Date().toISOString(),reference,name}
+    notify('Pièce identifiée · '+o.number,'partRequests',{order:o.id,visit:r.visitId,id:r.id},[r.by])
+    await save('Pièce identifiée · '+o.number)
+    delete f.dataset.dirty
+    O.redraw()
+  })
+
+
   const collection=type=>check(type==='expenses'||type==='feedback','Section inconnue.');
   act('exSubmit',async el=>{
     const {id,type}=el.dataset;
@@ -166,7 +268,7 @@
     const userId=who().id, orderId=get('order');
     const receipt=type==='expenses';
     const old=id?lists(type).find(r=>r.id===id && r.userId===userId && r.status==='returned'):null;
-    check(!id||old,'Le reçu a déjà été traité.');
+    check(receipt ? old : !id,receipt?'Ouvre un reçu à corriger ou utilise Factures.':'Suggestion invalide.');
     check(allowOrder(orderId),'Le bon associé est inaccessible.');
     const base={id:id||uid('ex'),userId,orderId,date:today(),created:new Date().toISOString(),status:'pending',response:'',file:null};
     if (receipt) {

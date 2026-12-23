@@ -83,6 +83,13 @@
     const expected=new Map(routes.map((route,i)=>[route,labels[i]]));
     // Échéance opens its own dialog; workspace routes handle the other buttons.
     expected.set('deadlines','Échéance');
+    // The authenticated team rail may attach before the first stable frame.
+    // Only its original home command receives the Étalonnage caption.
+    if(!locked&&cdqAccessState==='ready'&&window.cdqDriveEntryV2632?.canRead()===true
+      &&window.cdqTerrainNav?.routes?.().includes('day')
+      &&nav.some(b=>b.matches('button.home-nav-button[data-workspace-route="home"][data-cdq-etal][data-terrain-icon="calibration"]'))){
+      expected.set('home','Étalonnage');
+    }
     const keyOf=button=>button.matches('button[data-open-deadlines]') && !button.dataset.workspaceRoute
       ? 'deadlines' : button.dataset.workspaceRoute;
     if(nav.some(button=>button.dataset.workspaceRoute==='settings'))expected.set('settings','Réglages');

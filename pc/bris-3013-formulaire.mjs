@@ -1,6 +1,6 @@
 // IC3161F (2013/07). L'original doit être le gabarit vierge exact de CDQ.
 const sourceHash='ec81ed4a5680040b8e44fa4d37422a4f49fbb3112509aca52f0235a07da1e1d9';
-const layoutHash='1d9e75be6c03a695988d0f8c3308815e5046151c8bae962c5428c58e6590f604';
+const layoutHash='2c761ab0a9a411ed3e68498bdfcb30e424d41fb95af35650fddf01e5c363b82b';
 const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
 const need=(x,why)=>{if(!x)throw Error(why)};
 const val=x=>String(x??'').trim().normalize('NFC');

@@ -89,9 +89,21 @@
     }
     pause();
   }
+  let pendingVideo=null;
   function pause(){
     const paused=document.hidden || root.classList.contains('cdq-workspace-reader-open');
     for (const el of [stage,snow]) el?.toggleAttribute('data-winter-paused',paused);
+    // Sur WebView, déplacer la bannière ou revenir du lecteur peut interrompre la lecture.
+    const video=stage?.querySelector('video');
+    if(!video)return;
+    if(paused||!stage.isConnected||!stage.clientWidth||!stage.clientHeight){
+      if(!video.paused)video.pause();
+      return;
+    }
+    if(video.paused&&!video.error&&pendingVideo!==video){
+      pendingVideo=video;
+      video.play().catch(()=>{}).finally(()=>{if(pendingVideo===video)pendingVideo=null;});
+    }
   }
   const changes=new MutationObserver(records=>{
     for(const r of records) {
@@ -108,6 +120,9 @@
     if(!active){
       cancelAnimationFrame(token);pending=false;
       changes.disconnect();visible.disconnect();sizes.disconnect();stageSize.disconnect();observed.clear();
+      const video=stage.querySelector('video');
+      if(video){video.pause();video.removeAttribute('src');video.load();}
+      pendingVideo=null;
       stop?.();stage.remove();snow.remove();stage=snow=stop=null;
       delete root.dataset.cdqBannerVideo;
       return;
@@ -121,7 +136,7 @@
     const video=document.createElement('video');
     video.className='cdq-winter-video';
     video.src=base+(mobile?'banner-noel-android.mp4':'banner-noel-pc.mp4');
-    video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload='auto';
+    video.autoplay=false;video.muted=true;video.loop=true;video.playsInline=true;video.preload='auto';
     video.setAttribute('aria-hidden','true');
     stage.append(video);
     stageSize.observe(stage);
@@ -133,6 +148,7 @@
   media.addEventListener('change',update);
   reduced.addEventListener('change',schedule);
   document.addEventListener('visibilitychange',update);
+  document.addEventListener('pointerup',()=>{if(active&&stage?.querySelector('video')?.paused)pause();},{passive:true});
   for(const event of ['pageshow','resize'])window.addEventListener(event,update);
   update();
 })();

@@ -172,7 +172,7 @@
     tab.type = 'button';
     tab.id = 'cdq-settings-tab-equipe';
     tab.dataset.settingsTab = 'equipe';
-    tab.textContent = 'Équipe';
+    tab.textContent = session.role === 'bureau' ? 'Administration' : 'Équipe';
     tab.tabIndex = -1;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', 'false');
@@ -233,9 +233,12 @@
     if (session.role === 'bureau') {
       shortcut('Préférences de l’équipe', 'Modifier la consigne, le contact du bureau et le rappel hebdomadaire des heures.',
         'Modifier les préférences', 'teamSettings');
+      shortcut('Journal des activités', 'Consulter les actions de l’équipe, leur auteur et leur date.', 'Voir le journal', 'audit');
+      shortcut('Suggestions de l’équipe', 'Lire les idées reçues et répondre aux techniciens.', 'Voir les suggestions', 'feedback');
     } else {
       shortcut('Sauvegardes', 'Vérifier les envois en attente et les dernières sauvegardes.', 'Voir les sauvegardes', 'queue');
-      shortcut('Suggestions', 'Proposer une amélioration ou consulter les suggestions.', 'Ouvrir les suggestions', 'feedback');
+      shortcut('Mon historique', 'Consulter les actions enregistrées à mon nom.', 'Voir mon historique', 'audit');
+      shortcut('Mes suggestions', 'Proposer une amélioration et consulter les réponses du bureau.', 'Voir mes suggestions', 'feedback');
     }
     appearance.after(tab);
     container.append(panel);

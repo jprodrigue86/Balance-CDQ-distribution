@@ -337,7 +337,11 @@ export function ouvrirSaisie({document:doc,canvas,layout,values,onChange,onBack,
       input.addEventListener('focus',()=>{
         if(busy||closed)return;
         active=i;optionIndex=index;refresh();
-        if(!opt&&zoom*f.fontPt<15)reveal(f,index);
+        if(!opt){
+          const box=input.getBoundingClientRect(),windowBox=scroll.getBoundingClientRect();
+          if(zoom*f.fontPt<15||box.left<windowBox.left+4||box.right>windowBox.right-4||
+            box.top<windowBox.top+4||box.bottom>windowBox.bottom-4)reveal(f,index);
+        }
       });
       input.addEventListener('blur',()=>{if(!closed&&!busy){touched.add(f.id);refresh()}});
       group.push({input,r});box.append(input);

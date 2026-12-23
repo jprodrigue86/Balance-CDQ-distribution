@@ -4,16 +4,24 @@
  const $=q=>document.querySelector(q)
  const byTime=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start)
  const visible=()=>db().orders.filter(o=>canSee(o.id))
- const assigned=()=>db().visits.filter(v=>office()||v.userIds.includes(who().id)).sort(byTime)
+ const assigned=()=>db().visits.filter(v=>order(v.orderId)?.status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
  const visits=id=>db().visits.filter(v=>v.orderId===id).sort(byTime)
- const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé'}[o.status])
+ const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé',cancelled:'Annulé'}[o.status])
  const duration=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')
  const task=(text,sub,ic,path,p={},c='')=>'<a class="task '+c+'" href="'+esc(hash(path,p))+'">'+icon(ic,40)+'<span><strong>'+esc(text)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><i aria-hidden="true">›</i></a>'
  const empty=(msg)=>'<div class="empty">'+esc(msg)+'</div>'
  const section=(title,action='')=>'<div class="split section"><h2>'+esc(title)+'</h2>'+action+'</div>'
- const addr=o=>client(o.clientId)
+ const addr=o=>O.effectiveContact(client(o.clientId))
  const notices=()=>db().notices.filter(n=>(n.to?.length?n.to.includes(who().id):office())&&(!n.params?.order||canSee(n.params.order)))
  const unread=()=>notices().filter(n=>!n.read.includes(who().id))
+ // Même décompte pour l’en-tête de l'application et le sélecteur d’étalonnage.
+ O.bellArt='<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24c0-3 3-3 3-11a8 8 0 1 1 16 0c0 8 3 8 3 11ZM16 3v2M13 27a3.5 3.5 0 0 0 6 0"/></svg>'
+ O.noticeCount=()=>unread().length
+ const headings=()=>({
+   audit:office()?'Journal des activités':'Mon historique',
+   feedback:office()?'Suggestions de l’équipe':'Mes suggestions',
+   expenses:'Reçus antérieurs'
+ })
  const parts={
  day:['home','Ma journée'],ops:['office','Opérations'],opportunities:['opportunities','Opportunités'],orders:['bon','Bons de travail'],plan:['deadline','Horaire'],calibration:['etal','Étalonnage'],drive:['drive','CDQ Drive'],more:['more','Plus'],hours:['time','Mes heures'],catalog:['catalogue','Catalogue'],clients:['team','Clients'],approvals:['history','Approbations'],team:['users','Équipe'],inventory:['inventory','Inventaire'],invoices:['invoices','Facturation'],quotes:['price','Soumissions'],settings:['settings','Réglages'],queue:['offline','Sauvegardes'],alerts:['bell','Avis']}
  function nav(keys,active,mobile=false){
@@ -27,13 +35,15 @@
  const initials=()=>who().name.split(' ').map(s=>s[0]).slice(0,2).join('')
  O.chrome=(page,p)=>{
   const module=office()?'Bureau':'Terrain'
-  const home=O.home(),count=unread().length
+  const home=O.home(),count=O.noticeCount()
+  const heading=headings()[p.name]||page.title
+  document.title=heading+' · CDQ '+module
   let active=({order:'orders',appointment:'plan',newOrder:'orders',lines:'orders',work:'orders',report:'orders',time:'hours',trips:'orders',client:'clients',dayEnd:'orders'})[p.name]||p.name
   const top=[home,'plan','orders',...(office()?['clients','approvals','invoices']:['hours','clients'])]
   const lower=['calibration','drive','catalog','inventory','quotes',...(office()?['opportunities','team','hours']:[]),'more','settings']
   const dock=[home,'plan','orders','calibration','drive','more']
   $('#rail').innerHTML='<a href="#'+home+'" class="rail-logo">'+logo+'</a><div class="mode">CDQ ONE <b>· '+module+'</b></div><nav>'+nav(top,active)+'<hr>'+nav(lower,active)+'</nav><a class="person" href="#settings"><em>'+esc(initials())+'</em><span>'+esc(who().name)+'<small>Compte CDQ</small></span></a>'
-  $('#mast').innerHTML='<div class="mobile-head"><a href="#'+home+'">'+logo+'</a><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+(p.name!==home?'<button type="button" class="back" data-act="backOne" aria-label="Retour">'+icon('back',35)+'</button>':icon(page.ic,39))+'<h1>'+esc(page.title)+'</h1></div><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+icon('bell',33)+(count?'<em>'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
+  $('#mast').innerHTML='<div class="mobile-head"><a href="#'+home+'">'+logo+'</a><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+(p.name!==home?'<button type="button" class="back" data-act="backOne" aria-label="Retour">'+icon('back',35)+'</button>':icon(page.ic,39))+'<h1>'+esc(heading)+'</h1></div><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
   O.team?.paint()
   $('#dock').innerHTML=nav(dock,dock.includes(active)?active:'more',true)
   document.body.classList.toggle('bureau',office())
@@ -42,7 +52,7 @@
  const mandate=o=>O.mandate(o)?'<div class="pl-mandate">'+esc(O.mandate(o))+'</div>':''
  function job(v,hero=false){
   const o=order(v.orderId),c=addr(o)
-  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc(o.title)+'</span><i>›</i></div></a>'
+  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
  route('day','Ma journée','home',p=>{
   const date=p.date||today(),list=assigned().filter(v=>v.date===date),v=list.find(x=>order(x.orderId).status==='open'&&!O.visitDone(x.id,who().id))||list[0]
@@ -50,8 +60,8 @@
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date},'ghost small'))+
    (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'primary','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
    (list.length>1?section('Autres visites','<span class="muted">'+(list.length-1)+' visite'+(list.length>2?'s':'')+'</span>')+list.filter(x=>x!==v).map(x=>job(x)).join(''):'')+
-   '</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
-   (n?task('Avis du bureau',n.message,'bell','alerts'):'')+
+   O.shiftPlan(list)+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
+   (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
    section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
    task('Pièces et services','Consulter le catalogue','catalogue','catalog')+'</aside></div>'
  })
@@ -81,7 +91,7 @@
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>v.date===today())
   const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Prêts à facturer','orders',{view:'approved'}]]
-  return '<div class="stack">'+O.team.deliveryBox()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'primary','add')+'</div>')+
+  return '<div class="stack">'+O.team.deliveryBox()+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'primary','add')+'</div>')+
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
    [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
@@ -89,10 +99,10 @@
  })
  function orderRow(o){
   const vs=visits(o.id)
-  return task(o.number+' · '+addr(o).name,o.title+' · '+(vs.length?stat(o):'À planifier'),'bon','order',{order:o.id})
+  return task(o.number+' · '+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
  }
  route('orders','Bons de travail','bon',p=>{
-  const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés']]
+  const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés'],['cancelled','Annulés']]
   let list=visible().filter(o=>!p.view||(p.view==='waiting'?O.needsPlan(o):p.view===o.status))
   after(()=>{
    const el=$('#order-search')
@@ -103,7 +113,7 @@
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
-  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'primary','add')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'primary','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -150,6 +160,10 @@
   if(!o)return link('Consulter les bons','orders')
   const id=o.id,vs=visits(id),c=addr(o),v=vs.find(x=>x.id===p.visit)||vs.find(v=>v.date===today()&&(office()||v.userIds.includes(who().id)))||vs[0]
   const stats=O.totals(id),lines=O.charges(id),props={order:id},vp={order:id,visit:v?.id}
+  if(o.status==='cancelled')return '<section class="card stack"><h2>'+esc(o.number)+' · Annulé</h2><b>'+esc(c.name)+'</b><p>'+
+   esc(o.title)+'</p><p>'+esc(o.cancellation.reason)+' · '+esc(fmtDate(o.cancellation.at))+'</p>'+
+   vs.map(x=>'<small>'+esc([fmtDate(x.date),x.start,x.note].filter(Boolean).join(' · '))+'</small>').join('')+
+   link('Retour aux bons','orders',{},'','back')+'</section>'
   const access=v&&(office()||v.userIds.includes(who().id))
   const day=v&&O.totals(id,v.id)
   const team=v?.userIds.map(uid=>db().users.find(u=>u.id===uid)?.name).join(' · ')
@@ -172,18 +186,19 @@
     (access?'<div class="grid2">'+sub('Mes heures',duration(day.minutes)+' · équipe','time','time')+sub('Trajets',day.km+' km réels','move','trips')+
      sub('Intervention',O.workSummary(v.id)||'Travaux et photos','photo','work')+
      (o.kind==='calibration'?'':sub('Pièces et services',O.charges(id,v.id).lines.length+' ligne(s)','inventory','lines'))+'</div>'+
-     (O.calibrations?.panel(o,v)||'')+
+     (O.calibrations?.panel(o,v)||'')+O.deliveryPanel(o,v)+
      sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Suivi requis':'Vérifier et signer','report','report')+
+     O.signedMailAction(db().reports.find(r=>r.status==='signed'&&r.orderId===id&&r.visitIds.includes(v.id)))+
      (o.status==='open'?link(O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'primary','save'):''):
      '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
    (vs.length?task('Rapport global','Toutes les visites','pdf','report',props):'')+
-   task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+
-   button('Étalonnage du client','oneCompany',{},'primary','etal')+'</aside></div></div>'
+   task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+O.cancelPanel(o)+
+   (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'primary','etal'))+'</aside></div></div>'
  })
  route('more','Plus','more',()=>{
   const all=['clients','hours','catalog','inventory','quotes',...(office()?['team','approvals','invoices','opportunities']:[]),'alerts','queue','settings']
-  return '<div class="grid3">'+all.map(k=>task(parts[k][1],'',parts[k][0],k)).join('')+task('Échéances','Suivi des équipements','deadline','due')+task('Dépenses','Reçus et frais','invoices','expenses')+task('Calculs','Outils du technicien','calcul','calc')+task('Suggestions','Suivi interne','note','feedback')+'</div>'
+  return '<div class="grid3">'+all.map(k=>task(parts[k][1],'',parts[k][0],k)).join('')+task('Échéances','Suivi des équipements','deadline','due')+task('Calculs','Outils du technicien','calcul','calc')+'</div>'
  })
  route('settings','Réglages','settings',()=>{
   return (O.settings?.panel()||'')+'<div class="columns"><section class="stack">'+
@@ -192,7 +207,8 @@
    db().users.filter(u=>u.active!==false).map(u=>button(u.name+' · '+(u.role==='bureau'?'Bureau':'Terrain'),'chooseProfile',{id:u.id},u.id===who().id?'primary':'',u.role==='bureau'?'office':'users')).join(''))+
    '</section><aside class="stack">'+section('CDQ One')+
    task('Sauvegarde et reprise','État des échanges et copies de récupération','save','queue')+
-   task('Journal local','Historique des actions enregistrées','history','audit')+
+   task(headings().audit,'Historique des actions enregistrées','history','audit')+
+   task(headings().feedback,'Suggestions et réponses','note','feedback')+
    task('Étalonnage','Retour à l’application','etal','calibration')+
    '<div class="card"><div class="split"><h3>Thème</h3>'+icon('settings',41)+'</div><p>Original · Bleu métal et têtes de mort</p></div></aside></div>'
  })
@@ -210,8 +226,14 @@
   if(O.routes.has(n.page))go(n.page,n.params);else redraw()
  })
  route('audit','Journal local','history',()=>{
-  const items=db().audit.filter(a=>office()||a.by===who().name)
-  return '<div class="stack">'+(items.map(a=>'<div class="card"><strong>'+esc(a.label)+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA'))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
+  // Le serveur projette déjà les anciennes lignes du profil Terrain
+  // sans le champ actor. L’identité du profil reste prioritaire si elle existe.
+  const me=who(), scoped=O.team.active && O.remote().scope?.actor===me.id
+  const unique=db().users.filter(u=>u.name===me.name).length===1
+  const items=db().audit.filter(a=>office()||(a.actor?a.actor===me.id:(scoped||unique)&&a.by===me.name))
+  const receipts=(db().expenses||[]).some(r=>office()||r.userId===me.id)
+  const history=receipts?link('Reçus antérieurs','expenses',{},'small','folder'):''
+  return '<div class="stack">'+history+(items.map(a=>'<div class="card"><strong>'+esc(a.label)+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'long',timeStyle:'short'}))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
  })
  route('drive','Dossiers des bons','folder',p=>{
   const o=order(p.order)

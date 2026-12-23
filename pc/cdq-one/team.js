@@ -90,6 +90,15 @@
       }
       out[key]=['notices','audit'].includes(key)?insert.concat([...result.values()]):[...result.values(),...insert]
     }
+    // Deux premiers enregistrements hors ligne peuvent avoir des identifiants différents.
+    for(const [collection,field] of [['signedMail','reportId'],['equipmentOffers','requestId']]){
+      const pairs=new Set()
+      for(const d of out[collection]||[]){
+        const pair=JSON.stringify([d.by,d[field]])
+        if(pairs.has(pair))collision(collection)
+        pairs.add(pair)
+      }
+    }
     // Deux visites distinctes peuvent devenir incompatibles uniquement à la
     // fusion. Appliquer les mêmes bornes que le calendrier du serveur.
     const agenda=new Map()
@@ -499,12 +508,37 @@
     }catch(e){show('blocked',problem(e))}
     finally{running=false;if(state!=='denied')schedule()}
   }
+  // Le profil Terrain et la WebView ne doivent pas recevoir de copie JSON.
+  // Conserver les données de récupération sur leur appareil d’origine.
+  function officeExport(){
+    return scope?.role==='bureau' && !O.androidHost && state!=='denied' &&
+      O.current().name==='queue' && same(O.remote().scope,scope) && O.office()
+  }
+  async function exportRecovery(button,read,name,revision){
+    if(!button.isConnected || button.disabled || !officeExport())return
+    button.disabled=true
+    try{
+      const row=await read()
+      if(!row)return O.toast('Aucune copie de récupération sur cet appareil.')
+      if(!button.isConnected || !officeExport() || !same(row.remote?.scope,scope) ||
+         (revision!==undefined && row.data.revision!==revision))throw Error()
+      account(row.data)
+      const file=await O.sync.pack(row.data)
+      if(!button.isConnected || !officeExport())return
+      // Une copie locale peut précéder un conflit. Vérifier la session au
+      // serveur en lecture seule, sans accepter ni écraser aucune version.
+      const latest=await O.sync.exchange(scope,null,O.remote().base)
+      if(!latest.rev || !button.isConnected || !officeExport())throw Error()
+      await O.download(name,file)
+    }catch{
+      O.toast('Copie indisponible. Vérifie la connexion et le compte du Bureau.','error')
+    }finally{button.disabled=false}
+  }
   // Seule la vue persistée d'un membre du Bureau peut être exportée ici.
   // Une sauvegarde contient les dossiers, jamais la session ni la file.
   async function exportOffice(button){
     const status=document.querySelector('#team-export-status')
-    const allowed=()=>button.isConnected && O.office() && scope.role==='bureau' &&
-      state==='synced' && O.current().name==='queue'
+    const allowed=()=>button.isConnected && officeExport() && state==='synced'
     if(!allowed())return O.toast('Attends la confirmation de la synchronisation du Bureau.','error')
     button.disabled=true
     status.textContent='Préparation de la sauvegarde…'
@@ -529,10 +563,10 @@
   }
   async function listDrafts(){
     const box=document.querySelector('#team-collisions')
-    if(!box)return
+    if(!box||!officeExport())return
     try{
       const copies=await O.storage.drafts()
-      if(!box.isConnected)return
+      if(!box.isConnected||!officeExport())return
       box.hidden=!copies.length
       if(!copies.length)return
       box.replaceChildren()
@@ -549,18 +583,8 @@
         button.dataset.localCopy=info.id
         button.innerHTML=O.icon('download')
         button.append('Exporter la saisie '+(copies.length-i)+' · '+label+' · r'+info.revision)
-        button.onclick=async()=>{
-          button.disabled=true
-          try{
-            const row=await O.storage.readDraft(info.id)
-            if(!row||row.data.revision!==info.revision||!same(row.remote.scope,scope))throw Error()
-            account(row.data)
-            const file=await O.sync.pack(row.data)
-            if(!button.isConnected||state==='denied')throw Error()
-            O.download('CDQ-One-conflit-'+O.today()+'-'+(info.id||'ancien')+'.json',file)
-          }catch(e){O.toast(e.status?problem(e):'Copie indisponible. Le dossier actuel reste intact.','error')}
-          finally{button.disabled=false}
-        }
+        button.onclick=()=>exportRecovery(button,()=>O.storage.readDraft(info.id),
+          'CDQ-One-conflit-'+O.today()+'-'+(info.id||'ancien')+'.json',info.revision)
         box.append(button)
       }
     }catch{
@@ -569,24 +593,22 @@
     }
   }
   function panel(local){
-    const bureau=O.office() && scope.role==='bureau' && !O.androidHost
+    const bureau=officeExport()
     O.after(()=>{
       paint()
-      listDrafts()
       if(bureau){
+        listDrafts()
         const button=document.querySelector('#team-export')
         button.onclick=()=>exportOffice(button)
+        const copyButton=document.querySelector('#team-copy')
+        copyButton.onclick=()=>exportRecovery(copyButton,()=>O.storage.read('previous'),
+          'CDQ-One-copie-'+O.today()+'.json')
       }
       const userAction=(name,fn)=>document.querySelector('#team-'+name).onclick=async()=>{
         try{await fn()}catch(e){O.toast(problem(e),'error')}
       }
       userAction('refresh',()=>{if(!running && state!=='denied'){show('pending');schedule(0)}})
       userAction('resolve',resolve)
-      userAction('copy',async()=>{
-        const row=await O.storage.read('previous')
-        if(!row)return O.toast('Aucune copie de récupération sur cet appareil.')
-        O.download('CDQ-One-copie-'+O.today()+'.json',await O.sync.pack(row.data))
-      })
     })
     return '<div class="stack">'+deliveryBox()+'<section class="card stack"><h2>Échanges de l’équipe</h2>'+
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
@@ -596,11 +618,11 @@
       local+(bureau?'<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
       '<p>Une copie de la dernière version synchronisée avec les rapports, les signatures, les factures et les pièces jointes. Conserve ce fichier lisible en clair dans un emplacement privé.</p>'+
       '<div class="row"><button type="button" class="btn primary" id="team-export">'+O.icon('download')+'Exporter le dossier complet</button></div>'+
-      '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>':'')+
+      '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>'+
       '<section class="card stack"><h2>Récupération locale</h2>'+
       '<p>Une copie contient les données du dossier en clair. Conserve-la dans un endroit privé.</p>'+
       '<button type="button" class="btn" id="team-copy">'+O.icon('download')+'Exporter la dernière copie de récupération</button>'+
-      '<div class="stack" id="team-collisions" hidden></div></section></div>'
+      '<div class="stack" id="team-collisions" hidden></div></section>':'')+'</div>'
   }
   O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,panel,deliveryBox,combine,announce,checkTabs})
 })()

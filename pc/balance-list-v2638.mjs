@@ -741,6 +741,20 @@ function cancelCheck(task){
  clearFailure(k);pausedClients.delete(k);clientTimerDeadlinesV2770.delete(k);
  cdqListProgressStepV2778(task.clientId,0,'','cancelled');publishBackground();return true;
 }
+function dropSaveWaits(task){
+ const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner&&row.generation===task.generation);
+ if(!current||!canWrite())throw Error('La tâche a changé. Actualisez son état.');
+ const k=current.jobId,waits=saveWaits.get(k);
+ const entry=engineListsV2754.get(k),publication=needsDriveCheck(entry);
+ if(!waits?.size&&!publication)throw Error('Il n’y a plus d’attente de reçu à retirer pour cette liste.');
+ const kept=waits?[...waits]:[],since=saveWaitSince.get(k);
+ if(waits)waits.clear();saveWaitSince.delete(k);
+ let state,supersededEntry;
+ if(publication){state=states.get(k);supersededEntry={...entry,publicationStatusV2885:'superseded-local',reconciliationRequired:false};engineListsV2754.set(k,supersededEntry);if(state)states.set(k,{...state,engineBaselineV2754:supersededEntry});}
+ if(!persistClient(current.clientId)){if(waits)saveWaits.set(k,new Map(kept));if(since)saveWaitSince.set(k,since);if(publication){engineListsV2754.set(k,entry);if(state)states.set(k,state);}throw Error('Le retrait du suivi n’a pas pu être conservé sur cet appareil. La tâche reste en attente.');}
+ publishBackground();return true;
+}
+
 function publishBackground(){const current=calibrationIdentity().email;window.cdqDriveBackgroundV2746?.setPending?.('balance-list',listTasks().length,current);window.cdqPendingTasksV20261112?.localChanged?.();}
 
 const waiting=id=>{restoreClient(id);return (saveWaits.get(key(id))?.size||0)>0;};
@@ -813,7 +827,7 @@ function deferRetirementCDQ(d){
 }
 function waitState(id=client()){
  id=String(id||'');
- const idle={clientId:id,waiting:false,confirmed:false,message:'',canReconcile:false};
+ const idle={clientId:id,waiting:false,confirmed:false,message:'',canReconcile:false,canDropWaits:false};
  if(!id||!canRead())return idle;
  absorbPeerCDQ(id);restoreClient(id);
  const k=key(id),entry=engineListsV2754.get(k),publication=needsDriveCheck(entry);
@@ -831,7 +845,7 @@ function waitState(id=client()){
   publication?listMessage3027(entry):'La vérification des rapports reste en attente.';
  const message=journalErrorsV20261028.get(k)||block||issue||reason;
  return {...idle,waiting:true,kind:running?'verification':pending||rows?'rapport':publication?'publication':'verification',
-  canReconcile:!block&&!journalErrorsV20261028.has(k),revision:entry?.revision||0,message};
+  canReconcile:!block&&!journalErrorsV20261028.has(k),canDropWaits:(pending||publication)&&canWrite(),revision:entry?.revision||0,message};
 }
 // Une lecture manuelle n'autorise aucune annulation ni publication et ne
 // classe jamais un travail de saisie parmi les révisions confirmées.
@@ -1594,7 +1608,7 @@ function desktopColumns(file,id){
  const values=JSON.parse(sig);
  return Array.isArray(values)?{make:read?.metadata?.indicatorMake||'',model:read?.metadata?.indicatorModel||'',capacity:values[2]||'',division:values[3]||''}:null;
 }
-window.cdqBalanceListV2638={desktopColumns,listTasks,cancelCheck,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState,waitState,reconcile,reconcileWaits};
+window.cdqBalanceListV2638={desktopColumns,listTasks,cancelCheck,dropSaveWaits,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,menu,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState,waitState,reconcile,reconcileWaits};
 const columnOwner2972=()=>String(calibrationIdentity().email||'').trim().toLowerCase();
 const columnCache2972=headerCache2972({
  scope:()=>canRead()?{owner:columnOwner2972(),client:client(),epoch}:{},

@@ -71,11 +71,8 @@ async function open(){
  publicationHelp.textContent='La publication utilise les rapports sélectionnés dans le dossier du client. Aucun courriel ne sera envoyé.';
  management.append(managementTitle,choices,publicationHelp);body.append(management);
  const retryRead=button('Réessayer la lecture',()=>{if(valid())open()});retryRead.hidden=true;linkSection.append(retryRead);
- try{
-  await afterPaint();if(!valid())return;
-  if(navigator.onLine===false){status.textContent='Hors ligne. Reconnectez-vous pour consulter le lien actuel.';retryRead.hidden=false;return;}
-  const response=await portalLinkPromise(id,owner);
-  if(!valid())return;
+ function showVerified(response){
+  if(response?.clientId!=null&&String(response.clientId)!==id)throw Error('Le lien reçu concerne un autre dossier. Actualise la page.');
   const url=safeUrl(response.url);
   window.dispatchEvent(new CustomEvent('cdq:portal-timing-v2866',{detail:{phase:'link-ready',ms:performance.now()-openedAt}}));
   status.textContent='Ce lien donne accès aux PDF finaux du client. Transmets-le seulement aux personnes autorisées.';
@@ -122,11 +119,60 @@ async function open(){
    catch(error){if(valid())status.textContent=error.message;confirm.disabled=false}
   });
   danger.append(summary,info,confirm);advanced.append(danger);
+ }
+ try{
+  await afterPaint();if(!valid())return;
+  if(navigator.onLine===false){status.textContent='Hors ligne. Reconnectez-vous pour consulter le lien actuel.';retryRead.hidden=false;return;}
+  const response=await portalLinkPromise(id,owner);
+  if(!valid())return;
+  showVerified(response);
  }catch(error){
   if(valid()){status.textContent=error?.message||'Lecture indisponible.';retryRead.hidden=false;
-   if(/PORTAL_REVOKED|PORTAL_KEY_CHANGED/.test(error.message))
+   const reason=String(error?.code||'')+' '+String(error?.message||'');
+   if(/PORTAL_KEY_CHANGED|changement de cl[ée]/i.test(reason)){
+     status.textContent='La clé du lien enregistré ne correspond plus à celle du serveur. Le lien existant, le code QR et les documents restent inchangés. Réessaie la lecture ou préviens le Bureau.';
+     if(window.cdqEmbeddedRpcV2529?.verifyIssuedPortal===1){
+       const label=document.createElement('label'),paste=document.createElement('textarea');
+       label.textContent='Lien déjà remis à ce client';
+       paste.rows=2;paste.maxLength=512;paste.autocomplete='off';paste.spellcheck=false;
+       paste.setAttribute('autocapitalize','none');paste.setAttribute('autocorrect','off');
+       paste.style.cssText='display:block;width:100%;box-sizing:border-box;font:inherit;-webkit-text-security:disc';
+       label.append(paste);
+       const verify=button('Vérifier le lien existant',async()=>{
+         if(!valid()||verify.disabled)return;
+         verify.disabled=true;
+         try{
+           const raw=paste.value.trim();paste.value='';
+           const url=safeUrl(raw);
+           if(url.href!==raw||!/^#[a-f0-9]{32}\.[a-f0-9]{64}$/.test(url.hash))throw Error();
+           status.textContent='Vérification du lien dans ce dossier…';
+           const receipt=await calibrationRpc('cdqReportEngineV2754','portalVerifyExisting',{clientId:id,verifyToken:url.hash.slice(1)});
+           if(!valid())return;
+           if(receipt?.ok!==true||receipt.clientId!==id||receipt.verified!==true)throw Error();
+           label.remove();actions.replaceChildren();retryRead.hidden=true;
+           showVerified({clientId:id,url:url.href});
+           status.textContent='Lien vérifié pour cette ouverture. Seules les personnes autorisées doivent le recevoir.';
+         }catch{
+           if(valid()){
+             status.textContent='Lien non confirmé. Vérifie le dossier, le lien original et ta connexion.';
+             paste.focus();
+           }
+         }finally{paste.value='';verify.disabled=false}
+       },'cdq-portal-primary-v2793');
+       linkSection.insertBefore(label,actions);actions.append(verify);
+       status.textContent='Le lien et les documents restent inchangés. Colle le lien déjà remis au client pour le vérifier. Il ne sera pas enregistré.';
+     }
+     for(const label of ['Copier le lien','Ouvrir la page','Code QR']){
+       const unavailable=button(label,()=>{});
+       unavailable.disabled=true;
+       unavailable.title='Lecture du lien privé requise';
+       actions.append(unavailable);
+     }
+     return;
+   }
+   if(/PORTAL_REVOKED/.test(reason))
     actions.append(button('Créer un nouveau lien',async()=>{
-     if(!valid())return;try{await calibrationRpc('cdqReportEngineV2754','portalRenew',{clientId:id});forgetPrivateLink();if(valid())open()}
+     if(!valid()||!window.confirm('Créer un nouveau lien pour cette page révoquée ? Les anciens codes QR resteront invalides.'))return;try{await calibrationRpc('cdqReportEngineV2754','portalRenew',{clientId:id});forgetPrivateLink();if(valid())open()}
      catch(e){if(valid())status.textContent=e.message}
     }));
   }

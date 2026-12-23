@@ -22,3 +22,6 @@ html[data-terrain-view] body #cdq-unified-panel:not([hidden]){
     opacity:1!important;
   }
 }
+
+#companyList .cdq-internal-card{display:inline-flex;align-items:center;vertical-align:middle;margin-inline:8px;border:1px solid currentColor;border-radius:8px;padding:5px 10px;min-height:36px;background:transparent;font:inherit;font-size:14px;color:inherit;cursor:pointer;pointer-events:auto}
+#companyList .cdq-company-name:has(.cdq-internal-card){white-space:normal;overflow-wrap:anywhere}

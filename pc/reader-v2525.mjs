@@ -309,8 +309,13 @@ let reportEngineV2754=null,reportSnapshotV2754=null,snapshotUpdatesV2754=[],engi
 let bris3013=null;
 const resumeJournalV2767=createReaderResumeV2767();
 let resumeContextV2767=null,resumeSavedV2767=null,resumeTimerV2767=null;
+function verifyReaderDraft3013(){
+ bris3013?.assertCurrent();
+ if(resumeContextV2767&&!resumeJournalV2767.current(resumeContextV2767))
+   throw Error('La copie du bris a changé dans un autre lecteur. Rouvrez le rapport.');
+}
 function rememberReaderV2767(){
- if(!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict)return false;
+ if(!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict||readOnly&&resumeSavedV2767?.interventionCDQ)return false;
  const fields=!staticDocumentV2788&&!readOnly&&(mustSaveV2782||userEditedV2783||bris3013?.tracked())?capturePreparedReaderFieldsV2759():null;
  const active=document.activeElement;
  if(fields&&active&&active===editingBuffer3011&&$('viewer').contains(active)&&fields[active.name]&&cdqTextEntryFieldV2550(active)){
@@ -796,7 +801,7 @@ async function resetClosedDocumentV2730(){
     await Promise.all([pdfWorker.promise,sandboxReady]);tell({type:'CDQ_READER_READY'});
   }catch{tell({type:'CDQ_READER_RESET_FAILED_V2730'});}
 }
-function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant la fermeture.');return;}bris3013?.detach();bris3013=null;releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict)resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
+function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant la fermeture.');return;}bris3013?.detach();bris3013=null;releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict&&!(readOnly&&resumeSavedV2767?.interventionCDQ))resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
 function validateEchelonV22(field){
   if(!field||field.name!==ECHELON_FIELD_V22)return true;
   const message=echelonErrorV22(field.name,field.value);
@@ -809,6 +814,10 @@ function validateEchelonV22(field){
 async function requestClose(finaliser3013=false){
   if(bris3013?.visible()){await bris3013.back();return;}
   if(saving){status('');return;}
+  if((finaliser3013===true||bris3013?.intermediate()&&!hasChangesV2782())&&bris3013&&doc&&!opening&&!closed&&!pending&&!readOnly){
+    // Terminer doit offrir la déclaration même si le PDF est inchangé.
+    if(bris3013.legal(capturePreparedReaderFieldsV2759())){await finishDocument();return;}
+  }
   if(!bris3013?.tracked()&&doc&&!opening&&!closed&&!pending&&!lastAttempt&&!mustSaveV2782&&!dirty&&!userEditedV2783&&!$('viewer').contains(document.activeElement)){
     close();return;
   }
@@ -1118,6 +1127,15 @@ async function output(){
   const prepared=await work.request('save',{bytes,summary:false},{epoch:workEpoch});
   return {blob:new Blob([prepared.bytes],{type:'application/pdf'}),pdfSaveInfoV2753:validatedPdfSaveInfoV2753(prepared.info)};
 }
+function identifierChampsMesure3013(){
+  for(const input of $('viewer').querySelectorAll('input[name]:not([aria-label]):not([aria-labelledby])')){
+    const nom=input.name.replace(/^essai_cdq_/,'');
+    const point=/^charge_point_([0-9]+)_(apres|avant)_correction$/.exec(nom);
+    const titre=nom==='echelon'?'Échelon':nom==='identification_balance'?'Identification de la balance':
+      point?(point[2]==='apres'?'Après':'Avant')+' correction, point '+point[1]:'';
+    if(titre)input.setAttribute('aria-label',titre);
+  }
+}
 async function finishDocument(){
   if(saving||!doc)return;
   if(readOnly||(!hosted||!fileId)&&!dirty){close();return;}
@@ -1130,7 +1148,8 @@ async function save(external=false){
   if(!doc||opening||closed||saving||readOnly&&!external)return;
   const preflightDocV2782=doc,preflightGenerationV2782=documentGenerationV2730;
   commitActive();
-  if(!bris3013?.tracked()&&!external&&hosted&&fileId&&!hasChangesV2782()){
+  const confirmerSceau=()=>closeAfterSave&&!external&&bris3013?.legal(capturePreparedReaderFieldsV2759());
+  if(!bris3013?.tracked()&&!confirmerSceau()&&!external&&hosted&&fileId&&!hasChangesV2782()){
     await new Promise(r=>setTimeout(r,120));
     if(doc!==preflightDocV2782||documentGenerationV2730!==preflightGenerationV2782||closed||opening||saving||readOnly)return;
     if(!hasChangesV2782()){dirty=false;status('');if(closeAfterSave){closeAfterSave=false;close();}return;}
@@ -1142,11 +1161,23 @@ async function save(external=false){
   try{
     await paintBeforePdfWorkV2766();
     if(doc!==feedbackDocV2766||closed||feedbackGenerationV2766!==documentGenerationV2730)throw Error('Le rapport a changé pendant son enregistrement.');
+    if(bris3013&&!external&&!bris3013.receipt()){
+      const snapshot=version;
+      await visualRefreshV2730.flush();
+      if(closed||doc!==feedbackDocV2766||version!==snapshot)throw Error('Le rapport a changé. Reprenez l’enregistrement.');
+      if(!await bris3013.decision(capturePreparedReaderFieldsV2759(),closeAfterSave)){
+        busy(false);closeAfterSave=false;tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});return;
+      }
+      if(closed||doc!==feedbackDocV2766||version!==snapshot)throw Error('Le rapport a changé. Reprenez l’enregistrement.');
+      if(!bris3013.tracked()&&!hasChangesV2782()){
+        dirty=false;busy(false);status('');if(closeAfterSave){closeAfterSave=false;close();}return;
+      }
+    }
     // A lost local acknowledgement retries the exact durable payload. Reusing
     // its request id must not serialize and repair the whole PDF again.
     if(bris3013?.receipt()){
       await bris3013.confirm(bris3013.receipt());
-      bris3013=null;lastAttempt=null;mustSaveV2782=false;userEditedV2783=false;dirty=false;
+      lastAttempt=null;mustSaveV2782=false;userEditedV2783=false;dirty=false;
       savedVersion=version;cleanSignatureV2782=reportValueSignatureV2782(capturePreparedReaderFieldsV2759());
       busy(false);rememberReaderV2767();status('Rapport et bris de sceau confirmés dans Drive.');
       if(closeAfterSave){closeAfterSave=false;close()}return;
@@ -1171,6 +1202,7 @@ async function save(external=false){
       if(!go){cdqPerfFinish3025('cancel');busy(false);closeAfterSave=false;tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});return;}
       if(closed||doc!==feedbackDocV2766||version!==snapshot)throw Error('Des réponses ont changé. Reprenez l’enregistrement.');
     }
+    verifyReaderDraft3013();
     if(external||!hosted||!fileId){cdqPerfFinish3025('cancel');const receipt=await downloadPdf(blob,name);busy(false);status(receipt);if(closeAfterSave){closeAfterSave=false;close();}return;}
     const requestId=reusable?lastAttempt.id:'save-'+crypto.randomUUID();
     let calibrationDevicesV2784=null;try{calibrationDevicesV2784=reusable?lastAttempt.calibrationDevicesV2784:readerCalibration?.snapshot()||null;}catch{}
@@ -1379,7 +1411,7 @@ async function open(data){
             blocked:()=>opening||saving||readOnly||staticDocumentV2788,tell,marker:data.readerRequestId,api,assets,
             onError:e=>status(e.message),currentTechnician:()=>techniciansV2767?.current||''});
         }
-        opening=false;reportHistory.reset(doc);busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';openingPhaseV2979('ready','');
+        identifierChampsMesure3013();opening=false;reportHistory.reset(doc);busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';openingPhaseV2979('ready','');
         cdqScheduleWidthFitV2753();applyLateIdentity();
         if(resumeSavedV2767?.viewport){const v=resumeSavedV2767.viewport;if(Number.isFinite(v.scale)&&v.scale>=.35&&v.scale<=4)viewer.currentScale=v.scale;viewer.currentPageNumber=Math.max(1,Math.min(viewer.pagesCount,Number(v.page)||1));$('container').scrollLeft=Math.max(0,Number(v.left)||0);$('container').scrollTop=Math.max(0,Number(v.top)||0);}
         if(resumeSavedV2767?.conflict)status('Une version plus récente existe. Votre brouillon local est conservé séparément.');else rememberReaderV2767();
@@ -1432,7 +1464,7 @@ $('dismissKeyboard').onclick=()=>{
 $('doneFields').addEventListener('click',()=>{requestClose(true);});
 $('keepEditing').onclick=()=>{$('closeDialog').close();closeAfterSave=false;tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});};
 $('discard').onclick=()=>{
-  try{if(bris3013?.tracked()&&bris3013.assess(capturePreparedReaderFieldsV2759())){
+  try{verifyReaderDraft3013();if(bris3013?.tracked()&&bris3013.assess(capturePreparedReaderFieldsV2759())){
     $('closeError').textContent='Enregistrez le rapport lié au bris de sceau ou poursuivez la saisie.';return;
   }}catch(error){fail(error);return;}
   if(!hosted||!fileId){close();return;}
@@ -1515,7 +1547,7 @@ window.addEventListener('message',async e=>{
       try{await bris3013.confirm(d.requestId,true);}
       catch(error){fail(Error('Copie du bris enregistrée. Reprenez la confirmation du rapport. '+error.message));return;}
     }
-    bris3013?.detach();bris3013=null;
+    else bris3013?.acknowledged(d.requestId);
     const progressTrackedV2758=readerSaveProgressV2758.acknowledge(d.requestId,snapshot),savedGenerationV2758=documentGenerationV2730;
     cleanSignatureV2782=lastAttempt?.semanticSignatureV2782??cleanSignatureV2782;mustSaveV2782=false;lastAttempt=null;savedVersion=snapshot;dirty=version!==savedVersion;
     if(d.reportEngineV2754)reportEngineV2754=reportContextV2754(d.reportEngineV2754)||reportEngineV2754;
@@ -1606,7 +1638,7 @@ try{
   eventBus.on('pagerendered',event=>{invalidateHeaderArtworkV2812();if(event.pageNumber===1&&event.source===viewer.getPageView(0)){qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};}visualRefreshV2730.schedule();});
   eventBus.on('scalechanging',e=>{$('zoom').textContent=Math.round(e.scale*100)+' %';});
   eventBus.on('pagerendered',e=>{if(!e.error&&e.source?.div)e.source.div.dataset.cdqPaintedV2556='true';if(e.error)fail(e.error);});
-  eventBus.on('annotationlayerrendered',e=>{if(!e.error&&e.pageNumber===1)captureReaderCanvasesV2730(canvasCandidateV2730,e.source);cdqWrapStableAnnotationLayerV2556(e.source);if(opening)return;cdqRestoreInteractiveFieldsV2581();if(readOnly)for(const field of $('viewer').querySelectorAll('input,textarea,select,button'))field.disabled=true;choices.refresh();form.refresh();nativeInput.configure(fieldDefinitions);readerCalibration?.refresh();visualRefreshV2730.schedule();});
+  eventBus.on('annotationlayerrendered',e=>{if(!e.error&&e.pageNumber===1)captureReaderCanvasesV2730(canvasCandidateV2730,e.source);cdqWrapStableAnnotationLayerV2556(e.source);identifierChampsMesure3013();if(opening)return;cdqRestoreInteractiveFieldsV2581();if(readOnly)for(const field of $('viewer').querySelectorAll('input,textarea,select,button'))field.disabled=true;choices.refresh();form.refresh();nativeInput.configure(fieldDefinitions);readerCalibration?.refresh();visualRefreshV2730.schedule();});
   eventBus.on('updatefromsandbox',event=>{
     if(!doc||closed)return;
     const detail=event.detail||{};

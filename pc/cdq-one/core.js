@@ -386,7 +386,7 @@ function render(navigate=false){
  const p=current()
  const def=routes.get(p.name)
  const main=$('#content')
- const authPages=['ops','team','approvals','invoices','admin','newItem','opportunities']
+ const authPages=['ops','team','approvals','invoices','finances','admin','newItem','opportunities']
  const forbidden=(authPages.includes(p.name)&&!office())||(p.params.order&&!canSee(p.params.order))||
   (p.params.visit&&(!visit(p.params.visit)||!canSee(visit(p.params.visit).orderId)||(p.params.order&&visit(p.params.visit).orderId!==p.params.order)))
  callbacks.length=0

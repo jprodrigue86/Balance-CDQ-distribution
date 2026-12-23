@@ -39,10 +39,33 @@
   const dateOf = p => validDate(p.date) ? p.date : today();
   const buttonLink = (o, v) => link('Ouvrir le bon', 'order', {order:o.id, ...(v ? {visit:v.id} : {})}, 'primary', 'bon');
   const nameOf = o => client(o.clientId)?.name || 'Compagnie non trouvée';
-  const teamNames = v => v.userIds.map(u => getName(db().users, u)).join(', ');
+  // Noms proches : signaler les fiches à vérifier, sans fusion de comptes ni d'affectations.
+  const personKey = value => fold(value).replace(/[\s.'’‐‑–—-]/g,'');
+  function planningUsers(){
+    const seen=new Map(), names=new Map();
+    for(const u of db().users) {
+      if(seen.has(u.id)) continue;
+      seen.set(u.id,u);
+      const key=personKey(u.name);
+      if(!names.has(key)) names.set(key,[]);
+      names.get(key).push(u.id);
+    }
+    for(const ids of names.values()) ids.sort();
+    return [...seen.values()].map(u=>{
+      const ids=names.get(personKey(u.name));
+      if(ids.length===1) return u;
+      const suffix=[u.role==='bureau'?'Bureau':'Terrain','fiche '+(ids.indexOf(u.id)+1),!active(u)&&'inactive'];
+      return {...u,name:join([u.name,...suffix]),checkName:true};
+    });
+  }
+  const teamNames = v => {
+    const users=planningUsers();
+    return unique(v.userIds).map(u=>getName(users,u)).join(', ');
+  };
   const num = (o, v) => v.number || 'AP-' + o.number.replace(/^BT-/, '') + '-' + (assigned(o).findIndex(a => a.id === v.id) + 1);
   const done = v => v.userIds.length && v.userIds.every(u => O.visitDone(v.id, u));
-  const inUse = (o, v) => !!(v ? v.work || O.signed(o.id,v.id) : assigned(o).some(a => a.work)) || ['hours','trips','daySheets','lines','billingLines','reports','attachments','quotes','invoices']
+  const protectedVisit = v => v.work || v.calibrations?.length || v.delivery?.receipts?.length;
+  const inUse = (o, v) => !!(v ? protectedVisit(v) || O.signed(o.id,v.id) : assigned(o).some(a => protectedVisit(a)||a.delivery)) || ['hours','trips','daySheets','lines','billingLines','reports','attachments','quotes','invoices']
     .some(k => Array.isArray(db()[k]) && db()[k].some(i => i.orderId === o.id && (!v || i.visitId === v.id ||
       (!i.visitId && ['invoices','quotes','lines','billingLines'].includes(k)))));
   const movable = (o, v) => o.status === 'open' && !inUse(o, v) &&
@@ -66,7 +89,7 @@
     batch.forEach((candidate, i) => {
       const [start, end] = span(candidate);
       for (const v of db().visits.concat(batch.slice(0, i))) {
-        if (candidate.id && candidate.id === v.id) continue;
+        if (candidate.id && candidate.id === v.id || order(v.orderId)?.status==='cancelled') continue;
         if (Math.abs(+dateObj(candidate.date) - +dateObj(v.date)) > 86400000) continue;
         const [s,e] = span(v);
         if (s >= end || start >= e) continue;
@@ -126,7 +149,7 @@
       esc(o.number) + '</small></button>';
   }
   function calendar(p, days, visits) {
-    const techs = db().users.filter(u => (!p.user || u.id === p.user) && (active(u) || visits.some(v => v.userIds.includes(u.id))));
+    const techs = planningUsers().filter(u => (!p.user || u.id === p.user) && (active(u) || visits.some(v => v.userIds.includes(u.id))));
     const rows = techs.map(u => {
       let total = 0;
       const cells = days.map(d => {
@@ -227,10 +250,10 @@
     const isOffice = office(), date = dateOf(p), view = isOffice && ['day','work','week'].includes(p.view) ? p.view :
       (isOffice && !matchMedia('(max-width:850px)').matches ? 'work' : 'day');
     const params = {date,view,order:p.order || '',user:isOffice ? (byId(db().users,p.user)?.id || '') : who().id};
-    const visibleOrders = db().orders.filter(o => canSee(o.id));
+    const visibleOrders = db().orders.filter(o => o.status!=='cancelled' && canSee(o.id));
     if (params.order && !byId(visibleOrders,params.order)) return backTo('Bon introuvable ou inaccessible.');
     const days = daysFor(params), step = view === 'work' ? 5 : 7;
-    const visits = db().visits.filter(v => canSee(v.orderId) && (!params.user || v.userIds.includes(params.user)) &&
+    const visits = db().visits.filter(v => order(v.orderId)?.status!=='cancelled' && canSee(v.orderId) && (!params.user || v.userIds.includes(params.user)) &&
       (!params.order || v.orderId === params.order) && days.some(d => onDay(v,d)))
       .sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
     const jump = (target,label,klass) => '<button type="button" data-act="plDate" class="pl-' + klass + '" aria-label="' + label + '"' +
@@ -244,11 +267,11 @@
           link(label,'plan',{...params,view:id},view === id ? 'small primary':'small'))) : '')) +
       (params.order && order(params.order).status === 'open' ?
         link('Ajouter une visite','appointment',{order:params.order,date},'primary','add') :
-        link('Nouveau bon','newOrder',{date},'primary','add')) + '</div>' +
+        link('Nouveau bon','newOrder',{date},'primary','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
       '<div class="pl-week">' + jump(shift(date,-step),'Période précédente','prev') + '<b>' + title + '</b>' +
       jump(shift(date,step),'Période suivante','next') + '</div>' +
       '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([o.number,nameOf(o)])])],params.order) +
-      (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...db().users.map(u => [u.id,u.name])],params.user) : '') +
+      (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...planningUsers().map(u => [u.id,u.name])],params.user) : '') +
       input('date',view === 'work' ? 'Premier jour' : 'Date',date,'date') + '</div>' +
       (view === 'day' ? '<div class="pl-dates">' + flatten(days.map(d => {
         const n = visits.filter(v => onDay(v,d)).length;
@@ -277,7 +300,7 @@
       '<div class="pl-tip" id="plDuration" aria-live="polite"></div>' +
       (!v ? '<div id="plExtra" class="pl-block"></div>' +
         button('Autre journée au même horaire','plAddDate',{},'small','add') : '') +
-      (office() ? fieldset('user','Techniciens',db().users,names) : tip('Technicien affecté · ' + who().name)) +
+      (office() ? fieldset('user','Techniciens',planningUsers(),names) : tip('Technicien affecté · ' + who().name)) +
       fieldset('vehicle','Véhicules',db().vehicles,base?.vehicleIds || []) +
       input('note','Consignes de la visite',v?.note || sheet?.next || '','textarea') +
       '<div id="plAvailability" aria-live="polite"></div></div>';
@@ -475,7 +498,7 @@
   O.canEditOrder = editable;
   O.canMoveVisit = movable;
   O.needsPlan = o => o.status === 'open' && (!assigned(o).length || pendingSheets(o).length > 0);
-  const clientsByName = () => [...db().clients].sort(sortName);
+  const clientsByName = () => db().clients.map(O.effectiveContact).sort(sortName);
   const clientName = c => join([c.name,c.site]);
   const kinds = [['','Autre intervention'],['calibration','Étalonnage'],['service','Appel de service']];
   O.mandate = o => o.kind === 'calibration' ?
@@ -495,7 +518,7 @@
       (number ? '<a data-phone class="btn small" href="tel:' + number + '">' + O.icon('users') +
         'Appeler ' + esc(phone) + '</a>' : '') + '</div>';
   };
-  const validSource = source => source?.kind === 'calibration' && canSee(source.id);
+  const validSource = source => source?.kind === 'calibration' && source.status==='open' && canSee(source.id);
   route('newOrder','Bon de travail','bon',p => {
     const o = order(p.order);
     if (p.order && (!o || !canSee(o.id))) return backTo('Ce bon est inaccessible.','orders');
@@ -506,7 +529,7 @@
     const linked = source || o?.sourceOrderId;
     const id = o?.clientId || source?.clientId || p.client || '';
     const previous = source && assigned(source).find(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)));
-    const picker = (linked || o) ? [[id,clientName(client(id))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
+    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
     bind('#plOrder',form => {
       const updateKind = () => {
         const count = form.elements.scaleCount;
@@ -515,7 +538,7 @@
       form.elements.kind.addEventListener('change',updateKind);
       updateKind();
       const update = () => {
-        const id = form.elements.client.value, company = client(id);
+        const id = form.elements.client.value, company = O.effectiveContact(client(id));
         form.querySelector('#plAddress').textContent = company ? join([company.address,company.contact,company.phone]) : '';
         const others = db().orders.filter(a => canSee(a.id) && a.clientId === id && a.id !== o?.id && a.status === 'open');
         form.querySelector('#plOthers').innerHTML = others.length ?
@@ -532,6 +555,7 @@
       });
     });
     return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : 'Nouveau bon de travail') + '</h2>' +
+      (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
         select('client','Compagnie et site',picker,id,'required') +
         '<p class="pl-tip" id="plAddress"></p><div class="pl-block" id="plOthers"></div>' +
@@ -540,8 +564,8 @@
       card(heading(2,'Travail demandé') +
         (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
         select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || '') +
-        input('scaleCount','Nombre de balances',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
-        input('title','Intervention',o?.title || (source ? 'Réparation' : ''),'text','required') +
+        input('scaleCount','Nombre de balances annoncées',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
+        input('title','Intervention',o?.title || (source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
         input('description','Détails',o?.description,'textarea') + select('priority','Priorité',options(['Normale','Urgente']),o?.priority || 'Normale')) +
       (o ? '' : card(heading(3,'Planification') +
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
@@ -571,7 +595,7 @@
     const fields = {clientId:data.get('client'),title:data.get('title').trim(),description:data.get('description').trim(),
       priority:data.get('priority'),equipment:data.get('equipment').trim(),location:data.get('location')};
     if (old && old.clientId !== fields.clientId) return issue(form,'Le client du bon est verrouillé.');
-    const company = client(fields.clientId);
+    const company = O.effectiveContact(client(fields.clientId));
     if (!company || !fields.title) return issue(form,'Choisis une compagnie et décris l’intervention.');
     const kind = data.get('kind');
     if (!kinds.some(([value]) => value === kind)) return issue(form,'Type de bon invalide.');
@@ -611,6 +635,67 @@
     toast(o.number + (old ? ' modifié.' : ' créé.'));
   });
 
+  const siteLabels={site:'Établissement',address:'Adresse pour le GPS',contact:'Personne à joindre',phone:'Téléphone',email:'Courriel',
+    access:'Accès au site',safety:'Consignes de sécurité',hours:'Heures de réception',dock:'Porte de livraison',ppe:'Protection requise',sectors:'Secteurs'};
+  O.siteInstructions=c=>c&&(db().siteInstructions||[]).find(r=>r.id===c.id);
+  O.effectiveContact=c=>{
+    const info=O.siteInstructions(c);
+    if(!info)return c;
+    const out={...c};
+    for(const key of ['site','address','contact','phone','email'])if(info[key])out[key]=info[key];
+    return out;
+  };
+  function siteCard(c){
+    const info=O.siteInstructions(c)||{};
+    const details=['access','safety','hours','dock','ppe','sectors'].map(k=>detail(siteLabels[k],info[k])).join('')+
+      detail('Commande (PO)',info.poRequired===true?'Obligatoire':info.poRequired===false?'Facultative':'À confirmer');
+    return card('<h3>Consignes de l’établissement</h3><div class="pl-three">'+details+'</div>'+
+      (office()?'<details><summary>Modifier la fiche interne</summary><div id="plSite" class="stack">'+
+        Object.entries(siteLabels).map(([k,label])=>input(k,label,info[k]||'',k==='email'?'email':k==='phone'?'tel':'textarea',
+          'placeholder="'+esc(client(c.id)?.[k]||'')+'"')).join('')+
+        select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
+          info.poRequired===true?'yes':info.poRequired===false?'no':'')+
+        button('Enregistrer la fiche interne','plSiteSave',{client:c.id},'primary','save')+'</div></details>':''));
+  }
+  act('plSiteSave',async el=>{
+    const id=el.dataset.client, c=client(id),form=document.getElementById('plSite');
+    if(!office()||!c||!el.isConnected||!form||O.current().params.client!==id)return;
+    const info={id};
+    for(const key of Object.keys(siteLabels)){
+      const field=form.querySelector('[name="'+key+'"]');
+      if(!field.reportValidity())return;
+      const val=field.value.trim();
+      if(val)info[key]=val;
+    }
+    const po=form.querySelector('[name=poRequired]').value;
+    if(po)info.poRequired=po==='yes';
+    const rows=db().siteInstructions||=([]);
+    const i=rows.findIndex(x=>x.id===id);
+    if(i<0)rows.push(info);else rows[i]=info;
+    await save('Fiche interne · '+c.name);
+    O.redraw();
+  });
+  function serviceHistory(c,orders){
+    const jobs=new Set(orders.map(o=>o.id));
+    const visits=db().visits.filter(v=>jobs.has(v.orderId)).sort((a,b)=>b.date.localeCompare(a.date));
+    return card('<h3>Visites et balances</h3>'+ (visits.map(v=>{
+      const o=order(v.orderId);
+      const items=(v.calibrations||[]).map(x=>'<li>'+esc(join([x.scaleId,x.serial,x.conformity==='nonconforming'?'Non conforme':'Conforme']))+'</li>').join('');
+      const reports=db().reports.filter(r=>r.orderId===v.orderId&&r.visitIds.includes(v.id));
+      return '<div class="pl-line"><b>'+esc(join([O.fmtDate(v.date),o.number]))+'</b><div>'+
+        (items?'<ul>'+items+'</ul>':'')+soft(join([o.title,reports.length+' rapport(s) de service']))+'</div>'+buttonLink(o,v)+'</div>';
+    }).join('')||empty('Aucune visite accessible pour ce site.')));
+  }
+  act('plOpenCalibration',async el=>{
+    const c=client(el.dataset.client);
+    if(!c||O.current().params.client!==c.id||!el.isConnected||el.disabled)return;
+    el.disabled=true;
+    try{
+      const result=await parent.CDQOneQualification?.openCompany(window,el.dataset.portal==='yes');
+      if(result!=='ok')toast(result==='other'?'Ferme le dossier déjà ouvert dans Étalonnage.':
+        result==='pending'?'Actualise la synchronisation avant de rouvrir la fiche.':'Vérifie le compte, la connexion et les tâches en cours.','error');
+    }finally{el.disabled=false}
+  });
   function clientOrders(id) {
     return db().orders.filter(o => o.clientId === id && canSee(o.id));
   }
@@ -635,15 +720,15 @@
       input('filter','Nom, site, contact ou adresse','','search','placeholder="Rechercher une compagnie"') +
       card('<div>' + flatten(companies.map(c => {
         const shortName = clientName(c);
-        return '<div class="pl-split pl-line"' + attr('company',fold([c.name,c.contact,c.address,c.site].join(' '))) + '>' +
+        return '<div class="pl-split pl-line"' + attr('company',fold([c.name,c.contact,c.address,c.site,c.phone,c.email].join(' '))) + '>' +
           '<div class="pl-entry"><b class="pl-title">' + esc(shortName) + '</b>' +
           soft(join([c.contact,c.address])) + '</div>' + group(link('Fiche','client',{client:c.id},'small','list') +
             link('Nouveau bon','newOrder',{client:c.id},'small','add')) + '</div>';
-      })) + '</div><p id="plMissing"' + (companies.length ? ' hidden' : '') + '>Aucune compagnie trouvée.</p>') + '</div>';
+      })) + '</div><p id="plMissing"' + (companies.length ? ' hidden' : '') + '>'+(companies.length?'Aucun résultat pour cette recherche.':'Aucune compagnie accessible avec ce profil.')+'</p>') + '</div>';
   });
   const detail = (label,value) => value ? '<div class="pl-entry">' + soft(label) + '<strong>' + esc(value) + '</strong></div>' : '';
   act('plAddress',async el => {
-    const text = client(el.dataset.client)?.address;
+    const text = O.effectiveContact(client(el.dataset.client))?.address;
     if (!text) return toast('L’adresse est absente.','error');
     try {
       await navigator.clipboard.writeText(text);
@@ -657,12 +742,15 @@
     }
   });
   route('client','Fiche client','folder',p => {
-    const c = client(p.client);
+    const c = O.effectiveContact(client(p.client));
     if (p.client && !c) return backTo('Compagnie introuvable.','clients');
     if (c) {
       const orders = clientOrders(c.id);
       return wrap('<div class="pl-split"><h2>' + esc(c.name) + '</h2>' +
         group(
+        button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
+        button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
+        link('Balance neuve','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
         link('Nouveau bon','newOrder',{client:c.id},'primary','add')) + '</div>' +
         card('<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
@@ -672,6 +760,7 @@
           (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
             '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
           (c.notes ? tip(c.notes) : '')) +
+        siteCard(c)+serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
           '<div class="pl-line pl-split"><span>' + esc(join([o.number,o.title])) + '</span>' + buttonLink(o) + '</div>')) ||
           empty('Aucun bon accessible pour cette compagnie.')) + '</div>') + link('Répertoire','clients',{},'ghost','team'));
@@ -682,12 +771,13 @@
   const teamList = type => type === 'vehicle' ? db().vehicles : db().users;
   const typeLabel = type => type === 'vehicle' ? 'Véhicule' : 'Membre';
   function roster(type, title) {
-    const entries = [...teamList(type)].sort((a,b) => Number(active(b))-Number(active(a)) || sortName(a,b));
+    const entries = (type==='user'?planningUsers():[...teamList(type)]).sort((a,b) => Number(active(b))-Number(active(a)) || sortName(a,b));
     return card('<div class="pl-split"><h3>' + title + '</h3>' + link('Ajouter','team',{type},'small primary','add') +
       '</div><div>' + (flatten(entries.map(item => {
         const own = item.id === who().id;
         return '<div class="pl-line pl-split"><div class="pl-entry"><b>' + esc(item.name) + '</b>' +
           soft(join([item.role === 'bureau' ? 'Bureau' : item.role ? 'Terrain' : '',active(item) ? 'Actif' : 'Inactif',own && 'Mon profil'])) +
+          (item.checkName ? soft('Nom similaire. Vérifie les affectations avant de modifier cette fiche.') : '') +
           '</div>' + group(link('Modifier','team',{type,id:item.id},'small','rename') + (own ? '' :
             button(active(item) ? 'Désactiver' : 'Réactiver','plToggle',{id:item.id,type},'small',active(item) ? 'close' : 'refresh'))) + '</div>';
       })) || empty('Aucun élément enregistré.')) + '</div>');
@@ -714,7 +804,10 @@
     const item = byId(list,p.id);
     const data = new FormData(form);
     const name = data.get('name').trim();
-    if (!name || list.some(i => i.id !== p.id && fold(i.name) === fold(name))) return issue(form,'Indique un nom distinct.');
+    const key=p.type==='user'?personKey:fold;
+    if (!key(name)) return issue(form,'Indique un nom.');
+    if ((!item || key(item.name)!==key(name)) && list.some(i=>i.id!==p.id && key(i.name)===key(name)))
+      return issue(form,'Une fiche porte déjà ce nom. Vérifie aussi les fiches inactives ou précise le nom.');
     const fields = {name};
     if (p.type === 'user') {
       fields.role = item?.id === who().id ? item.role : data.get('role');
@@ -736,6 +829,8 @@
     if (!office() || !item || id === who().id) return;
     const key = type === 'vehicle' ? 'vehicleIds' : 'userIds';
     const next = !active(item);
+    if(next && type==='user' && teamList(type).some(u=>u.id!==id && active(u) && personKey(u.name)===personKey(item.name)))
+      return toast('Une fiche active porte déjà ce nom. Précise le nom avant de réactiver la fiche.','error');
     if (!next && db().visits.some(v => v[key].includes(id) && order(v.orderId)?.status === 'open' && !done(v)))
       return toast('Une visite non terminée utilise encore cette ressource. Vérifie la répartition.','error');
     if (!next && type === 'vehicle') {
@@ -758,3 +853,212 @@
     toast('Répertoire mis à jour.');
   });
 })();
+
+
+// Préparation du quart, bordereau de remise et annulation conservatrice.
+;(() => {
+  'use strict'
+  const O=window.One
+  const {order,visit,canSee,db,who,office,esc,link,button,act,confirmAsk,notify,save,toast,redraw}=O
+  const own=v=>office()||v.userIds.includes(who().id)
+  const contact=o=>O.effectiveContact?.(O.client(o.clientId))||O.client(o.clientId)
+  const allowed=(o,v)=>!!o&&!!v&&v.orderId===o.id&&canSee(o.id)&&own(v)&&
+    o.status==='open'&&!O.signed(o.id,v.id)
+  const dateTime=at=>new Date(at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'})
+  const warn=msg=>toast(msg,'error')
+  const taskLabels=[['weights','Poids étalons · types et quantités'],['tools','Outillage'],['parts','Pièces à charger'],
+    ['documents','Documents disponibles hors ligne'],['access','Accès, consignes et protection']]
+  const fields=[['sectors','Secteurs'],['access','Accès'],['safety','Sécurité'],['ppe','Protection'],
+    ['hours','Réception'],['dock','Livraison']]
+  const entry=(key,text)=>text?'<p><strong>'+esc(key)+'</strong> · '+esc(text)+'</p>':''
+  function site(o) {
+    const info=O.siteInstructions?.(O.client(o.clientId))||{}
+    return fields.map(([key,label])=>entry(label,info[key])).join('')+
+      (info.poRequired?'<strong class="warn">Bon de commande obligatoire</strong>':'')
+  }
+  const remaining=m=>m.items.map((line,n)=>line.qty-m.receipts.reduce((q,r)=>q+r.delivered[n],0))
+  function deliveryState(m){
+    if(!m)return ''
+    if(!m.receipts.length)return 'À livrer'
+    return !remaining(m).some(Boolean)?'Livrée':m.receipts.at(-1).delivered.some(Boolean)?'Partielle':'À reporter'
+  }
+  async function fingerprint(o,v){
+    const c=contact(o), info=O.siteInstructions?.(O.client(o.clientId))||{}
+    const key=[o.clientId,c.address,c.phone,c.contact,c.site,fields.map(([key])=>info[key]),info.poRequired,
+      o.title,o.description,o.equipment,o.scaleCount,v.date,v.start,v.end,v.userIds,v.vehicleIds,v.note,
+      v.delivery?.reference,v.delivery?.items,v.delivery?.receipts.length]
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(key)))
+    return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  function previous(o,v){
+    const prior=db().visits.filter(item=>item.id!==v.id&&canSee(item.orderId)&&
+      order(item.orderId).clientId===o.clientId && item.date+item.start<v.date+v.start &&
+      (item.work?.summary||item.work?.follow)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start))[0]
+    return prior?entry('Dernière intervention · '+O.fmtDate(prior.date),prior.work.summary)+entry('À reprendre',prior.work.follow):''
+  }
+  O.shiftPlan=list=>{
+    const appointments=list.filter(v=>order(v.orderId)?.status==='open'&&own(v))
+    if(!appointments.length)return ''
+    const actor=who().id
+    O.after(()=>{
+      document.querySelectorAll('[data-prep-visit]').forEach(async box=>{
+        const v=visit(box.dataset.prepVisit),o=order(v.orderId)
+        const prior=v.preparations?.find(r=>r.by===actor)
+        const hint=box.querySelector('[data-prep-state]')
+        try{
+          const key=await fingerprint(o,v)
+          if(!box.isConnected||who().id!==actor)return
+          const current=prior?.key===key
+          if(current)for(const x of box.querySelectorAll('input'))x.checked=prior.tasks.includes(x.value)
+          hint.textContent=current?prior.tasks.length+' / '+box.querySelectorAll('input').length+' vérifiés':
+            prior?'Affectation ou consignes modifiées. Revérifie le matériel.':'Préparation à confirmer'
+          hint.className=current?'good':'warn'
+          box.querySelector('fieldset').disabled=!allowed(o,v)
+        }catch{hint.textContent='Préparation indisponible.'}
+      })
+    })
+    return '<section class="card stack"><h2>Préparer ma journée</h2><small>Les fiches ci-dessous sont sur cet appareil. Vérifie les documents dans Étalonnage avant le départ.</small>'+
+      appointments.map(v=>{
+        const o=order(v.orderId), c=contact(o), m=v.delivery
+        const labels=taskLabels.filter(([key])=>key!=='weights'||o.kind==='calibration')
+        return '<details data-prep-visit="'+esc(v.id)+'"><summary><strong>'+esc(v.start+' · '+[c.name,c.site,deliveryState(m)].filter(Boolean).join(' · '))+
+          '</strong> <small data-prep-state></small></summary><div class="stack">'+
+          O.visitContact(c)+site(o)+entry('Travail',o.title)+entry('Équipement',o.equipment)+
+          entry('Consignes de la visite',v.note)+previous(o,v)+
+          (m?entry('Commande '+m.reference,m.items.map((p,i)=>remaining(m)[i]+' × '+p.name).join(', ')):'')+
+          button('Préparer les documents hors ligne','plDocuments',{visit:v.id},'small','folder')+
+          '<fieldset class="stack" disabled><legend>Chargement à confirmer</legend>'+
+          labels.map(([key,text])=>'<label><input type="checkbox" value="'+key+'">'+esc(text)+'</label>').join('')+
+          button('Conserver les vérifications','plPrepare',{visit:v.id},'small','save')+'</fieldset>'+
+          link(m?'Ouvrir la remise':'Ouvrir le bon','order',{order:o.id,visit:v.id},'small','bon')+'</div></details>'
+      }).join('')+'</section>'
+  }
+  act('plDocuments',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId)
+    if(!v||!o||!own(v)||!canSee(o.id)||o.status!=='open'||el.disabled||!el.isConnected)return
+    if(!navigator.onLine)return warn('Sans réseau, ouvre les copies déjà sur cet appareil dans Étalonnage.')
+    el.disabled=true
+    try{
+      const status=await parent.CDQOneQualification.openCompany(window,'documents',v.id)
+      if(status==='ok'||!el.isConnected)return
+      warn(status==='other'?'Ferme d’abord le dossier de l’autre client.':
+        status==='pending'?'Actualise la visite avant de choisir les fichiers.':
+        'Vérifie tes accès au dossier et les tâches en cours dans Étalonnage.')
+    }catch{warn('Préparation interrompue. Vérifie les fichiers dans Étalonnage.')}
+    finally{el.disabled=false}
+  })
+  act('plPrepare',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId), actor=who().id, box=el.closest('[data-prep-visit]')
+    if(!allowed(o,v)||!box?.isConnected)return warn('Rouvre la visite.')
+    const key=await fingerprint(o,v)
+    if(!box.isConnected||who().id!==actor||visit(v.id)!==v||order(o.id)!==o||!allowed(o,v))return warn('La visite a changé.')
+    const tasks=[...box.querySelectorAll('input:checked')].map(x=>x.value)
+    v.preparations=(v.preparations||[]).filter(a=>a.by!==actor).concat({by:actor,at:new Date().toISOString(),tasks,key})
+    await save('Préparation du quart · '+o.number)
+    redraw()
+    toast('Vérifications enregistrées sur cet appareil.')
+  })
+  O.deliveryState=deliveryState
+  O.deliveryPanel=(o,v)=>{
+    if(!v||!own(v)||v.orderId!==o.id)return ''
+    const m=v.delivery, can=allowed(o,v)
+    if(!m)return office()&&can?'<details class="card"><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
+      '<label class="field">Commande<input maxlength="120" name="reference"></label>'+
+      '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur"></textarea></label>'+
+      button('Affecter à cette visite','plManifest',{visit:v.id},'primary','save')+'</div></details>':''
+    const due=remaining(m), status=deliveryState(m)
+    const photos=db().attachments.filter(a=>a.visitId===v.id && a.type==='image/jpeg')
+    return '<section class="card stack"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
+      m.receipts.map(r=>'<small>'+esc([dateTime(r.at),r.recipient,
+        r.delivered.map((q,i)=>q+' × '+m.items[i].name).join(', '),r.reason,r.proof?'Photo au dossier':''].filter(Boolean).join(' · '))+'</small>').join('')+
+      (can&&due.some(Boolean)?'<div class="stack" data-remise>'+m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
+        '<div class="grid2">'+[['loaded','Chargées'],['delivered','Livrées']].map(([kind,label])=>
+          '<label class="field">'+label+'<input type="number" min="0" max="'+due[i]+'" step="1" name="'+kind+i+'" required inputmode="numeric"></label>').join('')+'</div></fieldset>').join('')+
+        '<label class="field">Destinataire<input name="recipient" maxlength="160"></label>'+
+        '<label class="field">Motif si incomplet<input name="reason" maxlength="500"></label>'+
+        '<label class="field">Photo de remise<select name="proof"><option value="">Aucune</option>'+
+        photos.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('')+'</select></label>'+
+        link('Ajouter une photo de remise','work',{order:o.id,visit:v.id},'small','photo')+
+        button('Confirmer la remise ou le report','plDeliver',{visit:v.id},'primary','save')+
+        '<small>Ce reçu décrit la remise. Les mouvements d’inventaire et la facturation restent distincts.</small></div>':
+        due.some(Boolean)?entry('Reste à livrer',m.items.map((p,i)=>due[i]+' × '+p.name).join(', ')):'')+'</section>'
+  }
+  act('plManifest',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId),box=el.closest('[data-manifest]')
+    if(!office()||!allowed(o,v)||!box||v.delivery)return warn('Visite inaccessible.')
+    const reference=box.querySelector('[name=reference]').value.trim()
+    const lines=box.querySelector('[name=items]').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+    const items=lines.map(s=>{
+      const hit=/^([1-9]\d{0,5})\s*[x×]\s*(.{1,160})$/iu.exec(s)
+      return hit&&{name:hit[2].trim(),qty:Number(hit[1])}
+    })
+    if(!reference||!items.length||items.length>100||items.some(x=>!x?.name)||
+      new Set(items.map(x=>x.name.toLocaleLowerCase('fr-CA'))).size!==items.length)
+      return warn('Inscris la commande et une quantité par article distinct, par exemple « 2 x Câble ».')
+    if(!await confirmAsk('Confirmer la livraison du '+O.fmtDate(v.date)+' ?',contact(o).name+' · '+reference+' · '+team(v)))return
+    if(!el.isConnected||!office()||visit(v.id)!==v||!allowed(o,v)||v.delivery)return warn('Rouvre la visite.')
+    v.delivery={reference,items,receipts:[]}
+    notify('Livraison prévue · '+o.number,'order',{order:o.id,visit:v.id},v.userIds)
+    await save('Livraison prévue · '+o.number)
+    redraw()
+  })
+  function team(v){return v.userIds.map(id=>db().users.find(u=>u.id===id)?.name).filter(Boolean).join(', ')}
+  act('plDeliver',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId),box=el.closest('[data-remise]'),actor=who().id
+    if(!allowed(o,v)||!box||!v.delivery)return warn('Visite inaccessible.')
+    const m=v.delivery,due=remaining(m)
+    const read=k=>box.querySelector('[name='+k+']')?.value.trim()||''
+    if([...box.querySelectorAll('input[type=number]')].some(x=>!x.reportValidity()))return
+    const loaded=due.map((_,i)=>Number(read('loaded'+i))),delivered=due.map((_,i)=>Number(read('delivered'+i)))
+    if(delivered.some((q,i)=>q>loaded[i]||loaded[i]>due[i]))return warn('Vérifie le chargement et les quantités restantes.')
+    const recipient=read('recipient'),reason=read('reason'),proof=read('proof')
+    const left=due.map((q,i)=>q-delivered[i])
+    if(delivered.some(Boolean)&&!recipient)return warn('Indique le destinataire.')
+    if(left.some(Boolean)&&!reason)return warn('Précise le motif du report ou de la livraison partielle.')
+    const summary=m.items.map((p,i)=>delivered[i]+' × '+p.name+' · reste '+left[i]).join(', ')
+    if(!await confirmAsk('Confirmer cette remise ?',contact(o).name+' · '+summary))return
+    if(!el.isConnected||who().id!==actor||visit(v.id)!==v||!allowed(o,v)||v.delivery!==m)return warn('La visite a changé.')
+    m.receipts.push({id:O.uid('remise'),by:actor,at:new Date().toISOString(),recipient,reason,proof,loaded,delivered})
+    notify('Livraison · '+o.number+' · '+deliveryState(m)+' · '+summary,'order',{order:o.id,visit:v.id},[])
+    await save('Livraison · '+o.number+' · '+deliveryState(m))
+    redraw()
+  })
+  O.checkCancellation=async o=>{
+    if(!office()||!o||o.status!=='open'||!O.team.active||!navigator.onLine)return false
+    const state=O.remote()
+    if(!['synced','editing'].includes(O.team.status())||!state.scope||state.scope.actor!==who().id||
+       state.scope.role!=='bureau'||!state.base||state.dirty||state.pending||state.reload)return false
+    try{
+      const reply=await O.sync.exchange(state.scope,null,state.base)
+      const now=O.remote()
+      return reply.unchanged===true&&reply.rev===state.base&&now.base===state.base&&now.serial===state.serial&&
+        !now.dirty&&!now.pending&&!reply.deliveryAlertsUnavailable&&!reply.deliveryAlertsTruncated&&
+        Array.isArray(reply.deliveryAlerts)&&!reply.deliveryAlerts.some(a=>!a.orderId||a.orderId===o.id)&&
+        office()&&order(o.id)===o&&who().id===state.scope.actor
+    }catch{return false}
+  }
+  function cancellable(o){
+    return office()&&o?.status==='open'&&canSee(o.id)&&O.canEditOrder(o)&&
+      !db().visits.some(v=>v.orderId===o.id&&(v.delivery||v.calibrations?.length||v.preparations?.length||
+        v.startedAt||v.completedAt||v.done||v.signed))&&
+      !db().orders.some(r=>r.sourceOrderId===o.id)&&
+      !['expenses','feedback','stock','opportunities'].some(k=>(db()[k]||[]).some(r=>r.orderId===o.id))
+  }
+  O.cancelPanel=o=>cancellable(o)?'<details class="card"><summary>Annuler le bon</summary><div class="stack">'+
+    '<label class="field">Motif d’annulation<input maxlength="300" id="pl-cancel-reason"></label>'+
+    button('Annuler ce bon','plCancel',{order:o.id},'danger','cancel')+'</div></details>':''
+  act('plCancel',async el=>{
+    const o=order(el.dataset.order), reason=document.getElementById('pl-cancel-reason')?.value.trim()
+    if(!cancellable(o)||!reason)return warn('Vérifie le bon et indique le motif.')
+    if(!await confirmAsk('Annuler le bon '+o.number+' ?',contact(o).name+' · '+reason+'. Les visites seront retirées de l’horaire. Le bon et son historique seront conservés.'))return
+    if(!el.isConnected||!await O.checkCancellation(o)||!el.isConnected||!cancellable(o))
+      return warn('Vérifie la synchronisation de l’équipe avant d’annuler ce bon.')
+    const recipients=[...new Set(db().visits.filter(v=>v.orderId===o.id).flatMap(v=>v.userIds))]
+    o.status='cancelled'
+    o.cancellation={reason,at:new Date().toISOString(),by:who().id}
+    if(recipients.length)notify('Bon annulé · '+o.number,'order',{order:o.id},recipients)
+    await save('Bon annulé · '+o.number)
+    redraw()
+    toast('Annulation enregistrée. Vérifie la confirmation de l’équipe dans Sauvegardes.')
+  })
+})()

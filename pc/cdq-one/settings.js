@@ -3,8 +3,8 @@
   'use strict'
   const O = window.One
   const {db, office, who, esc, link, icon, button, act, save, redraw, toast} = O
-  const defaults = Object.freeze({notice:'', contact:'', weeklyReminder:0})
-  const values = () => db().settings.team || defaults
+  const defaults = Object.freeze({notice:'', contact:'', serviceCopyEmail:'', weeklyReminder:0})
+  const values = () => ({...defaults,...db().settings.team})
 
   function notice() {
     const {notice,contact} = values()
@@ -26,7 +26,7 @@
       ['Équipe et véhicules','team','users'], ['Répartition','plan','deadline'],
       ['Clients et ententes','clients','folder'], ['Approbations','approvals','history'],
       ['Catalogue et tarifs','catalog','price'], ['Nouvelle pièce ou service','newItem','add'],
-      ['Inventaire','inventory','inventory'], ['Dépenses','expenses','invoices'],
+      ['Inventaire','inventory','inventory'],
       ['Opportunités','opportunities','opportunities'], ['Soumissions','quotes','price'],
       ['Facturation','invoices','invoices'], ['Échéances','due','deadline']
     ]
@@ -37,6 +37,8 @@
           '<textarea id="team-notice" maxlength="400" rows="3" placeholder="Message pour tous les techniciens">'+esc(current.notice)+'</textarea></label>' +
         '<label class="field">Contact du bureau' +
           '<input id="team-contact" maxlength="100" placeholder="Nom et coordonnées" value="'+esc(current.contact)+'"></label>' +
+        '<label class="field">Copie des bons signés · Samuel' +
+          '<input id="team-receipt-copy" type="email" maxlength="254" placeholder="Courriel professionnel" value="'+esc(current.serviceCopyEmail)+'"></label>'+
         '<label class="field">Rappel dans Mes heures (heures par semaine)' +
           '<input id="team-reminder" type="number" min="0" max="40" step="1" inputmode="numeric" placeholder="Désactivé" ' +
             'aria-describedby="team-help" value="'+esc(current.weeklyReminder || '')+'"></label>' +
@@ -52,6 +54,7 @@
   const read = (box,key='value') => ({
     notice:box.querySelector('#team-notice')[key].trim(),
     contact:box.querySelector('#team-contact')[key].trim(),
+    serviceCopyEmail:box.querySelector('#team-receipt-copy')[key].trim(),
     weeklyReminder:Number(box.querySelector('#team-reminder')[key])
   })
   const same = (a,b) => Object.keys(defaults).every(k=>a[k]===b[k])
@@ -77,6 +80,9 @@
     if (!box.querySelector('#team-reminder').checkValidity() || !Number.isInteger(next.weeklyReminder) ||
         next.weeklyReminder<0 || next.weeklyReminder>40)
       return toast('Saisis un nombre entier de 1 à 40, ou laisse vide.','error')
+    if(!box.querySelector('#team-receipt-copy').reportValidity() ||
+       next.serviceCopyEmail&&!/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(next.serviceCopyEmail))
+      return toast('Vérifie le courriel professionnel de Samuel.','error')
     if (next.notice.length>400 || next.contact.length>100)
       return toast('Utilise au plus 400 caractères pour la consigne et 100 pour le contact.','error')
     if (same(next,values())) return toast('Les réglages sont déjà à jour.')

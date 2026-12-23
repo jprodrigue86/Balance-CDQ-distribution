@@ -111,7 +111,7 @@
       if(!Array.isArray(modes)||modes.length>2||!modes.includes(v.role)||!modes.every(isMode)||
          new Set(modes).size!==modes.length||strict&&v.role!==preferred)throw denied();
       return Object.freeze({actor:v.actor,role:v.role,space:v.space,token:v.token,modes:Object.freeze([...modes]),
-        legacy,expiresAt:v.expiresAt,...catalog(v.references)});
+        legacy,expiresAt:v.expiresAt,signedPreview:v.signedPreview===true,...catalog(v.references)});
     }
     async function session(force=false){
       if(current()===null)throw denied();
@@ -156,15 +156,17 @@
     }
     async function dispatch(path,options){
       const match=typeof path==='string' &&
-        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|since=[1-9]\d{0,15}))?$/.exec(path);
+        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|signed-preview|signed-copy|since=[1-9]\d{0,15}))?$/.exec(path);
       if(!match||current()===null||!lease||lease.expiresAt<=Date.now())throw denied();
       const {method,body,signal,headers}=options;
+      if(match[1]?.startsWith('?signed-')&&(!lease.signedPreview||method!=='POST'))throw denied(403);
       if(method!==(body===undefined?'GET':'POST')||body!==undefined&&typeof body!=='string'||
         headers?.Authorization!=='Bearer '+lease.token||headers['X-One-Space']!==lease.space||
         headers['X-One-Actor']!==lease.actor)throw denied(403);
       return send(last,'team'+(match[1]||''),body,signal,{
         'Authorization':'Bearer '+lease.token,'X-One-Space':lease.space,
-        'X-One-Actor':lease.actor,'X-CDQ-Session':last.token
+        'X-One-Actor':lease.actor,'X-CDQ-Session':last.token,
+        'Accept':'application/vnd.cdq.one-2212+json, application/json'
       });
     }
     // Seul le sélecteur de l'hôte peut choisir un client. Ne pas effacer
@@ -247,7 +249,7 @@ function mountPages(panel,platform,authority,action,selected){
   body.innerHTML="<div id=\"shell\"><header id=\"mast\"></header><main id=\"content\" tabindex=\"-1\"></main></div>\n<div id=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div><dialog id=\"confirm\" aria-labelledby=\"qtitle\"><form method=\"dialog\"><h2 id=\"qtitle\"></h2><p id=\"qtext\"></p><div class=\"row\"><button type=\"submit\" value=\"no\" class=\"btn\" autofocus>Annuler</button><button type=\"submit\" value=\"yes\" class=\"btn primary\">Confirmer</button></div></form></dialog>";
   element.append(body);
   const style=view.document.createElement('style');
-  style.textContent=".cdq-unified-root{\n color-scheme:dark;\n --bg:#01040a;--panel:#071223;--line:#194d93;--ink:#f5f8ff;--muted:#a4bcd9;--accent:#63c9ff;--blue:#087eff;--good:#52e4b4;--warn:#ffbe77;--bad:#ff9199;\n --edge:linear-gradient(145deg,#107aff,#0647a9 50%,#197bfc);\n --sh:inset 0 1px 0 #61afff21,0 6px 16px #0003;\n --panelbg:linear-gradient(124deg,#0b1c36,#061125 54%,#030b19);\n font:16px/1.45 \"Segoe UI\",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)\n}\n*{box-sizing:border-box}\n.cdq-unified-body,h1,h2,h3,h4,p,figure{margin:0}\n.cdq-unified-root,.cdq-unified-body{height:100%;overflow:hidden}\nh1,h2,h3,h4,strong,b{line-height:1.27}\nh1{font-size:clamp(21px,2.2vw,27px);font-weight:700;letter-spacing:-.025em}\nh2{font-size:19px;font-weight:670;letter-spacing:-.012em}\nh3{font-size:17px}\nh4{font-size:16px}\np,td,h1,h2,h3,h4,b,strong,small,label,.card,.btn{overflow-wrap:anywhere}\n:where(.card) p+p{margin-top:8px}\na{color:inherit;text-decoration:none}\na,button,input,select,textarea{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n:focus-visible{outline:3px solid var(--accent);outline-offset:3px}\nbutton{color:inherit;cursor:pointer}\nbutton:disabled,input:disabled,textarea:disabled,select:disabled{opacity:.55;cursor:default}\nbutton{background:none;border:0}\n[hidden]{display:none!important}\nimg{max-width:100%}\n.ic{flex:none;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}\ninput:not([type=\"checkbox\"]):not([type=\"radio\"]),select,textarea{\n display:block;max-width:100%;min-width:0;width:100%;min-height:45px;border:1px solid #295586;border-radius:9px;background:#020918;color:var(--ink);padding:10px 12px;\n box-shadow:inset 0 2px 5px #0007\n}\ninput[type=checkbox],input[type=radio]{margin:0 5px 0 0;accent-color:var(--blue);width:19px;height:19px;vertical-align:middle;flex:none}\nselect option{background:#040d20}\ninput::placeholder,textarea::placeholder{color:#8ba5c3;opacity:1}\ntextarea{min-height:88px;resize:vertical}\nlabel{cursor:pointer}\n.field{display:grid;gap:6px;min-width:0;color:#cfe5ff;font-size:.93rem;font-weight:600}\n.field :is(input,textarea,select){font-weight:400;font-size:1rem}\nfieldset{border:1px solid var(--line);border-radius:12px;min-width:0}\nsmall{font-size:.86rem}\nhr{border:0;border-top:1px solid #2866aa63;width:100%}\n.stack,.columns,.grid2,.grid3,.metrics,.summary{display:grid;gap:14px;min-width:0;align-items:start}\n.stack{grid-template-columns:minmax(0,1fr)}\n.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}\n.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}\n.columns{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:26px}\n.row,.split,.tabs,.search-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.split{justify-content:space-between}\n.search-line>input{flex:1 1 180px}\n.tabs{gap:7px}\n:is(.row,.split,.grid2,.grid3,.stack,.columns)>*{min-width:0}\n.card,.task,.slot,.metrics>a,.summary,dialog,.empty{padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}\n.task,.btn,.notice,.slot,.metrics>a,#rail a,#dock a{transition:background-color .16s,border-color .16s,box-shadow .16s}\n.btn{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;font-weight:600;line-height:1.25;text-align:center;font-size:.97rem;max-width:100%;border-radius:10px;border:1px solid #2362af;color:#eff7ff;background:linear-gradient(#102a50,#07162c 60%,#06142d);box-shadow:var(--sh)}\n.btn.primary,.primary.btn{background:linear-gradient(#185bc4,#0a3f99);border-color:#339aff;box-shadow:inset 0 1px 0 #97daff63,0 2px 8px #006bff1f;color:white}\n.btn.ghost{background:transparent;color:var(--accent);border-color:transparent;box-shadow:none}\n.btn.danger{background:#3e1121;border-color:#ae4354;color:#ffbec3}\n.btn.small{font-size:.88rem;min-height:40px;padding:7px 11px;gap:6px}\n.btn.small .ic{width:22px;height:22px}\n.notice{justify-content:start;text-align:left}\n.kicker,.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:750;color:var(--accent)}\n.muted,.empty{color:var(--muted)}\n.accent{color:var(--accent)}\n.good{color:var(--good)}\n.warn{color:var(--warn)}\n.bad{color:var(--bad)}\n.amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}\n.badge{display:inline-flex;align-items:center;gap:7px;font-size:.83rem;font-weight:650;padding:4px 10px;border:1px solid #3889ed80;border-radius:24px;background:#0b49964a;color:#a2d7ff}\n.empty{padding:22px 16px;text-align:center;background:#071120;border:1px dashed #1f4575}\ntable{width:100%;border-collapse:collapse}\n.table-wrap{overflow:auto;border-radius:10px;border:1px solid var(--line)}\ntd,th{text-align:left;padding:11px 10px;border-bottom:1px solid #17385f;vertical-align:middle}\nth{font-size:.86rem;color:#afd4ff;background:#091d39}\ntr:last-child td{border-bottom:none}\n#shell{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;background:radial-gradient(ellipse at 76% -60%,#113668 0,transparent 60%),linear-gradient(110deg,#00040b 30%,#030713)}\n#rail{grid-row:1/-1;border-right:1px solid #1e5dac;background:linear-gradient(#061225,#01040a 32%);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:3px 0 20px #0006}\n.rail-logo{display:flex;align-items:center;justify-content:center}\n.brand{display:block;width:170px;filter:drop-shadow(0 1px 5px #12050c)}\n#rail .mode{font-size:12px;letter-spacing:.11em;font-weight:700;text-align:center;margin-bottom:7px;color:#e2efff}\n#rail .mode b{color:var(--accent);text-transform:uppercase}\n#rail nav{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}\n#rail nav>a,.person{display:flex;align-items:center;gap:12px;border:1px solid transparent;padding:5px 11px;border-radius:10px;line-height:1.2;min-height:46px;font-weight:600;color:#d4e6fa}\n#rail nav>a[aria-current]{background:linear-gradient(90deg,#0f3b7d,#061d43);box-shadow:inset 3px 0 0 #5cc8ff,inset 0 1px 0 #71caff40;border-color:#167cef;color:white}\n.person{border-top:1px solid var(--line);border-radius:0;font-size:.93rem;min-height:58px}\n.person small,.task small{display:block;color:var(--muted);font-weight:450;margin-top:4px;line-height:1.36}\n.person em,.notify em{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #3077c5;background:#10346a;border-radius:50%;font-size:13px;color:white;font-style:normal}\n.topbar,.head-actions,.page-title,.notify,.back,.local,.switch{display:flex;align-items:center}\n.topbar{justify-content:space-between;min-height:78px;padding:10px clamp(18px,3vw,42px);gap:8px;border-bottom:1px solid #134886;background:linear-gradient(100deg,#010713 5%,#0c2142 65%,#05132b)}\n.page-title{gap:12px;min-width:0}\n.head-actions{gap:18px;flex:none}\n.notify,.back{position:relative;min-width:44px;min-height:44px;justify-content:center;padding:0}\n.notify em{position:absolute;right:0;top:0;font-size:11px;font-weight:bold;background:#0a6fe5;width:19px;height:19px;border-color:#67bcff}\n.switch,.local{color:#c4dcf8;font-size:.87rem;font-weight:600;gap:8px;min-height:42px}\n.switch{padding:0 12px;border:1px solid #2770b1;border-radius:24px;color:#aeddff}\n.local i{display:block;width:8px;height:8px;background:#51d8ae;border-radius:50%;box-shadow:0 0 7px #3bd4a595}\n.mobile-head,#dock{display:none}\n#content{min-width:0;overflow:auto;overscroll-behavior-y:contain;scroll-padding-block:20px;outline:0}\n.body-wrap{max-width:1520px;padding:24px clamp(18px,3vw,42px) 56px;margin:auto}\n*{scrollbar-width:thin;scrollbar-color:#24518a transparent}\n.skip{position:fixed;z-index:50;top:-10rem;padding:12px;background:#05172e}\n.skip:focus{top:0}\n#toast{position:fixed;z-index:99999;bottom:38px;padding:13px 18px;left:50%;transform:translateX(-50%);border:1px solid #3e8de2;color:#eaf8ff;border-radius:10px;max-width:calc(100vw - 26px);width:max-content;pointer-events:none;background:#08274c;box-shadow:0 10px 32px #000a}\n#toast.error{background:#480e1d;border-color:#ca5265}\ndialog{width:min(430px,90vw);padding:24px;outline:0;color:var(--ink)}\ndialog form{display:grid;gap:18px}\ndialog::backdrop{background:#000a;backdrop-filter:blur(4px)}\ndialog .row{justify-content:flex-end}\n.task{display:flex;gap:13px;align-items:center;padding:14px 17px;align-self:stretch}\n.task>span{flex:1;min-width:0}\n.task strong{font-weight:650}\n.task i,.slot i{font:24px Arial;color:#72baff;line-height:1}\n.section{min-height:34px}\n.slot{display:grid;gap:6px;position:relative}\n.slot .split{font-size:.94rem;color:#afc9e6}\n.slot .split strong{color:#87ceff;font-variant-numeric:tabular-nums}\n.slot b{font-size:1.28rem}\n.slot-end{display:flex;align-items:center;gap:10px;color:#c6dbf3;justify-content:space-between}\n.featured{background:linear-gradient(115deg,#0b357b,#071f4c 60%,#030f26);border-color:#1887ff;box-shadow:inset 0 1px 1px #6cc4ff42,0 6px 30px #004eff0d}\n.metrics,.summary{grid-template-columns:repeat(4,minmax(0,1fr))}\n.metrics>a,.summary>div{display:grid;gap:2px;color:#b8d0ee;font-size:.95rem;height:100%}\n.metrics b,.summary b{display:block;font-size:1.75rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}\n.summary{grid-template-columns:1.15fr 1fr .8fr;text-align:center;padding:16px 8px;gap:3px}\n.summary>div+div{border-left:1px solid var(--line)}\n.summary b{font-size:clamp(17px,1.4vw,21px)}\n.order-links{margin-top:5px}\n.pending{color:var(--muted);padding-left:20px;margin:0}\n.pending li{margin-block:5px}\n.pending li::marker{color:var(--warn)}\n@media(hover:hover){\n .task:hover,.btn:hover:not(:disabled),a.slot:hover,.metrics>a:hover,#rail nav a:hover{border-color:#51b3ff;box-shadow:inset 0 0 15px #168fff21,0 0 8px #005cff22}\n .local:hover,.switch:hover{color:#fff}\n}\n@media(max-width:1160px){\n #shell{grid-template-columns:200px minmax(0,1fr)}\n #rail{padding:9px}\n #rail nav>a{font-size:.92rem;padding:6px;gap:8px}\n .columns{gap:16px;grid-template-columns:1fr}\n .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}\n .local{display:none}\n}\n@media(max-width:880px){\n #rail{display:none}\n #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:#000}\n #mast{background:#000}\n .mobile-head{height:68px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%,#062656,transparent 67%),linear-gradient(100deg,#01030a,#030c20,#01030a);border-bottom:1px solid #142f54}\n .mobile-head .brand{width:145px}\n .mobile-mode{position:absolute;right:14px;font-weight:650;font-size:11px;color:#a0ccff;max-width:24%;text-align:center;padding:12px 0}\n .topbar{min-height:58px;padding:4px 12px;background:linear-gradient(110deg,#02050b,#051733);border-bottom:1px solid #1262c7}\n .head-actions{gap:8px}\n .switch{display:none}\n .page-title{gap:10px}\n h2{font-size:18px}\n .body-wrap{padding:14px 14px 32px}\n #dock{display:grid;grid-template-columns:1.1fr 1fr .82fr 1.45fr 1fr .76fr;position:relative;border-top:1px solid #2484f5;background:linear-gradient(180deg,#041630,#000 70%);padding:1px 4px calc(2px + env(safe-area-inset-bottom))}\n #dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(10px,2.75vw,13px);font-weight:600;line-height:1.3;min-height:67px;position:relative}\n #dock a[aria-current]{background:linear-gradient(0deg,#0979ed36,transparent);color:#a9dcff}\n #dock a[aria-current]:after{content:'';position:absolute;height:3px;bottom:0;width:78%;border-radius:3px;background:#2e98ff;box-shadow:0 0 8px #168eff}\n #toast{bottom:calc(86px + env(safe-area-inset-bottom))}\n .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}\n .stack,.columns,.grid2,.grid3,.metrics{gap:11px}\n .task,.card,.slot,.metrics>a{border-color:#1058ad;padding:14px;border-radius:13px}\n .slot{gap:5px}\n .task{padding:12px}\n .btn.small{min-height:43px}\n .quick>.btn{padding:8px;gap:6px}\n .task .ic{width:36px;height:36px}\n}\n@media(max-width:610px){\n .grid2:not(.quick),.grid3{grid-template-columns:minmax(0,1fr)}\n .row,.split,.tabs{gap:7px}\n input,textarea,select{font-size:16px}\n .small.btn{font-size:14px}\n .order-links .btn{padding-inline:7px}\n .search-line>input{flex-basis:100%}\n .search-line>.btn{flex:1}\n .slot b{font-size:1.2rem}\n}\n@media(max-width:370px){\n .mobile-head{height:58px}\n .mobile-head .brand{width:122px}\n #dock .ic{width:31px;height:31px}\n #dock a{min-height:62px}\n .body-wrap{padding:10px 10px 28px}\n .quick .btn{font-size:.88rem}\n .quick .ic{width:23px;height:23px}\n}\n@media(max-height:560px) and (max-width:880px){.mobile-head{display:none}#dock a{min-height:46px}#dock .ic{display:none}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}\n@media print{\n .cdq-unified-root,.cdq-unified-body,#shell,#content,.body-wrap{background:white;color:black;display:block;overflow:visible;height:auto;padding:0;max-height:none}\n #rail,#mast,#dock,#toast,.skip{display:none!important}\n}\n\n/* Répartition, répertoire et saisie de rendez-vous. */\n.pl {\n  --pl-line: #164779;\n  --pl-soft: #b1c8e3;\n  --pl-blue: #72ceff;\n  --pl-edge: #1677d1;\n  --pl-tint: #0b1d33;\n  display: grid;\n  gap: 14px;\n  grid-template-columns: minmax(0,1fr);\n  min-width: 0;\n  align-items: start;\n  overflow-wrap: anywhere;\n  container-type: inline-size;\n}\n.pl [hidden] { display: none !important }\n.pl :is(input,select,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box }\n.pl :is(button,input,select,textarea,a):focus-visible { outline: 2px solid #7bebff; outline-offset: 2px }\n.pl :is(p,h2,h3) { margin: 0 }\n.pl .pl-tools, .pl .pl-filters, .pl .pl-split {\n  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;\n}\n.pl .pl-split { justify-content: space-between }\n.pl :is(.pl-tools,.pl-split) > * { min-width: 0 }\n.pl .pl-soft { color: var(--pl-soft); font-size: .9em; line-height: 1.4 }\n.pl .pl-id { color: var(--pl-blue); font-variant-numeric: tabular-nums }\n.pl .pl-filters > label { flex: 1 1 11em; min-width: 0 }\n.pl .pl-filters > label:first-child { flex: 2 1 14em }\n.pl .pl-tip { line-height: 1.45; font-size: .92em; color: var(--pl-soft) }\n.pl .pl-block { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px }\n.pl .pl-label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; min-width: 0; color: #d0e5ff; font-size: .93rem }\n.pl .pl-label :is(input,select,textarea) { width:100%; min-height:44px; font-size:1rem; font-weight:400; color:#f2f8ff }\n.pl .pl-label textarea { resize: vertical; line-height: 1.4; min-height: 90px }\n.pl .pl-label small { color:var(--pl-soft); font-weight:normal }\n.pl .pl-two, .pl .pl-three, .pl .pl-editor { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }\n.pl .pl-three { grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)) }\n.pl .pl-editor { grid-template-columns:repeat(auto-fit,minmax(min(23rem,100%),1fr)) }\n.pl .pl-error { background:#301520; border:1px solid #e67282; border-left:4px solid #ff92a3; color:#ffd4d9; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-error:empty { display:none }\n.pl .pl-info { background:var(--pl-tint); border:1px solid var(--pl-line); color:#c5ddfc; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-pill { padding: 4px 9px; border-radius: 30px; background: #103671; color: #d9ecff; font-size: .8rem; font-weight: 600 }\n.pl .pl-presets { border: none; padding: 0; margin:0; min-width:0 }\n.pl .pl-presets legend { margin-bottom: 8px; font-size:.95rem; font-weight:600; padding: 0 }\n.pl .pl-check {\n  display: flex; align-items:center; gap:9px; cursor:pointer; border-radius:9px;\n  min-height:44px; padding:8px 11px; border:1px solid var(--pl-line); flex:1 1 9em;\n  color: #d6e5f7; font-size:.94rem;\n}\n.pl .pl-check:has(input:checked) { background: #0d3262; border-color:#338bea; color:#fff }\n.pl .pl-check input { width:19px; height:19px; min-height:0; margin:0; flex:none; accent-color: #207bec; appearance:auto }\n.pl .pl-counter { display:flex; min-width:29px; height:29px; border:1px solid var(--pl-edge); border-radius:50%; align-items:center; justify-content:center; color:var(--pl-blue); font-size:.9rem }\n.pl .pl-line { padding: 13px 0; border-top:1px solid var(--pl-line) }\n.pl .pl-line:first-child { border-top:0; padding-top:0 }\n.pl .pl-line:last-child { padding-bottom:0 }\n.pl .pl-entry { flex: 1 1 13rem; display:grid; gap: 4px; min-width:0 }\n.pl .pl-title { font-size:1.04rem; line-height:1.3 }\n.pl .pl-dates { display: grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px }\n.pl button.pl-date, .pl button.pl-next, .pl button.pl-prev {\n  display: grid; min-width:0; justify-items:center; align-content:center;\n  min-height:44px; gap:3px; box-sizing:border-box; padding:8px 1px;\n  border:1px solid var(--pl-line); color:var(--pl-soft); border-radius:11px;\n  background:linear-gradient(150deg,#0c1f35,#030a15); font-weight:600; font-size:.85rem;\n}\n.pl button.pl-prev, .pl button.pl-next { min-width:44px; color:var(--pl-blue); font-size:1.65rem; line-height:1 }\n.pl button.pl-date[aria-pressed=true] { background:linear-gradient(135deg,#134cac,#09255f); border-color:#53b3ff; color:white; box-shadow:inset 0 1px 2px #bce5ff77,0 0 6px #0273ff66 }\n.pl .pl-date strong { color:#fff; font-size:1.2rem; font-variant-numeric:tabular-nums }\n.pl .pl-date[aria-current=date] strong { color:#66dcff }\n.pl .pl-dots { height:6px; display:flex; align-items:center; gap:3px }\n.pl .pl-dots i { display:block; width:5px; height:5px; border-radius:50%; background:#58c4ff }\n.pl .pl-scroller { border:1px solid var(--pl-edge); border-radius:13px; overflow:auto; scrollbar-color:#1261ae #061725; overscroll-behavior-inline:contain }\n.pl .pl-grid { table-layout:fixed; width:100%; border-collapse:separate; border-spacing:0; min-width:780px; font-size:.92rem; text-align:left }\n.pl .pl-grid :is(td,th) { text-align:left; padding:6px; border-bottom:1px solid var(--pl-line); border-right:1px solid var(--pl-line); vertical-align:middle; height:68px }\n.pl .pl-grid th { font-weight:600; background:#030a12; padding:9px; font-size:.93rem }\n.pl .pl-grid thead th { height:44px; color:#d7efff; background:#07172c }\n.pl .pl-grid th:first-child { width:15%; position:sticky; left:0; z-index:1 }\n.pl .pl-grid th small { display:block; font-size:.82rem; margin-top:3px; font-weight:400; color:var(--pl-soft) }\n.pl .pl-grid tr > :last-child { border-right:none }\n.pl .pl-grid tbody tr:last-child > * { border-bottom:none }\n.pl .pl-grid .pl-today { background-color:#082748; color:#80d6ff }\n.pl .pl-grid .pl-target { background:#0b3765; box-shadow: inset 0 0 0 2px #57caff }\n.pl button.pl-ap {\n  display:block; width:100%; text-align:left; padding:7px 9px; box-sizing:border-box; min-height:48px;\n  color:#fff; border:1px solid #196bd0; border-left:4px solid #53c2ff; border-radius:8px;\n  background:linear-gradient(115deg,#103985,#132c5a); box-shadow:none; line-height:1.3;\n  font-size:.9rem; overflow-wrap:anywhere; font-weight:650; white-space:normal;\n}\n.pl button.pl-ap[draggable=true] { cursor:grab }\n.pl button.pl-ap[draggable=true]:active { cursor:grabbing }\n.pl button.pl-ap.pl-shop { border-color:#7543bd; border-left-color:#d995ff; background:linear-gradient(115deg,#4a236b,#2e184b) }\n.pl button.pl-ap.pl-done { border-color:#047d78; border-left-color:#45e9c9; background:linear-gradient(115deg,#004d46,#01372f) }\n.pl .pl-ap + .pl-ap { margin-top:6px }\n.pl .pl-ap small { color:#e1edfd; line-height:1.4; margin-top:4px; display:block; font-size:.83rem; font-weight:400; font-variant-numeric:tabular-nums }\n.pl button.pl-slot { background:none; height:100%; width:100%; min-height:48px; color:#6788af; border:1px dashed transparent; box-shadow:none; font-size:1.25rem; padding:1px }\n.pl .pl-week { display:flex; align-items:center; gap:7px; justify-content:space-between; font-variant-numeric:tabular-nums }\n.pl .pl-week b { text-align:center }\n.pl .pl-day { border-left:3px solid #33adff; padding: 4px 0 4px 12px; min-width:0; display:grid; gap:7px }\n.pl .pl-day .pl-time { font-size:1rem; font-weight:700; color:var(--pl-blue); font-variant-numeric:tabular-nums }\n.pl .pl-day + .pl-day { margin-top:12px }\n.pl .pl-unplanned { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr)) }\n@media (hover:hover) {\n  .pl button.pl-slot:hover { color:var(--pl-blue); background:var(--pl-tint); border-color:var(--pl-edge) }\n  .pl button.pl-ap:hover,.pl button.pl-date:hover { filter:brightness(1.24); border-color:#62cbff }\n  .pl .pl-check:hover { border-color:var(--pl-edge) }\n}\n@container (max-width: 550px) {\n  .pl .pl-two.pl-wide { grid-template-columns:minmax(0,1fr) }\n  .pl .pl-dates { gap:4px }\n  .pl .pl-dates .pl-date { font-size:.78rem; border-radius:9px }\n  .pl .pl-week b { font-size:.96rem }\n  .pl .pl-filters > label { flex:1 1 9rem }\n  .pl .pl-tools.pl-actions > button { flex:1 1 8.5rem }\n  .pl .pl-grid { min-width:710px }\n}\n.pl :is(#plAddress,#plOthers,#plDuration):empty{display:none}\n.pl .btn.small{min-height:44px}\n.pl .pl-tools.pl-actions > a{min-width:0}\n.pl .pl-actions [data-commit],.pl .pl-actions [data-commit] > button{max-width:100%}\n@container (max-width: 560px){\n .pl .pl-filters > label:first-child { flex:1 1 9rem }\n .pl .pl-filters > label:last-child { flex:1 1 8.5rem }\n .pl .pl-filters input[type=date]{padding-inline:5px}\n .pl .pl-check{flex:1 1 8rem;font-size:.89rem}\n}\n\n/* Repères en déplacement, sur la journée, le bon et la fiche du site. */\n.pl-mandate { font-weight: 650; color: #89d5ff }\n.pl-contact { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; overflow-wrap: anywhere }\n.pl-contact > div { flex-basis: 100%; font-size: .95rem; line-height: 1.45 }\n.pl-contact .btn { min-height: 44px; max-width: 100%; white-space: normal }\n\n/* CDQ One • visite et feuille hebdomadaire */\n.hr-columns { align-items: start; }\n.hr-twin, .hr-kpis, .hr-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }\n.hr-twin > *, .hr-columns > *, .hr-fields, .hr-people { min-width: 0; }\n.hr-tabs, .hr-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }\n.hr-tabs .btn { min-width: 0; height: auto; line-height: 1.2; white-space: normal; }\n.hr-kpis > div { display: grid; align-content: center; gap: .24rem; background: linear-gradient(120deg,#071427,#07203b); border: 1px solid #153f86; padding: 12px; border-radius: 12px; }\n.hr-kpis b, .hr-week b { color: var(--accent); font-variant-numeric: tabular-nums; }\n.hr-kpis b { font-size: clamp(.99rem,2.25vw,1.55rem); }\n.hr-kpis span, .hr-note { font-size: .9rem; line-height: 1.45; }\n.hr-kpis span { color: var(--muted); }\n.hr-note, .hr-record { overflow-wrap: anywhere; }\n.hr-fields :is(input,textarea,select) { min-width: 0; min-height: 44px; }\n.hr-fields details { border-block: 1px solid #153f86; }\n.hr-fields details[open] { padding-bottom: 12px; }\n.hr-people { border: 1px solid #153f86; border-radius: 10px; margin: 0; padding: 5px 12px; }\n.hr-people label { display: flex; min-height: 44px; gap: 12px; align-items: center; overflow-wrap: anywhere; }\n.hr-people input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; accent-color: #267cff; }\n.hr-record { display: grid; gap: 5px; }\n.hr-record + .hr-record, .hr-week > * + * { border-top: 1px solid #153f86; }\n.hr-record + .hr-record { padding-top: 12px; }\n.hr-record > .btn { justify-self: start; }\n.hr-fields summary, .hr-week summary, .hr-day { min-height: 46px; display: flex; gap: 8px; align-items: center; }\n.hr-fields summary, .hr-week summary { cursor: pointer; font-weight: 600; }\n.hr-week b, .hr-day span { margin-left: auto; white-space: nowrap; }\n.hr-week summary::before, .hr-fields summary::before { content: \"\"; width: 7px; height: 7px; flex: 0 0 7px; color: var(--accent); border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); margin-inline: 2px; }\n.hr-week details[open] summary::before, .hr-fields details[open] summary::before { transform: rotate(135deg); }\n.hr-week .hr-record { margin: 0 0 12px 14px; }\n.hr-bank output { display: block; margin-top: 10px; }\n@media (max-width: 580px) {\n  .hr-tabs { gap: 6px; }\n  .hr-tabs .btn { flex-flow: column nowrap; gap: 5px; padding: 7px 4px; font-size: .86rem; }\n  .hr-kpis { gap: 5px; }\n  .hr-kpis > div { padding: 9px 6px; }\n  .hr-kpis span { font-size: .77rem; }\n}\n\n/* Catalogue CDQ One. Grille fluide commune aux vues Terrain et Bureau. */\n.cat-wrap, .cat-wrap .stack, .cat-wrap .grid2 {min-width:0;align-items:start}\n.cat-wrap .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}\n.cat-wrap .grid2 .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}\n.cat-wrap .stack,.cat-wrap .row,.cat-wrap .split,.cat-wrap .cat-line,.cat-wrap .field {min-width:0;max-width:100%}\n.cat-wrap :is(.card,.btn,.badge,.amount,.cat-result) {overflow-wrap:anywhere;max-width:100%;white-space:normal}\n.cat-wrap :is(input,select) {min-width:0;width:100%;max-width:100%;min-height:44px}\n.cat-wrap :is(.btn,summary) {min-height:44px;line-height:1.3}\n.cat-wrap .btn.cat-nav {justify-content:flex-start;text-align:left}\n.cat-wrap .stack > .cat-nav {width:100%}\n.cat-wrap .row > .field {flex:1 1 150px}\n.cat-wrap .cat-results,.cat-wrap .cat-filters {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:12px;min-width:0}\n.cat-wrap .cat-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}\n.cat-wrap .cat-result {\n  display:flex;flex-direction:column;gap:10px;color:var(--ink);text-align:left;\n  font:inherit;line-height:1.4;cursor:pointer;min-width:0;width:100%;\n  border:1px solid var(--line);border-radius:14px;\n  background:linear-gradient(120deg,#1249a426,transparent 66%),var(--panel);\n  box-shadow:inset 0 1px 1px #b5deff20;padding:16px\n}\n.cat-wrap .cat-result:focus-visible {outline:2px solid var(--accent);outline-offset:2px}\n@media(hover:hover){.cat-wrap .cat-result:hover {border-color:var(--accent);box-shadow:inset 0 0 24px #136feb22}}\n.cat-result-top {display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;width:100%}\n.cat-result-top strong {display:block;line-height:1.38}\n.cat-result-bottom {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;width:100%}\n.cat-result-bottom .amount,.cat-wrap .amount {color:var(--accent);font-variant-numeric:tabular-nums}\n.cat-desc,.cat-sub {font-size:.92rem;line-height:1.42;overflow-wrap:anywhere;color:var(--muted)}\n.cat-wrap .cat-line {display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}\n.cat-wrap .cat-check {display:flex;align-items:flex-start;gap:10px;line-height:1.45;font-size:.97rem;min-height:44px;cursor:pointer}\n.cat-wrap .cat-check input[type=checkbox] {width:21px;height:21px;margin:0;flex:0 0 21px;min-height:21px;accent-color:#1473dc}\n.cat-wrap summary {color:var(--accent);padding:11px 0;cursor:pointer;font-weight:650}\n.cat-wrap details {min-width:0;max-width:100%}\n.cat-note {padding:.75rem .95rem;line-height:1.4;background:#c9981610;border-radius:8px;border-left:3px solid currentColor;margin:0}\n#cat-count {scroll-margin-top:20px}\n#cat-pager {justify-content:center}\n#cat-new>.grid2 {align-items:stretch}\n#cat-new>.grid2>.cat-box {grid-template-rows:auto auto auto auto 1fr auto}\n#cat-new>.grid2>.cat-box>.cat-check {align-self:center}\n@media(max-width:580px){\n  .cat-wrap .cat-results {gap:9px}\n  .cat-wrap .cat-result {padding:12px;gap:7px}\n  .cat-wrap .cat-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}\n  .cat-wrap .cat-filters > :nth-child(3) {grid-column:1/-1}\n  .cat-wrap .cat-filters select {padding-left:9px;padding-right:20px}\n  .cat-wrap .cat-line .btn {width:auto}\n}\n.cat-wrap .badge.warn {color:var(--warn);background:#52200757;border-color:#b36e36aa}\n.cat-wrap .badge.good {color:var(--good);background:#0d463e61;border-color:#1b9989aa}\n.cat-wrap .cat-categories summary {padding:10px 0}\n@media(max-width:600px){\n  .cat-wrap .cat-box {gap:10px}\n  #cat-count {font-size:.89rem}\n}\n\n/* CDQ One · Intervention, preuve de travail et document remis au client */\n.rep-grid,.rep-col,.rep-fields,.rep-flex,.rep-choice,.rep-uploads,.rep-pads {\n  display:grid; gap:14px; align-items:start; min-width:0;\n}\n.rep-grid { grid-template-columns:minmax(0,1.58fr) minmax(290px,1fr) }\n.rep-fields,.rep-pads { grid-template-columns:repeat(2,minmax(0,1fr)) }\n.rep-flex,.rep-choice { display:flex; flex-wrap:wrap; align-items:center; gap:9px }\n.rep-flex>* { flex:1 0 auto; max-width:100% }\n.rep-grid>*,.rep-col>* { min-width:0; overflow-wrap:anywhere }\n.rep-col>h2,.rep-col>h3,.rep-col>p { margin:0 }\n.rep-col small,.rep-hint { color:#bad5f2; font-size:.9rem; line-height:1.4 }\n.rep-col label:not(.rep-upload) { display:grid; gap:7px; align-content:start; font-weight:650; color:#dcefff }\n.rep-col label>textarea { min-height:80px; resize:vertical }\n.rep-col label>input,.rep-col label>textarea,.rep-col label>select { font-size:1rem; min-width:0; width:100%; font-weight:400 }\n.rep-col button,.rep-col .btn { white-space:normal }\n.rep-actions { display:grid; gap:10px }\n.rep-upload { position:relative; min-width:0; text-align:center }\n.rep-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0 }\n.rep-upload:focus-within { outline:3px solid #98d6ff; outline-offset:2px }\n.rep-file { width:100%; display:flex; gap:10px; align-items:center; border-block-start:1px solid #284c75; padding-top:12px }\n.rep-file>a { display:flex; flex:1; min-width:0; align-items:center; gap:10px; color:#d4ebff }\n.rep-file a img { object-fit:cover; width:54px; height:50px; border:1px solid #438ede; border-radius:8px }\n.rep-file small { display:block; margin-top:3px }\n.rep-check { display:flex!important; gap:9px; align-items:center; cursor:pointer }\n.rep-check input { width:22px!important; height:22px; margin:0; accent-color:#0077eb; flex:none }\n.rep-check:has(input:checked) span { text-decoration:line-through; color:#b4d2ee }\n.rep-choice label { display:flex!important; align-items:center; gap:7px; cursor:pointer; padding:8px 12px; background:#04162a; border-radius:10px; border:1px solid #375779 }\n.rep-choice input { width:18px!important; height:18px; min-height:0; margin:0; accent-color:#0b83ff }\n.rep-choice label:has(input:checked) { background:#003c81; border-color:#62c1ff }\n.rep-col [hidden] { display:none!important }\n.rep-pad { padding:10px; border-radius:12px; background:#061b35; border:1px solid #2f659e }\n.rep-pad canvas { display:block; width:100%; aspect-ratio:3/1; background:linear-gradient(#fff 76%,#96b8db 76% 77%,#fff 77%); border-radius:7px; touch-action:none; cursor:crosshair; user-select:none; margin:8px 0 }\n.rep-pad>div { display:flex; align-items:center; gap:8px; flex-wrap:wrap }\n.rep-pad strong { flex:1; color:#e9f7ff }\n.rep-pad button { min-height:42px; padding:6px 10px; font-size:.92rem }\n.rep-danger { color:#ffd3a7!important }\n.rep-confirm { color:#99efc9!important }\n.rep-preview { width:100%; max-width:850px; justify-self:center; border-radius:10px; overflow:hidden; background:#fff; box-shadow:0 12px 30px #0005 }\n.rep-doc { background:white; color:#061e3b; line-height:1.38; font-family:Arial,sans-serif; font-size:14px; font-weight:400; text-align:left; overflow-wrap:anywhere; padding:0 14px 13px; color-scheme:light }\n.rep-doc * { box-sizing:border-box }\n.rep-doc .rep-brand { display:flex; margin:0 -14px 12px; padding:14px; background:radial-gradient(70% 80% at 65% 145%,#016ad3,transparent),linear-gradient(135deg,#061a30,#002d5b); border-bottom:3px solid #dd002d; color:white; align-items:center; justify-content:space-between; gap:12px; break-inside:avoid }\n.rep-brand img { width:27%; max-width:128px; height:auto }\n.rep-brand strong { color:white; display:block; font-size:1.08em; text-transform:uppercase; letter-spacing:.03em }\n.rep-brand div { text-align:right }\n.rep-brand span { display:block; color:#c8e7ff; font-size:.92em }\n.rep-doc .rep-band { break-after:avoid; display:flex; justify-content:space-between; align-items:center; margin:12px 0 6px; gap:6px; padding:5px 8px 5px 0; font-size:.93em; line-height:1.25; letter-spacing:.015em; background:#021c37; color:white; clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%) }\n.rep-band strong { color:inherit; margin:0; padding-left:10px; border-left:6px solid #1498ff; text-transform:uppercase }\n.rep-band span { color:#c8e7ff; text-align:right }\n.rep-doc .rep-body { padding:3px 6px; white-space:pre-wrap }\n.rep-doc .rep-body b { color:#004b97 }\n.rep-doc .rep-tint { background:#edf6ff; padding:6px; margin:4px 0; color:#034885; border-inline-start:2px solid #0a71ce }\n.rep-doc .rep-totals { background:#dfeeff; padding:7px; margin-bottom:6px; border:1px solid #9fc8f0; color:#002e66; break-inside:avoid; font-weight:bold }\n.rep-doc table { border-collapse:collapse; width:100%; table-layout:fixed; margin:5px 0; font-size:1em; color:#062039; border:1px solid #8ab2dd }\n.rep-doc tr { break-inside:avoid }\n.rep-doc td,.rep-doc th { text-overflow:clip; white-space:normal; text-align:left; border:1px solid #8ab2dd; padding:5px; color:#062039; font-size:1em; background:white }\n.rep-doc th,.rep-sig-title { background:#69b4ff; font-weight:bold }\n.rep-doc td:last-child,.rep-doc th:last-child { text-align:right; width:21% }\n.rep-doc td:nth-child(2),.rep-doc th:nth-child(2) { width:43% }\n.rep-doc .rep-sigs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; text-align:center; break-inside:avoid }\n.rep-doc .rep-sig { border:1px solid #81acdf }\n.rep-doc .rep-sig-title { padding:4px }\n.rep-doc .rep-sig-body { padding:5px 4px }\n.rep-doc .rep-sig img { display:block; width:100%; max-height:62px; object-fit:contain; margin:3px auto; border-bottom:1px solid #aeccdf }\n.rep-doc .rep-stamp { font-size:.89em; color:#274870 }\n.rep-doc .rep-contact { margin-top:12px; text-align:center; font-size:.87em; color:#315678 }\n.rep-print { display:none }\n@media(max-width:1040px){\n  .rep-grid { grid-template-columns:minmax(0,1fr) }\n}\n@media(max-width:580px){\n  .rep-col,.rep-grid,.rep-fields { gap:10px }\n  .rep-fields,.rep-pads { grid-template-columns:minmax(0,1fr) }\n  .rep-doc { font-size:13px; padding:0 8px 9px }\n  .rep-doc .rep-brand { padding:11px 9px; margin:0 -8px 9px }\n  .rep-brand strong { font-size:1em }\n  .rep-doc td,.rep-doc th { padding:4px 3px }\n  .rep-doc .rep-band { font-size:.88em }\n}\n@media print{\n  .cdq-unified-root.rep-printing,.cdq-unified-root.rep-printing .cdq-unified-body { overflow:visible!important; display:block!important; height:auto!important; min-height:0!important; width:auto!important; background:white!important; margin:0!important; padding:0!important }\n  .cdq-unified-root.rep-printing .cdq-unified-body>*:not(.rep-print) { display:none!important }\n  .cdq-unified-root.rep-printing .rep-print { display:block!important; position:static; color:#041c35; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact }\n  .rep-print .rep-doc { font-size:10pt }\n}\n.rep-task { display:flex; gap:10px; align-items:center; justify-content:space-between }\n.rep-task>label,.rep-task>input { min-width:0; flex:1 }\n.rep-task span { overflow-wrap:anywhere; min-width:0 }\n.rep-col [role=alert]:empty { display:none }\n.rep-col select { overflow:hidden; text-overflow:ellipsis }\n.rep-pad button { min-height:44px }\n.rep-col .rep-file .btn { width:auto; flex:none }\nform:not([data-dirty]) .rep-reset { display:none }\n\n.ex-cols { align-items:start }\n.ex-cols > *, .ex-card, .ex-card .field { min-width:0 }\n.ex-card { overflow-wrap:anywhere }\n.ex-pair { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px }\n.ex-card .field input, .ex-card .field select, .ex-card .field textarea { min-height:44px; min-width:0; max-width:100% }\n.ex-card output { background:linear-gradient(120deg,#051326,#06244a); color:var(--accent); border:1px solid #1b5cae; border-radius:12px; padding:1rem; font-size: clamp(1.2rem,2vw,1.6rem); font-weight:700; font-variant-numeric:tabular-nums }\n.ex-check, .ex-file { display:flex; gap:12px; align-items:center; min-height:44px }\n.ex-check input[type=\"checkbox\"] { width:22px; height:22px; flex-shrink:0 }\n.ex-file img[alt=\"Pièce justificative\"] { width:64px; max-height:88px; object-fit:contain }\n.ex-card summary { cursor:pointer; min-height:44px; line-height:1.7 }\n.ex-card summary > * { margin-right:10px }\n.ex-card[open] summary { border-bottom:1px solid #154887; margin-bottom:10px; padding-bottom:10px }\n.ex-detail { font-size:.92rem; line-height:1.5 }\n.ex-msg { white-space:pre-wrap; line-height:1.5 }\n.ex-uploads,.ex-filter { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px }\n.ex-uploads { margin: 8px 0 5px }\n.ex-upload { position:relative; overflow:hidden }\n.ex-upload input[type=\"file\"] { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer }\n.ex-upload:focus-within { outline:3px solid var(--accent); outline-offset:2px }\n.ex-filter .btn { min-height:46px; text-align:center; padding:6px 4px }\n@media(min-width:580px){ .ex-filter { grid-template-columns:repeat(3,minmax(0,1fr)) } }\n\n.op-panel{max-width:820px;margin:0 auto}\n.op-panel>a{justify-self:start}\n.op-pair,.op-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}\n.op-search{grid-template-columns:minmax(0,1fr) minmax(205px,27%)}\n.op-item{display:flex;align-items:center;gap:14px;align-self:stretch;box-shadow:inset 3px 0 #2186fa,var(--sh)}\n.op-item:hover{border-color:var(--accent)}\n.op-summary{flex:1;gap:9px}\n.op-summary .split{gap:6px}\n.op-summary p,.op-note{margin-top:5px;color:var(--muted);white-space:pre-wrap}\n.op-summary strong{font-variant-numeric:tabular-nums;font-size:.95rem}\n.op-more{color:var(--accent);font-size:24px}\n.op-won{color:var(--good);border-color:#138873;background:#0d4b403b}\n.op-lost{color:var(--muted);border-color:#446482;background:#253347}\n.op-close summary{cursor:pointer;color:#cbe5ff;padding-block:11px}\n.op-close .field{margin:6px 0 14px}\n#op-results>.empty{grid-column:1/-1}\n@media(max-width:740px){.op-search,.op-pair,#op-results{grid-template-columns:minmax(0,1fr);gap:10px}}\n\n/* Inside the workspace shadow tree only. The selector owns the banner, the\n   scrolling navigation bar, safe area and the available width and height. */\n@media screen {\n  .cdq-unified-root[data-cdq-terrain] {\n    position:relative;\n    min-width:0;\n    min-height:0;\n    height:100%;\n    --module-art:var(--cdq-unified-art-v2856,var(--cdq-home-icon-v2850,34px));\n    --module-radius:11px;\n    --module-control-radius:11px;\n    --module-gap:8px;\n    --module-title:clamp(19px,5.2vw,23px);\n    --module-header:58px;\n    --module-padding:8px;\n  }\n  .cdq-unified-root[data-cdq-terrain][data-platform=pc] {\n    --module-art:var(--cdq-pc-art-v2871,var(--m5-art,36px));\n    --module-radius:16px;\n    --module-control-radius:12px;\n    --module-gap:var(--m5-gap,12px);\n    --module-title:calc(25px * var(--cdq-pc-text,1));\n    --module-header:var(--cdq-page-strip,var(--m5-header,88px));\n    --module-padding:var(--m5-pad,16px);\n  }\n  .cdq-unified-root .cdq-unified-body,\n  .cdq-unified-root[data-cdq-terrain] #shell {\n    min-width:0;\n    min-height:0;\n    padding:0;\n    height:100%;\n  }\n  .cdq-unified-root[data-cdq-shared-nav] #shell {\n    display:grid;\n    grid-template-columns:minmax(0,1fr);\n    grid-template-rows:auto minmax(0,1fr);\n  }\n  .cdq-unified-root[data-cdq-shared-nav] :is(#rail,#dock) { display:none }\n  .cdq-unified-root #content { min-height:0 }\n  .cdq-unified-root #team-locked { max-height:100%; overflow:auto }\n  .cdq-unified-root #toast { position:absolute; bottom:12px; max-width:calc(100% - 26px) }\n\n  /* The queue still announces pending work and conflicts in the header. */\n  .cdq-unified-root #mast:not(:empty) {\n    display:grid;\n    grid-template-columns:max(44px,var(--module-art)) minmax(0,1fr) max(44px,var(--module-art));\n    grid-template-rows:auto auto;\n    align-items:center;\n    justify-items:center;\n    min-width:0;\n    gap:0 6px;\n    padding:4px 8px;\n    min-height:var(--module-header);\n    background:linear-gradient(110deg,#02050b,#051733);\n    border-bottom:1px solid #1262c7;\n  }\n  .cdq-unified-root #mast :is(.mobile-head,.topbar,.page-title,.head-actions) { display:contents }\n  .cdq-unified-root #mast :is(.mobile-head>a:not(.mobile-mode),.switch,.local) { display:none }\n  .cdq-unified-root #mast .page-title > :is(.ic,.back) { grid-area:1 / 1 / 3 / 2 }\n  .cdq-unified-root #mast .page-title h1 {\n    grid-area:1 / 2;\n    min-width:0;\n    max-width:100%;\n    align-self:end;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode {\n    grid-area:2 / 2;\n    position:static;\n    align-self:start;\n    min-width:0;\n    max-width:100%;\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    font-size:clamp(12px,3.2vw,14px);\n    line-height:1.3;\n    min-height:26px;\n    font-weight:650;\n    padding:2px 4px;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode[hidden] { display:none!important }\n  .cdq-unified-root #mast:not(:has(.mobile-mode:not([hidden]))) .page-title h1 {\n    grid-row:1 / 3; align-self:center;\n  }\n  .cdq-unified-root #mast .mobile-mode:not([hidden]) { color:var(--warn,#ffbe9f) }\n  .cdq-unified-root[data-platform=pc] #mast .ic {\n    width:max(34px,var(--module-art));height:max(34px,var(--module-art));\n  }\n  .cdq-unified-root #mast .notify { grid-area:1 / 3 / 3 / 4 }\n  .cdq-unified-root[data-cdq-terrain] .ic {\n    width:var(--module-art);\n    height:var(--module-art);\n    max-width:none;\n    flex:none;\n    object-fit:contain;\n    pointer-events:none;\n  }\n  .cdq-unified-root .quick .btn { flex-wrap:wrap }\n  .cdq-unified-root .task > span { overflow-wrap:anywhere }\n\n  /* The original gradient is already drawn by the bundled Terrain styles.\n     For all other profiles use the same appearance tokens as the selector,\n     including per-zone custom fills and opacity. */\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) {\n    --bg:var(--skin-page,#000);\n    --ink:var(--skin-ink,#fff);\n    --accent:var(--skin-accent,#469bff);\n    --line:var(--skin-line,#2455ed);\n    --panel:var(--skin-panel,var(--bg));\n    --panelbg:var(--panel);\n    --muted:var(--skin-muted,#bacce2);\n    --good:var(--skin-good,#52e4b4);\n    --warn:var(--skin-warn,#ffbe77);\n    --bad:var(--skin-bad,#ff9199);\n    --blue:var(--skin-mark,var(--accent));\n    --sh:none;\n    --cdq-control-line:var(--skin-control-line,var(--line));\n    --cdq-control:var(--skin-control,var(--panel));\n    --cdq-button:var(--skin-label,var(--ink));\n    --cdq-active:var(--skin-select,var(--panel));\n    --cdq-menu:var(--skin-menu,var(--ink));\n    font-family:Arial,Helvetica,sans-serif;\n    color:var(--ink);\n    background:var(--bg);\n  }\n  .cdq-unified-root[data-cdq-terrain][data-cdq-light] { color-scheme:light }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #shell {\n    background:var(--bg);\n    background-image:var(--skin-decor,none);\n    background-position:center;\n    background-size:var(--skin-decor-fit,cover);\n    background-repeat:no-repeat;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #mast:not(:empty) {\n    border:1px solid;\n    border-radius:var(--module-radius);\n    color:var(--skin-header-ink,var(--ink));\n    background:var(--skin-topbar,var(--skin-header,var(--panel)));\n    border-color:var(--skin-header-line,var(--line));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient])[data-cdq-light] #mast .mobile-mode {\n    color:inherit!important;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #content :is(h2,h3,h4):not(.rep-doc *) {\n    color:var(--skin-title-ink,var(--ink));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.rep-pad,.ex-card output) {\n    border:1px solid var(--line);\n    border-radius:var(--module-radius);\n    background:var(--panel);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .task {\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    background:var(--skin-tile,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .slot { background:var(--skin-task,var(--panel)) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task i,.slot i,.slot .split strong,.pl-mandate) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.slot-end,.slot .split,.metrics>a,.summary>div,.field,.pl-label,.op-close summary,.rep-col label:not(.rep-upload),.rep-file>a,.rep-pad strong) { color:var(--cdq-menu) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.rep-col small,.rep-hint,.rep-check input:checked+span) { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .badge:not(.op-won,.op-lost) {\n    color:var(--cdq-menu);\n    background:var(--skin-row,var(--panel));\n    border-color:var(--line);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn:not(.ghost,.danger),.pl .pl-check,.rep-choice label,.pl button:is(.pl-date,.pl-prev,.pl-next)) {\n    color:var(--cdq-button);\n    background:var(--cdq-control);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn.primary,.pl .pl-check:has(input:checked),.rep-choice label:has(input:checked),.pl button.pl-date[aria-pressed=true]) {\n    color:var(--cdq-button);\n    background:var(--cdq-active);\n    border-color:var(--accent);\n    box-shadow:inset 0 -2px var(--accent);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {\n    background:var(--skin-search,var(--panel));\n    color:var(--cdq-menu);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) select option { background:var(--bg); color:var(--ink) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input,textarea)::placeholder { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.hr-fields details,.hr-people,.hr-record+.hr-record,.hr-week> *+*,.rep-file,.ex-card[open] summary) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,td):not(.rep-doc *) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,.pl .pl-grid thead th):not(.rep-doc *) { background:var(--skin-row,var(--panel)); color:var(--cdq-menu) }\n\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl {\n    --pl-line:var(--line);\n    --pl-soft:var(--muted);\n    --pl-blue:var(--accent);\n    --pl-edge:var(--cdq-control-line);\n    --pl-tint:var(--skin-row,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-info,.pl-date strong) { color:inherit }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-date[aria-current=date] strong,.pl-slot) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl .pl-grid :is(.pl-today,.pl-target) {\n    background:var(--cdq-active);\n    color:var(--cdq-menu);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-item { box-shadow:inset 3px 0 var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-lost { background:var(--panel) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-danger { color:var(--warn)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-confirm { color:var(--good)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #toast:not(.error) {\n    color:var(--ink);\n    border-color:var(--line);\n    background:var(--panel);\n  }\n\n  .cdq-unified-root:not([data-cdq-native-gradient]) #mast .page-title h1 {\n    font-size:var(--module-title);\n    line-height:1.1;\n    font-weight:700;\n    letter-spacing:normal;\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .body-wrap {\n    padding:var(--module-padding);\n    padding-bottom:calc(2 * var(--module-padding));\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.stack,.grid2,.grid3,.metrics,.columns,.pl) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.btn,.slot,.metrics>a) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.card,.slot,.metrics>a,.empty) { padding:calc(var(--module-padding) + 2px) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task strong,.btn,h2,h3):not(.rep-doc *) { font-weight:700; letter-spacing:normal }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.btn,input:not([type=checkbox],[type=radio]),textarea,select,.pl .pl-check) { border-radius:var(--module-control-radius) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .ic { filter:none }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-ap {\n    background:var(--cdq-control);\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    border-left-color:var(--accent);\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-shop { border-left-color:var(--warn) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-done { border-left-color:var(--good) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-ap small { color:var(--muted) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-pill { background:var(--cdq-active); color:var(--cdq-menu) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(hr,.pl .pl-day) { border-color:var(--line) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.pl button,.pl a,.pl input,.pl select,.pl textarea):focus-visible { outline-color:var(--accent) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #shell { row-gap:var(--module-gap) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #mast:not(:empty) { border-radius:18px }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #content {\n    background:var(--panel);\n    border:1px solid var(--line);\n    border-radius:18px;\n  }\n  @media (hover:hover) {\n    .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,a.slot,.btn:not(.danger):not(:disabled)):hover {\n      background:var(--skin-hover,var(--cdq-active));\n      border-color:var(--accent);\n    }\n  }\n}\n/* Keep geometry, warning colors, selected states and report printouts intact.\n   The same nine-slice frame variables are inherited from the native shell. */\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-cdq-terrain][data-cdq-season=christmas] {\n    --module-frost:var(--givre-cdq-frame,url(\"./assets/cdq-hiver/cadre.svg\") 16 38);\n    --module-frost-controls:var(--givre-cdq-controls,var(--module-frost));\n    & img.ic:not(.rep-doc *) {\n      content:var(--module-ice-image,normal);\n      filter:none;\n    }\n    & #mast:not(:empty) {\n      border-image:var(--givre-cdq-banner,var(--module-frost)) / 14px min(36px,40%) stretch;\n    }\n    &[data-platform=pc] {\n      & #content {border-image:var(--module-frost) / 21px 54px stretch}\n      & #mast:not(:empty) {border-image-width:18px 46px}\n    }\n    & :is(.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.ex-card output,\n       .task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,select,textarea,\n       input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden])):not(:where(\n       .rep-doc,.rep-doc *,.rep-pad *,.error,.danger,.ghost,.selected,.active,.op-won,.op-lost,\n       [role=alert],[data-state=error],[aria-invalid=true],:user-invalid,\n       [aria-selected=true],[aria-pressed=true],.pl-check:has(input:checked))) {\n      border-image:var(--module-frost) / 10px min(26px,38%) stretch!important;\n      &:is(.task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,input,select,textarea) {\n        border-image:var(--module-frost-controls) / 10px min(26px,35%) stretch!important;\n      }\n    }\n  }\n}\n\n/* Native controls in the shadow tree use the same thumb as the sidebar. */\n@media screen and (forced-colors: none) {\n  .cdq-unified-root[data-platform=pc] * {\n    scrollbar-width:thin;\n    scrollbar-color:var(--cdq-scroll-thumb) transparent;\n    @supports selector(::-webkit-scrollbar) {\n      scrollbar-width:auto;\n      scrollbar-color:auto;\n      &::-webkit-scrollbar {\n        width:var(--cdq-scroll-size);\n        height:var(--cdq-scroll-size);\n        background:transparent;\n      }\n      &::-webkit-scrollbar-button { display:none;width:0;height:0 }\n      &::-webkit-scrollbar-corner { background:transparent }\n      &::-webkit-scrollbar-track { background:transparent;margin:7px }\n      &::-webkit-scrollbar-thumb {\n        background:var(--cdq-scroll-thumb) padding-box;\n        border:3px solid transparent;\n        border-radius:99px;\n        min-height:32px;\n        min-width:32px;\n      }\n      &::-webkit-scrollbar-thumb:hover,\n      &::-webkit-scrollbar-thumb:active { background-color:var(--cdq-scroll-hover);border-width:2px }\n    }\n  }\n}\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-platform=android] #content {\n    scrollbar-width:thin;\n    scrollbar-color:color-mix(in srgb,var(--skin-accent,#398dea) 60%,transparent) transparent;\n  }\n}\n";
+  style.textContent=".cdq-unified-root{\n color-scheme:dark;\n --bg:#01040a;--panel:#071223;--line:#194d93;--ink:#f5f8ff;--muted:#a4bcd9;--accent:#63c9ff;--blue:#087eff;--good:#52e4b4;--warn:#ffbe77;--bad:#ff9199;\n --edge:linear-gradient(145deg,#107aff,#0647a9 50%,#197bfc);\n --sh:inset 0 1px 0 #61afff21,0 6px 16px #0003;\n --panelbg:linear-gradient(124deg,#0b1c36,#061125 54%,#030b19);\n font:16px/1.45 \"Segoe UI\",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)\n}\n*{box-sizing:border-box}\n.cdq-unified-body,h1,h2,h3,h4,p,figure{margin:0}\n.cdq-unified-root,.cdq-unified-body{height:100%;overflow:hidden}\nh1,h2,h3,h4,strong,b{line-height:1.27}\nh1{font-size:clamp(21px,2.2vw,27px);font-weight:700;letter-spacing:-.025em}\nh2{font-size:19px;font-weight:670;letter-spacing:-.012em}\nh3{font-size:17px}\nh4{font-size:16px}\np,td,h1,h2,h3,h4,b,strong,small,label,.card,.btn{overflow-wrap:anywhere}\n:where(.card) p+p{margin-top:8px}\na{color:inherit;text-decoration:none}\na,button,input,select,textarea{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n:focus-visible{outline:3px solid var(--accent);outline-offset:3px}\nbutton{color:inherit;cursor:pointer}\nbutton:disabled,input:disabled,textarea:disabled,select:disabled{opacity:.55;cursor:default}\nbutton{background:none;border:0}\n[hidden]{display:none!important}\nimg{max-width:100%}\n.ic{flex:none;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}\ninput:not([type=\"checkbox\"]):not([type=\"radio\"]),select,textarea{\n display:block;max-width:100%;min-width:0;width:100%;min-height:45px;border:1px solid #295586;border-radius:9px;background:#020918;color:var(--ink);padding:10px 12px;\n box-shadow:inset 0 2px 5px #0007\n}\ninput[type=checkbox],input[type=radio]{margin:0 5px 0 0;accent-color:var(--blue);width:19px;height:19px;vertical-align:middle;flex:none}\nselect option{background:#040d20}\ninput::placeholder,textarea::placeholder{color:#8ba5c3;opacity:1}\ntextarea{min-height:88px;resize:vertical}\nlabel{cursor:pointer}\n.field{display:grid;gap:6px;min-width:0;color:#cfe5ff;font-size:.93rem;font-weight:600}\n.field :is(input,textarea,select){font-weight:400;font-size:1rem}\nfieldset{border:1px solid var(--line);border-radius:12px;min-width:0}\nsmall{font-size:.86rem}\nhr{border:0;border-top:1px solid #2866aa63;width:100%}\n.stack,.columns,.grid2,.grid3,.metrics,.summary{display:grid;gap:14px;min-width:0;align-items:start}\n.stack{grid-template-columns:minmax(0,1fr)}\n.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}\n.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}\n.columns{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:26px}\n.row,.split,.tabs,.search-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.split{justify-content:space-between}\n.search-line>input{flex:1 1 180px}\n.tabs{gap:7px}\n:is(.row,.split,.grid2,.grid3,.stack,.columns)>*{min-width:0}\n.card,.task,.slot,.metrics>a,.summary,dialog,.empty{padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}\n.task,.btn,.notice,.slot,.metrics>a,#rail a,#dock a{transition:background-color .16s,border-color .16s,box-shadow .16s}\n.btn{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;font-weight:600;line-height:1.25;text-align:center;font-size:.97rem;max-width:100%;border-radius:10px;border:1px solid #2362af;color:#eff7ff;background:linear-gradient(#102a50,#07162c 60%,#06142d);box-shadow:var(--sh)}\n.btn.primary,.primary.btn{background:linear-gradient(#185bc4,#0a3f99);border-color:#339aff;box-shadow:inset 0 1px 0 #97daff63,0 2px 8px #006bff1f;color:white}\n.btn.ghost{background:transparent;color:var(--accent);border-color:transparent;box-shadow:none}\n.btn.danger{background:#3e1121;border-color:#ae4354;color:#ffbec3}\n.btn.small{font-size:.88rem;min-height:40px;padding:7px 11px;gap:6px}\n.btn.small .ic{width:22px;height:22px}\n.notice{justify-content:start;text-align:left}\n.kicker,.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:750;color:var(--accent)}\n.muted,.empty{color:var(--muted)}\n.accent{color:var(--accent)}\n.good{color:var(--good)}\n.warn{color:var(--warn)}\n.bad{color:var(--bad)}\n.amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}\n.badge{display:inline-flex;align-items:center;gap:7px;font-size:.83rem;font-weight:650;padding:4px 10px;border:1px solid #3889ed80;border-radius:24px;background:#0b49964a;color:#a2d7ff}\n.empty{padding:22px 16px;text-align:center;background:#071120;border:1px dashed #1f4575}\ntable{width:100%;border-collapse:collapse}\n.table-wrap{overflow:auto;border-radius:10px;border:1px solid var(--line)}\ntd,th{text-align:left;padding:11px 10px;border-bottom:1px solid #17385f;vertical-align:middle}\nth{font-size:.86rem;color:#afd4ff;background:#091d39}\ntr:last-child td{border-bottom:none}\n#shell{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;background:radial-gradient(ellipse at 76% -60%,#113668 0,transparent 60%),linear-gradient(110deg,#00040b 30%,#030713)}\n#rail{grid-row:1/-1;border-right:1px solid #1e5dac;background:linear-gradient(#061225,#01040a 32%);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:3px 0 20px #0006}\n.rail-logo{display:flex;align-items:center;justify-content:center}\n.brand{display:block;width:170px;filter:drop-shadow(0 1px 5px #12050c)}\n#rail .mode{font-size:12px;letter-spacing:.11em;font-weight:700;text-align:center;margin-bottom:7px;color:#e2efff}\n#rail .mode b{color:var(--accent);text-transform:uppercase}\n#rail nav{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}\n#rail nav>a,.person{display:flex;align-items:center;gap:12px;border:1px solid transparent;padding:5px 11px;border-radius:10px;line-height:1.2;min-height:46px;font-weight:600;color:#d4e6fa}\n#rail nav>a[aria-current]{background:linear-gradient(90deg,#0f3b7d,#061d43);box-shadow:inset 3px 0 0 #5cc8ff,inset 0 1px 0 #71caff40;border-color:#167cef;color:white}\n.person{border-top:1px solid var(--line);border-radius:0;font-size:.93rem;min-height:58px}\n.person small,.task small{display:block;color:var(--muted);font-weight:450;margin-top:4px;line-height:1.36}\n.person em,.notify em{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #3077c5;background:#10346a;border-radius:50%;font-size:13px;color:white;font-style:normal}\n.topbar,.head-actions,.page-title,.notify,.back,.local,.switch{display:flex;align-items:center}\n.topbar{justify-content:space-between;min-height:78px;padding:10px clamp(18px,3vw,42px);gap:8px;border-bottom:1px solid #134886;background:linear-gradient(100deg,#010713 5%,#0c2142 65%,#05132b)}\n.page-title{gap:12px;min-width:0}\n.head-actions{gap:18px;flex:none}\n.notify,.back{position:relative;min-width:44px;min-height:44px;justify-content:center;padding:0}\n.notify em{position:absolute;right:0;top:0;font-size:11px;font-weight:bold;background:#be1630;color:#fff;min-width:19px;width:auto;height:19px;padding:0 4px;border-radius:12px;border-color:#fff}\n.switch,.local{color:#c4dcf8;font-size:.87rem;font-weight:600;gap:8px;min-height:42px}\n.switch{padding:0 12px;border:1px solid #2770b1;border-radius:24px;color:#aeddff}\n.local i{display:block;width:8px;height:8px;background:#51d8ae;border-radius:50%;box-shadow:0 0 7px #3bd4a595}\n.mobile-head,#dock{display:none}\n#content{min-width:0;overflow:auto;overscroll-behavior-y:contain;scroll-padding-block:20px;outline:0}\n.body-wrap{max-width:1520px;padding:24px clamp(18px,3vw,42px) 56px;margin:auto}\n*{scrollbar-width:thin;scrollbar-color:#24518a transparent}\n.skip{position:fixed;z-index:50;top:-10rem;padding:12px;background:#05172e}\n.skip:focus{top:0}\n#toast{position:fixed;z-index:99999;bottom:38px;padding:13px 18px;left:50%;transform:translateX(-50%);border:1px solid #3e8de2;color:#eaf8ff;border-radius:10px;max-width:calc(100vw - 26px);width:max-content;pointer-events:none;background:#08274c;box-shadow:0 10px 32px #000a}\n#toast.error{background:#480e1d;border-color:#ca5265}\ndialog{width:min(430px,90vw);padding:24px;outline:0;color:var(--ink)}\ndialog form{display:grid;gap:18px}\ndialog::backdrop{background:#000a;backdrop-filter:blur(4px)}\ndialog .row{justify-content:flex-end}\n.task{display:flex;gap:13px;align-items:center;padding:14px 17px;align-self:stretch}\n.task>span{flex:1;min-width:0}\n.task strong{font-weight:650}\n.task i,.slot i{font:24px Arial;color:#72baff;line-height:1}\n.section{min-height:34px}\n.slot{display:grid;gap:6px;position:relative}\n.slot .split{font-size:.94rem;color:#afc9e6}\n.slot .split strong{color:#87ceff;font-variant-numeric:tabular-nums}\n.slot b{font-size:1.28rem}\n.slot-end{display:flex;align-items:center;gap:10px;color:#c6dbf3;justify-content:space-between}\n.featured{background:linear-gradient(115deg,#0b357b,#071f4c 60%,#030f26);border-color:#1887ff;box-shadow:inset 0 1px 1px #6cc4ff42,0 6px 30px #004eff0d}\n.metrics,.summary{grid-template-columns:repeat(4,minmax(0,1fr))}\n.metrics>a,.summary>div{display:grid;gap:2px;color:#b8d0ee;font-size:.95rem;height:100%}\n.metrics b,.summary b{display:block;font-size:1.75rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}\n.summary{grid-template-columns:1.15fr 1fr .8fr;text-align:center;padding:16px 8px;gap:3px}\n.summary>div+div{border-left:1px solid var(--line)}\n.summary b{font-size:clamp(17px,1.4vw,21px)}\n.order-links{margin-top:5px}\n.pending{color:var(--muted);padding-left:20px;margin:0}\n.pending li{margin-block:5px}\n.pending li::marker{color:var(--warn)}\n@media(hover:hover){\n .task:hover,.btn:hover:not(:disabled),a.slot:hover,.metrics>a:hover,#rail nav a:hover{border-color:#51b3ff;box-shadow:inset 0 0 15px #168fff21,0 0 8px #005cff22}\n .local:hover,.switch:hover{color:#fff}\n}\n@media(max-width:1160px){\n #shell{grid-template-columns:200px minmax(0,1fr)}\n #rail{padding:9px}\n #rail nav>a{font-size:.92rem;padding:6px;gap:8px}\n .columns{gap:16px;grid-template-columns:1fr}\n .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}\n .local{display:none}\n}\n@media(max-width:880px){\n #rail{display:none}\n #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:#000}\n #mast{background:#000}\n .mobile-head{height:68px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%,#062656,transparent 67%),linear-gradient(100deg,#01030a,#030c20,#01030a);border-bottom:1px solid #142f54}\n .mobile-head .brand{width:145px}\n .mobile-mode{position:absolute;right:14px;font-weight:650;font-size:11px;color:#a0ccff;max-width:24%;text-align:center;padding:12px 0}\n .topbar{min-height:58px;padding:4px 12px;background:linear-gradient(110deg,#02050b,#051733);border-bottom:1px solid #1262c7}\n .head-actions{gap:8px}\n .switch{display:none}\n .page-title{gap:10px}\n h2{font-size:18px}\n .body-wrap{padding:14px 14px 32px}\n #dock{display:grid;grid-template-columns:1.1fr 1fr .82fr 1.45fr 1fr .76fr;position:relative;border-top:1px solid #2484f5;background:linear-gradient(180deg,#041630,#000 70%);padding:1px 4px calc(2px + env(safe-area-inset-bottom))}\n #dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(10px,2.75vw,13px);font-weight:600;line-height:1.3;min-height:67px;position:relative}\n #dock a[aria-current]{background:linear-gradient(0deg,#0979ed36,transparent);color:#a9dcff}\n #dock a[aria-current]:after{content:'';position:absolute;height:3px;bottom:0;width:78%;border-radius:3px;background:#2e98ff;box-shadow:0 0 8px #168eff}\n #toast{bottom:calc(86px + env(safe-area-inset-bottom))}\n .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}\n .stack,.columns,.grid2,.grid3,.metrics{gap:11px}\n .task,.card,.slot,.metrics>a{border-color:#1058ad;padding:14px;border-radius:13px}\n .slot{gap:5px}\n .task{padding:12px}\n .btn.small{min-height:43px}\n .quick>.btn{padding:8px;gap:6px}\n .task .ic{width:36px;height:36px}\n}\n@media(max-width:610px){\n .grid2:not(.quick),.grid3{grid-template-columns:minmax(0,1fr)}\n .row,.split,.tabs{gap:7px}\n input,textarea,select{font-size:16px}\n .small.btn{font-size:14px}\n .order-links .btn{padding-inline:7px}\n .search-line>input{flex-basis:100%}\n .search-line>.btn{flex:1}\n .slot b{font-size:1.2rem}\n}\n@media(max-width:370px){\n .mobile-head{height:58px}\n .mobile-head .brand{width:122px}\n #dock .ic{width:31px;height:31px}\n #dock a{min-height:62px}\n .body-wrap{padding:10px 10px 28px}\n .quick .btn{font-size:.88rem}\n .quick .ic{width:23px;height:23px}\n}\n@media(max-height:560px) and (max-width:880px){.mobile-head{display:none}#dock a{min-height:46px}#dock .ic{display:none}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}\n@media print{\n .cdq-unified-root,.cdq-unified-body,#shell,#content,.body-wrap{background:white;color:black;display:block;overflow:visible;height:auto;padding:0;max-height:none}\n #rail,#mast,#dock,#toast,.skip{display:none!important}\n}\n\n/* Répartition, répertoire et saisie de rendez-vous. */\n.pl {\n  --pl-line: #164779;\n  --pl-soft: #b1c8e3;\n  --pl-blue: #72ceff;\n  --pl-edge: #1677d1;\n  --pl-tint: #0b1d33;\n  display: grid;\n  gap: 14px;\n  grid-template-columns: minmax(0,1fr);\n  min-width: 0;\n  align-items: start;\n  overflow-wrap: anywhere;\n  container-type: inline-size;\n}\n.pl [hidden] { display: none !important }\n.pl :is(input,select,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box }\n.pl :is(button,input,select,textarea,a):focus-visible { outline: 2px solid #7bebff; outline-offset: 2px }\n.pl :is(p,h2,h3) { margin: 0 }\n.pl .pl-tools, .pl .pl-filters, .pl .pl-split {\n  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;\n}\n.pl .pl-split { justify-content: space-between }\n.pl :is(.pl-tools,.pl-split) > * { min-width: 0 }\n.pl .pl-soft { color: var(--pl-soft); font-size: .9em; line-height: 1.4 }\n.pl .pl-id { color: var(--pl-blue); font-variant-numeric: tabular-nums }\n.pl .pl-filters > label { flex: 1 1 11em; min-width: 0 }\n.pl .pl-filters > label:first-child { flex: 2 1 14em }\n.pl .pl-tip { line-height: 1.45; font-size: .92em; color: var(--pl-soft) }\n.pl .pl-block { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px }\n.pl .pl-label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; min-width: 0; color: #d0e5ff; font-size: .93rem }\n.pl .pl-label :is(input,select,textarea) { width:100%; min-height:44px; font-size:1rem; font-weight:400; color:#f2f8ff }\n.pl .pl-label textarea { resize: vertical; line-height: 1.4; min-height: 90px }\n.pl .pl-label small { color:var(--pl-soft); font-weight:normal }\n.pl .pl-two, .pl .pl-three, .pl .pl-editor { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }\n.pl .pl-three { grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)) }\n.pl .pl-editor { grid-template-columns:repeat(auto-fit,minmax(min(23rem,100%),1fr)) }\n.pl .pl-error { background:#301520; border:1px solid #e67282; border-left:4px solid #ff92a3; color:#ffd4d9; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-error:empty { display:none }\n.pl .pl-info { background:var(--pl-tint); border:1px solid var(--pl-line); color:#c5ddfc; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-pill { padding: 4px 9px; border-radius: 30px; background: #103671; color: #d9ecff; font-size: .8rem; font-weight: 600 }\n.pl .pl-presets { border: none; padding: 0; margin:0; min-width:0 }\n.pl .pl-presets legend { margin-bottom: 8px; font-size:.95rem; font-weight:600; padding: 0 }\n.pl .pl-check {\n  display: flex; align-items:center; gap:9px; cursor:pointer; border-radius:9px;\n  min-height:44px; padding:8px 11px; border:1px solid var(--pl-line); flex:1 1 9em;\n  color: #d6e5f7; font-size:.94rem;\n}\n.pl .pl-check:has(input:checked) { background: #0d3262; border-color:#338bea; color:#fff }\n.pl .pl-check input { width:19px; height:19px; min-height:0; margin:0; flex:none; accent-color: #207bec; appearance:auto }\n.pl .pl-counter { display:flex; min-width:29px; height:29px; border:1px solid var(--pl-edge); border-radius:50%; align-items:center; justify-content:center; color:var(--pl-blue); font-size:.9rem }\n.pl .pl-line { padding: 13px 0; border-top:1px solid var(--pl-line) }\n.pl .pl-line:first-child { border-top:0; padding-top:0 }\n.pl .pl-line:last-child { padding-bottom:0 }\n.pl .pl-entry { flex: 1 1 13rem; display:grid; gap: 4px; min-width:0 }\n.pl .pl-title { font-size:1.04rem; line-height:1.3 }\n.pl .pl-dates { display: grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px }\n.pl button.pl-date, .pl button.pl-next, .pl button.pl-prev {\n  display: grid; min-width:0; justify-items:center; align-content:center;\n  min-height:44px; gap:3px; box-sizing:border-box; padding:8px 1px;\n  border:1px solid var(--pl-line); color:var(--pl-soft); border-radius:11px;\n  background:linear-gradient(150deg,#0c1f35,#030a15); font-weight:600; font-size:.85rem;\n}\n.pl button.pl-prev, .pl button.pl-next { min-width:44px; color:var(--pl-blue); font-size:1.65rem; line-height:1 }\n.pl button.pl-date[aria-pressed=true] { background:linear-gradient(135deg,#134cac,#09255f); border-color:#53b3ff; color:white; box-shadow:inset 0 1px 2px #bce5ff77,0 0 6px #0273ff66 }\n.pl .pl-date strong { color:#fff; font-size:1.2rem; font-variant-numeric:tabular-nums }\n.pl .pl-date[aria-current=date] strong { color:#66dcff }\n.pl .pl-dots { height:6px; display:flex; align-items:center; gap:3px }\n.pl .pl-dots i { display:block; width:5px; height:5px; border-radius:50%; background:#58c4ff }\n.pl .pl-scroller { border:1px solid var(--pl-edge); border-radius:13px; overflow:auto; scrollbar-color:#1261ae #061725; overscroll-behavior-inline:contain }\n.pl .pl-grid { table-layout:fixed; width:100%; border-collapse:separate; border-spacing:0; min-width:780px; font-size:.92rem; text-align:left }\n.pl .pl-grid :is(td,th) { text-align:left; padding:6px; border-bottom:1px solid var(--pl-line); border-right:1px solid var(--pl-line); vertical-align:middle; height:68px }\n.pl .pl-grid th { font-weight:600; background:#030a12; padding:9px; font-size:.93rem }\n.pl .pl-grid thead th { height:44px; color:#d7efff; background:#07172c }\n.pl .pl-grid th:first-child { width:15%; position:sticky; left:0; z-index:1 }\n.pl .pl-grid th small { display:block; font-size:.82rem; margin-top:3px; font-weight:400; color:var(--pl-soft) }\n.pl .pl-grid tr > :last-child { border-right:none }\n.pl .pl-grid tbody tr:last-child > * { border-bottom:none }\n.pl .pl-grid .pl-today { background-color:#082748; color:#80d6ff }\n.pl .pl-grid .pl-target { background:#0b3765; box-shadow: inset 0 0 0 2px #57caff }\n.pl button.pl-ap {\n  display:block; width:100%; text-align:left; padding:7px 9px; box-sizing:border-box; min-height:48px;\n  color:#fff; border:1px solid #196bd0; border-left:4px solid #53c2ff; border-radius:8px;\n  background:linear-gradient(115deg,#103985,#132c5a); box-shadow:none; line-height:1.3;\n  font-size:.9rem; overflow-wrap:anywhere; font-weight:650; white-space:normal;\n}\n.pl button.pl-ap[draggable=true] { cursor:grab }\n.pl button.pl-ap[draggable=true]:active { cursor:grabbing }\n.pl button.pl-ap.pl-shop { border-color:#7543bd; border-left-color:#d995ff; background:linear-gradient(115deg,#4a236b,#2e184b) }\n.pl button.pl-ap.pl-done { border-color:#047d78; border-left-color:#45e9c9; background:linear-gradient(115deg,#004d46,#01372f) }\n.pl .pl-ap + .pl-ap { margin-top:6px }\n.pl .pl-ap small { color:#e1edfd; line-height:1.4; margin-top:4px; display:block; font-size:.83rem; font-weight:400; font-variant-numeric:tabular-nums }\n.pl button.pl-slot { background:none; height:100%; width:100%; min-height:48px; color:#6788af; border:1px dashed transparent; box-shadow:none; font-size:1.25rem; padding:1px }\n.pl .pl-week { display:flex; align-items:center; gap:7px; justify-content:space-between; font-variant-numeric:tabular-nums }\n.pl .pl-week b { text-align:center }\n.pl .pl-day { border-left:3px solid #33adff; padding: 4px 0 4px 12px; min-width:0; display:grid; gap:7px }\n.pl .pl-day .pl-time { font-size:1rem; font-weight:700; color:var(--pl-blue); font-variant-numeric:tabular-nums }\n.pl .pl-day + .pl-day { margin-top:12px }\n.pl .pl-unplanned { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr)) }\n@media (hover:hover) {\n  .pl button.pl-slot:hover { color:var(--pl-blue); background:var(--pl-tint); border-color:var(--pl-edge) }\n  .pl button.pl-ap:hover,.pl button.pl-date:hover { filter:brightness(1.24); border-color:#62cbff }\n  .pl .pl-check:hover { border-color:var(--pl-edge) }\n}\n@container (max-width: 550px) {\n  .pl .pl-two.pl-wide { grid-template-columns:minmax(0,1fr) }\n  .pl .pl-dates { gap:4px }\n  .pl .pl-dates .pl-date { font-size:.78rem; border-radius:9px }\n  .pl .pl-week b { font-size:.96rem }\n  .pl .pl-filters > label { flex:1 1 9rem }\n  .pl .pl-tools.pl-actions > button { flex:1 1 8.5rem }\n  .pl .pl-grid { min-width:710px }\n}\n.pl :is(#plAddress,#plOthers,#plDuration):empty{display:none}\n.pl .btn.small{min-height:44px}\n.pl .pl-tools.pl-actions > a{min-width:0}\n.pl .pl-actions [data-commit],.pl .pl-actions [data-commit] > button{max-width:100%}\n@container (max-width: 560px){\n .pl .pl-filters > label:first-child { flex:1 1 9rem }\n .pl .pl-filters > label:last-child { flex:1 1 8.5rem }\n .pl .pl-filters input[type=date]{padding-inline:5px}\n .pl .pl-check{flex:1 1 8rem;font-size:.89rem}\n}\n\n/* Repères en déplacement, sur la journée, le bon et la fiche du site. */\n.pl-mandate { font-weight: 650; color: #89d5ff }\n.pl-contact { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; overflow-wrap: anywhere }\n.pl-contact > div { flex-basis: 100%; font-size: .95rem; line-height: 1.45 }\n.pl-contact .btn { min-height: 44px; max-width: 100%; white-space: normal }\n\n/* CDQ One • visite et feuille hebdomadaire */\n.hr-columns { align-items: start; }\n.hr-twin, .hr-kpis, .hr-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }\n.hr-twin > *, .hr-columns > *, .hr-fields, .hr-people { min-width: 0; }\n.hr-tabs, .hr-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }\n.hr-tabs .btn { min-width: 0; height: auto; line-height: 1.2; white-space: normal; }\n.hr-kpis > div { display: grid; align-content: center; gap: .24rem; background: linear-gradient(120deg,#071427,#07203b); border: 1px solid #153f86; padding: 12px; border-radius: 12px; }\n.hr-kpis b, .hr-week b { color: var(--accent); font-variant-numeric: tabular-nums; }\n.hr-kpis b { font-size: clamp(.99rem,2.25vw,1.55rem); }\n.hr-kpis span, .hr-note { font-size: .9rem; line-height: 1.45; }\n.hr-kpis span { color: var(--muted); }\n.hr-note, .hr-record { overflow-wrap: anywhere; }\n.hr-fields :is(input,textarea,select) { min-width: 0; min-height: 44px; }\n.hr-fields details { border-block: 1px solid #153f86; }\n.hr-fields details[open] { padding-bottom: 12px; }\n.hr-people { border: 1px solid #153f86; border-radius: 10px; margin: 0; padding: 5px 12px; }\n.hr-people label { display: flex; min-height: 44px; gap: 12px; align-items: center; overflow-wrap: anywhere; }\n.hr-people input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; accent-color: #267cff; }\n.hr-record { display: grid; gap: 5px; }\n.hr-record + .hr-record, .hr-week > * + * { border-top: 1px solid #153f86; }\n.hr-record + .hr-record { padding-top: 12px; }\n.hr-record > .btn { justify-self: start; }\n.hr-fields summary, .hr-week summary, .hr-day { min-height: 46px; display: flex; gap: 8px; align-items: center; }\n.hr-fields summary, .hr-week summary { cursor: pointer; font-weight: 600; }\n.hr-week b, .hr-day span { margin-left: auto; white-space: nowrap; }\n.hr-week summary::before, .hr-fields summary::before { content: \"\"; width: 7px; height: 7px; flex: 0 0 7px; color: var(--accent); border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); margin-inline: 2px; }\n.hr-week details[open] summary::before, .hr-fields details[open] summary::before { transform: rotate(135deg); }\n.hr-week .hr-record { margin: 0 0 12px 14px; }\n.hr-bank output { display: block; margin-top: 10px; }\n@media (max-width: 580px) {\n  .hr-tabs { gap: 6px; }\n  .hr-tabs .btn { flex-flow: column nowrap; gap: 5px; padding: 7px 4px; font-size: .86rem; }\n  .hr-kpis { gap: 5px; }\n  .hr-kpis > div { padding: 9px 6px; }\n  .hr-kpis span { font-size: .77rem; }\n}\n\n/* Catalogue CDQ One. Grille fluide commune aux vues Terrain et Bureau. */\n.cat-wrap, .cat-wrap .stack, .cat-wrap .grid2 {min-width:0;align-items:start}\n.cat-wrap .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}\n.cat-wrap .grid2 .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}\n.cat-wrap .stack,.cat-wrap .row,.cat-wrap .split,.cat-wrap .cat-line,.cat-wrap .field {min-width:0;max-width:100%}\n.cat-wrap :is(.card,.btn,.badge,.amount,.cat-result) {overflow-wrap:anywhere;max-width:100%;white-space:normal}\n.cat-wrap :is(input,select) {min-width:0;width:100%;max-width:100%;min-height:44px}\n.cat-wrap :is(.btn,summary) {min-height:44px;line-height:1.3}\n.cat-wrap .btn.cat-nav {justify-content:flex-start;text-align:left}\n.cat-wrap .stack > .cat-nav {width:100%}\n.cat-wrap .row > .field {flex:1 1 150px}\n.cat-wrap .cat-results,.cat-wrap .cat-filters {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:12px;min-width:0}\n.cat-wrap .cat-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}\n.cat-wrap .cat-result {\n  display:flex;flex-direction:column;gap:10px;color:var(--ink);text-align:left;\n  font:inherit;line-height:1.4;cursor:pointer;min-width:0;width:100%;\n  border:1px solid var(--line);border-radius:14px;\n  background:linear-gradient(120deg,#1249a426,transparent 66%),var(--panel);\n  box-shadow:inset 0 1px 1px #b5deff20;padding:16px\n}\n.cat-wrap .cat-result:focus-visible {outline:2px solid var(--accent);outline-offset:2px}\n@media(hover:hover){.cat-wrap .cat-result:hover {border-color:var(--accent);box-shadow:inset 0 0 24px #136feb22}}\n.cat-result-top {display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;width:100%}\n.cat-result-top strong {display:block;line-height:1.38}\n.cat-result-bottom {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;width:100%}\n.cat-result-bottom .amount,.cat-wrap .amount {color:var(--accent);font-variant-numeric:tabular-nums}\n.cat-desc,.cat-sub {font-size:.92rem;line-height:1.42;overflow-wrap:anywhere;color:var(--muted)}\n.cat-wrap .cat-line {display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}\n.cat-wrap .cat-check {display:flex;align-items:flex-start;gap:10px;line-height:1.45;font-size:.97rem;min-height:44px;cursor:pointer}\n.cat-wrap .cat-check input[type=checkbox] {width:21px;height:21px;margin:0;flex:0 0 21px;min-height:21px;accent-color:#1473dc}\n.cat-wrap summary {color:var(--accent);padding:11px 0;cursor:pointer;font-weight:650}\n.cat-wrap details {min-width:0;max-width:100%}\n.cat-note {padding:.75rem .95rem;line-height:1.4;background:#c9981610;border-radius:8px;border-left:3px solid currentColor;margin:0}\n#cat-count {scroll-margin-top:20px}\n#cat-pager {justify-content:center}\n#cat-new>.grid2 {align-items:stretch}\n#cat-new>.grid2>.cat-box {grid-template-rows:auto auto auto auto 1fr auto}\n#cat-new>.grid2>.cat-box>.cat-check {align-self:center}\n@media(max-width:580px){\n  .cat-wrap .cat-results {gap:9px}\n  .cat-wrap .cat-result {padding:12px;gap:7px}\n  .cat-wrap .cat-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}\n  .cat-wrap .cat-filters > :nth-child(3) {grid-column:1/-1}\n  .cat-wrap .cat-filters select {padding-left:9px;padding-right:20px}\n  .cat-wrap .cat-line .btn {width:auto}\n}\n.cat-wrap .badge.warn {color:var(--warn);background:#52200757;border-color:#b36e36aa}\n.cat-wrap .badge.good {color:var(--good);background:#0d463e61;border-color:#1b9989aa}\n.cat-wrap .cat-categories summary {padding:10px 0}\n@media(max-width:600px){\n  .cat-wrap .cat-box {gap:10px}\n  #cat-count {font-size:.89rem}\n}\n\n/* CDQ One · Intervention, preuve de travail et document remis au client */\n.rep-grid,.rep-col,.rep-fields,.rep-flex,.rep-choice,.rep-uploads,.rep-pads {\n  display:grid; gap:14px; align-items:start; min-width:0;\n}\n.rep-grid { grid-template-columns:minmax(0,1.58fr) minmax(290px,1fr) }\n.rep-fields,.rep-pads { grid-template-columns:repeat(2,minmax(0,1fr)) }\n.rep-flex,.rep-choice { display:flex; flex-wrap:wrap; align-items:center; gap:9px }\n.rep-flex>* { flex:1 0 auto; max-width:100% }\n.rep-grid>*,.rep-col>* { min-width:0; overflow-wrap:anywhere }\n.rep-col>h2,.rep-col>h3,.rep-col>p { margin:0 }\n.rep-col small,.rep-hint { color:#bad5f2; font-size:.9rem; line-height:1.4 }\n.rep-col label:not(.rep-upload) { display:grid; gap:7px; align-content:start; font-weight:650; color:#dcefff }\n.rep-col label>textarea { min-height:80px; resize:vertical }\n.rep-col label>input,.rep-col label>textarea,.rep-col label>select { font-size:1rem; min-width:0; width:100%; font-weight:400 }\n.rep-col button,.rep-col .btn { white-space:normal }\n.rep-actions { display:grid; gap:10px }\n.rep-upload { position:relative; min-width:0; text-align:center }\n.rep-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0 }\n.rep-upload:focus-within { outline:3px solid #98d6ff; outline-offset:2px }\n.rep-file { width:100%; display:flex; gap:10px; align-items:center; border-block-start:1px solid #284c75; padding-top:12px }\n.rep-file>a { display:flex; flex:1; min-width:0; align-items:center; gap:10px; color:#d4ebff }\n.rep-file a img { object-fit:cover; width:54px; height:50px; border:1px solid #438ede; border-radius:8px }\n.rep-file small { display:block; margin-top:3px }\n.rep-check { display:flex!important; gap:9px; align-items:center; cursor:pointer }\n.rep-check input { width:22px!important; height:22px; margin:0; accent-color:#0077eb; flex:none }\n.rep-check:has(input:checked) span { text-decoration:line-through; color:#b4d2ee }\n.rep-choice label { display:flex!important; align-items:center; gap:7px; cursor:pointer; padding:8px 12px; background:#04162a; border-radius:10px; border:1px solid #375779 }\n.rep-choice input { width:18px!important; height:18px; min-height:0; margin:0; accent-color:#0b83ff }\n.rep-choice label:has(input:checked) { background:#003c81; border-color:#62c1ff }\n.rep-col [hidden] { display:none!important }\n.rep-pad { padding:10px; border-radius:12px; background:#061b35; border:1px solid #2f659e }\n.rep-pad canvas { display:block; width:100%; aspect-ratio:3/1; background:linear-gradient(#fff 76%,#96b8db 76% 77%,#fff 77%); border-radius:7px; touch-action:none; cursor:crosshair; user-select:none; margin:8px 0 }\n.rep-pad>div { display:flex; align-items:center; gap:8px; flex-wrap:wrap }\n.rep-pad strong { flex:1; color:#e9f7ff }\n.rep-pad button { min-height:42px; padding:6px 10px; font-size:.92rem }\n.rep-danger { color:#ffd3a7!important }\n.rep-confirm { color:#99efc9!important }\n.rep-preview { width:100%; max-width:850px; justify-self:center; border-radius:10px; overflow:hidden; background:#fff; box-shadow:0 12px 30px #0005 }\n.rep-doc { background:white; color:#061e3b; line-height:1.38; font-family:Arial,sans-serif; font-size:14px; font-weight:400; text-align:left; overflow-wrap:anywhere; padding:0 14px 13px; color-scheme:light }\n.rep-doc * { box-sizing:border-box }\n.rep-doc .rep-brand { display:flex; margin:0 -14px 12px; padding:14px; background:radial-gradient(70% 80% at 65% 145%,#016ad3,transparent),linear-gradient(135deg,#061a30,#002d5b); border-bottom:3px solid #dd002d; color:white; align-items:center; justify-content:space-between; gap:12px; break-inside:avoid }\n.rep-brand img { width:27%; max-width:128px; height:auto }\n.rep-brand strong { color:white; display:block; font-size:1.08em; text-transform:uppercase; letter-spacing:.03em }\n.rep-brand div { text-align:right }\n.rep-brand span { display:block; color:#c8e7ff; font-size:.92em }\n.rep-doc .rep-band { break-after:avoid; display:flex; justify-content:space-between; align-items:center; margin:12px 0 6px; gap:6px; padding:5px 8px 5px 0; font-size:.93em; line-height:1.25; letter-spacing:.015em; background:#021c37; color:white; clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%) }\n.rep-band strong { color:inherit; margin:0; padding-left:10px; border-left:6px solid #1498ff; text-transform:uppercase }\n.rep-band span { color:#c8e7ff; text-align:right }\n.rep-doc .rep-body { padding:3px 6px; white-space:pre-wrap }\n.rep-doc .rep-body b { color:#004b97 }\n.rep-doc .rep-tint { background:#edf6ff; padding:6px; margin:4px 0; color:#034885; border-inline-start:2px solid #0a71ce }\n.rep-doc .rep-totals { background:#dfeeff; padding:7px; margin-bottom:6px; border:1px solid #9fc8f0; color:#002e66; break-inside:avoid; font-weight:bold }\n.rep-doc table { border-collapse:collapse; width:100%; table-layout:fixed; margin:5px 0; font-size:1em; color:#062039; border:1px solid #8ab2dd }\n.rep-doc tr { break-inside:avoid }\n.rep-doc td,.rep-doc th { text-overflow:clip; white-space:normal; text-align:left; border:1px solid #8ab2dd; padding:5px; color:#062039; font-size:1em; background:white }\n.rep-doc th,.rep-sig-title { background:#69b4ff; font-weight:bold }\n.rep-doc td:last-child,.rep-doc th:last-child { text-align:right; width:21% }\n.rep-doc td:nth-child(2),.rep-doc th:nth-child(2) { width:43% }\n.rep-doc .rep-sigs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; text-align:center; break-inside:avoid }\n.rep-doc .rep-sig { border:1px solid #81acdf }\n.rep-doc .rep-sig-title { padding:4px }\n.rep-doc .rep-sig-body { padding:5px 4px }\n.rep-doc .rep-sig img { display:block; width:100%; max-height:62px; object-fit:contain; margin:3px auto; border-bottom:1px solid #aeccdf }\n.rep-doc .rep-stamp { font-size:.89em; color:#274870 }\n.rep-doc .rep-contact { margin-top:12px; text-align:center; font-size:.87em; color:#315678 }\n.rep-print { display:none }\n@media(max-width:1040px){\n  .rep-grid { grid-template-columns:minmax(0,1fr) }\n}\n@media(max-width:580px){\n  .rep-col,.rep-grid,.rep-fields { gap:10px }\n  .rep-fields,.rep-pads { grid-template-columns:minmax(0,1fr) }\n  .rep-doc { font-size:13px; padding:0 8px 9px }\n  .rep-doc .rep-brand { padding:11px 9px; margin:0 -8px 9px }\n  .rep-brand strong { font-size:1em }\n  .rep-doc td,.rep-doc th { padding:4px 3px }\n  .rep-doc .rep-band { font-size:.88em }\n}\n@media print{\n  .cdq-unified-root.rep-printing,.cdq-unified-root.rep-printing .cdq-unified-body { overflow:visible!important; display:block!important; height:auto!important; min-height:0!important; width:auto!important; background:white!important; margin:0!important; padding:0!important }\n  .cdq-unified-root.rep-printing .cdq-unified-body>*:not(.rep-print) { display:none!important }\n  .cdq-unified-root.rep-printing .rep-print { display:block!important; position:static; color:#041c35; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact }\n  .rep-print .rep-doc { font-size:10pt }\n}\n.rep-task { display:flex; gap:10px; align-items:center; justify-content:space-between }\n.rep-task>label,.rep-task>input { min-width:0; flex:1 }\n.rep-task span { overflow-wrap:anywhere; min-width:0 }\n.rep-col [role=alert]:empty { display:none }\n.rep-col select { overflow:hidden; text-overflow:ellipsis }\n.rep-pad button { min-height:44px }\n.rep-col .rep-file .btn { width:auto; flex:none }\nform:not([data-dirty]) .rep-reset { display:none }\n\n.ex-cols { align-items:start }\n.ex-cols > *, .ex-card, .ex-card .field { min-width:0 }\n.ex-card { overflow-wrap:anywhere }\n.ex-pair { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px }\n.ex-card .field input, .ex-card .field select, .ex-card .field textarea { min-height:44px; min-width:0; max-width:100% }\n.ex-card output { background:linear-gradient(120deg,#051326,#06244a); color:var(--accent); border:1px solid #1b5cae; border-radius:12px; padding:1rem; font-size: clamp(1.2rem,2vw,1.6rem); font-weight:700; font-variant-numeric:tabular-nums }\n.ex-check, .ex-file { display:flex; gap:12px; align-items:center; min-height:44px }\n.ex-check input[type=\"checkbox\"] { width:22px; height:22px; flex-shrink:0 }\n.ex-file img[alt=\"Pièce justificative\"] { width:64px; max-height:88px; object-fit:contain }\n.ex-card summary { cursor:pointer; min-height:44px; line-height:1.7 }\n.ex-card summary > * { margin-right:10px }\n.ex-card[open] summary { border-bottom:1px solid #154887; margin-bottom:10px; padding-bottom:10px }\n.ex-detail { font-size:.92rem; line-height:1.5 }\n.ex-msg { white-space:pre-wrap; line-height:1.5 }\n.ex-uploads,.ex-filter { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px }\n.ex-uploads { margin: 8px 0 5px }\n.ex-upload { position:relative; overflow:hidden }\n.ex-upload input[type=\"file\"] { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer }\n.ex-upload:focus-within { outline:3px solid var(--accent); outline-offset:2px }\n.ex-filter .btn { min-height:46px; text-align:center; padding:6px 4px }\n@media(min-width:580px){ .ex-filter { grid-template-columns:repeat(3,minmax(0,1fr)) } }\n\n.op-panel{max-width:820px;margin:0 auto}\n.op-panel>a{justify-self:start}\n.op-pair,.op-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}\n.op-search{grid-template-columns:minmax(0,1fr) minmax(205px,27%)}\n.op-item{display:flex;align-items:center;gap:14px;align-self:stretch;box-shadow:inset 3px 0 #2186fa,var(--sh)}\n.op-item:hover{border-color:var(--accent)}\n.op-summary{flex:1;gap:9px}\n.op-summary .split{gap:6px}\n.op-summary p,.op-note{margin-top:5px;color:var(--muted);white-space:pre-wrap}\n.op-summary strong{font-variant-numeric:tabular-nums;font-size:.95rem}\n.op-more{color:var(--accent);font-size:24px}\n.op-won{color:var(--good);border-color:#138873;background:#0d4b403b}\n.op-lost{color:var(--muted);border-color:#446482;background:#253347}\n.op-close summary{cursor:pointer;color:#cbe5ff;padding-block:11px}\n.op-close .field{margin:6px 0 14px}\n#op-results>.empty{grid-column:1/-1}\n@media(max-width:740px){.op-search,.op-pair,#op-results{grid-template-columns:minmax(0,1fr);gap:10px}}\n\n/* Inside the workspace shadow tree only. The selector owns the banner, the\n   scrolling navigation bar, safe area and the available width and height. */\n@media screen {\n  .cdq-unified-root[data-cdq-terrain] {\n    position:relative;\n    min-width:0;\n    min-height:0;\n    height:100%;\n    --module-art:var(--cdq-unified-art-v2856,var(--cdq-home-icon-v2850,34px));\n    --module-radius:11px;\n    --module-control-radius:11px;\n    --module-gap:8px;\n    --module-title:clamp(19px,5.2vw,23px);\n    --module-header:58px;\n    --module-padding:8px;\n  }\n  .cdq-unified-root[data-cdq-terrain][data-platform=pc] {\n    --module-art:var(--cdq-pc-art-v2871,var(--m5-art,36px));\n    --module-radius:16px;\n    --module-control-radius:12px;\n    --module-gap:var(--m5-gap,12px);\n    --module-title:calc(25px * var(--cdq-pc-text,1));\n    --module-header:var(--cdq-page-strip,var(--m5-header,88px));\n    --module-padding:var(--m5-pad,16px);\n  }\n  .cdq-unified-root .cdq-unified-body,\n  .cdq-unified-root[data-cdq-terrain] #shell {\n    min-width:0;\n    min-height:0;\n    padding:0;\n    height:100%;\n  }\n  .cdq-unified-root[data-cdq-shared-nav] #shell {\n    display:grid;\n    grid-template-columns:minmax(0,1fr);\n    grid-template-rows:auto minmax(0,1fr);\n  }\n  .cdq-unified-root[data-cdq-shared-nav] :is(#rail,#dock) { display:none }\n  .cdq-unified-root #content { min-height:0 }\n  .cdq-unified-root #team-locked { max-height:100%; overflow:auto }\n  .cdq-unified-root #toast { position:absolute; bottom:12px; max-width:calc(100% - 26px) }\n\n  /* The queue still announces pending work and conflicts in the header. */\n  .cdq-unified-root #mast:not(:empty) {\n    display:grid;\n    grid-template-columns:max(44px,var(--module-art)) minmax(0,1fr) max(44px,var(--module-art));\n    grid-template-rows:auto auto;\n    align-items:center;\n    justify-items:center;\n    min-width:0;\n    gap:0 6px;\n    padding:4px 8px;\n    min-height:var(--module-header);\n    background:linear-gradient(110deg,#02050b,#051733);\n    border-bottom:1px solid #1262c7;\n  }\n  .cdq-unified-root #mast :is(.mobile-head,.topbar,.page-title,.head-actions) { display:contents }\n  .cdq-unified-root #mast :is(.mobile-head>a:not(.mobile-mode),.switch,.local) { display:none }\n  .cdq-unified-root #mast .page-title > :is(.ic,.back) { grid-area:1 / 1 / 3 / 2 }\n  .cdq-unified-root #mast .page-title h1 {\n    grid-area:1 / 2;\n    min-width:0;\n    max-width:100%;\n    align-self:end;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode {\n    grid-area:2 / 2;\n    position:static;\n    align-self:start;\n    min-width:0;\n    max-width:100%;\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    font-size:clamp(12px,3.2vw,14px);\n    line-height:1.3;\n    min-height:26px;\n    font-weight:650;\n    padding:2px 4px;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode[hidden] { display:none!important }\n  .cdq-unified-root #mast:not(:has(.mobile-mode:not([hidden]))) .page-title h1 {\n    grid-row:1 / 3; align-self:center;\n  }\n  .cdq-unified-root #mast .mobile-mode:not([hidden]) { color:var(--warn,#ffbe9f) }\n  .cdq-unified-root[data-platform=pc] #mast .ic {\n    width:max(34px,var(--module-art));height:max(34px,var(--module-art));\n  }\n  .cdq-unified-root #mast .notify { grid-area:1 / 3 / 3 / 4 }\n  .cdq-unified-root[data-cdq-terrain] .ic {\n    width:var(--module-art);\n    height:var(--module-art);\n    max-width:none;\n    flex:none;\n    object-fit:contain;\n    pointer-events:none;\n  }\n  .cdq-unified-root .quick .btn { flex-wrap:wrap }\n  .cdq-unified-root .task > span { overflow-wrap:anywhere }\n\n  /* The original gradient is already drawn by the bundled Terrain styles.\n     For all other profiles use the same appearance tokens as the selector,\n     including per-zone custom fills and opacity. */\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) {\n    --bg:var(--skin-page,#000);\n    --ink:var(--skin-ink,#fff);\n    --accent:var(--skin-accent,#469bff);\n    --line:var(--skin-line,#2455ed);\n    --panel:var(--skin-panel,var(--bg));\n    --panelbg:var(--panel);\n    --muted:var(--skin-muted,#bacce2);\n    --good:var(--skin-good,#52e4b4);\n    --warn:var(--skin-warn,#ffbe77);\n    --bad:var(--skin-bad,#ff9199);\n    --blue:var(--skin-mark,var(--accent));\n    --sh:none;\n    --cdq-control-line:var(--skin-control-line,var(--line));\n    --cdq-control:var(--skin-control,var(--panel));\n    --cdq-button:var(--skin-label,var(--ink));\n    --cdq-active:var(--skin-select,var(--panel));\n    --cdq-menu:var(--skin-menu,var(--ink));\n    font-family:Arial,Helvetica,sans-serif;\n    color:var(--ink);\n    background:var(--bg);\n  }\n  .cdq-unified-root[data-cdq-terrain][data-cdq-light] { color-scheme:light }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #shell {\n    background:var(--bg);\n    background-image:var(--skin-decor,none);\n    background-position:center;\n    background-size:var(--skin-decor-fit,cover);\n    background-repeat:no-repeat;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #mast:not(:empty) {\n    border:1px solid;\n    border-radius:var(--module-radius);\n    color:var(--skin-header-ink,var(--ink));\n    background:var(--skin-topbar,var(--skin-header,var(--panel)));\n    border-color:var(--skin-header-line,var(--line));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient])[data-cdq-light] #mast .mobile-mode {\n    color:inherit!important;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #content :is(h2,h3,h4):not(.rep-doc *) {\n    color:var(--skin-title-ink,var(--ink));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.rep-pad,.ex-card output) {\n    border:1px solid var(--line);\n    border-radius:var(--module-radius);\n    background:var(--panel);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .task {\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    background:var(--skin-tile,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .slot { background:var(--skin-task,var(--panel)) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task i,.slot i,.slot .split strong,.pl-mandate) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.slot-end,.slot .split,.metrics>a,.summary>div,.field,.pl-label,.op-close summary,.rep-col label:not(.rep-upload),.rep-file>a,.rep-pad strong) { color:var(--cdq-menu) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.rep-col small,.rep-hint,.rep-check input:checked+span) { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .badge:not(.op-won,.op-lost) {\n    color:var(--cdq-menu);\n    background:var(--skin-row,var(--panel));\n    border-color:var(--line);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn:not(.ghost,.danger),.pl .pl-check,.rep-choice label,.pl button:is(.pl-date,.pl-prev,.pl-next)) {\n    color:var(--cdq-button);\n    background:var(--cdq-control);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn.primary,.pl .pl-check:has(input:checked),.rep-choice label:has(input:checked),.pl button.pl-date[aria-pressed=true]) {\n    color:var(--cdq-button);\n    background:var(--cdq-active);\n    border-color:var(--accent);\n    box-shadow:inset 0 -2px var(--accent);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {\n    background:var(--skin-search,var(--panel));\n    color:var(--cdq-menu);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) select option { background:var(--bg); color:var(--ink) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input,textarea)::placeholder { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.hr-fields details,.hr-people,.hr-record+.hr-record,.hr-week> *+*,.rep-file,.ex-card[open] summary) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,td):not(.rep-doc *) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,.pl .pl-grid thead th):not(.rep-doc *) { background:var(--skin-row,var(--panel)); color:var(--cdq-menu) }\n\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl {\n    --pl-line:var(--line);\n    --pl-soft:var(--muted);\n    --pl-blue:var(--accent);\n    --pl-edge:var(--cdq-control-line);\n    --pl-tint:var(--skin-row,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-info,.pl-date strong) { color:inherit }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-date[aria-current=date] strong,.pl-slot) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl .pl-grid :is(.pl-today,.pl-target) {\n    background:var(--cdq-active);\n    color:var(--cdq-menu);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-item { box-shadow:inset 3px 0 var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-lost { background:var(--panel) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-danger { color:var(--warn)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-confirm { color:var(--good)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #toast:not(.error) {\n    color:var(--ink);\n    border-color:var(--line);\n    background:var(--panel);\n  }\n\n  .cdq-unified-root:not([data-cdq-native-gradient]) #mast .page-title h1 {\n    font-size:var(--module-title);\n    line-height:1.1;\n    font-weight:700;\n    letter-spacing:normal;\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .body-wrap {\n    padding:var(--module-padding);\n    padding-bottom:calc(2 * var(--module-padding));\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.stack,.grid2,.grid3,.metrics,.columns,.pl) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.btn,.slot,.metrics>a) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.card,.slot,.metrics>a,.empty) { padding:calc(var(--module-padding) + 2px) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task strong,.btn,h2,h3):not(.rep-doc *) { font-weight:700; letter-spacing:normal }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.btn,input:not([type=checkbox],[type=radio]),textarea,select,.pl .pl-check) { border-radius:var(--module-control-radius) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .ic { filter:none }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-ap {\n    background:var(--cdq-control);\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    border-left-color:var(--accent);\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-shop { border-left-color:var(--warn) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-done { border-left-color:var(--good) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-ap small { color:var(--muted) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-pill { background:var(--cdq-active); color:var(--cdq-menu) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(hr,.pl .pl-day) { border-color:var(--line) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.pl button,.pl a,.pl input,.pl select,.pl textarea):focus-visible { outline-color:var(--accent) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #shell { row-gap:var(--module-gap) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #mast:not(:empty) { border-radius:18px }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #content {\n    background:var(--panel);\n    border:1px solid var(--line);\n    border-radius:18px;\n  }\n  @media (hover:hover) {\n    .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,a.slot,.btn:not(.danger):not(:disabled)):hover {\n      background:var(--skin-hover,var(--cdq-active));\n      border-color:var(--accent);\n    }\n  }\n}\n/* Keep geometry, warning colors, selected states and report printouts intact.\n   The same nine-slice frame variables are inherited from the native shell. */\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-cdq-terrain][data-cdq-season=christmas] {\n    --module-frost:var(--givre-cdq-frame,url(\"./assets/cdq-hiver/cadre.svg\") 16 38);\n    --module-frost-controls:var(--givre-cdq-controls,var(--module-frost));\n    & img.ic:not(.rep-doc *) {\n      content:var(--module-ice-image,normal);\n      filter:none;\n    }\n    & #mast:not(:empty) {\n      border-image:var(--givre-cdq-banner,var(--module-frost)) / 14px min(36px,40%) stretch;\n    }\n    &[data-platform=pc] {\n      & #content {border-image:var(--module-frost) / 21px 54px stretch}\n      & #mast:not(:empty) {border-image-width:18px 46px}\n    }\n    & :is(.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.ex-card output,\n       .task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,select,textarea,\n       input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden])):not(:where(\n       .rep-doc,.rep-doc *,.rep-pad *,.error,.danger,.ghost,.selected,.active,.op-won,.op-lost,\n       [role=alert],[data-state=error],[aria-invalid=true],:user-invalid,\n       [aria-selected=true],[aria-pressed=true],.pl-check:has(input:checked))) {\n      border-image:var(--module-frost) / 10px min(26px,38%) stretch!important;\n      &:is(.task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,input,select,textarea) {\n        border-image:var(--module-frost-controls) / 10px min(26px,35%) stretch!important;\n      }\n    }\n  }\n}\n\n/* Native controls in the shadow tree use the same thumb as the sidebar. */\n@media screen and (forced-colors: none) {\n  .cdq-unified-root[data-platform=pc] * {\n    scrollbar-width:thin;\n    scrollbar-color:var(--cdq-scroll-thumb) transparent;\n    @supports selector(::-webkit-scrollbar) {\n      scrollbar-width:auto;\n      scrollbar-color:auto;\n      &::-webkit-scrollbar {\n        width:var(--cdq-scroll-size);\n        height:var(--cdq-scroll-size);\n        background:transparent;\n      }\n      &::-webkit-scrollbar-button { display:none;width:0;height:0 }\n      &::-webkit-scrollbar-corner { background:transparent }\n      &::-webkit-scrollbar-track { background:transparent;margin:7px }\n      &::-webkit-scrollbar-thumb {\n        background:var(--cdq-scroll-thumb) padding-box;\n        border:3px solid transparent;\n        border-radius:99px;\n        min-height:32px;\n        min-width:32px;\n      }\n      &::-webkit-scrollbar-thumb:hover,\n      &::-webkit-scrollbar-thumb:active { background-color:var(--cdq-scroll-hover);border-width:2px }\n    }\n  }\n}\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-platform=android] #content {\n    scrollbar-width:thin;\n    scrollbar-color:color-mix(in srgb,var(--skin-accent,#398dea) 60%,transparent) transparent;\n  }\n}\n";
   shell.append(style,element);
   function listen(target,type,fn,opts) {
     const options=typeof opts==='boolean'?{capture:opts}:opts||{};
@@ -708,7 +710,7 @@ function render(navigate=false){
  }
  const def=routes.get(p.name)
  const main=$('#content')
- const authPages=['teamSettings','ops','team','approvals','invoices','admin','newItem','opportunities']
+ const authPages=['teamSettings','ops','team','approvals','invoices','finances','admin','newItem','opportunities']
  const forbidden=(authPages.includes(p.name)&&!office())||(p.params.order&&!canSee(p.params.order))||
   (p.params.visit&&(!visit(p.params.visit)||!canSee(visit(p.params.visit).orderId)||(p.params.order&&visit(p.params.visit).orderId!==p.params.order)))
  callbacks.length=0
@@ -934,7 +936,7 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
       typeof n.message === 'string' && typeof n.page === 'string' && object(n.params),'Avis incomplet.')
     for (const o of d.orders) valid(ids.clients.has(o.clientId) &&
       typeof o.number === 'string' && typeof o.title === 'string' &&
-      ['open','review','approved','closed'].includes(o.status),'Bon de travail invalide.')
+      ['open','review','approved','closed','cancelled'].includes(o.status),'Bon de travail invalide.')
     const byOrder = new Map(d.orders.map(o=>[o.id,o]))
     for (const o of d.orders) {
       valid(o.kind===undefined || ['calibration','service'].includes(o.kind),'Type de bon invalide.')
@@ -952,6 +954,7 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
       const t = d.settings.team
       valid(object(t) && typeof t.notice==='string' && t.notice.length<=400 &&
         typeof t.contact==='string' && t.contact.length<=100 &&
+        (t.serviceCopyEmail===undefined || (typeof t.serviceCopyEmail==='string' && t.serviceCopyEmail.length<=254 && (!t.serviceCopyEmail||/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(t.serviceCopyEmail)))) &&
         integer(t.weeklyReminder) && t.weeklyReminder<=40, 'Réglages de l’équipe invalides.')
     }
     if (d.customItems) {
@@ -1036,17 +1039,173 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
       valid(!set.has(a.scaleId)&&set.size<o.scaleCount,'Cette balance est déjà enregistrée ou le nombre prévu est atteint.')
       set.add(a.scaleId)
     }
-    for(const o of d.orders)if(o.kind==='calibration' && o.status!=='open')
-      valid(codes.get(o.id)?.size===o.scaleCount,'Rapports d’étalonnage manquants.')
-    const contracts=new Set()
+    const clientsInfo = new Set()
+    const only = (value,names) => object(value) && Object.keys(value).every(k=>names.split(' ').includes(k))
+    const label = (v,max) => typeof v==='string' && v.trim()!=='' && v.length<=max && !/[\u0000-\u001f\u007f]/u.test(v)
+    const stamp = x => typeof x==='string' && x.length===24 && Number.isFinite(Date.parse(x)) && new Date(x).toISOString()===x
+    valid(d.siteInstructions===undefined || Array.isArray(d.siteInstructions))
+    for(const info of d.siteInstructions||[]){
+      valid(only(info,'id access safety hours dock ppe sectors poRequired site contact phone email address') &&
+        ids.clients.has(info.id) && !clientsInfo.has(info.id) &&
+        Object.keys(info).every(k=>k==='poRequired'?typeof info[k]==='boolean':
+          typeof info[k]==='string' && info[k].length<=2000),'Consignes de site invalides.')
+      clientsInfo.add(info.id)
+    }
+    const requests=new Set()
+    valid(d.equipmentRequests===undefined||Array.isArray(d.equipmentRequests))
+    for(const r of d.equipmentRequests||[]){
+      valid(only(r,'id clientId by qty spec date at response file')&&id(r.id)&&!requests.has(r.id)&&
+        ids.clients.has(r.clientId)&&ids.users.has(r.by)&&integer(r.qty)&&r.qty>0&&r.qty<=9999&&day(r.date)&&stamp(r.at)&&
+        only(r.spec,'contact email phone type usage load dimensions capacity division environment legal options wanted notes')&&
+        Object.values(r.spec).every(x=>typeof x==='string'&&x.length<=500)&&
+        (r.response===undefined||typeof r.response==='string'&&r.response.length<=1000)&&
+        (r.file===undefined||file(r.file)&&only(r.file,'id orderId visitId name type data created include size')&&
+          r.file.type==='image/jpeg'&&id(r.file.id)&&r.file.name.length<=145&&r.file.orderId===''&&r.file.visitId===''&&
+          r.file.include===false&&stamp(r.file.created)&&integer(r.file.size)&&r.file.size>0&&r.file.size<=2*1024*1024),'Demande de balance neuve invalide.')
+      requests.add(r.id)
+    }
+    const imagesByActor=new Map()
+    for(const r of d.equipmentRequests||[])if(r.file){
+      const total=(imagesByActor.get(r.by)||0)+r.file.size
+      valid(total<=3*1024*1024,'Photos de demandes trop volumineuses.')
+      imagesByActor.set(r.by,total)
+    }
+    const offers=new Set(), offerPairs=new Set()
+    const offerRate=v=>typeof v==='string' && (v==='' || v.length<=12 && /^\d+([.,]\d{1,3})?$/.test(v) && Number(v.replace(',','.'))<=100)
+    valid(d.equipmentOffers===undefined||Array.isArray(d.equipmentOffers))
+    for(const r of d.equipmentOffers||[]){
+      const pair=JSON.stringify([r?.by,r?.requestId])
+      valid(only(r,'id requestId clientId by at revision fields products tps tvq recipient') &&
+        id(r.id)&&!offers.has(r.id)&&!offerPairs.has(pair)&&stamp(r.at)&&integer(r.revision)&&r.revision>0&&
+        d.users.some(u=>u.id===r.by&&u.role==='bureau')&&
+        (d.equipmentRequests||[]).some(a=>a.id===r.requestId&&a.clientId===r.clientId)&&
+        Array.isArray(r.fields)&&r.fields.length===10&&r.fields.every(s=>typeof s==='string'&&s.length<=180)&&
+        typeof r.products==='string'&&r.products.length<=3000&&offerRate(r.tps)&&offerRate(r.tvq)&&
+        (r.recipient===''||label(r.recipient,254)&&/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(r.recipient)),
+        'Vérifie la demande, les taxes et le courriel du brouillon de soumission.')
+      offers.add(r.id);offerPairs.add(pair)
+    }
+    const partRequests=new Set(), partImagesByActor=new Map()
+    valid(d.partRequests===undefined||Array.isArray(d.partRequests))
+    for(const r of d.partRequests||[]){
+      const o=byOrder.get(r?.orderId), ident=r?.identification, f=r?.file
+      valid(only(r,'id orderId visitId clientId by at description scale qty file identification')&&
+        id(r.id)&&!partRequests.has(r.id)&&o&&o.status!=='cancelled'&&parent.get(r.visitId)===o.id&&
+        r.clientId===o.clientId&&ids.users.has(r.by)&&stamp(r.at)&&
+        typeof r.description==='string'&&r.description.length<=1500&&(r.description.trim()||f)&&
+        typeof r.scale==='string'&&r.scale.length<=160&&integer(r.qty)&&r.qty>0&&r.qty<=9999&&
+        (f===undefined||file(f)&&only(f,'id orderId visitId name type data created include size')&&
+          f.type==='image/jpeg'&&id(f.id)&&f.name.length<=145&&f.orderId===''&&f.visitId===''&&
+          f.include===false&&stamp(f.created)&&integer(f.size)&&f.size>0&&f.size<=2*1024*1024)&&
+        (ident===undefined||only(ident,'by at reference name')&&stamp(ident.at)&&
+          d.users.some(u=>u.id===ident.by&&u.role==='bureau')&&label(ident.reference,100)&&label(ident.name,160)),
+        'Vérifie la pièce et son rattachement à la visite.')
+      if(f){
+        const total=(partImagesByActor.get(r.by)||0)+f.size
+        valid(total<=3*1024*1024,'Les photos de pièces à identifier dépassent 3 Mo. Conserve une description.')
+        partImagesByActor.set(r.by,total)
+      }
+      partRequests.add(r.id)
+    }
+    const serials = new Set(), reports = new Set()
+    function inspectDelivery(manifest,v){
+      valid(only(manifest,'reference items receipts') && label(manifest.reference,120) &&
+        Array.isArray(manifest.items) && manifest.items.length>0 && manifest.items.length<=100 &&
+        Array.isArray(manifest.receipts) && manifest.receipts.length<=500,'Bordereau de livraison invalide.')
+      const due = new Map()
+      for(const item of manifest.items) {
+        valid(only(item,'name qty') && label(item.name,160) && !due.has(item.name) &&
+          integer(item.qty) && item.qty>0 && item.qty<=999999,'Pièce à livrer invalide.')
+        due.set(item.name,item.qty)
+      }
+      const receiptIds=new Set()
+      for(const r of manifest.receipts) {
+        valid(only(r,'id at by recipient reason proof loaded delivered') && id(r.id) && !receiptIds.has(r.id) &&
+          stamp(r.at) && ids.users.has(r.by) && typeof r.proof==='string' && r.proof.length<=160 &&
+          (!r.proof || d.attachments.some(a=>a.id===r.proof && a.type==='image/jpeg' && a.visitId===v.id)) &&
+          [r.loaded,r.delivered].every(a=>Array.isArray(a)&&a.length===manifest.items.length&&a.every(integer)) &&
+          typeof r.recipient==='string' && r.recipient.length<=160 && typeof r.reason==='string' && r.reason.length<=500 &&
+          [...due.values()].some(q=>q>0),'Reçu de livraison invalide.')
+        receiptIds.add(r.id)
+        manifest.items.forEach(({name},i)=>{
+          valid(r.delivered[i]<=r.loaded[i] && r.loaded[i]<=due.get(name),'Vérifie le solde à livrer.')
+          due.set(name,due.get(name)-r.delivered[i])
+        })
+        valid((!r.delivered.some(Boolean)||r.recipient.trim()) &&
+          (![...due.values()].some(Boolean)||r.reason.trim()),'Destinataire ou motif manquant.')
+      }
+    }
+    for(const v of d.visits){
+      const o=byOrder.get(v.orderId)
+      if(v.delivery!==undefined)inspectDelivery(v.delivery,v)
+      if(v.preparations!==undefined){
+        valid(Array.isArray(v.preparations) && new Set(v.preparations.map(a=>a.by)).size===v.preparations.length)
+        for(const a of v.preparations)valid(only(a,'by at tasks key') && ids.users.has(a.by) && stamp(a.at) &&
+          Array.isArray(a.tasks) && new Set(a.tasks).size===a.tasks.length &&
+          a.tasks.every(t=>['weights','tools','parts','documents','access'].includes(t)) &&
+          typeof a.key==='string' && /^[a-f0-9]{64}$/.test(a.key),'Vérification du quart invalide.')
+      }
+      valid(v.calibrations===undefined || (o.kind==='calibration' && Array.isArray(v.calibrations)),'Mauvais type de mandat.')
+      for(const a of v.calibrations||[]){
+        valid(only(a,'reportId scaleId serial conformity revision date by at clientId') &&
+          id(a.reportId) && a.clientId===o.clientId && label(a.scaleId,160) &&
+          a.scaleId===a.scaleId.trim().normalize('NFC').toUpperCase() && (!a.serial||label(a.serial,160)) &&
+          typeof a.serial==='string' && a.serial===a.serial.trim().normalize('NFC').toUpperCase() &&
+          integer(a.revision) && a.revision>0 && a.date===v.date && ids.users.has(a.by) && stamp(a.at) &&
+          ['conforming','nonconforming'].includes(a.conformity),'Reçu d’étalonnage incomplet.')
+        if(!codes.has(o.id))codes.set(o.id,new Set())
+        const set=codes.get(o.id), serial=JSON.stringify([o.id,a.serial])
+        valid(!set.has(a.scaleId) && !reports.has(a.reportId) && (!a.serial || !serials.has(serial)),
+          'La balance ou le rapport est déjà compté. Vérifie le rapprochement.')
+        set.add(a.scaleId); reports.add(a.reportId)
+        if(a.serial)serials.add(serial)
+      }
+    }
+    for(const o of d.orders) {
+      if(o.status==='cancelled'){
+        const r=o.cancellation
+        valid(only(r,'by at reason') && d.users.some(u=>u.id===r.by&&u.role==='bureau') && stamp(r.at) && label(r.reason,300) &&
+          !d.visits.some(v=>v.orderId===o.id && (v.work||v.delivery||v.preparations?.length||v.calibrations?.length||
+            v.startedAt||v.completedAt||v.done||v.signed)) &&
+          !['hours','trips','attachments','lines','billingLines','quotes','reports','invoices','daySheets','expenses','feedback','stock','opportunities']
+             .some(k=>(d[k]||[]).some(r=>r.orderId===o.id)) && !d.orders.some(row=>row.sourceOrderId===o.id),
+          'Le bon est lié à une intervention ou à une autre opération.')
+      }else{
+        valid(o.cancellation===undefined)
+        if(o.kind==='calibration' && o.status!=='open')
+          valid(codes.get(o.id)?.size>=o.scaleCount,'Des balances restent à confirmer.')
+      }
+    }
+    valid(d.signedMail===undefined||Array.isArray(d.signedMail))
+    const drafts=new Set()
+    for(const r of d.signedMail||[]){
+      const ref=d.reports.find(a=>a.id===r.reportId&&a.orderId===r.orderId&&a.status==='signed')
+      valid(only(r,'id by at reportId orderId to message') && id(r.id) && !drafts.has(r.id) && stamp(r.at) &&
+        ids.users.has(r.by) && ref && (ref.userId===r.by||d.users.some(u=>u.id===r.by&&u.role==='bureau')) &&
+        label(r.to,254) && /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(r.to) &&
+        typeof r.message==='string' && r.message.trim() && r.message.length<=2000,
+        'Le brouillon doit désigner le bon signé et une seule adresse.')
+      drafts.add(r.id)
+    }
+    const contracts=new Set(), supplements=new Set()
     for(const line of d.lines)
       valid(byOrder.get(line.orderId)?.kind!=='calibration' && line.ref!=='CDQ-CAL-FLAT',
         'Toute réparation exige un appel de service distinct.')
     for(const l of d.billingLines||[]){
       const o=byOrder.get(l.orderId)
-      if(o?.kind==='calibration' || l.ref==='CDQ-CAL-FLAT'){
+      if(l.ref==='CDQ-CAL-EXTRA'){
+        const contract=d.billingLines.find(x=>x.orderId===l.orderId&&x.ref==='CDQ-CAL-FLAT')
+        valid(o?.kind==='calibration' && contract && !supplements.has(o.id) &&
+          l.clientId===o.clientId && l.visitId===contract.visitId && l.unit==='chaque' && l.version==='excess' &&
+          l.qty===(codes.get(o.id)?.size||0)-contract.included && l.qty>0 && l.price===contract.extraPrice,
+          'Le supplément ne correspond pas à l’entente et au décompte.')
+        supplements.add(o.id)
+      }else if(o?.kind==='calibration' || l.ref==='CDQ-CAL-FLAT'){
         valid(o?.kind==='calibration' && l.ref==='CDQ-CAL-FLAT' && !contracts.has(o.id) &&
           o.clientId===l.clientId && parent.get(l.visitId)===o.id && l.qty===1 && l.unit==='chaque' &&
+          (l.included===undefined || (integer(l.included)&&l.included<=999999)) &&
+          (l.extraPrice==null || (Number.isFinite(l.extraPrice)&&l.extraPrice>=0 && l.extraPrice<=999999 &&
+            Math.abs(l.extraPrice*100-Math.round(l.extraPrice*100))<1e-7)) &&
           l.price>0 && l.price<=999999 && Math.abs(l.price*100-Math.round(l.price*100))<1e-7,
           'Un seul forfait du bureau est permis par étalonnage.')
         contracts.add(o.id)
@@ -1239,11 +1398,39 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
     422:'Le serveur a refusé le format du dossier.'
   }
 
+  let previewIdentity
+  function previewAllowed(scope){
+    return !!scope&&!!previewIdentity&&previewIdentity.actor===scope.actor&&
+      previewIdentity.role===scope.role&&previewIdentity.space===scope.space&&previewIdentity.until>Date.now()
+  }
+  const previewRemaining=scope=>previewAllowed(scope)?previewIdentity.until-Date.now():0
+  async function verifySigned(scope,rev,r,draft,cc) {
+    valid(previewAllowed(scope)&&integer(rev)&&rev>0&&r.status==='signed'&&
+      draft?.reportId===r.id&&draft.by===scope.actor)
+    const path='/cdq-one/qualification/team?signed-'
+    const original=await checksum(JSON.stringify([r.id,r.orderId,r.number,r.name,r.clientSig,r.clientAt,
+      r.tech,r.techSig,r.techAt,r.comment,r.reason,r.snapshot]))
+    const version=await checksum(JSON.stringify([draft.id,draft.at,draft.to,draft.message,cc]))
+    const read=async (name,fields={})=>{
+      const data=await request(JSON.stringify({report:r.id,rev,...fields}),scope,path+name)
+      valid(data.role===scope.role&&data.rev===rev&&data.report===r.id&&data.privatePreview===true&&
+        data.fingerprint===original&&typeof data.proof==='string'&&/^[a-f0-9]{64}$/.test(data.proof))
+      return data
+    }
+    const metadata=await read('preview')
+    valid(metadata.draft===version&&integer(metadata.published)&&typeof metadata.subject==='string'&&
+      typeof metadata.qr==='string'&&metadata.qr.length<=100000&&/^data:image\/gif;base64,[A-Za-z0-9+/]+={0,2}$/.test(metadata.qr))
+    const copy=await read('copy',{proof:metadata.proof})
+    valid(copy.proof===metadata.proof&&previewAllowed(scope))
+    return {qr:metadata.qr,published:metadata.published,subject:metadata.subject}
+  }
   async function authorization() {
     if (!enabled()) reject('La synchronisation de qualification est désactivée.',503)
     const auth = await host.CDQOneQualification.authorize()
     if (!id(auth?.actor) || !id(auth?.space) || !/^[\w-]{40,128}$/.test(auth?.token || ''))
       reject(messages[401],401)
+    previewIdentity=auth.signedPreview===true?
+      {actor:auth.actor,space:auth.space,role:auth.role,until:auth.expiresAt}:null
     host.cdqOneReferences3028?.(auth)
     return auth
   }
@@ -1311,7 +1498,7 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
   const separateFiles=()=>host.CDQOneQualification?.separateFiles===true
   const pointer=s=>typeof s==='string' && /^cdq1:[a-f0-9]{64}$/.test(s)
   // Un seul ordre pour l'index des fichiers et la relecture de leurs blocs.
-  const collections=['feedback','expenses']
+  const collections=['feedback','expenses','equipmentRequests','partRequests']
   const documents=d=>[...d.attachments,...collections.flatMap(k=>(d[k]||[]).map(x=>x.file).filter(Boolean))]
   function remap(d,convert){
     const next={...d,attachments:d.attachments.map(convert)}
@@ -1427,7 +1614,7 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
     }else valid(d.value===null)
     return d
   }
-  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer})
+  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,previewAllowed,previewRemaining,verifySigned})
   if (host.One) host.One.sync = api
   else host.CDQOneSync = api // Worker et tests isolés
 })()
@@ -1525,10 +1712,20 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
       }
       out[key]=['notices','audit'].includes(key)?insert.concat([...result.values()]):[...result.values(),...insert]
     }
+    // Deux premiers enregistrements hors ligne peuvent avoir des identifiants différents.
+    for(const [collection,field] of [['signedMail','reportId'],['equipmentOffers','requestId']]){
+      const pairs=new Set()
+      for(const d of out[collection]||[]){
+        const pair=JSON.stringify([d.by,d[field]])
+        if(pairs.has(pair))collision(collection)
+        pairs.add(pair)
+      }
+    }
     // Deux visites distinctes peuvent devenir incompatibles uniquement à la
     // fusion. Appliquer les mêmes bornes que le calendrier du serveur.
     const agenda=new Map()
     for(const v of out.visits||[]){
+      if(out.orders.some(o=>o.id===v.orderId&&o.status==='cancelled'))continue
       const start=Date.parse(v.date+'T'+v.start+':00Z')
       const end=Date.parse(v.date+'T'+v.end+':00Z')+(v.end<v.start?86400000:0)
       if(!(start<end))collision('visits')
@@ -1939,12 +2136,37 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
     }catch(e){show('blocked',problem(e))}
     finally{running=false;if(state!=='denied')schedule()}
   }
+  // Le profil Terrain et la WebView ne doivent pas recevoir de copie JSON.
+  // Conserver les données de récupération sur leur appareil d’origine.
+  function officeExport(){
+    return scope?.role==='bureau' && !O.androidHost && state!=='denied' &&
+      O.current().name==='queue' && same(O.remote().scope,scope) && O.office()
+  }
+  async function exportRecovery(button,read,name,revision){
+    if(!button.isConnected || button.disabled || !officeExport())return
+    button.disabled=true
+    try{
+      const row=await read()
+      if(!row)return O.toast('Aucune copie de récupération sur cet appareil.')
+      if(!button.isConnected || !officeExport() || !same(row.remote?.scope,scope) ||
+         (revision!==undefined && row.data.revision!==revision))throw Error()
+      account(row.data)
+      const file=await O.sync.pack(row.data)
+      if(!button.isConnected || !officeExport())return
+      // Une copie locale peut précéder un conflit. Vérifier la session au
+      // serveur en lecture seule, sans accepter ni écraser aucune version.
+      const latest=await O.sync.exchange(scope,null,O.remote().base)
+      if(!latest.rev || !button.isConnected || !officeExport())throw Error()
+      await O.download(name,file)
+    }catch{
+      O.toast('Copie indisponible. Vérifie la connexion et le compte du Bureau.','error')
+    }finally{button.disabled=false}
+  }
   // Seule la vue persistée d'un membre du Bureau peut être exportée ici.
   // Une sauvegarde contient les dossiers, jamais la session ni la file.
   async function exportOffice(button){
     const status=document.querySelector('#team-export-status')
-    const allowed=()=>button.isConnected && O.office() && scope.role==='bureau' &&
-      state==='synced' && O.current().name==='queue'
+    const allowed=()=>button.isConnected && officeExport() && state==='synced'
     if(!allowed())return O.toast('Attends la confirmation de la synchronisation du Bureau.','error')
     button.disabled=true
     status.textContent='Préparation de la sauvegarde…'
@@ -1969,10 +2191,10 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
   }
   async function listDrafts(){
     const box=document.querySelector('#team-collisions')
-    if(!box)return
+    if(!box||!officeExport())return
     try{
       const copies=await O.storage.drafts()
-      if(!box.isConnected)return
+      if(!box.isConnected||!officeExport())return
       box.hidden=!copies.length
       if(!copies.length)return
       box.replaceChildren()
@@ -1989,18 +2211,8 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
         button.dataset.localCopy=info.id
         button.innerHTML=O.icon('download')
         button.append('Exporter la saisie '+(copies.length-i)+' · '+label+' · r'+info.revision)
-        button.onclick=async()=>{
-          button.disabled=true
-          try{
-            const row=await O.storage.readDraft(info.id)
-            if(!row||row.data.revision!==info.revision||!same(row.remote.scope,scope))throw Error()
-            account(row.data)
-            const file=await O.sync.pack(row.data)
-            if(!button.isConnected||state==='denied')throw Error()
-            O.download('CDQ-One-conflit-'+O.today()+'-'+(info.id||'ancien')+'.json',file)
-          }catch(e){O.toast(e.status?problem(e):'Copie indisponible. Le dossier actuel reste intact.','error')}
-          finally{button.disabled=false}
-        }
+        button.onclick=()=>exportRecovery(button,()=>O.storage.readDraft(info.id),
+          'CDQ-One-conflit-'+O.today()+'-'+(info.id||'ancien')+'.json',info.revision)
         box.append(button)
       }
     }catch{
@@ -2009,24 +2221,22 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
     }
   }
   function panel(local){
-    const bureau=O.office() && scope.role==='bureau' && !O.androidHost
+    const bureau=officeExport()
     O.after(()=>{
       paint()
-      listDrafts()
       if(bureau){
+        listDrafts()
         const button=document.querySelector('#team-export')
         button.onclick=()=>exportOffice(button)
+        const copyButton=document.querySelector('#team-copy')
+        copyButton.onclick=()=>exportRecovery(copyButton,()=>O.storage.read('previous'),
+          'CDQ-One-copie-'+O.today()+'.json')
       }
       const userAction=(name,fn)=>document.querySelector('#team-'+name).onclick=async()=>{
         try{await fn()}catch(e){O.toast(problem(e),'error')}
       }
       userAction('refresh',()=>{if(!running && state!=='denied'){show('pending');schedule(0)}})
       userAction('resolve',resolve)
-      userAction('copy',async()=>{
-        const row=await O.storage.read('previous')
-        if(!row)return O.toast('Aucune copie de récupération sur cet appareil.')
-        O.download('CDQ-One-copie-'+O.today()+'.json',await O.sync.pack(row.data))
-      })
     })
     return '<div class="stack">'+deliveryBox()+'<section class="card stack"><h2>Échanges de l’équipe</h2>'+
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
@@ -2036,11 +2246,11 @@ window.One={busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,off
       local+(bureau?'<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
       '<p>Une copie de la dernière version synchronisée avec les rapports, les signatures, les factures et les pièces jointes. Conserve ce fichier lisible en clair dans un emplacement privé.</p>'+
       '<div class="row"><button type="button" class="btn primary" id="team-export">'+O.icon('download')+'Exporter le dossier complet</button></div>'+
-      '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>':'')+
+      '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>'+
       '<section class="card stack"><h2>Récupération locale</h2>'+
       '<p>Une copie contient les données du dossier en clair. Conserve-la dans un endroit privé.</p>'+
       '<button type="button" class="btn" id="team-copy">'+O.icon('download')+'Exporter la dernière copie de récupération</button>'+
-      '<div class="stack" id="team-collisions" hidden></div></section></div>'
+      '<div class="stack" id="team-collisions" hidden></div></section>':'')+'</div>'
   }
   O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,panel,deliveryBox,combine,announce,checkTabs})
 })()
@@ -2370,7 +2580,7 @@ globalThis.CDQPrices = Object.freeze([]);
       '<b class="amount">'+e(due(cents(l.price,l.qty)))+'</b>'):'')+extra+'</div>'
   }
   const combo = (o,l) => {
-    const p = l.ref==='CDQ-CAL-FLAT' && o.kind==='calibration' ? {id:l.ref,sku:l.ugs,family:'Étalonnage',unit:l.unit} : refItem(l.ref)
+    const p = ['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref) && o.kind==='calibration' ? {id:l.ref,sku:l.ugs,family:'Étalonnage',unit:l.unit} : refItem(l.ref)
     const v = O.visit(l.visitId)
     return !!(p && v && v.orderId === o.id && v.date === l.date && allowed(p,O.client(o.clientId)) &&
       l.clientId === o.clientId && (!restriction(p) || l.version) && l.unit && l.ugs && Number.isFinite(l.price) && l.price >= 0 && (l.price || l.version || l.adjustment))
@@ -2517,14 +2727,13 @@ globalThis.CDQPrices = Object.freeze([]);
     [...new Set(source.filter(p=>p.family===family&&p.unit).map(p=>p.unit))]
   const defaults={P:'Divers',S:'Autres services'}
   const newScope = p => p.stock ? {stock:'1'} : p.order ? {order:p.order,visit:p.visit,quote:p.quote} : {}
-  const dirtyItem = () => document.querySelector?.('#cat-new[data-dirty]')
+  const dirtyItem = () => document.querySelector?.('#cat-new[data-dirty],#cat-offer[data-dirty],#cat-reply[data-dirty]')
   const previousGuard=O.guard
   O.guard=()=>{
     if(previousGuard?.()===false) return false
     const form=dirtyItem()
     if(!form) return true
     if(!window.confirm('Quitter sans enregistrer cette fiche ?')) return false
-    delete form.dataset.dirty
     return true
   }
   window.addEventListener?.('beforeunload',event=>{
@@ -2809,13 +3018,223 @@ globalThis.CDQPrices = Object.freeze([]);
     O.redraw()
   })
 
+  // Une demande est indépendante du parc et des bons. Aucun tarif n'est
+  // inclus dans la demande ni dans les données accessibles sur le terrain.
+  const specFields={
+    contact:'Personne à joindre',email:'Courriel',phone:'Téléphone',type:'Type de balance',usage:'Utilisation',
+    load:'Produits à peser',dimensions:'Plateau · longueur × largeur et unité',capacity:'Capacité maximale et unité',
+    division:'Division · plus petit pas affiché, par exemple 0,5 kg',environment:'Espace, humidité, lavage',
+    legal:'Usage légal pour le commerce',options:'Accessoires, livraison, installation et étalonnage',wanted:'Date souhaitée',notes:'Précisions pour le Bureau'
+  }
+  const requestRows=()=>arr('equipmentRequests').filter(x=>(office()||x.by===who().id)&&O.client(x.clientId))
+  function requestList(){
+    const list=requestRows().slice().reverse()
+    return box(split(h('Balances neuves'),link('Nouvelle demande','quotes',{equipment:'new'},'primary','add'))+
+      list.map(x=>row(link(O.client(x.clientId).name+' · '+x.qty+' × '+(x.spec.type||'Balance neuve'),'quotes',
+        {equipment:x.id},'small','price')+badge(x.response?'Réponse du Bureau':'Demandée')+sub(fmtDate(x.date)))).join(''))
+  }
+  function requestForm(p){
+    if(p.equipment!=='new'){
+      const r=requestRows().find(x=>x.id===p.equipment)
+      if(!r)return blocked()
+      const client=O.effectiveContact(O.client(r.clientId))
+      return wrap(link('Soumissions','quotes',{},'small','back')+grid(box(h(client.name+' · '+r.qty+' balance(s)')+
+        sub([client.site,client.address].filter(Boolean).join(' · '))+
+        Object.entries(specFields).map(([k,label])=>split('<b>'+e(label)+'</b>',sub(r.spec[k]||'À déterminer'))).join('')+
+        (r.file&&O.validFile(r.file)?'<img style="max-width:100%" alt="Photo de la demande" src="'+e(r.file.data)+'">':'')+
+        (r.response?box(h('Réponse du Bureau')+sub(r.response)):''))+
+        (office()?box(h('Proposition du Bureau')+input('reply','Précisions ou réponse au technicien',r.response||'','maxlength="1000"')+
+          button('Transmettre la réponse','equipReply',{id:r.id},'small','send')+offerForm(r)):'')))
+    }
+    const job=O.order(p.order)
+    if(p.order&&(!job||!O.canSee(job.id)))return blocked()
+    const key=job?.clientId||p.client
+    const c=O.effectiveContact(O.client(key))
+    if(!c){
+      O.after(()=>{
+        const q=field('searchSite')
+        q.oninput=()=>{for(const a of field('sites').querySelectorAll('a'))a.hidden=!fold(a.textContent).includes(fold(q.value))}
+      })
+      return wrap(box(h('Balance neuve · choisir un établissement')+input('searchSite','Nom, site ou adresse','','type="search"')+
+        '<div id="cat-sites">'+arr('clients').map(O.effectiveContact).map(x=>link([x.name,x.site,x.address].filter(Boolean).join(' · '),
+          'quotes',{equipment:'new',client:x.id},'cat-nav','users')).join('')+'</div>')+link('Retour','quotes',{},'small','back'))
+    }
+    return wrap(link('Soumissions','quotes',{},'small','back')+box(h('Balance neuve · '+c.name)+sub([c.site,c.address].filter(Boolean).join(' · '))+
+      sub('Une caractéristique inconnue peut rester à déterminer. Cette demande ne crée aucune balance.')+
+      grid(input('qty','Quantité','1','type="number" min="1" max="9999" step="1"')+
+        Object.entries(specFields).map(([k,label])=>input('rq-'+k,label,['contact','email','phone'].includes(k)?c[k]||'':'',
+          'maxlength="500" placeholder="À déterminer"'+(k==='email'?' type="email"':''))).join(''))+
+      '<label class="field">Photo facultative<input type="file" accept="image/jpeg,image/png" id="cat-photo"></label>'+
+      button('Transmettre à Samuel','equipAsk',{client:c.id},'primary','send')))
+  }
+  act('equipAsk',async el=>{
+    const c=O.client(el.dataset.client),qty=Number(value('qty')),actor=who().id
+    check(c&&Number.isInteger(qty)&&qty>=1&&qty<=9999&&field('rq-email').reportValidity(),'Vérifie la quantité et le courriel.')
+    const spec=Object.fromEntries(Object.keys(specFields).map(k=>[k,value('rq-'+k)]))
+    const f=field('photo').files?.[0]
+    const r={id:uid('need'),clientId:c.id,qty,spec,date:today(),...audit()}
+    if(f){r.file=await O.readFile(f,'','');check(r.file.type==='image/jpeg','Choisis une photo.')}
+    if(!el.isConnected||actor!==who().id||O.client(c.id)!==c)return
+    if(r.file)check(O.sync.localFits({...db(),equipmentRequests:[...arr('equipmentRequests'),r]}),
+      'Espace insuffisant pour cette photo. Conserve les détails et réduis la photo.')
+    check(!requestRows().some(x=>x.clientId===c.id&&x.by===actor&&x.date===r.date&&x.qty===qty&&
+      !x.response&&Object.keys(spec).every(k=>x.spec[k]===spec[k])),'Une demande identique est déjà ouverte aujourd’hui.')
+    if(r.file)check(arr('equipmentRequests').filter(x=>x.by===actor).reduce((n,x)=>n+(x.file?.size||0),r.file.size)<=3*1024*1024,'Photos de demandes trop volumineuses. Réduis la photo.')
+    add('equipmentRequests',r)
+    notify(c.name+' · Demande de balance neuve','quotes',{equipment:r.id},[])
+    await save('Demande de balance neuve · '+c.name)
+    go('quotes',{equipment:r.id})
+  })
+  act('equipReply',async el=>{
+    const row=requestRows().find(r=>r.id===el.dataset.id),reply=value('reply')
+    check(office()&&row&&reply&&reply!==row.response,'Vérifie la réponse à transmettre.')
+    check(!field('offer')?.dataset.dirty,'Enregistre le brouillon avant de répondre au technicien.')
+    row.response=reply
+    notify('Réponse du Bureau · Balance neuve','quotes',{equipment:row.id},[row.by])
+    await save('Réponse · Balance neuve')
+    O.redraw()
+  })
+  const myOffer=r=>arr('equipmentOffers').find(o=>o.by===who().id&&o.requestId===r.id)
+  const offerFields=()=>Array.from({length:10},(_,i)=>value('offer'+i))
+  function offerForm(r){
+    const draft=myOffer(r), client=O.effectiveContact(O.client(r.clientId))
+    const specs=draft?.fields||['','','','',r.spec.dimensions,r.spec.capacity,r.spec.division]
+    const initial=draft?.recipient??(r.spec.email||client.email||'')
+    O.after(()=>{
+      const form=field('offer'),reply=field('reply')
+      const compare=()=>{
+        const diffs=[]
+        for(const [n,key,title] of [[4,'dimensions','Plateau'],[5,'capacity','Capacité'],[6,'division','Division']]){
+          const wanted=plain(r.spec[key]),offered=value('offer'+n)
+          if(wanted&&fold(wanted)!==fold('À déterminer')&&fold(wanted)!==fold(offered))
+            diffs.push(title+' demandé · '+wanted+' → '+(offered||'non précisé'))
+        }
+        if((r.spec.email||client.email||'')!==value('recipient'))diffs.push('Vérifie le nouveau destinataire.')
+        field('diff').textContent=diffs.length?'Écarts à vérifier · '+diffs.join(' / '):''
+      }
+      compare()
+      form.addEventListener('input',()=>{form.dataset.dirty='1';compare()})
+      reply.addEventListener('input',()=>{reply.dataset.dirty='1'})
+    })
+    return '<details id="cat-offer" data-author="'+e(who().id)+'" data-revision="'+(draft?.revision||0)+'"><summary>Aperçu de la soumission PDF</summary><div class="stack">'+
+      sub('Brouillon réservé au Bureau. Les tarifs restent à valider avant tout envoi.')+
+      input('recipient','Courriel du client',initial,'type="email" maxlength="254"')+
+      grid(['Numéro','Valide jusqu’au','Marque','Modèle','Plateau','Capacité','Division','Garantie','Livraison','Conditions'].map((s,i)=>
+        input('offer'+i,s,specs[i]||'','maxlength="180"')).join(''))+
+      '<div id="cat-diff" role="status"></div>'+
+      '<label class="field">Description | quantité | prix unitaire en CAD<textarea id="cat-products" rows="5" maxlength="3000" placeholder="Balance | 1 | 2400,00">'+e(draft?.products||'')+'</textarea></label>'+
+      grid(input('tps','TPS applicable (%)',draft?.tps||'','inputmode="decimal" maxlength="12"')+input('tvq','TVQ applicable (%)',draft?.tvq||'','inputmode="decimal" maxlength="12"'))+
+      row(button('Enregistrer le brouillon','offerSave',{id:r.id},'small','save')+
+      button('Générer l’aperçu PDF','offerPreview',{id:r.id},'small','pdf'))+
+      '<div id="cat-saved" role="status">'+(draft?'Brouillon enregistré · version '+draft.revision:'')+'</div></div></details>'
+  }
+  function offerContext(el){
+    const r=requestRows().find(x=>x.id===el.dataset.id), form=field('offer')
+    check(office()&&r&&el.isConnected&&form?.contains(el)&&form.dataset.author===who().id&&
+      Number(form.dataset.revision)===(myOffer(r)?.revision||0),'Le brouillon a changé. Rouvre la demande avant de continuer.')
+    check(field('recipient').reportValidity()&&(!value('recipient')||/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(value('recipient'))),'Vérifie le courriel du client.')
+    return r
+  }
+  act('offerSave',async el=>{
+    const r=offerContext(el), prior=myOffer(r), form=field('offer')
+    const draft={id:prior?.id||uid('offer'),requestId:r.id,clientId:r.clientId,...audit(),
+      revision:(prior?.revision||0)+1,fields:offerFields(),products:value('products'),
+      tps:value('tps'),tvq:value('tvq'),recipient:value('recipient')}
+    for(const v of [draft.tps,draft.tvq])if(v)decimal(v,100,true)
+    const rows=arr('equipmentOffers').filter(x=>x.id!==draft.id).concat(draft)
+    O.sync.validate({...db(),equipmentOffers:rows})
+    db().equipmentOffers=rows
+    await save('Brouillon de soumission · Balance neuve')
+    if(!form.isConnected||who().id!==draft.by)return
+    form.dataset.revision=String(draft.revision)
+    const inSync=JSON.stringify(draft.fields)===JSON.stringify(offerFields())&&
+      ['products','tps','tvq','recipient'].every(k=>draft[k]===value(k))
+    if(inSync){
+      delete form.dataset.dirty
+      for(const node of form.querySelectorAll('[data-team-edit]'))delete node.dataset.teamEdit
+    }
+    field('saved').textContent='Brouillon enregistré · version '+draft.revision+(inSync?'':' · changements à enregistrer')
+  })
+  act('offerPreview',async el=>{
+    const r=offerContext(el),recipient=value('recipient')
+    check(office()&&r&&value('offer0')&&value('offer1')&&value('offer2')&&value('offer3'),'Vérifie le numéro, la validité, la marque et le modèle.')
+    const client=O.effectiveContact(O.client(r.clientId)), actor=who().id
+    const specs=offerFields()
+    const lines=value('products').split(/\r?\n/).map(line=>{
+      const parts=line.split('|').map(x=>x.trim())
+      check(parts.length===3&&parts[0]&&parts[0].length<=190,'Vérifie chaque ligne de la soumission.')
+      const qty=decimal(parts[1]), price=decimal(parts[2],999999,true)
+      return {description:parts[0],qty,price,amount:cents(price,qty)}
+    })
+    check(lines.length<=60,'Limite de 60 lignes par soumission.')
+    const subtotal=lines.reduce((n,l)=>n+l.amount,0)
+    const tax=k=>Number((BigInt(subtotal)*BigInt(milli(decimal(value(k),100,true)))+50000n)/100000n)
+    const tps=tax('tps'),tvq=tax('tvq')
+    const amt=n=>(n/100).toFixed(2).replace('.',',')+' $'
+    const [numero,validite,marque,modele,dimensions,capacite,division,garantie,livraison,conditions]=specs
+    const host=typeof view==='undefined'?window:view
+    const lib=await host.cdqPreparePdfLibV2684()
+    // Aperçu interne uniquement. Les modèles de rapports CDQ demeurent indépendants.
+    const getAsset=async(name,expected)=>{
+      const url=new URL('./cdq-one/'+name,host.document.baseURI)
+      const res=await host.fetch(url,{credentials:'omit',redirect:'error'})
+      check(res.ok,'Modèle de soumission indisponible.')
+      const data=await res.arrayBuffer()
+      const hash=await host.crypto.subtle.digest('SHA-256',data)
+      check(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')===expected,
+        'Gabarit de soumission incompatible. Vérifie la mise à jour.')
+      return data
+    }
+    const layout=JSON.parse(new TextDecoder().decode(await getAsset('soumission-neuve.json',
+      '4e89505467db891651e9040659d0b0331f747479006091e873f32ee21f246184')))
+    const {width,height}=layout.page
+    check(layout.schema==='cdq-soumission-neuve-v1'&&width===612&&height===792&&Object.keys(layout.fields).length===50,
+      'Gabarit de soumission incorrect.')
+    const out=await lib.PDFDocument.create(),font=await out.embedFont(lib.StandardFonts.Helvetica)
+    const bg=await out.embedPng(await getAsset(layout.background.name,layout.background.sha256))
+    check(bg.width===width*layout.background.dpi/72&&bg.height===height*layout.background.dpi/72,
+      'Dimensions du fond de soumission incorrectes.')
+    const max=Math.ceil(lines.length/6)
+    for(let p=0;p<max;p++){
+      const page=out.addPage([width,height])
+      page.drawImage(bg,{x:0,y:0,width,height})
+      const values={numero,date:today(),validite,client:client.name,adresse:client.address,contact:r.spec.contact,
+        telephone:r.spec.phone,courriel:recipient,type:r.spec.type,marque,modele,dimensions,capacite,division,
+        commerce:r.spec.legal,garantie,livraison,conditions,representant:who().name}
+      if(p===max-1)Object.assign(values,{sous_total:amt(subtotal),tps:amt(tps),tvq:amt(tvq),total:amt(subtotal+tps+tvq)})
+      lines.slice(p*6,p*6+6).forEach((l,i)=>{
+        for(const [k,x] of Object.entries({description:l.description,quantite:fmt(l.qty),prix:l.price.toFixed(3).replace(/(\.\d\d)0$/,'$1').replace('.',','),montant:amt(l.amount)}))values[k+'_'+(i+1)]=x
+      })
+      for(const [key,v] of Object.entries(values)){
+        const {box:[left,top,right,bottom],align,multiline}=layout.fields[key]
+        const text=String(v||'').replace(/[\u202f\u00a0]/g,' ')
+        const rows=multiline?text.split(/\r\n?|\n/):[text.replace(/[\r\n]+/g,' ')]
+        const longest=rows.reduce((n,s)=>Math.max(n,font.widthOfTextAtSize(s,100)),1)
+        const size=Math.floor(10*Math.min(10,(right-left-8)*100/longest,(bottom-top-2)/(1.25*rows.length)))/10
+        check(size>=6,'Texte trop long pour le champ « '+key+' ». Raccourcis-le avant de créer le PDF.')
+        const baseline=multiline?top+1+size*1.11:(top+bottom+font.heightAtSize(size,{descender:false}))/2
+        rows.forEach((row,i)=>{
+          const w=font.widthOfTextAtSize(row,size)
+          const x=align==='right'?right-w-1:align==='left'?left+1:(left+right-w)/2
+          page.drawText(row,{x,y:height-baseline-i*size*1.25,size,font})
+        })
+      }
+      const badge='APERÇU INTERNE  '+(p+1)+' / '+max
+      page.drawRectangle({x:17,y:4,width:font.widthOfTextAtSize(badge,9)+6,height:13,color:lib.rgb(1,1,1)})
+      page.drawText(badge,{x:20,y:8,size:9,font,color:lib.rgb(.65,.07,.04)})
+    }
+    const pdf=await out.save()
+    if(office()&&el.isConnected&&actor===who().id)await O.download('Apercu-'+numero+'.pdf',new Blob([pdf],{type:'application/pdf'}))
+  })
+
   const quoteLabel = {asked:'Demandée',draft:'En préparation',accepted:'Acceptée',declined:'Refusée'}
   route('quotes','Soumissions','opportunities',p=>{
+    if(p.equipment)return requestForm(p)
     const {o,c,q}=ctx(p)
     if (!p.order) {
       const visible=orders()
       const list=visible.flatMap(b=>orderQuotes(b).map(t=>({...t,b}))).reverse()
-      return wrap(grid(box(h('Suivi des demandes')+(list.map(t=>'<div class="cat-line">'+split(
+      return wrap(requestList()+grid(box(h('Suivi des demandes')+(list.map(t=>'<div class="cat-line">'+split(
         link(t.b.number+' · '+t.title,'quotes',{order:t.b.id,quote:t.id},'small','opportunities'),badge(quoteLabel[t.status]))+
         sub(O.client(t.b.clientId)?.name+' · '+fmtDate(t.date))+'</div>').join('')||empty('Aucune demande.')))+
         chooseOrder('quotes',visible.filter(b=>b.status!=='closed'))))
@@ -2827,7 +3246,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const tabs=orderQuotes(o).slice().reverse().map(t=>
       link(t.title+' · '+quoteLabel[t.status],'quotes',{order:o.id,quote:t.id},t.id===q?.id?'small primary':'small','opportunities')).join('')
     if(!q) return wrap(nav+grid(box(h('Soumissions du bon')+(tabs||empty('Aucune demande pour ce bon.')))+
-      (o.status==='closed'?'':box(h('Nouvelle demande')+input('title','Objet de la demande','','maxlength="130"')+
+      (o.status==='closed'?'':box(h('Nouvelle demande')+link('Balance neuve','quotes',{order:o.id,equipment:'new'},'small','add')+input('title','Objet de la demande','','maxlength="130"')+
       input('message','Précisions','','maxlength="500"')+button('Créer la demande','catAsk',{},'primary','send')))))
     const show=office() || q.status==='accepted'
     const lines=show && q.lines.map(l=>listLine(l,edit?link('Modifier','catalog',{...p,ref:l.ref},'small','rename'):'')).join('')
@@ -2879,17 +3298,251 @@ globalThis.CDQPrices = Object.freeze([]);
     return {...l,price:adjustment.price,qty:adjustment.qty,adjustment}
   })
   const sourceRows = (o,v) => billable(o).filter(l=>l.visitId===v.id)
-  const balance = o => {
-    const sent = invoices(o).flatMap(i=>i.lines)
-    return billable(o).map(l=>{
-      const used=sent.filter(x=>x.id===l.id).reduce((n,x)=>n+milli(x.qty),0)/1000
-      return {...l,used,left:portion(l.qty,used)}
+  // Reprendre les quantités préparées, jamais les sommes encaissées. Les identifiants
+  // et les montants d’origine doivent concorder avant d’afficher un solde chiffré.
+  function balance(o,contract,sent){
+    const previous=sent.flatMap(i=>i.lines)
+    const projected=O.calibrations?.supplement?.(o,contract,previous)
+    const lines=billable(o)
+    if(projected)lines.push(projected)
+    const index=new Map(lines.map(l=>[l.id,l]))
+    const used=new Map()
+    let mismatch=index.size!==lines.length||sent.some(i=>i.clientId&&i.clientId!==o.clientId)
+    for(const p of previous){
+      const line=index.get(p.id)
+      if(!line||line.projected&&p.ref!==line.ref||
+        ['ref','visitId','unit','price'].some(k=>p[k]!=null&&p[k]!==line[k])){
+        mismatch=true
+        continue
+      }
+      const prior=used.get(p.id)||{qty:0,amount:0}
+      prior.qty+=milli(p.qty)
+      prior.amount+=p.amount
+      used.set(p.id,prior)
+    }
+    const rows=lines.map(l=>{
+      const prior=used.get(l.id),qty=(prior?.qty||0)/1000
+      if(prior&&(!Number.isFinite(l.price)||prior.amount!==cents(l.price,qty)))mismatch=true
+      return {...l,used:qty,left:portion(l.qty,qty)}
     })
+    return {rows,mismatch,projected:!!projected}
   }
+  const dollars=n=>due(n)
+  const stat=(label,value)=>split('<span>'+e(label)+'</span>','<strong class="amount">'+value+'</strong>')
+  function review(o){
+    const sent=invoices(o), contract=O.calibrations?.settlement(o)
+    const {rows,mismatch,projected}=balance(o,contract,sent)
+    const unpriced=rows.filter(l=>l.left>0&&!combo(o,l))
+    const excessive=rows.some(l=>l.left<0)
+    const supplements=rows.filter(l=>l.ref==='CDQ-CAL-EXTRA')
+    const flat=rows.filter(l=>l.ref==='CDQ-CAL-FLAT')
+    const incomplete=contract&&!contract.blocked&&(flat.length!==1||flat[0].qty!==1||
+      supplements.length!==(contract.extras?1:0)||supplements.some(l=>
+        l.qty!==contract.extras||l.price!==contract.unit||l.visitId!==flat[0].visitId||l.unit!=='chaque'))
+    const uncertain=mismatch||excessive||unpriced.length||contract?.blocked||incomplete
+    const centsOpen=o.noBill?0:uncertain?null:rows.filter(l=>l.left>0).reduce((n,l)=>n+amount(l,l.left,l.used),0)
+    const po=O.siteInstructions?.(O.client(o.clientId))?.poRequired
+    const pending=O.remote()?.dirty||O.remote()?.pending
+    const poList=[o.po,...visits(o).map(v=>v.work?.po),
+      ...arr('reports').filter(r=>r.orderId===o.id&&r.status==='signed').flatMap(r=>(r.snapshot?.days||[]).map(d=>d.po))]
+    const numbers=[...new Set(poList.map(v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean))]
+    const missingParts=arr('partRequests').filter(r=>r.orderId===o.id&&!r.identification)
+    const confirmedParts=arr('partRequests').filter(r=>r.orderId===o.id&&r.identification&&
+      !rows.some(l=>l.partRequestId===r.id))
+    const concerns=[missingParts.length?missingParts.length+' pièce(s) à identifier avant facturation':'',
+      confirmedParts.length?confirmedParts.length+' pièce(s) identifiée(s) à rapprocher avec un tarif validé':'',
+      po===true&&!numbers.length?'PO obligatoire à confirmer':'',
+      po==null&&!numbers.length&&!o.noBill&&o.status!=='closed'?'Exigence de PO à confirmer pour ce site':'',
+      numbers.length>1?'Plusieurs PO sur le même bon. Confirmer la commande.':'',
+      mismatch?'Préparation antérieure à rapprocher avec les lignes du bon':'',
+      incomplete?'Supplément à rapprocher avec le décompte final':'',
+      contract?.blocked?'Décompte, forfait ou tarif des suppléments à vérifier':'',
+      unpriced.length?unpriced.length+' ligne(s) à chiffrer':'',
+      excessive?'Quantité déjà préparée trop élevée':'',
+      !rows.length?'Aucune ligne de facture':'',
+      pending?'Synchronisation en attente':''].filter(Boolean)
+    const prepared=sent.reduce((n,i)=>n+i.cents,0),received=sent.reduce((n,i)=>n+i.received,0)
+    return {rows,projected,centsOpen,concerns,contract,numbers,po,prepared,received,unpaid:prepared-received}
+  }
+  const remaining=n=>n===null?'À vérifier':dollars(n)
+  function reviewBox(o,r){
+    if(!office())return ''
+    const c=r.contract
+    return box(h('Contrôle du bon')+
+      stat('Commande (PO)',e(r.numbers.join(' · ')||(r.po===false?'Facultative':'À vérifier')))+
+      (c?sub(c.count+' balance(s) · '+(c.included??'—')+' comprise(s) · '+(c.extras??'—')+' en supplément')+
+        (!c.blocked?sub((c.extras?c.extras+' × '+money(c.unit)+' = '+money(c.delta):'Aucun supplément')+
+          ' · Forfait ajusté à '+money(c.total)):''):'')+
+      stat('Déjà préparé',e(dollars(r.prepared)))+stat('Reste à préparer',e(remaining(r.centsOpen)))+
+      stat('Règlements consignés',e(dollars(r.received)))+stat('Préparations non réglées',e(dollars(r.unpaid)))+
+      r.concerns.map(warn).join(''))
+  }
+  O.toBill=()=>{
+    if(!office())return ''
+    const dueRows=orders().filter(o=>['review','approved','closed'].includes(o.status)&&!o.noBill)
+      .map(o=>({o,...review(o)})).filter(r=>r.centsOpen||r.concerns.length||r.unpaid)
+    return box(split(h('Travaux et soldes'),link('Finances','finances',{},'small','invoices'))+
+      (dueRows.map(({o,centsOpen,unpaid,concerns,projected})=>{
+        const vs=visits(o),last=vs.at(-1), delay=last?Math.max(0,Math.round((Date.parse(today())-Date.parse(last.date))/86400000)):null
+        const names=(last?.userIds||[]).map(id=>byId('users',id)?.name).filter(Boolean).join(', ')
+        return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(o.number+' · '+remaining(centsOpen),'invoices',{order:o.id},'small','invoices'))+
+          sub([names,delay!==null?delay+' j':'',unpaid?'Préparé non réglé '+dollars(unpaid):''].filter(Boolean).join(' · '))+
+          sub(concerns.join(' · ')||(projected?'Estimation interne du supplément':centsOpen?'Vérifier et préparer la facture':'Vérifier le règlement'))+'</div>'
+      }).join('')||empty('Aucun solde sur les bons disponibles.')))
+  }
+  // Les factures d'essai, les paiements et les dépenses ont leurs propres dates.
+  // Aucun chiffre comptable n'est déduit d'un coût ou d'une taxe inconnus.
+  const isoDay=d=>d.toISOString().slice(0,10)
+  const calendar=(date,n=0,day=1)=>{
+    const [y,m]=date.split('-').map(Number)
+    const until=new Date(Date.UTC(y,m+n,0)).getUTCDate()
+    return isoDay(new Date(Date.UTC(y,m+n-1,Math.min(day,until))))
+  }
+  const validDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number(s.slice(0,4))>=1900&&Number(s.slice(0,4))<=9998&&
+    Number.isFinite(Date.parse(s+'T12:00:00Z'))&&isoDay(new Date(s+'T12:00:00Z'))===s
+  const shifted=(d,n)=>calendar(d,n,+d.slice(-2))
+  const delta=(a,b)=>{
+    if(a===null||b===null)return 'Écart indisponible'
+    const gap=a-b,sign=gap>0?'+':''
+    return sign+dollars(gap)+(b>0?' · '+sign+(100*gap/b).toFixed(1).replace('.',',')+' %':' · variation en % indisponible')
+  }
+  // Un paiement peut être postérieur à la préparation. Les anciens horodatages
+  // qui n'ont pas de date civile explicite suivent le même fuseau que le Bureau.
+  const localDay=new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'})
+  const paymentDay=x=>x.date||(validDay(x.at)?x.at:
+    /(?:Z|[+-]\d\d:\d\d)$/.test(x.at)&&Number.isFinite(Date.parse(x.at))?localDay.format(new Date(x.at)):'')
+  const monthIndex=d=>12*Number(d.slice(0,4))+Number(d.slice(5,7))-1
+  const monthEnd=d=>calendar(d,0,31)
+  const comparableEnd=(d,n)=>d===monthEnd(d)?calendar(d,n,31):shifted(d,n)
+  route('finances','Finances','invoices',p=>{
+    if(!office())return blocked()
+    const now=today(),end=validDay(p.end)?p.end:now,start=validDay(p.start)&&p.start<=end?p.start:calendar(end)
+    const fiscal=validDay(p.fiscal)&&p.fiscal<=end&&end<shifted(p.fiscal,12)?p.fiscal:''
+    const bills=arr('invoices')
+    const payments=bills.flatMap(i=>(i.payments||[]).map(x=>({...x,date:paymentDay(x),orderId:i.orderId,number:i.number})))
+    const approved=arr('expenses').filter(x=>x.status==='approved')
+    let omitted=0
+    const series=[
+      {name:'Préparations avant taxes',key:'cents',items:bills,color:'#0066df'},
+      {name:'Règlements consignés',key:'amount',items:payments,color:'#13806a'},
+      {name:'Dépenses approuvées',key:'cents',items:approved,color:'#bd5418'}
+    ]
+    for(const s of series){
+      s.items=s.items.filter(x=>{
+        if(validDay(x.date)&&Number.isSafeInteger(x[s.key])&&x[s.key]>=0)return true
+        omitted++
+        return false
+      })
+    }
+    const sum=(list,key)=>{
+      const n=list.reduce((total,x)=>total+x[key],0)
+      return Number.isSafeInteger(n)?n:null
+    }
+    const show=n=>n===null?'Montant hors limites':dollars(n)
+    const range=(from,to)=>series.map(s=>{
+      const items=s.items.filter(x=>x.date>=from&&x.date<=to)
+      return {items,amount:sum(items,s.key)}
+    })
+    const current=range(start,end)
+    const [rows,paid,direct]=current.map(c=>c.items)
+    const sourceLink=(x,i)=>{
+      const label=[x.date,i===2?x.vendor:x.number,i===1?x.reference:'',dollars(x[series[i].key])].filter(Boolean).join(' · ')
+      return i===2?link(label,'expenses',{id:x.id},'small','list'):
+        link(label,'invoices',{order:x.orderId},'small','list')
+    }
+    const labels=arr('clients').map(c=>{
+      const bills=rows.filter(i=>i.clientId===c.id),jobs=new Set(arr('orders').filter(o=>o.clientId===c.id).map(o=>o.id))
+      const charges=direct.filter(x=>jobs.has(x.orderId))
+      if(!bills.length&&!charges.length)return ''
+      return box(h([c.name,c.site].filter(Boolean).join(' · '))+stat('Préparations',e(show(sum(bills,'cents'))))+
+        stat('Dépenses attribuées',e(show(sum(charges,'cents'))))+
+        bills.map(i=>sourceLink(i,0)).join('')+charges.map(x=>sourceLink(x,2)).join(''))
+    })
+    // Les cellules restent lisibles au clavier sans graphique. Chaque total ouvre
+    // uniquement les pièces de sa série, sur l'intervalle de dates affiché.
+    const cell=(entry,i,peak=0)=>{
+      const n=entry.amount
+      const bar=peak&&n!==null?'<progress aria-hidden="true" style="display:block;width:100%;height:.65rem;accent-color:'+
+        series[i].color+'" value="'+n+'" max="'+peak+'"></progress>':''
+      const amount='<strong style="white-space:nowrap">'+e(show(n))+'</strong>'
+      return (entry.items.length?'<details><summary style="cursor:pointer;padding:.35rem 0">'+amount+'</summary>'+
+        '<div class="stack">'+entry.items.map(x=>sourceLink(x,i)).join('')+'</div></details>':
+        amount+sub('Aucune écriture'))+bar
+    }
+    const pad=' style="padding:.65rem;text-align:left;vertical-align:top;border-bottom:1px solid currentColor"'
+    const table=(title,body)=>'<div role="region" tabindex="0" aria-label="'+e(title)+'" style="overflow-x:auto;max-width:100%">'+
+      '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums">'+
+      '<caption style="text-align:left;font-weight:bold">'+e(title)+'</caption><thead><tr><th scope="col"'+pad+'>Période</th>'+
+      series.map(s=>'<th scope="col"'+pad+'>'+e(s.name)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
+    const line=(name,from,to,data,ref=null,peak=0)=>{
+      const dates=from+' au '+to
+      return '<tr><th scope="row"'+pad+'>'+name+sub(dates)+'</th>'+
+        data.map((entry,i)=>'<td'+pad+'>'+cell(entry,i,peak)+(ref?sub('Écart '+delta(ref[i].amount,entry.amount)):'')+'</td>').join('')+'</tr>'
+    }
+    const compare=(title,from,to,ref)=>line(title,from,to,range(from,to),ref)
+    const single=monthIndex(start)===monthIndex(end)
+    const lastStart=shifted(start,-1)
+    const prev=single&&start.slice(-2)===lastStart.slice(-2)
+    const comparisons=line('Sélection',start,end,current)+
+      (prev?compare('Mois précédent à date comparable',lastStart,comparableEnd(end,-1),current):'')+
+      compare('Même période un an plus tôt',shifted(start,-12),comparableEnd(end,-12),current)
+    const year=fiscal?range(fiscal,end):null
+    const annual=year?line('Cumul de l’exercice',fiscal,end,year)+
+      compare('Cumul antérieur comparable',shifted(fiscal,-12),comparableEnd(end,-12),year):''
+    // Une page de douze mois, même sans écriture. Les totaux couvrent toujours
+    // la sélection entière. Les filtres restent dans l’adresse de la page.
+    const count=monthIndex(end)-monthIndex(start)+1
+    const pages=Math.ceil(count/12)
+    const page=/^\d+$/.test(p.page)&&Number(p.page)>=1&&Number(p.page)<=pages?Number(p.page):pages
+    const months=[]
+    for(let j=(page-1)*12;j<Math.min(page*12,count);j++){
+      const first=calendar(start,j),last=monthEnd(first)
+      const from=first<start?start:first,to=last>end?end:last
+      const partial=from!==first||to!==last||to>=now
+      const params={start:from,end:to,...(fiscal&&fiscal<=to?{fiscal}:{})}
+      const name=(single?e(first.slice(0,7)):link(first.slice(0,7),'finances',params,'small'))+
+        (partial?sub('Mois incomplet'):'')
+      months.push({name,from,to,data:range(from,to)})
+    }
+    const peak=Math.max(1,...months.flatMap(m=>m.data.map(c=>c.amount??0)))
+    const nav=(label,n)=>link(label,'finances',{start,end,fiscal,page:n},'small')
+    const paging=pages===1?'':row((page>1?nav('Mois précédents',page-1):'')+
+      badge('Page '+page+' / '+pages)+(page<pages?nav('Mois suivants',page+1):''))
+    const sync=O.remote?.()
+    return wrap(row(link('Opérations','ops',{},'small','back')+link('Facturation','invoices',{},'small','invoices'))+
+      box(h('Suivi interne en CAD')+sub('Les préparations ne sont pas des ventes comptabilisées. Les règlements d’essai suivent leur date d’encaissement consignée. Une dépense approuvée ne confirme pas un décaissement.')+
+      sub('Les coûts, revenus comptabilisés et soldes bancaires sont incomplets. Aucun bénéfice ni taux de marge n’est calculé.')+
+      grid(input('from','Début',start,'type="date"')+input('until','Fin',end,'type="date"'))+
+      input('fiscal','Début réel de l’exercice, si connu',fiscal,'type="date"')+
+      row(button('Mois','period',{kind:'month'},'small')+button('Trimestre civil','period',{kind:'quarter'},'small')+
+       button('Exercice à date','period',{kind:'year'},'small')+button('Actualiser','period',{},'small','refresh'))+
+      (end>=now?warn('Période en cours ou incomplète.'):'')+
+      (sync?.pending||sync?.dirty?warn('Synchronisation en attente. Les montants peuvent changer.'):'')+
+      (omitted?warn(omitted+' écriture(s) exclue(s) des calculs. Vérifier les dates et les montants.'):'')+
+      sub('Calcul limité aux écritures disponibles sur cet appareil. Ouvrez un montant pour accéder aux écritures.'))+
+      box(h('Comparaisons')+sub('L’écart compare la sélection ou le cumul à la période antérieure affichée. Le pourcentage utilise cette période comme base.')+
+        (single&&!prev?sub('La date de début n’existe pas dans le mois précédent.'):'')+
+        table('Comparaisons en CAD',comparisons+annual))+
+      box(h('Suivi mensuel')+sub('Les barres utilisent la même échelle sur cette page. Les mois sans écriture restent visibles.'+
+        (single?'':' Sélectionnez un mois pour le comparer aux périodes précédentes.'))+
+        paging+table('Montants mensuels en CAD',months.map(m=>line(m.name,m.from,m.to,m.data,null,peak)).join('')))+
+      box(h('Règlements et frais généraux')+
+        (paid.map(x=>sourceLink(x,1)).join('')+direct.filter(x=>!x.orderId).map(x=>sourceLink(x,2)).join('')||
+        empty('Aucun mouvement de ce type.')))+
+      grid(labels.join('')||empty('Aucune préparation ni dépense attribuée pour cette période.')))
+  })
+  act('period',el=>{
+    const end=value('until'),fiscal=value('fiscal'),kind=el.dataset.kind
+    check(office()&&validDay(end)&&(!fiscal||validDay(fiscal)&&fiscal<=end&&end<shifted(fiscal,12)),'Vérifie la fin de période et le début de l’exercice.')
+    const start=kind==='month'?calendar(end):kind==='quarter'?calendar(end,-((Number(end.slice(5,7))-1)%3)):
+      kind==='year'?fiscal:value('from')
+    check(validDay(start)&&start<=end,kind==='year'?'Précise la date d’ouverture de l’exercice.':'Sélectionne une période valide.')
+    go('finances',{start,end,fiscal})
+  })
   function breakdown(o,v) {
     const t=O.totals(o.id,v.id)
     const rows=sourceRows(o,v)
-    const sum=g=>rows.filter(l=>l.ref!=='CDQ-CAL-FLAT' && grouping(refItem(l.ref))===g).reduce((n,l)=>n+milli(l.qty),0)/1000
+    const sum=g=>rows.filter(l=>!['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref) && grouping(refItem(l.ref))===g).reduce((n,l)=>n+milli(l.qty),0)/1000
     const actual={travail:+((t.minutes-t.travel-(t.internal||0))/60).toFixed(3),route:+(t.travel/60).toFixed(3),km:t.km}
     return ['travail','route','km'].map(g=>({group:g,qty:actual[g],taken:sum(g),left:portion(actual[g],sum(g)),
       covered:o.kind==='calibration' || (g!=='travail'&&sum('forfait')>0),unit:g==='km'?'km':'h',label:{travail:'Sur place',route:'Route',km:'Véhicules'}[g]}))
@@ -2933,7 +3586,7 @@ globalThis.CDQPrices = Object.freeze([]);
   })
   act('catDelExtra',async el=>{
     const {o}=ctx(param()),l=byId('billingLines',el.dataset.id)
-    check(canPrepare(o)&&l&&l.ref!=='CDQ-CAL-FLAT'&&l.orderId===o.id&&!invoices(o).length,'La préparation est verrouillée.')
+    check(canPrepare(o)&&l&&!['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref)&&l.orderId===o.id&&!invoices(o).length,'La préparation est verrouillée.')
     db().billingLines.splice(db().billingLines.indexOf(l),1)
     await save('Retrait du complément · '+o.number)
     O.redraw()
@@ -2978,11 +3631,12 @@ globalThis.CDQPrices = Object.freeze([]);
     await save('Fermeture sans facturation · '+o.number)
     O.redraw()
   })
-  function prepare(o) {
-    const rows=balance(o).filter(l=>l.left>0)
-    const now=canPrepare(o)
+  function prepare(o,r) {
+    const rows=r.rows.filter(l=>l.left>0)
+    if(o.noBill)return box(sub('Fermé sans facture · '+o.noBill.reason))
+    if(r.centsOpen===null&&(rows.length||invoices(o).length))return box(warn('Vérifie le décompte et les préparations avant de reprendre ce bon.'))
+    const now=canPrepare(o)&&!r.projected
     if (!rows.length) return box(empty(invoices(o).length?'Toutes les quantités ont été préparées.':'Aucune ligne à préparer.')+
-      (o.noBill?sub('Fermé sans facture · '+o.noBill.reason):'')+
       (now&&!invoices(o).length?input('closing','Motif de la fermeture sans facturation','','maxlength="180"')+
         button('Fermer sans facturer','catClose',{},'small','protect'):''))
     if (now) O.after(()=>{
@@ -2996,9 +3650,10 @@ globalThis.CDQPrices = Object.freeze([]);
     const list=rows.map(l=>{
       const qty=now?input('qty-'+l.id,'Quantité sur cette tranche',fmt(l.left),'inputmode="decimal"'):''
       const left='Reste '+fmt(l.left)+' '+l.unit+(l.used?' · Déjà préparé '+fmt(l.used):'')
-      return listLine(l,sub(left+' · '+fmtDate(l.date)+(l.ref==='CDQ-CAL-FLAT'?' · Forfait':l.extra?' · Complément':''))+
+      const balanceText=left+' · Reste à préparer '+dollars(amount(l,l.left,l.used))
+      return listLine(l,sub(balanceText+' · '+fmtDate(l.date)+(l.ref==='CDQ-CAL-FLAT'?' · Forfait':l.extra?' · Complément':''))+
         (l.adjustment?sub('Ajustement · '+l.adjustment.reason):!l.version?sub('Relevé non daté. Confirmer le prix en CAD.'):'')+qty+
-        (l.extra&&l.ref!=='CDQ-CAL-FLAT'&&now&&!invoices(o).length?button('Retirer le complément','catDelExtra',{id:l.id},'small danger','delete'):''))
+        (l.extra&&!['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref)&&now&&!invoices(o).length?button('Retirer le complément','catDelExtra',{id:l.id},'small danger','delete'):''))
     }).join('')
     return box(h('Quantités à préparer')+sub('Montants provisoires avant taxes, sous réserve de l’entente. Aucune facture émise ni transmise.')+
       (now?sub('Pour une tranche partielle, ajustez les quantités. Saisissez 0 pour reporter une ligne.'):'')+list+
@@ -3007,6 +3662,7 @@ globalThis.CDQPrices = Object.freeze([]);
         note('terms','Je confirme les tarifs en CAD à la date de chaque visite, les unités, les frais de transport et les lignes non facturées.')+
         note('partial','Le client a autorisé une préparation partielle si un solde demeure.')+
         button('Enregistrer la préparation','catInvoice',{},'primary','invoices'):
+        r.projected?sub('Estimation interne du supplément. Aucune ligne ajoutée au bon ni aux préparations.'):
         warn('Le bureau doit approuver le bon avant de préparer la facture.')))
   }
   function totalSelected(rows) {
@@ -3033,27 +3689,37 @@ globalThis.CDQPrices = Object.freeze([]);
         input('reference-'+i.id,'Référence unique du règlement','','maxlength="100"')+
         button('Consigner le règlement','catPayment',{id:i.id},'small','save')+'</div></details>':''))
   }
+  function preparationStatus(o){
+    if(o.noBill)return badge('Sans facture')
+    if(!['approved','review','closed'].includes(o.status))return badge('À vérifier')
+    const r=review(o)
+    if(r.centsOpen===null||r.concerns.length)return badge('À vérifier')
+    if(r.centsOpen>0)return badge((r.prepared?'Reste à préparer ':'À préparer ')+dollars(r.centsOpen),canPrepare(o)?'good':'')
+    if(r.unpaid)return badge('Préparé non réglé '+dollars(r.unpaid),'accent')
+    return badge(o.status==='closed'?'Soldé':'À vérifier')
+  }
   route('invoices','Facturation','invoices',p=>{
     if (!office()) return blocked()
     if (!p.order) {
       const os=orders().slice().sort((a,b)=>Number(canPrepare(b))-Number(canPrepare(a)))
       return wrap(box(h('Préparations internes')+sub('Les bons approuvés sont proposés en premier. Montants avant taxes, sans envoi.')+
         (os.map(o=>split(link(o.number+' · '+O.client(o.clientId).name,'invoices',{order:o.id},'small','invoices'),
-        badge(canPrepare(o)?'À préparer':o.status==='closed'?(o.noBill?'Sans facture':o.paid?'Soldé':'Préparé'):'À vérifier',canPrepare(o)?'good':''))).join('')||
+        preparationStatus(o))).join('')||
           empty('Aucun bon.'))))
     }
     const {o,c}=ctx(p)
     if(!o) return blocked()
-    const list=invoices(o)
+    const list=invoices(o),r=review(o)
     return wrap(split(h(o.number+' · '+c.name),visitLink(o))+
       row(link('Lignes du bon','lines',{order:o.id},'small','list')+link('Rapport','report',{order:o.id},'small','report')+
         link('Soumissions','quotes',{order:o.id},'small','opportunities'))+
-      grid('<div class="stack">'+actualPanel(o,c)+adjustments(o)+list.map(viewInvoice).join('')+'</div>'+prepare(o)))
+      grid('<div class="stack">'+reviewBox(o,r)+actualPanel(o,c)+adjustments(o)+list.map(viewInvoice).join('')+'</div>'+prepare(o,r)))
   })
   act('catInvoice',async()=>{
     const {o,c}=ctx(param())
     check(canPrepare(o),'Le dossier doit être approuvé.')
-    const rows=balance(o)
+    const {rows,projected,concerns}=review(o)
+    check(!projected&&!concerns.length,'Termine la vérification du bon et de sa commande avant la préparation.')
     check(rows.every(l=>combo(o,l)&&l.left>=0),'Un prix, une unité, une date ou une entente est à corriger.')
     const allVisits=visits(o), details=O.totals(o.id)
     check(allVisits.length && !details.missing && !details.estimates && allVisits.every(v=>O.signed(o.id,v.id)
@@ -3151,10 +3817,33 @@ globalThis.CDQPrices = Object.freeze([]);
   const dateOf = p => validDate(p.date) ? p.date : today();
   const buttonLink = (o, v) => link('Ouvrir le bon', 'order', {order:o.id, ...(v ? {visit:v.id} : {})}, 'primary', 'bon');
   const nameOf = o => client(o.clientId)?.name || 'Compagnie non trouvée';
-  const teamNames = v => v.userIds.map(u => getName(db().users, u)).join(', ');
+  // Noms proches : signaler les fiches à vérifier, sans fusion de comptes ni d'affectations.
+  const personKey = value => fold(value).replace(/[\s.'’‐‑–—-]/g,'');
+  function planningUsers(){
+    const seen=new Map(), names=new Map();
+    for(const u of db().users) {
+      if(seen.has(u.id)) continue;
+      seen.set(u.id,u);
+      const key=personKey(u.name);
+      if(!names.has(key)) names.set(key,[]);
+      names.get(key).push(u.id);
+    }
+    for(const ids of names.values()) ids.sort();
+    return [...seen.values()].map(u=>{
+      const ids=names.get(personKey(u.name));
+      if(ids.length===1) return u;
+      const suffix=[u.role==='bureau'?'Bureau':'Terrain','fiche '+(ids.indexOf(u.id)+1),!active(u)&&'inactive'];
+      return {...u,name:join([u.name,...suffix]),checkName:true};
+    });
+  }
+  const teamNames = v => {
+    const users=planningUsers();
+    return unique(v.userIds).map(u=>getName(users,u)).join(', ');
+  };
   const num = (o, v) => v.number || 'AP-' + o.number.replace(/^BT-/, '') + '-' + (assigned(o).findIndex(a => a.id === v.id) + 1);
   const done = v => v.userIds.length && v.userIds.every(u => O.visitDone(v.id, u));
-  const inUse = (o, v) => !!(v ? v.work || O.signed(o.id,v.id) : assigned(o).some(a => a.work)) || ['hours','trips','daySheets','lines','billingLines','reports','attachments','quotes','invoices']
+  const protectedVisit = v => v.work || v.calibrations?.length || v.delivery?.receipts?.length;
+  const inUse = (o, v) => !!(v ? protectedVisit(v) || O.signed(o.id,v.id) : assigned(o).some(a => protectedVisit(a)||a.delivery)) || ['hours','trips','daySheets','lines','billingLines','reports','attachments','quotes','invoices']
     .some(k => Array.isArray(db()[k]) && db()[k].some(i => i.orderId === o.id && (!v || i.visitId === v.id ||
       (!i.visitId && ['invoices','quotes','lines','billingLines'].includes(k)))));
   const movable = (o, v) => o.status === 'open' && !inUse(o, v) &&
@@ -3178,7 +3867,7 @@ globalThis.CDQPrices = Object.freeze([]);
     batch.forEach((candidate, i) => {
       const [start, end] = span(candidate);
       for (const v of db().visits.concat(batch.slice(0, i))) {
-        if (candidate.id && candidate.id === v.id) continue;
+        if (candidate.id && candidate.id === v.id || order(v.orderId)?.status==='cancelled') continue;
         if (Math.abs(+dateObj(candidate.date) - +dateObj(v.date)) > 86400000) continue;
         const [s,e] = span(v);
         if (s >= end || start >= e) continue;
@@ -3239,7 +3928,7 @@ globalThis.CDQPrices = Object.freeze([]);
       esc(o.number) + '</small></button>';
   }
   function calendar(p, days, visits) {
-    const techs = db().users.filter(u => (!p.user || u.id === p.user) && (active(u) || visits.some(v => v.userIds.includes(u.id))));
+    const techs = planningUsers().filter(u => (!p.user || u.id === p.user) && (active(u) || visits.some(v => v.userIds.includes(u.id))));
     const rows = techs.map(u => {
       let total = 0;
       const cells = days.map(d => {
@@ -3340,10 +4029,10 @@ globalThis.CDQPrices = Object.freeze([]);
     const isOffice = office(), date = dateOf(p), view = isOffice && ['day','work','week'].includes(p.view) ? p.view :
       (isOffice && !matchMedia('(max-width:850px)').matches ? 'work' : 'day');
     const params = {date,view,order:p.order || '',user:isOffice ? (byId(db().users,p.user)?.id || '') : who().id};
-    const visibleOrders = db().orders.filter(o => canSee(o.id));
+    const visibleOrders = db().orders.filter(o => o.status!=='cancelled' && canSee(o.id));
     if (params.order && !byId(visibleOrders,params.order)) return backTo('Bon introuvable ou inaccessible.');
     const days = daysFor(params), step = view === 'work' ? 5 : 7;
-    const visits = db().visits.filter(v => canSee(v.orderId) && (!params.user || v.userIds.includes(params.user)) &&
+    const visits = db().visits.filter(v => order(v.orderId)?.status!=='cancelled' && canSee(v.orderId) && (!params.user || v.userIds.includes(params.user)) &&
       (!params.order || v.orderId === params.order) && days.some(d => onDay(v,d)))
       .sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
     const jump = (target,label,klass) => '<button type="button" data-act="plDate" class="pl-' + klass + '" aria-label="' + label + '"' +
@@ -3357,11 +4046,11 @@ globalThis.CDQPrices = Object.freeze([]);
           link(label,'plan',{...params,view:id},view === id ? 'small primary':'small'))) : '')) +
       (params.order && order(params.order).status === 'open' ?
         link('Ajouter une visite','appointment',{order:params.order,date},'primary','add') :
-        link('Nouveau bon','newOrder',{date},'primary','add')) + '</div>' +
+        link('Nouveau bon','newOrder',{date},'primary','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
       '<div class="pl-week">' + jump(shift(date,-step),'Période précédente','prev') + '<b>' + title + '</b>' +
       jump(shift(date,step),'Période suivante','next') + '</div>' +
       '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([o.number,nameOf(o)])])],params.order) +
-      (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...db().users.map(u => [u.id,u.name])],params.user) : '') +
+      (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...planningUsers().map(u => [u.id,u.name])],params.user) : '') +
       input('date',view === 'work' ? 'Premier jour' : 'Date',date,'date') + '</div>' +
       (view === 'day' ? '<div class="pl-dates">' + flatten(days.map(d => {
         const n = visits.filter(v => onDay(v,d)).length;
@@ -3390,7 +4079,7 @@ globalThis.CDQPrices = Object.freeze([]);
       '<div class="pl-tip" id="plDuration" aria-live="polite"></div>' +
       (!v ? '<div id="plExtra" class="pl-block"></div>' +
         button('Autre journée au même horaire','plAddDate',{},'small','add') : '') +
-      (office() ? fieldset('user','Techniciens',db().users,names) : tip('Technicien affecté · ' + who().name)) +
+      (office() ? fieldset('user','Techniciens',planningUsers(),names) : tip('Technicien affecté · ' + who().name)) +
       fieldset('vehicle','Véhicules',db().vehicles,base?.vehicleIds || []) +
       input('note','Consignes de la visite',v?.note || sheet?.next || '','textarea') +
       '<div id="plAvailability" aria-live="polite"></div></div>';
@@ -3538,7 +4227,7 @@ globalThis.CDQPrices = Object.freeze([]);
 
   function canUnplan(o,v) {
     if (!o || !v || !office() || !canSee(o.id) || o.kind !== 'calibration' ||
-        o.id !== v.orderId || !movable(o,v) || v.startedAt || v.completedAt ||
+        o.id !== v.orderId || !movable(o,v) || v.delivery || v.preparations?.length || v.startedAt || v.completedAt ||
         v.done || v.signed || v.status && !['open','planned','scheduled'].includes(v.status)) return false;
     try {
       const [start,end] = span(v);
@@ -3578,6 +4267,7 @@ globalThis.CDQPrices = Object.freeze([]);
       ' L’équipe assignée recevra un avis après synchronisation.';
     const original = JSON.stringify(v);
     if (!await confirmAsk('Retirer ce rendez-vous de l’horaire ?',detail)) return;
+    if (!await O.checkCancellation(o)) return stale();
     if (!current() || JSON.stringify(v) !== original || form.querySelector('[data-team-edit],[data-dirty]')) return stale();
     const recipients = unique(v.userIds);
     if (instructions.length) o.description = [o.description,...instructions].filter(Boolean).join('\n\n');
@@ -3644,7 +4334,7 @@ globalThis.CDQPrices = Object.freeze([]);
   O.canEditOrder = editable;
   O.canMoveVisit = movable;
   O.needsPlan = o => o.status === 'open' && (!assigned(o).length || pendingSheets(o).length > 0);
-  const clientsByName = () => [...db().clients].sort(sortName);
+  const clientsByName = () => db().clients.map(O.effectiveContact).sort(sortName);
   const clientName = c => join([c.name,c.site]);
   const kinds = [['','Autre intervention'],['calibration','Étalonnage'],['service','Appel de service']];
   O.mandate = o => o.kind === 'calibration' ?
@@ -3664,7 +4354,7 @@ globalThis.CDQPrices = Object.freeze([]);
       (number ? '<a data-phone class="btn small" href="tel:' + number + '">' + O.icon('users') +
         'Appeler ' + esc(phone) + '</a>' : '') + '</div>';
   };
-  const validSource = source => source?.kind === 'calibration' && canSee(source.id);
+  const validSource = source => source?.kind === 'calibration' && source.status==='open' && canSee(source.id);
   route('newOrder','Bon de travail','bon',p => {
     const o = order(p.order);
     if (p.order && (!o || !canSee(o.id))) return backTo('Ce bon est inaccessible.','orders');
@@ -3675,7 +4365,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const linked = source || o?.sourceOrderId;
     const id = o?.clientId || source?.clientId || p.client || '';
     const previous = source && assigned(source).find(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)));
-    const picker = (linked || o) ? [[id,clientName(client(id))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
+    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
     bind('#plOrder',form => {
       const updateKind = () => {
         const count = form.elements.scaleCount;
@@ -3684,7 +4374,7 @@ globalThis.CDQPrices = Object.freeze([]);
       form.elements.kind.addEventListener('change',updateKind);
       updateKind();
       const update = () => {
-        const id = form.elements.client.value, company = client(id);
+        const id = form.elements.client.value, company = O.effectiveContact(client(id));
         form.querySelector('#plAddress').textContent = company ? join([company.address,company.contact,company.phone]) : '';
         const others = db().orders.filter(a => canSee(a.id) && a.clientId === id && a.id !== o?.id && a.status === 'open');
         form.querySelector('#plOthers').innerHTML = others.length ?
@@ -3701,6 +4391,7 @@ globalThis.CDQPrices = Object.freeze([]);
       });
     });
     return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : 'Nouveau bon de travail') + '</h2>' +
+      (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
         select('client','Compagnie et site',picker,id,'required') +
         '<p class="pl-tip" id="plAddress"></p><div class="pl-block" id="plOthers"></div>' +
@@ -3709,8 +4400,8 @@ globalThis.CDQPrices = Object.freeze([]);
       card(heading(2,'Travail demandé') +
         (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
         select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || '') +
-        input('scaleCount','Nombre de balances',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
-        input('title','Intervention',o?.title || (source ? 'Réparation' : ''),'text','required') +
+        input('scaleCount','Nombre de balances annoncées',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
+        input('title','Intervention',o?.title || (source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
         input('description','Détails',o?.description,'textarea') + select('priority','Priorité',options(['Normale','Urgente']),o?.priority || 'Normale')) +
       (o ? '' : card(heading(3,'Planification') +
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
@@ -3740,7 +4431,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const fields = {clientId:data.get('client'),title:data.get('title').trim(),description:data.get('description').trim(),
       priority:data.get('priority'),equipment:data.get('equipment').trim(),location:data.get('location')};
     if (old && old.clientId !== fields.clientId) return issue(form,'Le client du bon est verrouillé.');
-    const company = client(fields.clientId);
+    const company = O.effectiveContact(client(fields.clientId));
     if (!company || !fields.title) return issue(form,'Choisis une compagnie et décris l’intervention.');
     const kind = data.get('kind');
     if (!kinds.some(([value]) => value === kind)) return issue(form,'Type de bon invalide.');
@@ -3780,6 +4471,67 @@ globalThis.CDQPrices = Object.freeze([]);
     toast(o.number + (old ? ' modifié.' : ' créé.'));
   });
 
+  const siteLabels={site:'Établissement',address:'Adresse pour le GPS',contact:'Personne à joindre',phone:'Téléphone',email:'Courriel',
+    access:'Accès au site',safety:'Consignes de sécurité',hours:'Heures de réception',dock:'Porte de livraison',ppe:'Protection requise',sectors:'Secteurs'};
+  O.siteInstructions=c=>c&&(db().siteInstructions||[]).find(r=>r.id===c.id);
+  O.effectiveContact=c=>{
+    const info=O.siteInstructions(c);
+    if(!info)return c;
+    const out={...c};
+    for(const key of ['site','address','contact','phone','email'])if(info[key])out[key]=info[key];
+    return out;
+  };
+  function siteCard(c){
+    const info=O.siteInstructions(c)||{};
+    const details=['access','safety','hours','dock','ppe','sectors'].map(k=>detail(siteLabels[k],info[k])).join('')+
+      detail('Commande (PO)',info.poRequired===true?'Obligatoire':info.poRequired===false?'Facultative':'À confirmer');
+    return card('<h3>Consignes de l’établissement</h3><div class="pl-three">'+details+'</div>'+
+      (office()?'<details><summary>Modifier la fiche interne</summary><div id="plSite" class="stack">'+
+        Object.entries(siteLabels).map(([k,label])=>input(k,label,info[k]||'',k==='email'?'email':k==='phone'?'tel':'textarea',
+          'placeholder="'+esc(client(c.id)?.[k]||'')+'"')).join('')+
+        select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
+          info.poRequired===true?'yes':info.poRequired===false?'no':'')+
+        button('Enregistrer la fiche interne','plSiteSave',{client:c.id},'primary','save')+'</div></details>':''));
+  }
+  act('plSiteSave',async el=>{
+    const id=el.dataset.client, c=client(id),form=document.getElementById('plSite');
+    if(!office()||!c||!el.isConnected||!form||O.current().params.client!==id)return;
+    const info={id};
+    for(const key of Object.keys(siteLabels)){
+      const field=form.querySelector('[name="'+key+'"]');
+      if(!field.reportValidity())return;
+      const val=field.value.trim();
+      if(val)info[key]=val;
+    }
+    const po=form.querySelector('[name=poRequired]').value;
+    if(po)info.poRequired=po==='yes';
+    const rows=db().siteInstructions||=([]);
+    const i=rows.findIndex(x=>x.id===id);
+    if(i<0)rows.push(info);else rows[i]=info;
+    await save('Fiche interne · '+c.name);
+    O.redraw();
+  });
+  function serviceHistory(c,orders){
+    const jobs=new Set(orders.map(o=>o.id));
+    const visits=db().visits.filter(v=>jobs.has(v.orderId)).sort((a,b)=>b.date.localeCompare(a.date));
+    return card('<h3>Visites et balances</h3>'+ (visits.map(v=>{
+      const o=order(v.orderId);
+      const items=(v.calibrations||[]).map(x=>'<li>'+esc(join([x.scaleId,x.serial,x.conformity==='nonconforming'?'Non conforme':'Conforme']))+'</li>').join('');
+      const reports=db().reports.filter(r=>r.orderId===v.orderId&&r.visitIds.includes(v.id));
+      return '<div class="pl-line"><b>'+esc(join([O.fmtDate(v.date),o.number]))+'</b><div>'+
+        (items?'<ul>'+items+'</ul>':'')+soft(join([o.title,reports.length+' rapport(s) de service']))+'</div>'+buttonLink(o,v)+'</div>';
+    }).join('')||empty('Aucune visite accessible pour ce site.')));
+  }
+  act('plOpenCalibration',async el=>{
+    const c=client(el.dataset.client);
+    if(!c||O.current().params.client!==c.id||!el.isConnected||el.disabled)return;
+    el.disabled=true;
+    try{
+      const result=await parent.CDQOneQualification?.openCompany(window,el.dataset.portal==='yes');
+      if(result!=='ok')toast(result==='other'?'Ferme le dossier déjà ouvert dans Étalonnage.':
+        result==='pending'?'Actualise la synchronisation avant de rouvrir la fiche.':'Vérifie le compte, la connexion et les tâches en cours.','error');
+    }finally{el.disabled=false}
+  });
   function clientOrders(id) {
     return db().orders.filter(o => o.clientId === id && canSee(o.id));
   }
@@ -3804,15 +4556,15 @@ globalThis.CDQPrices = Object.freeze([]);
       input('filter','Nom, site, contact ou adresse','','search','placeholder="Rechercher une compagnie"') +
       card('<div>' + flatten(companies.map(c => {
         const shortName = clientName(c);
-        return '<div class="pl-split pl-line"' + attr('company',fold([c.name,c.contact,c.address,c.site].join(' '))) + '>' +
+        return '<div class="pl-split pl-line"' + attr('company',fold([c.name,c.contact,c.address,c.site,c.phone,c.email].join(' '))) + '>' +
           '<div class="pl-entry"><b class="pl-title">' + esc(shortName) + '</b>' +
           soft(join([c.contact,c.address])) + '</div>' + group(link('Fiche','client',{client:c.id},'small','list') +
             link('Nouveau bon','newOrder',{client:c.id},'small','add')) + '</div>';
-      })) + '</div><p id="plMissing"' + (companies.length ? ' hidden' : '') + '>Aucune compagnie trouvée.</p>') + '</div>';
+      })) + '</div><p id="plMissing"' + (companies.length ? ' hidden' : '') + '>'+(companies.length?'Aucun résultat pour cette recherche.':'Aucune compagnie accessible avec ce profil.')+'</p>') + '</div>';
   });
   const detail = (label,value) => value ? '<div class="pl-entry">' + soft(label) + '<strong>' + esc(value) + '</strong></div>' : '';
   act('plAddress',async el => {
-    const text = client(el.dataset.client)?.address;
+    const text = O.effectiveContact(client(el.dataset.client))?.address;
     if (!text) return toast('L’adresse est absente.','error');
     try {
       await navigator.clipboard.writeText(text);
@@ -3826,12 +4578,15 @@ globalThis.CDQPrices = Object.freeze([]);
     }
   });
   route('client','Fiche client','folder',p => {
-    const c = client(p.client);
+    const c = O.effectiveContact(client(p.client));
     if (p.client && !c) return backTo('Compagnie introuvable.','clients');
     if (c) {
       const orders = clientOrders(c.id);
       return wrap('<div class="pl-split"><h2>' + esc(c.name) + '</h2>' +
         group(
+        button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
+        button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
+        link('Balance neuve','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
         link('Nouveau bon','newOrder',{client:c.id},'primary','add')) + '</div>' +
         card('<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
@@ -3841,6 +4596,7 @@ globalThis.CDQPrices = Object.freeze([]);
           (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
             '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
           (c.notes ? tip(c.notes) : '')) +
+        siteCard(c)+serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
           '<div class="pl-line pl-split"><span>' + esc(join([o.number,o.title])) + '</span>' + buttonLink(o) + '</div>')) ||
           empty('Aucun bon accessible pour cette compagnie.')) + '</div>') + link('Répertoire','clients',{},'ghost','team'));
@@ -3851,12 +4607,13 @@ globalThis.CDQPrices = Object.freeze([]);
   const teamList = type => type === 'vehicle' ? db().vehicles : db().users;
   const typeLabel = type => type === 'vehicle' ? 'Véhicule' : 'Membre';
   function roster(type, title) {
-    const entries = [...teamList(type)].sort((a,b) => Number(active(b))-Number(active(a)) || sortName(a,b));
+    const entries = (type==='user'?planningUsers():[...teamList(type)]).sort((a,b) => Number(active(b))-Number(active(a)) || sortName(a,b));
     return card('<div class="pl-split"><h3>' + title + '</h3>' + link('Ajouter','team',{type},'small primary','add') +
       '</div><div>' + (flatten(entries.map(item => {
         const own = item.id === who().id;
         return '<div class="pl-line pl-split"><div class="pl-entry"><b>' + esc(item.name) + '</b>' +
           soft(join([item.role === 'bureau' ? 'Bureau' : item.role ? 'Terrain' : '',active(item) ? 'Actif' : 'Inactif',own && 'Mon profil'])) +
+          (item.checkName ? soft('Nom similaire. Vérifie les affectations avant de modifier cette fiche.') : '') +
           '</div>' + group(link('Modifier','team',{type,id:item.id},'small','rename') + (own ? '' :
             button(active(item) ? 'Désactiver' : 'Réactiver','plToggle',{id:item.id,type},'small',active(item) ? 'close' : 'refresh'))) + '</div>';
       })) || empty('Aucun élément enregistré.')) + '</div>');
@@ -3899,7 +4656,10 @@ globalThis.CDQPrices = Object.freeze([]);
     const item = byId(list,p.id);
     const data = new FormData(form);
     const name = data.get('name').trim();
-    if (!name || list.some(i => i.id !== p.id && fold(i.name) === fold(name))) return issue(form,'Indique un nom distinct.');
+    const key=p.type==='user'?personKey:fold;
+    if (!key(name)) return issue(form,'Indique un nom.');
+    if ((!item || key(item.name)!==key(name)) && list.some(i=>i.id!==p.id && key(i.name)===key(name)))
+      return issue(form,'Une fiche porte déjà ce nom. Vérifie aussi les fiches inactives ou précise le nom.');
     const fields = {name};
     if (p.type === 'user') {
       fields.role = item?.id === who().id ? item.role : data.get('role');
@@ -3921,6 +4681,8 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!office() || !item || id === who().id) return;
     const key = type === 'vehicle' ? 'vehicleIds' : 'userIds';
     const next = !active(item);
+    if(next && type==='user' && teamList(type).some(u=>u.id!==id && active(u) && personKey(u.name)===personKey(item.name)))
+      return toast('Une fiche active porte déjà ce nom. Précise le nom avant de réactiver la fiche.','error');
     if (!next && db().visits.some(v => v[key].includes(id) && order(v.orderId)?.status === 'open' && !done(v)))
       return toast('Une visite non terminée utilise encore cette ressource. Vérifie la répartition.','error');
     if (!next && type === 'vehicle') {
@@ -3943,6 +4705,215 @@ globalThis.CDQPrices = Object.freeze([]);
     toast('Répertoire mis à jour.');
   });
 })();
+
+
+// Préparation du quart, bordereau de remise et annulation conservatrice.
+;(() => {
+  'use strict'
+  const O=window.One
+  const {order,visit,canSee,db,who,office,esc,link,button,act,confirmAsk,notify,save,toast,redraw}=O
+  const own=v=>office()||v.userIds.includes(who().id)
+  const contact=o=>O.effectiveContact?.(O.client(o.clientId))||O.client(o.clientId)
+  const allowed=(o,v)=>!!o&&!!v&&v.orderId===o.id&&canSee(o.id)&&own(v)&&
+    o.status==='open'&&!O.signed(o.id,v.id)
+  const dateTime=at=>new Date(at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'})
+  const warn=msg=>toast(msg,'error')
+  const taskLabels=[['weights','Poids étalons · types et quantités'],['tools','Outillage'],['parts','Pièces à charger'],
+    ['documents','Documents disponibles hors ligne'],['access','Accès, consignes et protection']]
+  const fields=[['sectors','Secteurs'],['access','Accès'],['safety','Sécurité'],['ppe','Protection'],
+    ['hours','Réception'],['dock','Livraison']]
+  const entry=(key,text)=>text?'<p><strong>'+esc(key)+'</strong> · '+esc(text)+'</p>':''
+  function site(o) {
+    const info=O.siteInstructions?.(O.client(o.clientId))||{}
+    return fields.map(([key,label])=>entry(label,info[key])).join('')+
+      (info.poRequired?'<strong class="warn">Bon de commande obligatoire</strong>':'')
+  }
+  const remaining=m=>m.items.map((line,n)=>line.qty-m.receipts.reduce((q,r)=>q+r.delivered[n],0))
+  function deliveryState(m){
+    if(!m)return ''
+    if(!m.receipts.length)return 'À livrer'
+    return !remaining(m).some(Boolean)?'Livrée':m.receipts.at(-1).delivered.some(Boolean)?'Partielle':'À reporter'
+  }
+  async function fingerprint(o,v){
+    const c=contact(o), info=O.siteInstructions?.(O.client(o.clientId))||{}
+    const key=[o.clientId,c.address,c.phone,c.contact,c.site,fields.map(([key])=>info[key]),info.poRequired,
+      o.title,o.description,o.equipment,o.scaleCount,v.date,v.start,v.end,v.userIds,v.vehicleIds,v.note,
+      v.delivery?.reference,v.delivery?.items,v.delivery?.receipts.length]
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(key)))
+    return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  function previous(o,v){
+    const prior=db().visits.filter(item=>item.id!==v.id&&canSee(item.orderId)&&
+      order(item.orderId).clientId===o.clientId && item.date+item.start<v.date+v.start &&
+      (item.work?.summary||item.work?.follow)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start))[0]
+    return prior?entry('Dernière intervention · '+O.fmtDate(prior.date),prior.work.summary)+entry('À reprendre',prior.work.follow):''
+  }
+  O.shiftPlan=list=>{
+    const appointments=list.filter(v=>order(v.orderId)?.status==='open'&&own(v))
+    if(!appointments.length)return ''
+    const actor=who().id
+    O.after(()=>{
+      document.querySelectorAll('[data-prep-visit]').forEach(async box=>{
+        const v=visit(box.dataset.prepVisit),o=order(v.orderId)
+        const prior=v.preparations?.find(r=>r.by===actor)
+        const hint=box.querySelector('[data-prep-state]')
+        try{
+          const key=await fingerprint(o,v)
+          if(!box.isConnected||who().id!==actor)return
+          const current=prior?.key===key
+          if(current)for(const x of box.querySelectorAll('input'))x.checked=prior.tasks.includes(x.value)
+          hint.textContent=current?prior.tasks.length+' / '+box.querySelectorAll('input').length+' vérifiés':
+            prior?'Affectation ou consignes modifiées. Revérifie le matériel.':'Préparation à confirmer'
+          hint.className=current?'good':'warn'
+          box.querySelector('fieldset').disabled=!allowed(o,v)
+        }catch{hint.textContent='Préparation indisponible.'}
+      })
+    })
+    return '<section class="card stack"><h2>Préparer ma journée</h2><small>Les fiches ci-dessous sont sur cet appareil. Vérifie les documents dans Étalonnage avant le départ.</small>'+
+      appointments.map(v=>{
+        const o=order(v.orderId), c=contact(o), m=v.delivery
+        const labels=taskLabels.filter(([key])=>key!=='weights'||o.kind==='calibration')
+        return '<details data-prep-visit="'+esc(v.id)+'"><summary><strong>'+esc(v.start+' · '+[c.name,c.site,deliveryState(m)].filter(Boolean).join(' · '))+
+          '</strong> <small data-prep-state></small></summary><div class="stack">'+
+          O.visitContact(c)+site(o)+entry('Travail',o.title)+entry('Équipement',o.equipment)+
+          entry('Consignes de la visite',v.note)+previous(o,v)+
+          (m?entry('Commande '+m.reference,m.items.map((p,i)=>remaining(m)[i]+' × '+p.name).join(', ')):'')+
+          button('Préparer les documents hors ligne','plDocuments',{visit:v.id},'small','folder')+
+          '<fieldset class="stack" disabled><legend>Chargement à confirmer</legend>'+
+          labels.map(([key,text])=>'<label><input type="checkbox" value="'+key+'">'+esc(text)+'</label>').join('')+
+          button('Conserver les vérifications','plPrepare',{visit:v.id},'small','save')+'</fieldset>'+
+          link(m?'Ouvrir la remise':'Ouvrir le bon','order',{order:o.id,visit:v.id},'small','bon')+'</div></details>'
+      }).join('')+'</section>'
+  }
+  act('plDocuments',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId)
+    if(!v||!o||!own(v)||!canSee(o.id)||o.status!=='open'||el.disabled||!el.isConnected)return
+    if(!navigator.onLine)return warn('Sans réseau, ouvre les copies déjà sur cet appareil dans Étalonnage.')
+    el.disabled=true
+    try{
+      const status=await parent.CDQOneQualification.openCompany(window,'documents',v.id)
+      if(status==='ok'||!el.isConnected)return
+      warn(status==='other'?'Ferme d’abord le dossier de l’autre client.':
+        status==='pending'?'Actualise la visite avant de choisir les fichiers.':
+        'Vérifie tes accès au dossier et les tâches en cours dans Étalonnage.')
+    }catch{warn('Préparation interrompue. Vérifie les fichiers dans Étalonnage.')}
+    finally{el.disabled=false}
+  })
+  act('plPrepare',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId), actor=who().id, box=el.closest('[data-prep-visit]')
+    if(!allowed(o,v)||!box?.isConnected)return warn('Rouvre la visite.')
+    const key=await fingerprint(o,v)
+    if(!box.isConnected||who().id!==actor||visit(v.id)!==v||order(o.id)!==o||!allowed(o,v))return warn('La visite a changé.')
+    const tasks=[...box.querySelectorAll('input:checked')].map(x=>x.value)
+    v.preparations=(v.preparations||[]).filter(a=>a.by!==actor).concat({by:actor,at:new Date().toISOString(),tasks,key})
+    await save('Préparation du quart · '+o.number)
+    redraw()
+    toast('Vérifications enregistrées sur cet appareil.')
+  })
+  O.deliveryState=deliveryState
+  O.deliveryPanel=(o,v)=>{
+    if(!v||!own(v)||v.orderId!==o.id)return ''
+    const m=v.delivery, can=allowed(o,v)
+    if(!m)return office()&&can?'<details class="card"><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
+      '<label class="field">Commande<input maxlength="120" name="reference"></label>'+
+      '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur"></textarea></label>'+
+      button('Affecter à cette visite','plManifest',{visit:v.id},'primary','save')+'</div></details>':''
+    const due=remaining(m), status=deliveryState(m)
+    const photos=db().attachments.filter(a=>a.visitId===v.id && a.type==='image/jpeg')
+    return '<section class="card stack"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
+      m.receipts.map(r=>'<small>'+esc([dateTime(r.at),r.recipient,
+        r.delivered.map((q,i)=>q+' × '+m.items[i].name).join(', '),r.reason,r.proof?'Photo au dossier':''].filter(Boolean).join(' · '))+'</small>').join('')+
+      (can&&due.some(Boolean)?'<div class="stack" data-remise>'+m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
+        '<div class="grid2">'+[['loaded','Chargées'],['delivered','Livrées']].map(([kind,label])=>
+          '<label class="field">'+label+'<input type="number" min="0" max="'+due[i]+'" step="1" name="'+kind+i+'" required inputmode="numeric"></label>').join('')+'</div></fieldset>').join('')+
+        '<label class="field">Destinataire<input name="recipient" maxlength="160"></label>'+
+        '<label class="field">Motif si incomplet<input name="reason" maxlength="500"></label>'+
+        '<label class="field">Photo de remise<select name="proof"><option value="">Aucune</option>'+
+        photos.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('')+'</select></label>'+
+        link('Ajouter une photo de remise','work',{order:o.id,visit:v.id},'small','photo')+
+        button('Confirmer la remise ou le report','plDeliver',{visit:v.id},'primary','save')+
+        '<small>Ce reçu décrit la remise. Les mouvements d’inventaire et la facturation restent distincts.</small></div>':
+        due.some(Boolean)?entry('Reste à livrer',m.items.map((p,i)=>due[i]+' × '+p.name).join(', ')):'')+'</section>'
+  }
+  act('plManifest',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId),box=el.closest('[data-manifest]')
+    if(!office()||!allowed(o,v)||!box||v.delivery)return warn('Visite inaccessible.')
+    const reference=box.querySelector('[name=reference]').value.trim()
+    const lines=box.querySelector('[name=items]').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+    const items=lines.map(s=>{
+      const hit=/^([1-9]\d{0,5})\s*[x×]\s*(.{1,160})$/iu.exec(s)
+      return hit&&{name:hit[2].trim(),qty:Number(hit[1])}
+    })
+    if(!reference||!items.length||items.length>100||items.some(x=>!x?.name)||
+      new Set(items.map(x=>x.name.toLocaleLowerCase('fr-CA'))).size!==items.length)
+      return warn('Inscris la commande et une quantité par article distinct, par exemple « 2 x Câble ».')
+    if(!await confirmAsk('Confirmer la livraison du '+O.fmtDate(v.date)+' ?',contact(o).name+' · '+reference+' · '+team(v)))return
+    if(!el.isConnected||!office()||visit(v.id)!==v||!allowed(o,v)||v.delivery)return warn('Rouvre la visite.')
+    v.delivery={reference,items,receipts:[]}
+    notify('Livraison prévue · '+o.number,'order',{order:o.id,visit:v.id},v.userIds)
+    await save('Livraison prévue · '+o.number)
+    redraw()
+  })
+  function team(v){return v.userIds.map(id=>db().users.find(u=>u.id===id)?.name).filter(Boolean).join(', ')}
+  act('plDeliver',async el=>{
+    const v=visit(el.dataset.visit),o=order(v?.orderId),box=el.closest('[data-remise]'),actor=who().id
+    if(!allowed(o,v)||!box||!v.delivery)return warn('Visite inaccessible.')
+    const m=v.delivery,due=remaining(m)
+    const read=k=>box.querySelector('[name='+k+']')?.value.trim()||''
+    if([...box.querySelectorAll('input[type=number]')].some(x=>!x.reportValidity()))return
+    const loaded=due.map((_,i)=>Number(read('loaded'+i))),delivered=due.map((_,i)=>Number(read('delivered'+i)))
+    if(delivered.some((q,i)=>q>loaded[i]||loaded[i]>due[i]))return warn('Vérifie le chargement et les quantités restantes.')
+    const recipient=read('recipient'),reason=read('reason'),proof=read('proof')
+    const left=due.map((q,i)=>q-delivered[i])
+    if(delivered.some(Boolean)&&!recipient)return warn('Indique le destinataire.')
+    if(left.some(Boolean)&&!reason)return warn('Précise le motif du report ou de la livraison partielle.')
+    const summary=m.items.map((p,i)=>delivered[i]+' × '+p.name+' · reste '+left[i]).join(', ')
+    if(!await confirmAsk('Confirmer cette remise ?',contact(o).name+' · '+summary))return
+    if(!el.isConnected||who().id!==actor||visit(v.id)!==v||!allowed(o,v)||v.delivery!==m)return warn('La visite a changé.')
+    m.receipts.push({id:O.uid('remise'),by:actor,at:new Date().toISOString(),recipient,reason,proof,loaded,delivered})
+    notify('Livraison · '+o.number+' · '+deliveryState(m)+' · '+summary,'order',{order:o.id,visit:v.id},[])
+    await save('Livraison · '+o.number+' · '+deliveryState(m))
+    redraw()
+  })
+  O.checkCancellation=async o=>{
+    if(!office()||!o||o.status!=='open'||!O.team.active||!navigator.onLine)return false
+    const state=O.remote()
+    if(!['synced','editing'].includes(O.team.status())||!state.scope||state.scope.actor!==who().id||
+       state.scope.role!=='bureau'||!state.base||state.dirty||state.pending||state.reload)return false
+    try{
+      const reply=await O.sync.exchange(state.scope,null,state.base)
+      const now=O.remote()
+      return reply.unchanged===true&&reply.rev===state.base&&now.base===state.base&&now.serial===state.serial&&
+        !now.dirty&&!now.pending&&!reply.deliveryAlertsUnavailable&&!reply.deliveryAlertsTruncated&&
+        Array.isArray(reply.deliveryAlerts)&&!reply.deliveryAlerts.some(a=>!a.orderId||a.orderId===o.id)&&
+        office()&&order(o.id)===o&&who().id===state.scope.actor
+    }catch{return false}
+  }
+  function cancellable(o){
+    return office()&&o?.status==='open'&&canSee(o.id)&&O.canEditOrder(o)&&
+      !db().visits.some(v=>v.orderId===o.id&&(v.delivery||v.calibrations?.length||v.preparations?.length||
+        v.startedAt||v.completedAt||v.done||v.signed))&&
+      !db().orders.some(r=>r.sourceOrderId===o.id)&&
+      !['expenses','feedback','stock','opportunities'].some(k=>(db()[k]||[]).some(r=>r.orderId===o.id))
+  }
+  O.cancelPanel=o=>cancellable(o)?'<details class="card"><summary>Annuler le bon</summary><div class="stack">'+
+    '<label class="field">Motif d’annulation<input maxlength="300" id="pl-cancel-reason"></label>'+
+    button('Annuler ce bon','plCancel',{order:o.id},'danger','cancel')+'</div></details>':''
+  act('plCancel',async el=>{
+    const o=order(el.dataset.order), reason=document.getElementById('pl-cancel-reason')?.value.trim()
+    if(!cancellable(o)||!reason)return warn('Vérifie le bon et indique le motif.')
+    if(!await confirmAsk('Annuler le bon '+o.number+' ?',contact(o).name+' · '+reason+'. Les visites seront retirées de l’horaire. Le bon et son historique seront conservés.'))return
+    if(!el.isConnected||!await O.checkCancellation(o)||!el.isConnected||!cancellable(o))
+      return warn('Vérifie la synchronisation de l’équipe avant d’annuler ce bon.')
+    const recipients=[...new Set(db().visits.filter(v=>v.orderId===o.id).flatMap(v=>v.userIds))]
+    o.status='cancelled'
+    o.cancellation={reason,at:new Date().toISOString(),by:who().id}
+    if(recipients.length)notify('Bon annulé · '+o.number,'order',{order:o.id},recipients)
+    await save('Bon annulé · '+o.number)
+    redraw()
+    toast('Annulation enregistrée. Vérifie la confirmation de l’équipe dans Sauvegardes.')
+  })
+})()
 
 ;
 /* CDQ One • Temps réel en minutes, calendrier du Québec. */
@@ -4502,7 +5473,7 @@ globalThis.CDQPrices = Object.freeze([]);
     (db().daySheets || []).filter(s => s.visitId === vid && s.work).map(s => s.work).join('\n');
 
   function fail(message) { toast(message,'error'); }
-  const dirty = () => document.querySelector('#rep-work form[data-dirty],#rep-sign[data-dirty]');
+  const dirty = () => document.querySelector('#rep-work form[data-dirty],#rep-sign[data-dirty],#rep-mail[data-dirty],[data-part-edit][data-dirty]');
   const guard = O.guard;
   O.guard = () => {
     if (guard?.() === false) return false;
@@ -4579,10 +5550,10 @@ globalThis.CDQPrices = Object.freeze([]);
       return '<div><div class="rep-file">' +
         (validFile(f) ? '<a download="' + esc(f.name) + '" href="' + esc(f.data) + '">' +
          (image ? '<img alt="Photo" src="' + esc(f.data) + '">' : icon('pdf',40)) + meta + icon('download',24) + '</a>' : meta) +
-        (editable ? '<button type="button" class="btn small" data-unfile="' + esc(f.id) + '" aria-label="Retirer ' + esc(f.name) + '">' + icon('delete',30) + '</button>' : '') +
-        '</div>' + (editable && !f.scaleId ? '<label class="rep-check"><input type="checkbox" data-include="' + esc(f.id) + '"' +
+        (editable && f.type==='image/jpeg' && !O.visit(f.visitId)?.delivery?.receipts.some(r=>r.proof===f.id) ? '<button type="button" class="btn small" data-unfile="' + esc(f.id) + '" aria-label="Retirer ' + esc(f.name) + '">' + icon('delete',30) + '</button>' : '') +
+        '</div>' + (editable && f.type==='image/jpeg' ? '<label class="rep-check"><input type="checkbox" data-include="' + esc(f.id) + '"' +
          (f.include?' checked':'') + '>Citer le fichier dans le rapport</label>' :
-          '<small>' + (f.include?'Cité dans le rapport':'Interne') + '</small>') + '</div>';
+          '<small>' + (f.type==='application/pdf'?'Document antérieur conservé':f.include?'Cité dans le rapport':'Interne') + '</small>') + '</div>';
     }).join('');
   }
 
@@ -4628,7 +5599,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const target = e.target.closest('[data-unfile]');
       if (!target || loading) return;
       const f = pending.find(f => f.id === target.dataset.unfile);
-      if (f && await confirmAsk('Retirer ce fichier de la visite ?',f.name)) {
+      if (f?.type==='image/jpeg' && !O.visit(vid)?.delivery?.receipts.some(r=>r.proof===f.id) && await confirmAsk('Retirer ce fichier de la visite ?',f.name)) {
         pending = pending.filter(item => item.id !== f.id); paintFiles(); changed();
       }
     });
@@ -4644,6 +5615,8 @@ globalThis.CDQPrices = Object.freeze([]);
         try {
           const otherFiles = db().attachments.filter(f => f.orderId !== oid || f.visitId !== vid);
           for (const item of incoming) {
+            if(!['image/png','image/jpeg','image/webp'].includes(item.type))
+              throw Error('Les rapports restent dans Étalonnage. Choisis une photo de l’intervention.');
             const f = await attachment(item,oid,vid);
             if (!form.isConnected) return;
             if (pending.some(old => old.data === f.data)) { fail('Ce fichier est déjà joint à cette visite.'); continue; }
@@ -4704,6 +5677,7 @@ globalThis.CDQPrices = Object.freeze([]);
     return `<div id="rep-work" class="rep-col">
       <div class="split"><div><h2>${esc(O.client(o.clientId)?.name || o.number)}</h2><div class="muted">${esc(o.number)} · ${esc(visitDate(v))}</div></div>
         <span class="badge" data-work-state>${editable ? 'En saisie' : 'Lecture seule'}</span></div>
+      ${O.partAction?.(o,v)||''}
       <form class="rep-col"><div class="rep-grid">
         <div class="card rep-col">
           <h3>Rapport au client</h3>
@@ -4718,7 +5692,7 @@ globalThis.CDQPrices = Object.freeze([]);
             <small>Les tâches et la note interne sont exclues du rapport.</small>
           </div>
           <div class="card rep-col"><h3>Photos et documents</h3>
-            ${editable?'<div class="rep-flex">'+upload('Caméra','accept="image/*" capture="environment"','photo')+upload('Importer','accept="image/jpeg,image/png,image/webp,application/pdf" multiple','folder')+'</div><small>Photos en copie réduite. PDF de 2 Mo ou moins. Seuls les noms cochés figurent sur le rapport.</small>':''}
+            ${editable?'<div class="rep-flex">'+upload('Caméra','accept="image/*" capture="environment"','photo')+upload('Importer','accept="image/jpeg,image/png,image/webp" multiple','folder')+'</div><small>Les photos sont réduites. Seuls les noms cochés figurent sur le rapport.</small>':''}
             <div class="rep-col" data-files>${fileRows(attached,editable)}</div>
           </div>
         </div>
@@ -4733,7 +5707,7 @@ globalThis.CDQPrices = Object.freeze([]);
   // N’emporter que les données destinées au client. Les notes du bureau, le
   // temps interne et les conditions commerciales restent hors de l’original.
   function snapshot(o, selected) {
-    const client = O.client(o.clientId);
+    const client = O.effectiveContact(O.client(o.clientId));
     const days = selected.map(v => {
       const w = v.work || {equipment:o.equipment || '',po:o.po || ''}, atVisit = row => row.orderId === o.id && row.visitId === v.id;
       const time = db().hours.filter(row => atVisit(row) && ['work','out','back'].includes(row.kind))
@@ -4747,7 +5721,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const items = db().lines.filter(atVisit).map(l => ({
         id:l.id, name:l.name, detail:l.detail, qty:l.qty, unit:l.unit, ugs:l.ugs, ref:l.ref
       }));
-      const docs = files(o.id,v.id).filter(f => f.include).map(f => ({id:f.id,name:f.name}));
+      const docs = files(o.id,v.id).filter(f => f.include && f.type==='image/jpeg').map(f => ({id:f.id,name:f.name}));
       return {
         id:v.id,date:v.date,start:v.start,end:v.end, equipment:w.equipment || '',po:w.po || '',
         problem:w.problem || '',summary:O.workSummary(v.id) || '',follow:w.follow || '',time,trips,items,docs
@@ -4919,6 +5893,9 @@ globalThis.CDQPrices = Object.freeze([]);
       else write(24,36,'Balance CDQ',13,true,white);
       write(166,29,'RAPPORT DE SERVICE',16,true,white);
       write(166,48,(r?.number || 'Brouillon')+'  ·  '+s.order,10,true,white);
+      // Plancher 30.33 · repère et téléphone dans le bleu des bandeaux nº 9.
+      ops.push('q 0 0.4 0.87451 rg 0.72 0 0 -0.72 411 779 cm 5 0 m 2.3 0 0 2.4 0 5 c 0 8 5 15 5 15 c 5 15 10 8 10 5 c 10 2.4 7.7 0 5 0 c h 5 3 m 6.1046 3 7 3.8954 7 5 c 7 6.1046 6.1046 7 5 7 c 3.8954 7 3 6.1046 3 5 c 3 3.8954 3.8954 3 5 3 c h f* Q');
+      ops.push('q 0 0.4 0.87451 rg 0.72 0 0 -0.72 411 753 cm 2 0 m 5 1 l 4 5 l 3 6 l 4.3333 8.6667 6 10.3333 8 11 c 9 9 l 13 11 l 12 14 l 10.6667 15.3333 8.3333 14.6667 5 12 c 0 8 -1 2 2 0 c h f* Q');
       write(427,22,'2365, rue Canadien',9,false,white);
       write(427,35,'Drummondville, QC J2C 7W1',9,false,white);
       write(427,48,'(819) 857-0555',10,true,white);
@@ -5239,6 +6216,112 @@ globalThis.CDQPrices = Object.freeze([]);
     return signatureForm(o.id,s);
   }
 
+  // Le bon de référence est l’instantané signé, jamais le résumé du mandat courant.
+  // Avant l’activation du partage, le brouillon n’est ni un envoi ni une demande
+  // d’envoi automatique. Il ne contient pas de lien, de pièce ou de clé privée.
+  const signedCopy = (oid,id) => viewable(oid) && reports(oid).find(r=>
+    r.id===id && r.status==='signed' && r.clientSig && r.techSig && (office()||r.userId===who().id));
+  const draftFor = r => (db().signedMail||[]).find(d=>d.reportId===r.id && d.by===who().id);
+  const mailRef = r => [r.snapshot.site||r.snapshot.client,fmtDate(r.snapshot.days[0].date)].join(' · ');
+  O.signedMailAction = r => r && signedCopy(r.orderId,r.id) ?
+    link(draftFor(r)?'Revoir le brouillon du bon signé':'Envoyer le bon signé','signedMail',
+      {order:r.orderId,id:r.id},'primary','send'):'';
+  route('signedMail','Bon signé par lien','send',p=>{
+    const r=signedCopy(p.order,p.id);
+    if(!r)return notFound();
+    const s=r.snapshot, o=O.order(r.orderId), draft=draftFor(r);
+    const c=O.effectiveContact(O.client(o.clientId)), cc=db().settings.team?.serviceCopyEmail||'';
+    const message=draft?.message||'Bonjour,\n\nMerci de votre confiance. Vous pouvez consulter le bon que vous avez signé pour notre visite du '+
+      fmtDate(s.days[0].date)+' à '+(s.site||s.client)+'. Votre page client regroupe les rapports publiés pour vos balances.';
+    const subject='Bon de travail signé nº '+s.order+' · '+mailRef(r);
+    O.after(()=>{
+      const box=document.getElementById('rep-mail');
+      if(!box)return;
+      const currentMessage=()=>{
+        box.querySelector('[data-rep-to]').textContent=box.querySelector('[name=recipient]').value.trim()||'Adresse à compléter'
+        box.querySelector('[data-rep-text]').textContent=box.querySelector('[name=message]').value.trim()
+      }
+      currentMessage()
+      box.addEventListener('input',()=>{
+        box.dataset.dirty='1';currentMessage();
+        box.querySelector('[data-rep-check]')?.replaceChildren();
+      });
+    });
+    return '<div class="stack"><div class="card stack" id="rep-mail">'+
+      '<strong>'+esc(subject)+'</strong><p>'+esc(s.client)+' · '+esc(r.number)+' · Signé par '+esc(r.name)+'</p>'+
+      '<label class="field">Destinataire<input type="email" name="recipient" maxlength="254" required value="'+esc(draft?.to||c.email||'')+'"></label>'+
+      '<p>CC · Samuel · '+esc(cc||'Adresse à configurer au Bureau')+'</p>'+
+      '<label class="field">Message au client<textarea name="message" rows="6" maxlength="2000" required>'+esc(message)+'</textarea></label>'+
+      '<details class="card"><summary>Aperçu du courriel et du bon signé</summary>'+
+      '<div class="stack"><p>À · <span data-rep-to></span><br>CC · '+esc(cc||'À configurer')+'</p>'+
+      '<strong>'+esc(subject)+'</strong><div style="white-space:pre-line;overflow-wrap:anywhere" data-rep-text></div>'+
+      '<details><summary>Consulter le bon signé</summary><div class="rep-preview">'+documentHtml(s,r)+'</div></details>'+
+      '<button class="btn" disabled>Accéder à ma page client</button>'+
+      '<small>La consultation externe du bon reste en attente. Aucune pièce jointe.</small>'+
+      '<p>Si vous avez des questions, vous pouvez répondre à ce courriel. Bonne journée !<br>'+esc(r.tech)+' · Balance Centre-du-Québec</p>'+
+      '</div></details>'+
+      '<p class="warn">Brouillon seulement. La remise par lien est en attente d’activation. Rien ne sera envoyé automatiquement.</p>'+
+      (draft&&O.team?.active&&O.sync.previewAllowed?.(O.remote().scope)?
+        button('Vérifier le bon et la page client','repMailCheck',{id:r.id},'','report')+
+        '<div role="status" data-rep-check></div>':'')+
+      button('Enregistrer le brouillon','repMailSave',{id:r.id},'primary','save')+
+      link('Revoir le bon signé','report',{order:r.orderId,id:r.id},'','report')+'</div></div>';
+  });
+  // Les données vérifiées restent en mémoire le temps de cet aperçu.
+  // Un changement de texte, de compte ou de révision invalide le résultat.
+  act('repMailCheck',async el=>{
+    const p=O.current().params,r=signedCopy(p.order,p.id),box=el.closest('#rep-mail');
+    const out=box?.querySelector('[data-rep-check]'),draft=r&&draftFor(r),m=O.remote();
+    if(!out||!draft||r.id!==el.dataset.id||!box.isConnected||el.disabled)return;
+    const {base,scope}=m,cc=db().settings.team?.serviceCopyEmail;
+    const valid=()=>{
+      const now=O.remote();
+      return box.isConnected&&!box.dataset.dirty&&O.team.active&&O.team.status()==='synced'&&
+        !now.dirty&&!now.reload&&!now.pending&&now.base===base&&now.scope?.actor===scope?.actor&&
+        now.scope?.space===scope?.space&&now.scope?.role===scope?.role&&O.sync.previewAllowed(scope)&&
+        signedCopy(p.order,p.id)===r&&draftFor(r)===draft&&cc===db().settings.team?.serviceCopyEmail&&
+        box.querySelector('[name=recipient]').value.trim()===draft.to&&
+        box.querySelector('[name=message]').value.trim()===draft.message;
+    };
+    if(!valid()||!navigator.onLine)return fail('Enregistre et synchronise le brouillon avant de le vérifier.');
+    el.disabled=true;
+    out.textContent='Vérification en cours…';
+    try{
+      const result=await O.sync.verifySigned(scope,base,r,draft,cc);
+      if(!valid()){out.replaceChildren();return}
+      const qr=document.createElement('img');
+      qr.alt='Code QR de la page client';qr.width=190;qr.height=190;qr.src=result.qr;
+      out.textContent=result.subject+' · Bon signé et page client vérifiés. '+result.published+' rapport'+(result.published===1?' publié vérifié.':'s publiés vérifiés.')+' Aucun envoi.';
+      out.append(document.createElement('br'),qr);
+      setTimeout(()=>{if(out.contains(qr))out.replaceChildren()},Math.min(60000,Math.max(0,O.sync.previewRemaining(scope))));
+    }catch{
+      if(box.isConnected&&!box.dataset.dirty)out.textContent='Vérification incomplète. Le brouillon est conservé. Aucun envoi.';
+    }finally{el.disabled=false}
+  });
+  act('repMailSave',async el=>{
+    const p=O.current().params, r=signedCopy(p.order,p.id), box=el.closest('#rep-mail');
+    if(!box||!el.isConnected||!r||r.id!==el.dataset.id)return fail('Rouvre le bon signé.');
+    const recipient=box.querySelector('[name=recipient]'), message=box.querySelector('[name=message]').value.trim();
+    const to=recipient.value.trim();
+    if(!recipient.reportValidity()||!/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(to)||!message)
+      return fail('Vérifie l’adresse et le message.');
+    if(to.toLowerCase()===db().settings.team?.serviceCopyEmail?.toLowerCase())
+      return fail('Samuel est déjà en copie. Indique l’adresse du client.');
+    const prior=draftFor(r), draft={id:prior?.id||uid('mail'),orderId:r.orderId,reportId:r.id,by:who().id,
+      at:new Date().toISOString(),to,message};
+    if(prior)Object.assign(prior,draft);
+    else (db().signedMail||=[]).push(draft);
+    await save('Brouillon du bon signé · '+r.number);
+    if(!box.isConnected||who().id!==draft.by)return;
+    if(recipient.value.trim()!==to||box.querySelector('[name=message]').value.trim()!==message){
+      box.dataset.dirty='1';
+      return toast('Première saisie enregistrée. Enregistre aussi tes dernières modifications.');
+    }
+    delete box.dataset.dirty;
+    go('report',{order:r.orderId,id:r.id});
+    toast('Brouillon enregistré. Aucun envoi.');
+  });
+
   route('report','Rapport de service','report',p => {
     const oid = p.order, o = O.order(oid);
     if (!viewable(oid)) return notFound();
@@ -5298,7 +6381,7 @@ globalThis.CDQPrices = Object.freeze([]);
         </div>
       </div>
       <div class="rep-col">
-        ${frozen ? supplement(frozen) : ''}
+        ${frozen ? O.signedMailAction(frozen)+supplement(frozen) : ''}
         ${editable ? progress(o,s) : ''}
         ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'primary','rename'):''}
         ${frozen && frozen.status !== 'signed' && !single && unresolved.length && o.status === 'open' ?
@@ -5425,11 +6508,113 @@ globalThis.CDQPrices = Object.freeze([]);
     const header=title(office()?'Dossiers de l’équipe':'Mon suivi',link(p.filter==='pending'?'Tout voir':'À traiter',type,p.filter==='pending'?{}:{filter:'pending'},'small','list'));
     const total=receipt && rows.length ? hint('Total de la sélection · '+esc(money(rows.reduce((sum,r)=>sum+r.cents,0)/100))) : '';
     const list=header+total+(rows.map(item=>detail(type,item,picked?.id===item.id)).join('')||card(hint('Aucune fiche dans cette sélection.')));
+    // Les fiches déjà transmises et celles retournées restent traitables.
+    if (receipt && !existing) return stack(hint('Pour un nouveau reçu, utilise la photo ou la lecture automatique dans Factures.')+list);
     const form=editCard(type,p,existing);
     return picked?cols(list,form):cols(form,list);
   }
   route('expenses','Reçus de dépenses','invoices',p=>records('expenses',p));
   route('feedback','Suggestions','note',p=>records('feedback',p));
+
+  // Demandes de pièces. Aucune donnée de cette file n’entre dans le document signé.
+  const partRows=()=>lists('partRequests').filter(r=>canSee(r.orderId)&&(office()||r.by===who().id))
+  const forVisit=(o,v)=>partRows().filter(r=>r.visitId===v.id&&r.orderId===o.id)
+  const mayAsk=(o,v)=>!!o&&!!v&&!office()&&o.status==='open'&&canSee(o.id)&&v.orderId===o.id&&
+    v.userIds.includes(who().id)&&!O.signed(o.id,v.id)
+  O.partAction=(o,v)=>{
+    if(!v||v.orderId!==o.id||!canSee(o.id))return ''
+    const rows=forVisit(o,v), left=rows.filter(r=>!r.identification).length
+    if(!rows.length&&!mayAsk(o,v))return ''
+    const text=left?'Pièces à identifier · '+left:rows.length?'Suivi des pièces · '+rows.length:'Pièce introuvable'
+    return link(text,'partRequests',{order:o.id,visit:v.id},'small','inventory')
+  }
+  const delivery=O.deliveryPanel, cancel=O.cancelPanel, movable=O.canMoveVisit, balances=O.toBill
+  if(delivery)O.deliveryPanel=(o,v)=>delivery(o,v)+O.partAction(o,v)
+  if(cancel)O.cancelPanel=o=>partRows().some(r=>r.orderId===o.id)?'':cancel(o)
+  if(movable)O.canMoveVisit=(o,v)=>!forVisit(o,v).length&&movable(o,v)
+  if(balances)O.toBill=()=>{
+    const n=office()?partRows().filter(r=>!r.identification).length:0
+    return (n?card(title('Pièces à identifier',link(n+' à traiter','partRequests',{},'small','inventory'))):'')+balances()
+  }
+  const partBack=(o,v)=>link('Retour au bon','order',{order:o.id,visit:v.id},'small','back')
+  const watchEditor=()=>after(()=>document.querySelectorAll('[data-part-edit]').forEach(form=>{
+    for(const type of ['input','change'])form.addEventListener(type,()=>{form.dataset.dirty='1'})
+  }))
+  function partDetail(r){
+    const o=O.order(r.orderId),v=O.visit(r.visitId),done=r.identification
+    if(!o||!v||v.orderId!==o.id)return ''
+    const data=done?hint('Référence confirmée · '+esc(done.reference)+' · '+esc(done.name)+' · '+esc(ofUser(done.by))):
+      office()?'<div data-part-edit class="stack">'+
+        input('Référence de la pièce','reference','','text','maxlength="100"')+
+        input('Désignation','partName','','text','maxlength="160"')+
+        button('Confirmer l’identification','partIdentify',{id:r.id},'small','save')+'</div>':
+        hint('En attente de la réponse du Bureau.')
+    return card(title(esc(o.number)+' · '+esc(O.client(o.clientId).name),'<span class="badge">'+(done?'Identifiée':'À traiter')+'</span>')+
+      hint(esc([fmtDate(v.date),v.start,ofUser(r.by)].join(' · ')))+
+      '<p><b>'+esc(r.qty)+' × '+esc(r.description||'Photo de la pièce')+'</b></p>'+
+      hint('Balance · '+esc(r.scale||'Non précisée'))+attachment(r.file)+data+partBack(o,v))
+  }
+  route('partRequests','Pièces à identifier','inventory',p=>{
+    const o=O.order(p.order),v=O.visit(p.visit)
+    if(p.order&&(!v||!o||v.orderId!==o.id||!canSee(o.id))||!p.order&&!office())
+      return card(hint('Visite inaccessible.'))
+    const rows=(o?forVisit(o,v):partRows()).slice().sort((a,b)=>
+      Number(b.id===p.id)-Number(a.id===p.id)||Number(!!a.identification)-Number(!!b.identification)||b.at.localeCompare(a.at))
+    const edit=mayAsk(o,v)
+    watchEditor()
+    const form=edit?card(title('Pièce introuvable')+hint(esc(o.number)+' · '+esc(O.client(o.clientId).name)+' · '+esc(fmtDate(v.date)))+
+      '<div class="stack" data-part-edit id="part-entry">'+area('Description ou photo de l’étiquette','description')+
+      '<label class="field">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
+      pair(input('Quantité','qty','1','number','required min="1" max="9999" step="1" inputmode="numeric"'),
+        input('Balance, si connue','scale','','text','maxlength="160" list="part-scales"'))+
+      '<datalist id="part-scales">'+(O.calibrations?.sheets(o)||[]).map(x=>'<option value="'+esc(x.scaleId)+'"></option>').join('')+'</datalist>'+
+      button('Demander l’identification au Bureau','partAsk',{order:o.id,visit:v.id},'primary','save')+'</div>'+partBack(o,v)):''
+    return stack(hint('Suivi interne. La signature du bon reste disponible. Le Bureau vérifie séparément le tarif, le stock et la facturation.')+
+      (O.remote()?.dirty||O.remote()?.pending?hint('En attente de synchronisation.'): '')+
+      (office()&&o?link('Toutes les demandes','partRequests',{},'small','list'):'')+
+      form+rows.map(partDetail).join('')+(!rows.length&&!edit?hint('Aucune demande accessible.'):''))
+  })
+  act('partAsk',async el=>{
+    const o=O.order(el.dataset.order),v=O.visit(el.dataset.visit),by=who().id,f=el.closest('#part-entry')
+    const current=()=>el.isConnected&&!!f&&O.order(o?.id)===o&&O.visit(v?.id)===v&&who().id===by&&mayAsk(o,v)
+    check(current(),'Rouvre le bon de ta visite.')
+    const description=val(f,'description'),scale=val(f,'scale'),qty=Number(val(f,'qty'))
+    const photo=f.querySelector('[name=photo]').files?.[0]
+    check(description||photo,'Décris la pièce ou ajoute une photo.')
+    check(Number.isInteger(qty)&&qty>0&&qty<=9999,'Vérifie la quantité.')
+    check(!photo||['image/png','image/jpeg','image/webp'].includes(photo.type),'Choisis une photo de l’étiquette.')
+    const file=photo?await O.readFile(photo,'',''):null
+    check(current(),'La visite a changé. Rouvre le bon.')
+    const record={id:uid('piece'),orderId:o.id,visitId:v.id,clientId:o.clientId,by,at:new Date().toISOString(),
+      description,scale,qty,...(file?{file}:{})}
+    check(!forVisit(o,v).some(r=>!r.identification&&r.qty===qty&&fold(r.description)===fold(description)&&
+      fold(r.scale)===fold(scale)&&r.file?.data===file?.data),'Cette pièce est déjà en attente pour cette visite.')
+    const rows=[...lists('partRequests'),record]
+    check(rows.filter(r=>r.by===by).reduce((n,r)=>n+(r.file?.size||0),0)<=3*1024*1024 &&
+      O.sync.localFits({...db(),partRequests:rows}),'Espace insuffisant pour la photo. Conserve plutôt une description.')
+    db().partRequests=rows
+    notify('Pièce à identifier · '+o.number,'partRequests',{order:o.id,visit:v.id,id:record.id},[])
+    await save('Pièce à identifier · '+o.number)
+    delete f.dataset.dirty
+    go('order',{order:o.id,visit:v.id})
+    O.toast('Demande enregistrée. Le Bureau sera avisé à la synchronisation.')
+  })
+  act('partIdentify',async el=>{
+    const r=partRows().find(x=>x.id===el.dataset.id),f=el.closest('[data-part-edit]'),by=who().id
+    const current=()=>office()&&f&&el.isConnected&&who().id===by&&r&&!r.identification&&partRows().includes(r)
+    check(current(),'Demande inaccessible ou déjà traitée.')
+    const reference=val(f,'reference'),name=val(f,'partName'),o=O.order(r.orderId)
+    check(reference&&name,'Indique la référence et la désignation sans prix.')
+    if(!await O.confirmAsk('Confirmer la pièce sans la facturer ?',o.number+' · '+r.qty+' × '+reference+' · '+name))return
+    check(current(),'La demande a changé.')
+    r.identification={by,at:new Date().toISOString(),reference,name}
+    notify('Pièce identifiée · '+o.number,'partRequests',{order:o.id,visit:r.visitId,id:r.id},[r.by])
+    await save('Pièce identifiée · '+o.number)
+    delete f.dataset.dirty
+    O.redraw()
+  })
+
+
   const collection=type=>check(type==='expenses'||type==='feedback','Section inconnue.');
   act('exSubmit',async el=>{
     const {id,type}=el.dataset;
@@ -5438,7 +6623,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const userId=who().id, orderId=get('order');
     const receipt=type==='expenses';
     const old=id?lists(type).find(r=>r.id===id && r.userId===userId && r.status==='returned'):null;
-    check(!id||old,'Le reçu a déjà été traité.');
+    check(receipt ? old : !id,receipt?'Ouvre un reçu à corriger ou utilise Factures.':'Suggestion invalide.');
     check(allowOrder(orderId),'Le bon associé est inaccessible.');
     const base={id:id||uid('ex'),userId,orderId,date:today(),created:new Date().toISOString(),status:'pending',response:'',file:null};
     if (receipt) {
@@ -5721,8 +6906,8 @@ globalThis.CDQPrices = Object.freeze([]);
   'use strict'
   const O = window.One
   const {db, office, who, esc, link, icon, button, act, save, redraw, toast} = O
-  const defaults = Object.freeze({notice:'', contact:'', weeklyReminder:0})
-  const values = () => db().settings.team || defaults
+  const defaults = Object.freeze({notice:'', contact:'', serviceCopyEmail:'', weeklyReminder:0})
+  const values = () => ({...defaults,...db().settings.team})
 
   function notice() {
     const {notice,contact} = values()
@@ -5744,7 +6929,7 @@ globalThis.CDQPrices = Object.freeze([]);
       ['Équipe et véhicules','team','users'], ['Répartition','plan','deadline'],
       ['Clients et ententes','clients','folder'], ['Approbations','approvals','history'],
       ['Catalogue et tarifs','catalog','price'], ['Nouvelle pièce ou service','newItem','add'],
-      ['Inventaire','inventory','inventory'], ['Dépenses','expenses','invoices'],
+      ['Inventaire','inventory','inventory'],
       ['Opportunités','opportunities','opportunities'], ['Soumissions','quotes','price'],
       ['Facturation','invoices','invoices'], ['Échéance','due','deadline']
     ]
@@ -5755,6 +6940,8 @@ globalThis.CDQPrices = Object.freeze([]);
           '<textarea id="team-notice" maxlength="400" rows="3" placeholder="Message pour tous les techniciens">'+esc(current.notice)+'</textarea></label>' +
         '<label class="field">Contact du bureau' +
           '<input id="team-contact" maxlength="100" placeholder="Nom et coordonnées" value="'+esc(current.contact)+'"></label>' +
+        '<label class="field">Copie des bons signés · Samuel' +
+          '<input id="team-receipt-copy" type="email" maxlength="254" placeholder="Courriel professionnel" value="'+esc(current.serviceCopyEmail)+'"></label>'+
         '<label class="field">Rappel dans Mes heures (heures par semaine)' +
           '<input id="team-reminder" type="number" min="0" max="40" step="1" inputmode="numeric" placeholder="Désactivé" ' +
             'aria-describedby="team-help" value="'+esc(current.weeklyReminder || '')+'"></label>' +
@@ -5770,6 +6957,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const read = (box,key='value') => ({
     notice:box.querySelector('#team-notice')[key].trim(),
     contact:box.querySelector('#team-contact')[key].trim(),
+    serviceCopyEmail:box.querySelector('#team-receipt-copy')[key].trim(),
     weeklyReminder:Number(box.querySelector('#team-reminder')[key])
   })
   const same = (a,b) => Object.keys(defaults).every(k=>a[k]===b[k])
@@ -5795,6 +6983,9 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!box.querySelector('#team-reminder').checkValidity() || !Number.isInteger(next.weeklyReminder) ||
         next.weeklyReminder<0 || next.weeklyReminder>40)
       return toast('Saisis un nombre entier de 1 à 40, ou laisse vide.','error')
+    if(!box.querySelector('#team-receipt-copy').reportValidity() ||
+       next.serviceCopyEmail&&!/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(next.serviceCopyEmail))
+      return toast('Vérifie le courriel professionnel de Samuel.','error')
     if (next.notice.length>400 || next.contact.length>100)
       return toast('Utilise au plus 400 caractères pour la consigne et 100 pour le contact.','error')
     if (same(next,values())) return toast('Les réglages sont déjà à jour.')
@@ -5807,38 +6998,98 @@ globalThis.CDQPrices = Object.freeze([]);
 })()
 
 ;
-// Les constats restent dans le bon. Le forfait, réservé au Bureau, ne
-// figure ni au catalogue commun ni dans le rapport soumis à la signature.
+// Le suivi se fait avec un reçu d’Étalonnage et le repère de la balance.
+// Les anciens PDF restent lisibles. Aucune copie ne passe dans un nouveau bon.
 ;(() => {
   'use strict'
   const O=window.One
-  const {db,esc,office,who,order,visit,act,save,redraw,confirmAsk,icon}=O
-  const sheets=o=>db().attachments.filter(a=>a.orderId===o.id && a.scaleId)
-  function missing(o){
-    if(o?.kind!=='calibration')return ''
-    const n=o.scaleCount-sheets(o).length
-    return n>0?'Joindre les rapports d’étalonnage · '+n+' en attente':''
-  }
-  const flat=o=>(db().billingLines||[]).find(l=>l.orderId===o.id && l.ref==='CDQ-CAL-FLAT')
+  const {db,esc,office,who,order,visit,act,save,redraw,confirmAsk,button,toast}=O
   const field=id=>document.getElementById('one-'+id)
-  const editable=o=>office()&&o.status!=='closed'&&!db().invoices.some(i=>i.orderId===o.id)
+  const flat=o=>(db().billingLines||[]).find(l=>l.orderId===o.id && l.ref==='CDQ-CAL-FLAT')
+  const editable=o=>office()&&!['closed','cancelled'].includes(o.status)&&!db().invoices.some(i=>i.orderId===o.id)
+  const status=r=>r.conformity==='nonconforming'?'Non conforme':r.conformity==='conforming'?'Conforme':'Historique'
+  function sheets(o){
+    const all=db().visits.filter(v=>v.orderId===o.id).flatMap(v=>(v.calibrations||[]).map(r=>({...r,visitId:v.id})))
+    const previous=db().attachments.filter(a=>a.orderId===o.id&&a.scaleId).map(a=>({scaleId:a.scaleId,visitId:a.visitId}))
+    return [...previous,...all]
+  }
+  function missing(o){
+    if(o?.kind!=='calibration'||o.status==='cancelled')return ''
+    const n=o.scaleCount-sheets(o).length
+    return n>0?'Balances à confirmer dans Étalonnage · '+n:''
+  }
+  function settlement(o){
+    if(!office()||o.kind!=='calibration')return null
+    const line=flat(o), receipts=sheets(o), count=receipts.length
+    const duplicate=['scaleId','reportId','serial'].some(k=>{
+      const ids=receipts.map(r=>r[k]).filter(Boolean)
+      return new Set(ids).size!==ids.length
+    })
+    const included=line?.included??null, unit=line?.extraPrice??null
+    const extras=included===null?null:Math.max(0,count-included)
+    const validRate=n=>Number.isFinite(n)&&n>=0&&n<=999999&&Math.abs(n*100-Math.round(n*100))<1e-7
+    const blocked=duplicate||!line||!validRate(line.price)||!line.price||!Number.isInteger(included)||included<0||
+      included>999999||(extras>0&&!validRate(unit))
+    const cents=blocked?null:extras?extras*Math.round(unit*100):0
+    return {count,included,extras,unit,blocked,delta:blocked?null:cents/100,
+      total:blocked?null:(Math.round(line.price*100)+cents)/100}
+  }
+  // Lecture seule. Une visite peut avoir été signée après la saisie du forfait.
+  // Le montant estimé ne crée aucune ligne dans le bon ou dans une préparation.
+  function supplement(o,t,previous){
+    if(!office()||o.kind!=='calibration'||o.noBill||!['review','approved','closed'].includes(o.status)||
+      !t||t.blocked||!t.extras||(db().billingLines||[]).some(l=>l.orderId===o.id&&l.ref==='CDQ-CAL-EXTRA'))return null
+    const line=flat(o)
+    if(!line)return null
+    const prior=previous.find(l=>l.ref==='CDQ-CAL-EXTRA')
+    return {id:prior?.id||'estimate-'+line.id,ref:'CDQ-CAL-EXTRA',orderId:o.id,clientId:o.clientId,
+      visitId:line.visitId,name:'Balances supplémentaires',detail:t.included+' comprises au forfait',
+      ugs:'CDQ-CAL-EXTRA',qty:t.extras,unit:'chaque',price:t.unit,date:line.date,version:'excess',
+      extra:true,projected:true}
+  }
+  // Préparation déclenchée seulement avec une tarification autorisée au Bureau.
+  // Une ligne déjà facturée ou un forfait déjà signé n'est jamais réécrit.
+  function refresh(o){
+    if(!editable(o)||o.kind!=='calibration')return
+    const line=flat(o), t=settlement(o), rows=db().billingLines||[]
+    const index=rows.findIndex(l=>l.orderId===o.id&&l.ref==='CDQ-CAL-EXTRA')
+    if(t.blocked||!t.extras||!['review','approved'].includes(o.status)){
+      if(index>=0)rows.splice(index,1)
+      return
+    }
+    const before=rows[index]
+    if(before && before.qty===t.extras && before.price===t.unit && before.visitId===line.visitId)return
+    const next={id:before?.id||O.uid('sup'),ref:'CDQ-CAL-EXTRA',orderId:o.id,clientId:o.clientId,
+      visitId:line.visitId,name:'Balances supplémentaires',detail:t.included+' comprises au forfait',
+      ugs:'CDQ-CAL-EXTRA',qty:t.extras,unit:'chaque',price:t.unit,date:line.date,version:'excess',
+      extra:true,at:new Date().toISOString(),by:who().id}
+    if(index<0)rows.push(next)
+    else rows[index]=next
+  }
   function panel(o,v){
     if(o.kind!=='calibration'||!v||v.orderId!==o.id)return ''
-    const rows=sheets(o)
-    const canAttach=o.status==='open'&&!O.signed(o.id,v.id)&&(office()||v.userIds.includes(who().id))
-    const canAdd=canAttach && rows.length<o.scaleCount
-    const line=office()&&flat(o)
+    const rows=sheets(o), count=rows.length
+    const canLink=o.status==='open'&&!O.signed(o.id,v.id)&&(office()||v.userIds.includes(who().id))
+    const line=office()&&flat(o), t=office()&&settlement(o)
     const rates=editable(o)
-    return '<div class="card stack" id="one-mandate" data-visit="'+esc(v.id)+'"><div class="split"><strong>Rapports d’étalonnage</strong><span class="badge">'+rows.length+' / '+o.scaleCount+'</span></div>'+
-      rows.map(f=>'<a class="btn small" data-scale="'+esc(f.scaleId)+'" data-act="fileOne" data-id="'+esc(f.id)+'" href="#">'+icon('pdf')+esc(f.scaleId)+' · PDF'+icon('download')+'</a>').join('')+
-      (canAdd?'<label class="field">Identifiant de la balance<input id="one-scale" maxlength="60" autocomplete="off"></label>'+
-        '<label class="field">Rapport rempli en PDF<input id="one-pdf" type="file" accept="application/pdf,.pdf" style="max-width:100%"></label>'+
-        '<button id="one-scale-save" type="button" data-act="scaleSave" class="btn primary">'+icon('add')+'Joindre le rapport</button>':'')+
-      (canAttach&&rows.some(f=>f.visitId===v.id)?'<small>Pour remplacer un PDF avant la signature, retire-le dans Intervention, puis joins la nouvelle version.</small>':'')+
-      (rates||line?'<div class="stack"><strong>Forfait du bureau · avant taxes</strong>'+
-        (rates?'<label class="field">Montant négocié en CAD<input id="one-flat" inputmode="decimal" value="'+(line?esc(line.price):'')+'"></label>'+
-          '<button id="one-flat-save" type="button" data-act="calFlat" class="btn">'+icon('save')+'Enregistrer le forfait</button>':esc(O.money(line.price)))+
-        '<small>Ce montant reste au bureau. La réparation se facture sur un autre bon.</small></div>':'')+'</div>'
+    const recap=rows.map(r=>'<li>'+esc(r.scaleId)+' · '+status(r)+' · '+esc(O.fmtDate(visit(r.visitId)?.date||v.date))+
+      (r.revision?' · rév. '+r.revision:'')+'</li>').join('')
+    const progress=count+' confirmée'+(count===1?'':'s')+' · '+o.scaleCount+' annoncée'+(o.scaleCount===1?'':'s')
+    return '<div class="card stack" id="one-mandate" data-visit="'+esc(v.id)+'"><div class="split"><strong>Balances du bon</strong><span class="badge">'+progress+'</span></div>'+
+      (recap?'<details><summary>Résultats par visite</summary><ul>'+recap+'</ul></details>':'')+
+      (canLink?'<small>Enregistre le rapport final dans Étalonnage, puis confirme la balance de cette visite. Le PDF reste dans CDQ Drive.</small>'+
+        button('Étalonnage du client','oneCompany',{},'','etal')+
+        button('Relever les résultats enregistrés','calReceipts',{},'primary','list')+
+        '<div id="one-receipts" class="stack" aria-live="polite"></div>':'')+
+      (rates||line?'<details><summary>Forfait du Bureau · avant taxes</summary><div class="stack">'+
+        (rates?'<label class="field">Montant négocié en CAD<input id="one-flat" inputmode="decimal" value="'+esc(line?.price??'')+'"></label>'+
+          '<label class="field">Balances incluses dans l’entente<input id="one-included" inputmode="numeric" value="'+esc(line?.included??'')+'"></label>'+
+          '<label class="field">Tarif par balance supplémentaire<input id="one-extra" inputmode="decimal" value="'+esc(line?.extraPrice??'')+'" placeholder="À confirmer"></label>'+
+          button('Enregistrer le forfait','calFlat',{},'','save'):esc(O.money(line.price)))+
+        (t.blocked?'<small class="warn">Vérifie le forfait, la quantité incluse et le tarif des suppléments.</small>':
+          '<strong>Estimation interne · '+(t.extras?t.extras+' × '+esc(O.money(t.unit))+' = '+esc(O.money(t.delta)):'Aucun supplément')+
+          ' · Total '+esc(O.money(t.total))+'</strong>')+
+        '<small>Les montants restent au Bureau. La réparation exige un autre bon.</small></div></details>':'')+'</div>'
   }
   function current(){
     const {order:oid,visit:vid}=O.current().params
@@ -5846,35 +7097,75 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!o||!O.canSee(oid)||o.kind!=='calibration'||!v||v.orderId!==oid)throw Error('Rouvre la visite.')
     return {o,v}
   }
-  act('scaleSave',async()=>{
-    const {o,v}=current()
-    if(o.status!=='open'|| O.signed(o.id,v.id)||!(office()||v.userIds.includes(who().id)))throw Error('Visite verrouillée.')
-    const code=field('scale').value.trim().normalize('NFC').toUpperCase()
-    const file=field('pdf').files[0]
-    if(!code || !file || file.type!=='application/pdf')throw Error('Indique la balance et choisis son rapport PDF.')
-    if(sheets(o).some(f=>f.scaleId===code))throw Error('Un rapport est déjà lié à cette balance.')
-    const f=await O.readFile(file,o.id,v.id)
-    if(db().attachments.some(a=>a.orderId===o.id&&a.data===f.data))throw Error('Ce PDF est déjà joint au bon.')
-    db().attachments.push({...f,scaleId:code,include:true})
-    await save('Rapport d’étalonnage · '+o.number+' · '+code)
-    redraw()
+  const valid=(o,v,actor,el)=>el.isConnected && O.current().name==='order' && who().id===actor &&
+    o.status==='open' && order(o.id)===o && visit(v.id)===v && O.canSee(o.id) &&
+    !O.signed(o.id,v.id) && (office()||v.userIds.includes(actor)) && field('mandate')?.dataset.visit===v.id
+  const receipts=(v,id)=>parent.CDQOneQualification.calibrationReceipts(window,v.id,id)
+  act('calReceipts',async el=>{
+    const {o,v}=current(), actor=who().id, box=field('receipts')
+    if(!valid(o,v,actor,el)||el.disabled)return
+    el.disabled=true
+    try {
+      box.textContent='Lecture des confirmations de cet appareil…'
+      const rows=await receipts(v)
+      if(!valid(o,v,actor,el))return
+      box.innerHTML=rows.length?'<label class="field">Rapport de la visite<select id="one-receipt"><option value="">Choisir un résultat</option>'+
+        rows.map(r=>'<option value="'+esc(r.reportId)+'" data-revision="'+esc(r.revision)+'">'+esc(r.name)+' · rév. '+esc(r.revision)+'</option>').join('')+
+        '</select></label>'+button('Vérifier le résultat','calLink',{},'','select-all'):
+        '<small>Aucun reçu confirmé sur cet appareil. Ouvre le rapport de la visite dans Étalonnage et vérifie sa synchronisation.</small>'
+    }catch{box.textContent='Résultats indisponibles. Vérifie la session et la synchronisation de cette visite.'}
+    finally{el.disabled=false}
+  })
+  act('calLink',async el=>{
+    const {o,v}=current(), actor=who().id, input=field('receipt')
+    if(!valid(o,v,actor,el)||el.disabled||!input?.value)return
+    const id=input.value, rev=Number(input.selectedOptions[0].dataset.revision)
+    el.disabled=true
+    try{
+      const r=await receipts(v,id)
+      if(!valid(o,v,actor,el)||!r||r.clientId!==o.clientId||r.reportId!==id||r.revision!==rev||r.date!==v.date)
+        throw Error('Vérifie la date de visite, le repère, la conformité finale et la synchronisation du rapport.')
+      const previous=sheets(o).find(s=>s.reportId===id)
+      if(previous&&(previous.visitId!==v.id||previous.scaleId!==r.scaleId||previous.serial!==r.serial))
+        throw Error('Le rapport est déjà inscrit. Vérifie sa visite et son repère avec le Bureau.')
+      if(previous&&previous.revision>=rev)return toast('Cette révision est déjà comptée.')
+      if(db().visits.some(other=>other.orderId!==o.id&&other.calibrations?.some(c=>c.reportId===id)) ||
+         sheets(o).some(s=>s.reportId!==id&&(s.scaleId===r.scaleId||r.serial&&s.serial===r.serial)))
+        throw Error('Cette balance ou ce rapport est déjà enregistré. Les deux dossiers sont conservés.')
+      if(!await confirmAsk(previous?'Actualiser le résultat sans recompter la balance ?':'Confirmer cette balance ?',
+        [o.number,O.fmtDate(v.date),r.scaleId,r.serial,status(r),'rév. '+rev].filter(Boolean).join(' · ')))return
+      const check=await receipts(v,id)
+      if(!valid(o,v,actor,el)||JSON.stringify(check)!==JSON.stringify(r))throw Error('Le résultat a changé. Relis les confirmations.')
+      const row={...r,by:actor,at:new Date().toISOString()}
+      const list=v.calibrations ||= []
+      if(previous)list[list.findIndex(s=>s.reportId===id)]=row
+      else list.push(row)
+      await save('Décompte des balances · '+o.number)
+      redraw()
+      toast('Résultat enregistré sur ce bon.')
+    }finally{el.disabled=false}
   })
   act('calFlat',async()=>{
     const {o,v}=current()
     if(!editable(o))throw Error('Forfait verrouillé.')
     const amount=field('flat').value.trim().replace(',','.')
-    if(!/^\d{1,6}(\.\d{1,2})?$/.test(amount)||+amount<=0||+amount>999999)throw Error('Vérifie le montant du forfait.')
-    if(!await confirmAsk('Confirmer le forfait de '+O.money(+amount)+' ?',o.number+' · Étalonnage seulement.'))return
+    const inc=field('included').value.trim(), unit=field('extra').value.trim().replace(',','.')
+    const rate=/^\d{1,6}(\.\d{1,2})?$/
+    if(!rate.test(amount)||+amount<=0||+amount>999999||!/^\d{1,6}$/.test(inc)||
+      unit&&(!rate.test(unit)||+unit>999999))throw Error('Vérifie le montant, le nombre inclus et le tarif.')
+    if(!await confirmAsk('Confirmer le forfait de '+O.money(+amount)+' ?',o.number+' · '+inc+' balance(s) incluse(s).'))return
+    if(!editable(o)||order(o.id)!==o||visit(v.id)!==v||!field('mandate'))throw Error('Rouvre le bon.')
     const before=flat(o)
     const l={id:before?.id||O.uid('flat'),ref:'CDQ-CAL-FLAT',orderId:o.id,clientId:o.clientId,
       visitId:before?.visitId||v.id,name:'Forfait d’étalonnage',detail:'',ugs:'CDQ-CAL-FLAT',qty:1,unit:'chaque',
-      price:+amount,date:before?.date||v.date,version:'flat',extra:true,at:new Date().toISOString(),by:who().id}
+      price:+amount,included:+inc,extraPrice:unit===''?null:+unit,date:before?.date||v.date,version:'flat',extra:true,at:new Date().toISOString(),by:who().id}
     if(before)Object.assign(before,l)
     else (db().billingLines ||= []).push(l)
+    refresh(o)
     await save('Forfait d’étalonnage · '+o.number)
     redraw()
   })
-  O.calibrations={panel,missing}
+  O.calibrations={panel,missing,settlement,supplement,refresh,sheets}
 })()
 
 ;
@@ -5884,20 +7175,30 @@ globalThis.CDQPrices = Object.freeze([]);
  const $=q=>document.querySelector(q)
  const byTime=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start)
  const visible=()=>db().orders.filter(o=>canSee(o.id))
- const assigned=()=>db().visits.filter(v=>office()||v.userIds.includes(who().id)).sort(byTime)
+ const assigned=()=>db().visits.filter(v=>order(v.orderId)?.status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
  const visits=id=>db().visits.filter(v=>v.orderId===id).sort(byTime)
- const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé'}[o.status])
+ const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé',cancelled:'Annulé'}[o.status])
  const duration=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')
  const task=(text,sub,ic,path,p={},c='')=>'<a class="task '+c+'" href="'+esc(hash(path,p))+'">'+icon(ic,40)+'<span><strong>'+esc(text)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><i aria-hidden="true">›</i></a>'
  const empty=(msg)=>'<div class="empty">'+esc(msg)+'</div>'
  const section=(title,action='')=>'<div class="split section"><h2>'+esc(title)+'</h2>'+action+'</div>'
- const addr=o=>client(o.clientId)
+ const addr=o=>O.effectiveContact(client(o.clientId))
  const notices=()=>db().notices.filter(n=>(n.to?.length?n.to.includes(who().id):office())&&(!n.params?.order||canSee(n.params.order)))
  const unread=()=>notices().filter(n=>!n.read.includes(who().id))
+ // Même décompte pour l’en-tête de l'application et le sélecteur d’étalonnage.
+ O.bellArt='<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24c0-3 3-3 3-11a8 8 0 1 1 16 0c0 8 3 8 3 11ZM16 3v2M13 27a3.5 3.5 0 0 0 6 0"/></svg>'
+ O.noticeCount=()=>unread().length
+ const headings=()=>({
+   audit:office()?'Journal des activités':'Mon historique',
+   feedback:office()?'Suggestions de l’équipe':'Mes suggestions',
+   expenses:'Reçus antérieurs'
+ })
  O.chrome=(page,p)=>{
   const module=office()?'Bureau':'Terrain'
-  const home=O.home(),count=unread().length
-  $('#mast').innerHTML='<div class="mobile-head"><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+(p.name!==home?'<button type="button" class="back" data-act="backOne" aria-label="Retour">'+icon('back',35)+'</button>':icon(page.ic,39))+'<h1>'+esc(page.title)+'</h1></div><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+icon('bell',33)+(count?'<em>'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
+  const home=O.home(),count=O.noticeCount()
+  const heading=headings()[p.name]||page.title
+  document.title=heading+' · CDQ '+module
+  $('#mast').innerHTML='<div class="mobile-head"><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+(p.name!==home?'<button type="button" class="back" data-act="backOne" aria-label="Retour">'+icon('back',35)+'</button>':icon(page.ic,39))+'<h1>'+esc(heading)+'</h1></div><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
   O.team?.paint()
   selected()
   document.body.classList.toggle('bureau',office())
@@ -5906,7 +7207,7 @@ globalThis.CDQPrices = Object.freeze([]);
  const mandate=o=>O.mandate(o)?'<div class="pl-mandate">'+esc(O.mandate(o))+'</div>':''
  function job(v,hero=false){
   const o=order(v.orderId),c=addr(o)
-  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc(o.title)+'</span><i>›</i></div></a>'
+  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
  route('day','Ma journée','home',p=>{
   const date=p.date||today(),list=assigned().filter(v=>v.date===date),v=list.find(x=>order(x.orderId).status==='open'&&!O.visitDone(x.id,who().id))||list[0]
@@ -5914,8 +7215,8 @@ globalThis.CDQPrices = Object.freeze([]);
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date},'ghost small'))+
    (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'primary','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
    (list.length>1?section('Autres visites','<span class="muted">'+(list.length-1)+' visite'+(list.length>2?'s':'')+'</span>')+list.filter(x=>x!==v).map(x=>job(x)).join(''):'')+
-   '</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
-   (n?task('Avis du bureau',n.message,'bell','alerts'):'')+
+   O.shiftPlan(list)+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
+   (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
    section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
    task('Pièces et services','Consulter le catalogue','catalogue','catalog')+'</aside></div>'
  })
@@ -5945,7 +7246,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>v.date===today())
   const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Prêts à facturer','orders',{view:'approved'}]]
-  return '<div class="stack">'+O.team.deliveryBox()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'primary','add')+'</div>')+
+  return '<div class="stack">'+O.team.deliveryBox()+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'primary','add')+'</div>')+
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
    [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
@@ -5953,10 +7254,10 @@ globalThis.CDQPrices = Object.freeze([]);
  })
  function orderRow(o){
   const vs=visits(o.id)
-  return task(o.number+' · '+addr(o).name,o.title+' · '+(vs.length?stat(o):'À planifier'),'bon','order',{order:o.id})
+  return task(o.number+' · '+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
  }
  route('orders','Bons de travail','bon',p=>{
-  const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés']]
+  const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés'],['cancelled','Annulés']]
   let list=visible().filter(o=>!p.view||(p.view==='waiting'?O.needsPlan(o):p.view===o.status))
   after(()=>{
    const el=$('#order-search')
@@ -5967,7 +7268,7 @@ globalThis.CDQPrices = Object.freeze([]);
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
-  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'primary','add')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'primary','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -6014,6 +7315,10 @@ globalThis.CDQPrices = Object.freeze([]);
   if(!o)return link('Consulter les bons','orders')
   const id=o.id,vs=visits(id),c=addr(o),v=vs.find(x=>x.id===p.visit)||vs.find(v=>v.date===today()&&(office()||v.userIds.includes(who().id)))||vs[0]
   const stats=O.totals(id),lines=O.charges(id),props={order:id},vp={order:id,visit:v?.id}
+  if(o.status==='cancelled')return '<section class="card stack"><h2>'+esc(o.number)+' · Annulé</h2><b>'+esc(c.name)+'</b><p>'+
+   esc(o.title)+'</p><p>'+esc(o.cancellation.reason)+' · '+esc(fmtDate(o.cancellation.at))+'</p>'+
+   vs.map(x=>'<small>'+esc([fmtDate(x.date),x.start,x.note].filter(Boolean).join(' · '))+'</small>').join('')+
+   link('Retour aux bons','orders',{},'','back')+'</section>'
   const access=v&&(office()||v.userIds.includes(who().id))
   const day=v&&O.totals(id,v.id)
   const team=v?.userIds.map(uid=>db().users.find(u=>u.id===uid)?.name).join(' · ')
@@ -6036,14 +7341,15 @@ globalThis.CDQPrices = Object.freeze([]);
     (access?'<div class="grid2">'+sub('Mes heures',duration(day.minutes)+' · équipe','time','time')+sub('Trajets',day.km+' km réels','move','trips')+
      sub('Intervention',O.workSummary(v.id)||'Travaux et photos','photo','work')+
      (o.kind==='calibration'?'':sub('Pièces et services',O.charges(id,v.id).lines.length+' ligne(s)','inventory','lines'))+'</div>'+
-     (O.calibrations?.panel(o,v)||'')+
+     (O.calibrations?.panel(o,v)||'')+O.deliveryPanel(o,v)+
      sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Suivi requis':'Vérifier et signer','report','report')+
+     O.signedMailAction(db().reports.find(r=>r.status==='signed'&&r.orderId===id&&r.visitIds.includes(v.id)))+
      (o.status==='open'?link(O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'primary','save'):''):
      '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+O.orderDate(o)+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
    (vs.length?task('Rapport global','Toutes les visites','pdf','report',props):'')+
-   task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+
-   button('Étalonnage du client','oneCompany',{},'primary','etal')+'</aside></div></div>'
+   task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+O.cancelPanel(o)+
+   (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'primary','etal'))+'</aside></div></div>'
  })
  route('teamSettings','Consignes de l’équipe','users',()=>office()?O.settings.panel():'')
  route('alerts','Avis','bell',()=>{
@@ -6058,8 +7364,14 @@ globalThis.CDQPrices = Object.freeze([]);
   if(O.routes.has(n.page))go(n.page,n.params);else redraw()
  })
  route('audit','Journal local','history',()=>{
-  const items=db().audit.filter(a=>office()||a.by===who().name)
-  return '<div class="stack">'+(items.map(a=>'<div class="card"><strong>'+esc(a.label)+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA'))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
+  // Le serveur projette déjà les anciennes lignes du profil Terrain
+  // sans le champ actor. L’identité du profil reste prioritaire si elle existe.
+  const me=who(), scoped=O.team.active && O.remote().scope?.actor===me.id
+  const unique=db().users.filter(u=>u.name===me.name).length===1
+  const items=db().audit.filter(a=>office()||(a.actor?a.actor===me.id:(scoped||unique)&&a.by===me.name))
+  const receipts=(db().expenses||[]).some(r=>office()||r.userId===me.id)
+  const history=receipts?link('Reçus antérieurs','expenses',{},'small','folder'):''
+  return '<div class="stack">'+history+(items.map(a=>'<div class="card"><strong>'+esc(a.label)+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'long',timeStyle:'short'}))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
  })
  route('drive','Dossiers des bons','folder',p=>{
   const o=order(p.order)
@@ -6366,27 +7678,45 @@ globalThis.CDQPrices = Object.freeze([]);
     window.dispatchEvent(new Event('cdq:schedule-reset'));
   }
 
+  // Projection éphémère de la seule session active. Le menu doit déjà être accessible.
+  function companyProfile(id){
+    if(!valid()||switchingMode||!workspace?.ready||!window.cdqDriveEntryV2632?.canRead()||
+       !document.getElementById('companyMenu')?.getClientRects().length)return null;
+    const one=workspace.window.One, scope=one.remote()?.scope;
+    if(scope?.actor!==active.actor||scope.role!==active.role||scope.space!==active.space||
+       !one.team.active||one.team.status()==='denied')return null;
+    const c=one.effectiveContact(one.client(id));
+    return c?{site:c.site,address:c.address,contact:c.contact,phone:c.phone,email:c.email}:null;
+  }
+  function showProfile(id){
+    if(!valid()||switchingMode||!window.cdqDriveEntryV2632?.canRead()||id&&!companyProfile(id))return;
+    document.getElementById('companyMenu').style.display='none';
+    document.getElementById('companySearch')?.blur();
+    return go(id?'client':'clients',id);
+  }
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
-    firstView,cancelInitial,deadlineSchedule,navMode:()=>valid()&&active.modes.length===2?active.role:'',sessionBusy:()=>switchingMode||sessionBusy(),
+    canOpenDirectory:()=>valid()&&!switchingMode,companyProfile,showProfile,firstView,cancelInitial,deadlineSchedule,navMode:()=>valid()&&active.modes.length===2?active.role:'',sessionBusy:()=>switchingMode||sessionBusy(),
     listAccess:()=>api.access({action:'list'}),
     setAccess:(email,modes,revision,name)=>api.access({action:'set',email,modes,revision,name})
   })});
   function canManageUsers(){
     return valid()&&active.role==='bureau'&&window.cdqTerrainAccounts?.available()===true;
   }
-  // The switch belongs to the shared navigation. A saved preference alone
-  // never enables it. Dispose of the control when the session changes.
+  // Réglages reconstruit son contenu à chaque ouverture. Les deux accès
+  // doivent toujours être confirmés par la session courante.
   let switchButton;
   function removeModeButton(){
     switchButton?.remove();
     switchButton=null;
-    root.removeAttribute('data-cdq-dual-device');
   }
   function modeButton(){
     if(!valid()||active.modes.length!==2)return removeModeButton();
-    if(switchButton?.isConnected && switchButton.dataset.modeSwitch===active.role)return;
+    const modal=document.getElementById('cdqSettingsModalV2294');
+    const area=modal?.querySelector('.cdq-settings-v2294');
+    const open=()=>modal?.isConnected&&!modal.hidden&&getComputedStyle(modal).display!=='none';
+    if(!area||!open())return;
+    if(switchButton?.parentNode===area&&switchButton.dataset.modeSwitch===active.role)return;
     removeModeButton();
-    const pc=platform==='pc';
     const current=active.role==='terrain'?'Terrain':'Bureau';
     const next=current==='Terrain'?'Bureau':'Terrain';
     const b=document.createElement('button');
@@ -6402,23 +7732,23 @@ globalThis.CDQPrices = Object.freeze([]);
       '<g stroke-width="1.8" stroke-linejoin="round" fill="url(#cdqModeFace)" stroke="url(#cdqModeEdge)">'+
       '<path d="M5 11h23V4l15 12-15 11v-7H5Z"/><path d="M43 37H20v7L5 32l15-11v7h23Z"/></g>'+
       '<path d="M7 13h23V9l9 7M41 30H18v-4l-9 6" stroke="#a8dbff" stroke-width="1.1" fill="none"/></svg>';
-    // Show the current, server-confirmed mode only. The action and its
-    // destination are described by the tooltip and accessible name.
     const caption=document.createElement('b');
-    caption.textContent=pc?'Mode actif':'Mode';
+    caption.textContent='Mode '+current;
     const name=document.createElement('small');
-    name.textContent=current;
+    name.textContent='Passer à CDQ '+next;
     b.append(caption,name);
     b.addEventListener('click',e=>{
       e.preventDefault();
-      if(switchButton!==b||Date.now()<Number(nav.dataset.suppressClickUntilV2708))return;
-      switchView();
+      if(switchingMode||switchButton!==b||!b.isConnected||!open()||!valid()||
+        active.modes.length!==2||active.role!==b.dataset.modeSwitch)return;
+      // Laisser le gestionnaire natif rétablir la navigation avant le changement.
+      modal.querySelector('#cdqSettingsCloseV2294')?.click();
+      if(switchButton===b&&!open())switchView();
     });
-    root.dataset.cdqDualDevice=platform;
     switchButton=b;
-    if(pc)document.body.append(b);
-    else nav.append(b);
+    area.prepend(b);
   }
+  window.addEventListener('cdq:settings-opened',modeButton);
 
   // A mode change may originate on a native screen, even before the team
   // panel has been mounted. Keep completed selections and protect edits.
@@ -6460,7 +7790,52 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   const authority=Object.freeze({
     stage:'qualification',team:true,separateFiles:true,
-    async openCompany(child){
+    // Le bon ne reçoit jamais les octets du rapport, une URL ou les réponses du lecteur.
+    async calibrationReceipts(child,visitId,reportId=''){
+      const pinned=active, one=child?.One, here=one?.current(), orderId=here?.params?.order;
+      const directory=window.cdqReaderWorkspaceV2767?.();
+      if(!valid() || !directory?.ready || !directory.owner || !one?.team?.active ||
+         !orderId || here.name!=='order' || child!==workspace?.window)throw gate();
+      const job=one.order(orderId), visit=one.visit(visitId), account=one.who()?.id;
+      if(!job || job.kind!=='calibration' || job.status!=='open' ||
+         !visit || visit.orderId!==job.id || (here.params.visit && here.params.visit!==visit.id) ||
+         !one.canSee(job.id) || !(one.office()||visit.userIds.includes(account)) ||
+         !toutesLesCompagnies.some(c=>c.id===job.clientId) || one.signed(orderId,visit.id))throw gate();
+      const guard=()=>{
+        const now=one.current(), host=window.cdqReaderWorkspaceV2767?.();
+        if(!valid()||active!==pinned||!visible||!workspace?.ready||!panel?.isConnected||panel.inert||
+           child!==workspace.window||!host?.ready||host.owner!==directory.owner||
+           one.who()?.id!==account||one.order(orderId)!==job||one.visit(visitId)!==visit||
+           !one.canSee(orderId)||job.status!=='open'||one.signed(orderId,visitId)||
+           now.name!=='order'||now.params.order!==job.id||now.params.visit!==here.params.visit)throw gate();
+      };
+      guard();
+      const storage=await window.cdqReportEngineSelectorV2754.client();
+      guard();
+      const ok=r=>r?.account===directory.owner && r.context?.clientId===job.clientId && r.context?.reportId &&
+        !r.deleted && !r.blocked && !r.remoteDeletedV2784 && !r.pending && r.dataSaved===true &&
+        r.pdf?.status==='confirmed' && r.pdf.fileId && r.pdf.fileId===r.context.fileId &&
+        !!r.pdf.driveRevision && Number.isSafeInteger(r.serverRevision) &&
+        r.serverRevision>0 && r.pdf.revision===r.serverRevision;
+      if(!reportId){
+        const rows=await storage.metadata({clientId:job.clientId});
+        guard();
+        return rows.filter(ok).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)).map(r=>({
+          reportId:r.context.reportId, name:String(r.name||'Rapport').slice(0,220), revision:r.serverRevision
+        }));
+      }
+      const {nativeMetadata}=await import(new URL('historical-metadata-v2866.mjs',document.baseURI).href);
+      guard();
+      const r=await storage.get(reportId);
+      guard();
+      if(!ok(r) || r.context.reportId!==reportId)return null;
+      const meta=nativeMetadata(r.fields), key=s=>String(s||'').trim().normalize('NFC').toUpperCase();
+      if(!['conforming','nonconforming'].includes(meta.conformity) || meta.reportDate!==visit.date ||
+         !key(meta.identification) || key(meta.identification).length>160 || key(meta.numeroSerie).length>160)return null;
+      return {reportId,clientId:job.clientId,revision:r.serverRevision,date:meta.reportDate,
+        scaleId:key(meta.identification),serial:key(meta.numeroSerie),conformity:meta.conformity};
+    },
+    async openCompany(child,portal=false,visitKey=''){
       const pinned=active;
       const host=()=>valid() && active===pinned && workspace?.ready && visible && panel?.isConnected &&
         child===workspace.window && !panel.inert && !document.hidden && !parent.cdqReaderBusyV2679?.() &&
@@ -6469,15 +7844,26 @@ globalThis.CDQPrices = Object.freeze([]);
         !child.document.querySelector('dialog[open],#team-locked');
       if(!host())return 'busy';
       const one=child.One, route=one.current();
-      const jobId=route.params.order;
-      if(!one.team?.active || !['order','drive'].includes(route.name) || !jobId || !one.canSee(jobId))return 'unavailable';
-      const state=one.remote(), row=state.original?.orders?.find(o=>o.id===jobId);
-      const company=state.original?.clients?.find(c=>c.id===row?.clientId);
+      const documents=portal==='documents',fromCard=route.name==='client'&&validCompanyKey(route.params.client)
+      const state=one.remote()
+      const shift=documents&&state.original?.visits?.find(v=>v.id===visitKey)
+      const jobId=documents?shift?.orderId:route.params.order
+      const canPrepare=()=>{
+        const v=one.visit(visitKey)
+        return route.name==='day'&&!!shift&&v?.orderId===jobId&&one.canSee(jobId)&&
+          one.order(jobId)?.status==='open'&&!one.remote()?.dirty&&!one.remote()?.pending&&
+          (one.office()||v.userIds.includes(one.who().id)&&shift.userIds.includes(one.who().id))&&
+          typeof window.cdqOffline24?.open==='function'&&!window.cdqOffline24.job?.running
+      }
+      if(!one.team?.active||!(documents?canPrepare():fromCard||['order','drive'].includes(route.name)&&jobId&&one.canSee(jobId)))return 'unavailable'
+      const row=state.original?.orders?.find(o=>o.id===jobId);
+      const company=state.original?.clients?.find(c=>c.id===(fromCard?route.params.client:row?.clientId));
       if(!company || !state.scope || !Number.isSafeInteger(state.base)||state.base<1)return 'pending';
       const unchanged=()=>{
-        if(!host() || child.One!==one || one.current().name!==route.name || one.current().params.order!==jobId ||
-           one.order(jobId)?.clientId!==company.id || one.client(company.id)?.name!==company.name ||
-           !one.canSee(jobId) || one.who()?.id!==state.scope.actor)return false;
+        if(!host() || child.One!==one || one.current().name!==route.name ||
+           (documents?!canPrepare():one.current().params.order!==jobId) ||
+           (fromCard?one.current().params.client!==company.id:one.order(jobId)?.clientId!==company.id||!one.canSee(jobId)) ||
+           one.client(company.id)?.name!==company.name || one.who()?.id!==state.scope.actor)return false;
         const latest=one.remote();
         return latest.base===state.base && latest.scope?.actor===state.scope.actor &&
           latest.scope?.space===state.scope.space && latest.scope?.role===state.scope.role;
@@ -6498,7 +7884,20 @@ globalThis.CDQPrices = Object.freeze([]);
       let status;
       try{status=pinned.api.selectCompany(company.id,company.name,pinned.stamp)}
       finally{if(visible)root.setAttribute('data-terrain-view','')}
-      if(status==='ok' && host())leave();
+      if(status==='ok' && host()){
+        leave();
+        if(documents){
+          const target=window.cdqReaderWorkspaceV2767?.()
+          if(!valid()||active!==pinned||!target?.ready||target.clientId!==company.id||
+             target.owner!==window.cdqDriveEntryV2632?.approvedEmail()||String(compagnieSelectionnee)!==company.id)return 'unavailable'
+          await window.cdqOffline24.open()
+        }
+        if(fromCard&&portal===true&&valid()&&active===pinned&&String(compagnieSelectionnee)===company.id){
+          const button=document.getElementById('cdqClientPortalButton20261028');
+          if(button&&!button.disabled)button.click();
+          else window.afficherMessage?.('Dossier ouvert. Ouvre Page client dès que le chargement est terminé.',true);
+        }
+      }
       return status;
     },
     authorize:()=>relay('session',[]),
@@ -6512,7 +7911,9 @@ globalThis.CDQPrices = Object.freeze([]);
     const left=pc?Math.max(0,Math.ceil(Math.max(r.right,h.right)))+margin:0;
     const gap=9; // Same margin as the native company selector.
     const top=pc?margin:Math.max(0,Math.ceil(h.bottom)+gap);
-    const bottom=pc?margin:Math.max(0,Math.ceil(innerHeight-r.top));
+    // Le clavier déplace le menu hors du cadre. On utilise sa boîte mesurée,
+    // qui inclut déjà la marge système si elle est gérée par le navigateur.
+    const bottom=pc?margin:root.dataset.cdqKeyboard==='1'?0:Math.max(0,Math.ceil(innerHeight-r.top));
     Object.assign(panel.style,{top:top+'px',left:left+'px',bottom:bottom+'px',right:margin+'px'});
   }
   if(window.ResizeObserver){
@@ -6520,6 +7921,7 @@ globalThis.CDQPrices = Object.freeze([]);
     ro.observe(header);ro.observe(nav);
   }
   window.addEventListener('resize',size);
+  window.addEventListener('cdq:keyboard-insets-v2653',size);
   window.visualViewport?.addEventListener('resize',size);
   window.addEventListener('cdq:terrain-theme',()=>requestAnimationFrame(size));
   function back(){
@@ -6552,6 +7954,9 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function selected(){
     modeButton();
+    if(valid() && workspace?.window.One?.db()){
+      window.cdqTerrainNav.noticeCount(workspace.window.One.noticeCount());
+    }
     if(visible&&workspace?.ready)window.cdqTerrainNav.update(workspace.window.One.current().name);
   }
   function action(type){
@@ -6593,8 +7998,11 @@ globalThis.CDQPrices = Object.freeze([]);
     });
     return mounting;
   }
-  async function go(route){
-    if(!valid()||!window.cdqTerrainNav.routes().includes(route)&&!(route==='teamSettings'&&active.role==='bureau'))return;
+  const validCompanyKey=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,160}$/.test(value);
+  async function go(route,clientKey){
+    if(!valid()||switchingMode&&route!=='day')return;
+    const shortcut=route==='clients'||route==='client'&&validCompanyKey(clientKey)||['audit','feedback','alerts'].includes(route) || (route==='teamSettings'&&active.role==='bureau');
+    if(!shortcut&&!window.cdqTerrainNav.routes().includes(route))return;
     if(blocked()||visible&&guardPanel()){finish();return}
     const ticket=++attempt;
     try{
@@ -6614,7 +8022,10 @@ globalThis.CDQPrices = Object.freeze([]);
         visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
         size();
       }
-      if(!resume)w.route(route);
+      if(route==='client'){
+        if(!one.client(clientKey)){leave();return}
+        one.go('client',{client:clientKey});
+      }else if(!resume)w.route(route);
       selected();finish();
     }catch(error){
       if(ticket!==attempt)return;

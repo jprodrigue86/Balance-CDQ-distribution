@@ -13,7 +13,7 @@ export function editDistance(a,b,limit=2) {
   }
   return prev[b.length];
 }
-export function rankCompanies(companies,query) {
+export function rankCompanies(companies,query,lookup=id=>globalThis.cdqTerrainHost?.companyProfile?.(id)) {
   const q=normalizeCompany(query),unique=[...new Map((companies||[]).filter(c=>c&&c.id).map(c=>[String(c.id),c])).values()];
   if(!q)return unique;
   const limit=q.length>=6?2:q.length>=3?1:0;
@@ -22,6 +22,10 @@ export function rankCompanies(companies,query) {
     if(name===q)return {company,score:0};
     if(name.startsWith(q))return {company,score:1};
     if(name.includes(q))return {company,score:2};
+    const profile=lookup(String(company.id));
+    const fields=[company,profile].filter(Boolean).flatMap(v=>[v.site,v.contact,v.address,v.adresse,v.phone,v.email]);
+    const full=normalizeCompany([company.nom,...fields].join(' '));
+    if(q.split(' ').every(term=>full.includes(term)))return {company,score:2.5};
     if(!limit)return {company,score:Infinity};
     const candidates=[name,...words];
     const count=q.split(' ').length;

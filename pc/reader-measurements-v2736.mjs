@@ -26,6 +26,7 @@ export const isAppliedLoadV2874=name=>/^(?:etendue_verifiee|charge_excentricite|
 export function installMeasurementValidationV2736({surface,getEchelon,getCapacity=()=>'',getUnit=()=>'',status,owner=document}){
  let blocked=null;
  const reading=el=>el?.matches?.('input,textarea')&&!el.readOnly&&!el.disabled&&(isCorrectionReadingV2736(el.name)||isAppliedLoadV2874(el.name));
+ const setting=el=>/^(?:echelon|capacite_maximale|unite_mesure)$/.test(String(el?.name||'').replace(/^essai_cdq_/,''));
  function validate(field=owner.activeElement){
   if(!reading(field))return true;
   const message=isAppliedLoadV2874(field.name)?capacityErrorV2874(field.value,getCapacity(),getUnit()):measurementErrorV2736(field.value,getEchelon());
@@ -35,8 +36,8 @@ export function installMeasurementValidationV2736({surface,getEchelon,getCapacit
  }
  function stop(e){e.preventDefault();e.stopImmediatePropagation();}
  owner.addEventListener('keydown',e=>{if(!e.isComposing&&['Tab','Enter'].includes(e.key)&&!validate(e.target))stop(e);},true);
- owner.addEventListener('pointerdown',e=>{const active=owner.activeElement;if(!reading(active)||active===e.target)return;const target=e.target.closest?.('input,textarea,select,button,a');if(target&&(surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(active))stop(e);},true);
- owner.addEventListener('click',e=>{const target=e.target.closest?.('input,textarea,select,button,a');if(!target||target===blocked)return;if((surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(blocked||owner.activeElement))stop(e);},true);
+ owner.addEventListener('pointerdown',e=>{const active=owner.activeElement;if(!reading(active)||active===e.target)return;const target=e.target.closest?.('input,textarea,select,button,a');if(target&&!setting(target)&&(surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(active))stop(e);},true);
+ owner.addEventListener('click',e=>{const target=e.target.closest?.('input,textarea,select,button,a');if(!target||target===blocked||setting(target))return;if((surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(blocked||owner.activeElement))stop(e);},true);
  surface.addEventListener('input',e=>{if(reading(e.target)){e.target.setCustomValidity('');e.target.removeAttribute('aria-invalid');if(blocked===e.target)blocked=null;}},true);
  return {validate,validateAll(){if(!validate())return false;for(const el of surface.querySelectorAll('input,textarea'))if(reading(el)&&el.getClientRects().length&&!validate(el))return false;return true;}};
 }

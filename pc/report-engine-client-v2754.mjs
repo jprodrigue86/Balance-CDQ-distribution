@@ -336,13 +336,15 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
   let plan=old.recoveryPlanV2784;
   if(!plan){plan={reportId:crypto.randomUUID(),requestId:crypto.randomUUID(),at:Date.now()};const prior=old;old={...old,recoveryPlanV2784:plan};await storage.commit(old,true,prior);if(!valid())throw Error('Le compte a changé.');}
   const recoveredKey=key(account,plan.reportId),existing=await storage.get(recoveredKey);if(!valid())throw Error('Le compte a changé.');
-  if(existing){if(existing.recoveredFromReportIdV2784!==old.context.reportId||existing.account!==account)throw Error('Identité de récupération différente.');return existing;}
+  if(existing){if(existing.recoveredFromReportIdV2784!==old.context.reportId||existing.account!==account)throw Error('Identité de récupération différente.');if(old.remoteDeletedV2784){const prior=old;old={...old,remoteDeletedV2784:false,recoveredIntoV2784:plan.reportId,pending:false,blocked:false,error:'',errorDetailsV2979:null,blockedCodeV378:''};await storage.commit(old,true,prior);if(!valid())throw Error('Le compte a changé.');notify(old);}return existing;}
   const meta=reportContextV2754(recoveryContextV2784(old.context,plan.reportId));if(!meta)throw Error('Le modèle de la copie ne peut pas être confirmé.');
   const name=recoveryNameV2784(old.name),payload=reportPayloadV2754(meta,old.fields,plan.requestId,name);
   const recovered={key:recoveredKey,account,context:meta,fields:payload.fields,name,payload,pending:true,dataSaved:false,blocked:false,error:'',pdf:{status:'pending'},savedAt:plan.at,recoveredFromReportIdV2784:old.context.reportId};
-  // Persist the new copy before any request. The old fields, prepared PDF and
-  // deletion marker stay intact even if publication or acknowledgement fails.
-  await storage.commit(recovered,true,null);if(!valid())throw Error('Le compte a changé.');notify(recovered);return recovered;
+  // Persist the new copy before any request. The old fields and prepared PDF
+  // stay intact even if publication or acknowledgement fails; the deletion
+  // marker is retired because the new copy now carries the report.
+  await storage.commit(recovered,true,null);if(!valid())throw Error('Le compte a changé.');notify(recovered);
+  const prior=old;old={...old,remoteDeletedV2784:false,recoveredIntoV2784:plan.reportId,pending:false,blocked:false,error:'',errorDetailsV2979:null,blockedCodeV378:''};await storage.commit(old,true,prior);if(!valid())throw Error('Le compte a changé.');notify(old);return recovered;
  });
  if(valid()&&record.pending&&!record.blocked)queueMicrotask(()=>syncRecord(record));return record;
 },

@@ -26,7 +26,7 @@
     (db().daySheets || []).filter(s => s.visitId === vid && s.work).map(s => s.work).join('\n');
 
   function fail(message) { toast(message,'error'); }
-  const dirty = () => document.querySelector('#rep-work form[data-dirty],#rep-sign[data-dirty]');
+  const dirty = () => document.querySelector('#rep-work form[data-dirty],#rep-sign[data-dirty],#rep-mail[data-dirty],[data-part-edit][data-dirty]');
   const guard = O.guard;
   O.guard = () => {
     if (guard?.() === false) return false;
@@ -103,10 +103,10 @@
       return '<div><div class="rep-file">' +
         (validFile(f) ? '<a download="' + esc(f.name) + '" href="' + esc(f.data) + '">' +
          (image ? '<img alt="Photo" src="' + esc(f.data) + '">' : icon('pdf',40)) + meta + icon('download',24) + '</a>' : meta) +
-        (editable ? '<button type="button" class="btn small" data-unfile="' + esc(f.id) + '" aria-label="Retirer ' + esc(f.name) + '">' + icon('delete',30) + '</button>' : '') +
-        '</div>' + (editable && !f.scaleId ? '<label class="rep-check"><input type="checkbox" data-include="' + esc(f.id) + '"' +
+        (editable && f.type==='image/jpeg' && !O.visit(f.visitId)?.delivery?.receipts.some(r=>r.proof===f.id) ? '<button type="button" class="btn small" data-unfile="' + esc(f.id) + '" aria-label="Retirer ' + esc(f.name) + '">' + icon('delete',30) + '</button>' : '') +
+        '</div>' + (editable && f.type==='image/jpeg' ? '<label class="rep-check"><input type="checkbox" data-include="' + esc(f.id) + '"' +
          (f.include?' checked':'') + '>Citer le fichier dans le rapport</label>' :
-          '<small>' + (f.include?'Cité dans le rapport':'Interne') + '</small>') + '</div>';
+          '<small>' + (f.type==='application/pdf'?'Document antérieur conservé':f.include?'Cité dans le rapport':'Interne') + '</small>') + '</div>';
     }).join('');
   }
 
@@ -152,7 +152,7 @@
       const target = e.target.closest('[data-unfile]');
       if (!target || loading) return;
       const f = pending.find(f => f.id === target.dataset.unfile);
-      if (f && await confirmAsk('Retirer ce fichier de la visite ?',f.name)) {
+      if (f?.type==='image/jpeg' && !O.visit(vid)?.delivery?.receipts.some(r=>r.proof===f.id) && await confirmAsk('Retirer ce fichier de la visite ?',f.name)) {
         pending = pending.filter(item => item.id !== f.id); paintFiles(); changed();
       }
     });
@@ -168,6 +168,8 @@
         try {
           const otherFiles = db().attachments.filter(f => f.orderId !== oid || f.visitId !== vid);
           for (const item of incoming) {
+            if(!['image/png','image/jpeg','image/webp'].includes(item.type))
+              throw Error('Les rapports restent dans Étalonnage. Choisis une photo de l’intervention.');
             const f = await attachment(item,oid,vid);
             if (!form.isConnected) return;
             if (pending.some(old => old.data === f.data)) { fail('Ce fichier est déjà joint à cette visite.'); continue; }
@@ -228,6 +230,7 @@
     return `<div id="rep-work" class="rep-col">
       <div class="split"><div><h2>${esc(O.client(o.clientId)?.name || o.number)}</h2><div class="muted">${esc(o.number)} · ${esc(visitDate(v))}</div></div>
         <span class="badge" data-work-state>${editable ? 'En saisie' : 'Lecture seule'}</span></div>
+      ${O.partAction?.(o,v)||''}
       <form class="rep-col"><div class="rep-grid">
         <div class="card rep-col">
           <h3>Rapport au client</h3>
@@ -242,7 +245,7 @@
             <small>Les tâches et la note interne sont exclues du rapport.</small>
           </div>
           <div class="card rep-col"><h3>Photos et documents</h3>
-            ${editable?'<div class="rep-flex">'+upload('Caméra','accept="image/*" capture="environment"','photo')+upload('Importer','accept="image/jpeg,image/png,image/webp,application/pdf" multiple','folder')+'</div><small>Photos en copie réduite. PDF de 2 Mo ou moins. Seuls les noms cochés figurent sur le rapport.</small>':''}
+            ${editable?'<div class="rep-flex">'+upload('Caméra','accept="image/*" capture="environment"','photo')+upload('Importer','accept="image/jpeg,image/png,image/webp" multiple','folder')+'</div><small>Les photos sont réduites. Seuls les noms cochés figurent sur le rapport.</small>':''}
             <div class="rep-col" data-files>${fileRows(attached,editable)}</div>
           </div>
         </div>
@@ -257,7 +260,7 @@
   // N’emporter que les données destinées au client. Les notes du bureau, le
   // temps interne et les conditions commerciales restent hors de l’original.
   function snapshot(o, selected) {
-    const client = O.client(o.clientId);
+    const client = O.effectiveContact(O.client(o.clientId));
     const days = selected.map(v => {
       const w = v.work || {equipment:o.equipment || '',po:o.po || ''}, atVisit = row => row.orderId === o.id && row.visitId === v.id;
       const time = db().hours.filter(row => atVisit(row) && ['work','out','back'].includes(row.kind))
@@ -271,7 +274,7 @@
       const items = db().lines.filter(atVisit).map(l => ({
         id:l.id, name:l.name, detail:l.detail, qty:l.qty, unit:l.unit, ugs:l.ugs, ref:l.ref
       }));
-      const docs = files(o.id,v.id).filter(f => f.include).map(f => ({id:f.id,name:f.name}));
+      const docs = files(o.id,v.id).filter(f => f.include && f.type==='image/jpeg').map(f => ({id:f.id,name:f.name}));
       return {
         id:v.id,date:v.date,start:v.start,end:v.end, equipment:w.equipment || '',po:w.po || '',
         problem:w.problem || '',summary:O.workSummary(v.id) || '',follow:w.follow || '',time,trips,items,docs
@@ -443,6 +446,9 @@
       else write(24,36,'Balance CDQ',13,true,white);
       write(166,29,'RAPPORT DE SERVICE',16,true,white);
       write(166,48,(r?.number || 'Brouillon')+'  ·  '+s.order,10,true,white);
+      // Plancher 30.33 · repère et téléphone dans le bleu des bandeaux nº 9.
+      ops.push('q 0 0.4 0.87451 rg 0.72 0 0 -0.72 411 779 cm 5 0 m 2.3 0 0 2.4 0 5 c 0 8 5 15 5 15 c 5 15 10 8 10 5 c 10 2.4 7.7 0 5 0 c h 5 3 m 6.1046 3 7 3.8954 7 5 c 7 6.1046 6.1046 7 5 7 c 3.8954 7 3 6.1046 3 5 c 3 3.8954 3.8954 3 5 3 c h f* Q');
+      ops.push('q 0 0.4 0.87451 rg 0.72 0 0 -0.72 411 753 cm 2 0 m 5 1 l 4 5 l 3 6 l 4.3333 8.6667 6 10.3333 8 11 c 9 9 l 13 11 l 12 14 l 10.6667 15.3333 8.3333 14.6667 5 12 c 0 8 -1 2 2 0 c h f* Q');
       write(427,22,'2365, rue Canadien',9,false,white);
       write(427,35,'Drummondville, QC J2C 7W1',9,false,white);
       write(427,48,'(819) 857-0555',10,true,white);
@@ -763,6 +769,112 @@
     return signatureForm(o.id,s);
   }
 
+  // Le bon de référence est l’instantané signé, jamais le résumé du mandat courant.
+  // Avant l’activation du partage, le brouillon n’est ni un envoi ni une demande
+  // d’envoi automatique. Il ne contient pas de lien, de pièce ou de clé privée.
+  const signedCopy = (oid,id) => viewable(oid) && reports(oid).find(r=>
+    r.id===id && r.status==='signed' && r.clientSig && r.techSig && (office()||r.userId===who().id));
+  const draftFor = r => (db().signedMail||[]).find(d=>d.reportId===r.id && d.by===who().id);
+  const mailRef = r => [r.snapshot.site||r.snapshot.client,fmtDate(r.snapshot.days[0].date)].join(' · ');
+  O.signedMailAction = r => r && signedCopy(r.orderId,r.id) ?
+    link(draftFor(r)?'Revoir le brouillon du bon signé':'Envoyer le bon signé','signedMail',
+      {order:r.orderId,id:r.id},'primary','send'):'';
+  route('signedMail','Bon signé par lien','send',p=>{
+    const r=signedCopy(p.order,p.id);
+    if(!r)return notFound();
+    const s=r.snapshot, o=O.order(r.orderId), draft=draftFor(r);
+    const c=O.effectiveContact(O.client(o.clientId)), cc=db().settings.team?.serviceCopyEmail||'';
+    const message=draft?.message||'Bonjour,\n\nMerci de votre confiance. Vous pouvez consulter le bon que vous avez signé pour notre visite du '+
+      fmtDate(s.days[0].date)+' à '+(s.site||s.client)+'. Votre page client regroupe les rapports publiés pour vos balances.';
+    const subject='Bon de travail signé nº '+s.order+' · '+mailRef(r);
+    O.after(()=>{
+      const box=document.getElementById('rep-mail');
+      if(!box)return;
+      const currentMessage=()=>{
+        box.querySelector('[data-rep-to]').textContent=box.querySelector('[name=recipient]').value.trim()||'Adresse à compléter'
+        box.querySelector('[data-rep-text]').textContent=box.querySelector('[name=message]').value.trim()
+      }
+      currentMessage()
+      box.addEventListener('input',()=>{
+        box.dataset.dirty='1';currentMessage();
+        box.querySelector('[data-rep-check]')?.replaceChildren();
+      });
+    });
+    return '<div class="stack"><div class="card stack" id="rep-mail">'+
+      '<strong>'+esc(subject)+'</strong><p>'+esc(s.client)+' · '+esc(r.number)+' · Signé par '+esc(r.name)+'</p>'+
+      '<label class="field">Destinataire<input type="email" name="recipient" maxlength="254" required value="'+esc(draft?.to||c.email||'')+'"></label>'+
+      '<p>CC · Samuel · '+esc(cc||'Adresse à configurer au Bureau')+'</p>'+
+      '<label class="field">Message au client<textarea name="message" rows="6" maxlength="2000" required>'+esc(message)+'</textarea></label>'+
+      '<details class="card"><summary>Aperçu du courriel et du bon signé</summary>'+
+      '<div class="stack"><p>À · <span data-rep-to></span><br>CC · '+esc(cc||'À configurer')+'</p>'+
+      '<strong>'+esc(subject)+'</strong><div style="white-space:pre-line;overflow-wrap:anywhere" data-rep-text></div>'+
+      '<details><summary>Consulter le bon signé</summary><div class="rep-preview">'+documentHtml(s,r)+'</div></details>'+
+      '<button class="btn" disabled>Accéder à ma page client</button>'+
+      '<small>La consultation externe du bon reste en attente. Aucune pièce jointe.</small>'+
+      '<p>Si vous avez des questions, vous pouvez répondre à ce courriel. Bonne journée !<br>'+esc(r.tech)+' · Balance Centre-du-Québec</p>'+
+      '</div></details>'+
+      '<p class="warn">Brouillon seulement. La remise par lien est en attente d’activation. Rien ne sera envoyé automatiquement.</p>'+
+      (draft&&O.team?.active&&O.sync.previewAllowed?.(O.remote().scope)?
+        button('Vérifier le bon et la page client','repMailCheck',{id:r.id},'','report')+
+        '<div role="status" data-rep-check></div>':'')+
+      button('Enregistrer le brouillon','repMailSave',{id:r.id},'primary','save')+
+      link('Revoir le bon signé','report',{order:r.orderId,id:r.id},'','report')+'</div></div>';
+  });
+  // Les données vérifiées restent en mémoire le temps de cet aperçu.
+  // Un changement de texte, de compte ou de révision invalide le résultat.
+  act('repMailCheck',async el=>{
+    const p=O.current().params,r=signedCopy(p.order,p.id),box=el.closest('#rep-mail');
+    const out=box?.querySelector('[data-rep-check]'),draft=r&&draftFor(r),m=O.remote();
+    if(!out||!draft||r.id!==el.dataset.id||!box.isConnected||el.disabled)return;
+    const {base,scope}=m,cc=db().settings.team?.serviceCopyEmail;
+    const valid=()=>{
+      const now=O.remote();
+      return box.isConnected&&!box.dataset.dirty&&O.team.active&&O.team.status()==='synced'&&
+        !now.dirty&&!now.reload&&!now.pending&&now.base===base&&now.scope?.actor===scope?.actor&&
+        now.scope?.space===scope?.space&&now.scope?.role===scope?.role&&O.sync.previewAllowed(scope)&&
+        signedCopy(p.order,p.id)===r&&draftFor(r)===draft&&cc===db().settings.team?.serviceCopyEmail&&
+        box.querySelector('[name=recipient]').value.trim()===draft.to&&
+        box.querySelector('[name=message]').value.trim()===draft.message;
+    };
+    if(!valid()||!navigator.onLine)return fail('Enregistre et synchronise le brouillon avant de le vérifier.');
+    el.disabled=true;
+    out.textContent='Vérification en cours…';
+    try{
+      const result=await O.sync.verifySigned(scope,base,r,draft,cc);
+      if(!valid()){out.replaceChildren();return}
+      const qr=document.createElement('img');
+      qr.alt='Code QR de la page client';qr.width=190;qr.height=190;qr.src=result.qr;
+      out.textContent=result.subject+' · Bon signé et page client vérifiés. '+result.published+' rapport'+(result.published===1?' publié vérifié.':'s publiés vérifiés.')+' Aucun envoi.';
+      out.append(document.createElement('br'),qr);
+      setTimeout(()=>{if(out.contains(qr))out.replaceChildren()},Math.min(60000,Math.max(0,O.sync.previewRemaining(scope))));
+    }catch{
+      if(box.isConnected&&!box.dataset.dirty)out.textContent='Vérification incomplète. Le brouillon est conservé. Aucun envoi.';
+    }finally{el.disabled=false}
+  });
+  act('repMailSave',async el=>{
+    const p=O.current().params, r=signedCopy(p.order,p.id), box=el.closest('#rep-mail');
+    if(!box||!el.isConnected||!r||r.id!==el.dataset.id)return fail('Rouvre le bon signé.');
+    const recipient=box.querySelector('[name=recipient]'), message=box.querySelector('[name=message]').value.trim();
+    const to=recipient.value.trim();
+    if(!recipient.reportValidity()||!/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/u.test(to)||!message)
+      return fail('Vérifie l’adresse et le message.');
+    if(to.toLowerCase()===db().settings.team?.serviceCopyEmail?.toLowerCase())
+      return fail('Samuel est déjà en copie. Indique l’adresse du client.');
+    const prior=draftFor(r), draft={id:prior?.id||uid('mail'),orderId:r.orderId,reportId:r.id,by:who().id,
+      at:new Date().toISOString(),to,message};
+    if(prior)Object.assign(prior,draft);
+    else (db().signedMail||=[]).push(draft);
+    await save('Brouillon du bon signé · '+r.number);
+    if(!box.isConnected||who().id!==draft.by)return;
+    if(recipient.value.trim()!==to||box.querySelector('[name=message]').value.trim()!==message){
+      box.dataset.dirty='1';
+      return toast('Première saisie enregistrée. Enregistre aussi tes dernières modifications.');
+    }
+    delete box.dataset.dirty;
+    go('report',{order:r.orderId,id:r.id});
+    toast('Brouillon enregistré. Aucun envoi.');
+  });
+
   route('report','Rapport de service','report',p => {
     const oid = p.order, o = O.order(oid);
     if (!viewable(oid)) return notFound();
@@ -822,7 +934,7 @@
         </div>
       </div>
       <div class="rep-col">
-        ${frozen ? supplement(frozen) : ''}
+        ${frozen ? O.signedMailAction(frozen)+supplement(frozen) : ''}
         ${editable ? progress(o,s) : ''}
         ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'primary','rename'):''}
         ${frozen && frozen.status !== 'signed' && !single && unresolved.length && o.status === 'open' ?

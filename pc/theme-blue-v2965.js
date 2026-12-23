@@ -1108,11 +1108,22 @@
     syncAccount();
     if(reader)return;
     window.addEventListener('cdq:access-ready',syncAccount);
-    window.addEventListener('cdq:access-state-v2527',e=>{if(e.detail!=='ready'){editing?.dialog.close();mountedUser='';applyLook(null);}});
+    const restoreAccount=()=>{
+      if(!editing&&identity()&&typeof cdqAccessState!=='undefined'&&cdqAccessState==='ready')syncAccount();
+    };
+    window.addEventListener('cdq:access-state-v2527',e=>{
+      if(e.detail!=='ready'){editing?.dialog.close();mountedUser='';applyLook(null);}
+      else restoreAccount();
+    });
+    window.addEventListener('pageshow',e=>{if(e.persisted)restoreAccount();});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreAccount();});
     window.addEventListener('cdq:settings-opened',mount);
     document.addEventListener('click',e=>{
       if(e.target.closest?.('#cdq-settings-tab-appearance'))queueMicrotask(mount);
-      if(e.target.closest?.('#cdq-settings-panel-appearance [data-theme],#cdq-settings-panel-appearance [data-icon-style],#cdq-settings-panel-appearance [data-cdq-background-option-v2793],#cdq-settings-panel-appearance [data-personal-images] button'))requestAnimationFrame(rememberLegacy);
+      if(e.target.closest?.('#cdq-settings-panel-appearance [data-theme],#cdq-settings-panel-appearance [data-icon-style],#cdq-settings-panel-appearance [data-cdq-background-option-v2793],#cdq-settings-panel-appearance [data-personal-images] button')){
+        const owner=identity();
+        requestAnimationFrame(()=>{if(owner&&owner===identity()&&owner===mountedUser)rememberLegacy();});
+      }
     });
     window.addEventListener('cdq:personal-layer',rememberLegacy);
     window.addEventListener('cdq:personal-image',({detail})=>{
@@ -1213,7 +1224,7 @@
   const read=(store,name)=>{try{return JSON.parse(store.getItem(name)||'null');}catch{return null;}};
   const safeId=id=>idList.includes(id)?id:null;
   const headingSelector='#appHeader,.cdq-workspace-head,[data-cdq-heading-layout-v2675],.cdq-cal-head,.cdq-im-head,.cdq-invoice-head,.deadline-head,.cdq-settings-head-v2967';
-  const preferences=user=>{const s=read(localStorage,key(user));return {original:s?.original===true,enabled:s?.enabled===true,dismissed:s?.dismissed&&typeof s.dismissed==='object'?s.dismissed:{}};};
+  const preferences=user=>{const s=read(localStorage,key(user));return {original:s?.original===true,enabled:s?.enabled===true,restored:s?.restored&&typeof s.restored==='object'?s.restored:{},dismissed:s?.dismissed&&typeof s.dismissed==='object'?s.dismissed:{}};};
   const menu=()=>window.cdqSeasonalEngine;
   function authenticated(){
     if(reader)return '';
@@ -1244,7 +1255,7 @@
     const allowed=mayPreview(owner);if(!allowed)clearTrial(owner);
     const prefs=preferences(owner);
     let trial=allowed?safeId(read(sessionStorage,trialKey(owner))):null;
-    const today=!prefs.original&&prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
+    const today=prefs.enabled?engine.evaluate({at:new Date(),owner})||{}:{};
     const team=window.cdqSeasonalTeam2991?.evaluate({owner,at:new Date()})||{theme:null,configured:[]};
     const configured=new Set(team.configured||[]);
     let personal=safeId(today.theme);
@@ -1253,8 +1264,10 @@
     const period=String(isTeam?team.period:(personal===today.calendarTheme?today.calendarPeriod:today.period)||today.day||'');
     if(trial&&!engine.themes.some(t=>t.id===trial)){clearTrial(owner);trial=null;}
     const dismissed=Boolean(actual&&period&&prefs.dismissed[actual]===period);
-    const effective=trial||(prefs.original||dismissed?null:actual);
-    const peers=trial?(trial==='birthday'?['Camille (aperçu)','Alex (aperçu)']:[]):prefs.enabled&&Array.isArray(today.peers)?today.peers.filter(v=>typeof v==='string'&&v.trim()):[];
+    // Une réactivation explicite ne désactive jamais la préférence générale du compte.
+    const restored=Boolean(actual&&period&&prefs.restored[actual]===period);
+    const effective=trial||((prefs.original&&!restored)||dismissed?null:actual);
+    const peers=trial?(trial==='birthday'?['Camille (aperçu)','Alex (aperçu)']:[]):!prefs.original&&prefs.enabled&&Array.isArray(today.peers)?today.peers.filter(v=>typeof v==='string'&&v.trim()):[];
     const greeting=trial==='birthday'?'Bonne fête, Jean-Pierre !':(!trial&&effective==='birthday'?String(today.greeting||'Bonne fête !'):'');
     return {owner,day:dayClock.format(Date.now()),original:prefs.original,enabled:prefs.enabled,allowed,trial,theme:effective,actual,period,dismissed,greeting,peers,team:isTeam};
   }
@@ -1310,19 +1323,24 @@
   function toggleSeasonPeriod(){
     // Le compte, la date du Québec ou la décision d’équipe ont pu changer depuis le rendu.
     const shown=uiState,now=calculate();
-    if(!now||!shown||!now.actual||!now.period||now.original||now.trial||
-       ['owner','actual','period','dismissed'].some(k=>shown[k]!==now[k])){
+    if(!now||!shown||!now.actual||!now.period||now.trial||
+       ['owner','actual','period','dismissed','original','theme'].some(k=>shown[k]!==now[k])){
       refresh();
       return;
     }
     mutate((_owner,prefs)=>{
-      if(now.dismissed)delete prefs.dismissed[now.actual];
-      else prefs.dismissed[now.actual]=now.period;
+      if(!now.theme){
+        delete prefs.dismissed[now.actual];
+        if(now.original)prefs.restored[now.actual]=now.period;
+      }else{
+        delete prefs.restored[now.actual];
+        prefs.dismissed[now.actual]=now.period;
+      }
     });
   }
   function updateSeasonRows(section,state){
     const action=section.querySelector('[data-season-period]');
-    const actionable=Boolean(!state.original&&!state.trial&&state.actual&&state.period);
+    const actionable=Boolean(!state.trial&&state.actual&&state.period);
     let target=null;
     for(const row of section.querySelectorAll('[data-season-row]')){
       const id=row.dataset.seasonRow,selected=state.actual===id;
@@ -1338,10 +1356,10 @@
     }
     // Conserver la commande ponctuelle des autres fêtes actives, sans entrée permanente.
     if(actionable){
-      const prompt=state.dismissed?'Réactiver pour cette période':'Masquer pour cette période';
+      const prompt=!state.theme?'Réactiver pour cette période':'Masquer pour cette période';
       if(action.textContent!==prompt)action.textContent=prompt;
       action.setAttribute('role','switch');
-      action.setAttribute('aria-checked',String(!state.dismissed));
+      action.setAttribute('aria-checked',String(Boolean(state.theme)));
       action.setAttribute('aria-label','Décor de '+label(state.actual)+' pour cette période');
       action.title=prompt;
       if(target&&action.parentNode!==target)target.append(action);
@@ -1359,6 +1377,7 @@
     const original=el('input',null,{type:'checkbox',role:'switch','data-season-original':'','aria-describedby':'cdqSeasonHelp'});
     original.addEventListener('change',()=>mutate((owner,prefs)=>{
       prefs.original=original.checked;
+      prefs.restored={};
       if(prefs.original)clearTrial(owner);
     }));
     const opt=el('label',null,{class:'cdq-season-switch'});
@@ -1386,7 +1405,7 @@
     section.querySelector('[data-season-original]').checked=state.original;
     sw.checked=enabled;sw.disabled=!state.owner;
     const status=section.querySelector('[data-season-status]');
-    const message=state.original&&!state.trial?'Thème habituel conservé pour ce compte sur cet appareil.':state?.trial?'Mode essai · '+label(state.trial):state.team?(state.dismissed?'Décor d’équipe masqué pour cette période.':'Décor pour l’équipe · '+label(state.actual)):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
+    const message=state.original&&!state.trial?(state.theme?'Décor réactivé pour cette période · '+label(state.theme):'Thème habituel conservé pour ce compte sur cet appareil.'):state?.trial?'Mode essai · '+label(state.trial):state.team?(state.dismissed?'Décor d’équipe masqué pour cette période.':'Décor pour l’équipe · '+label(state.actual)):enabled?(state.theme?'Décor actif · '+label(state.theme):state.dismissed?'Décor masqué pour cette période.':'Calendrier activé.'):'Décors automatiques désactivés.';
     if(status.textContent!==message)status.textContent=message;
     updateSeasonRows(section,state);
     let privateTab=section.querySelector('[data-season-private]'),tabs=section.querySelector('[data-season-tabs]');
