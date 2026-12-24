@@ -364,7 +364,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     clearTimeout(stageTimer);
     if(!journal.unsynced)return stageTail;
     const epoch=changeEpoch,values=copier(journal.values);
-    const task=stageTail.catch(()=>{}).then(async()=>{
+    const task=stageTail.catch(error=>{try{globalThis.console?.warn?.('[CDQ] Bris — étape précédente de la file :',error?.message||error);}catch{}}).then(async()=>{
       check();
       if(epoch!==changeEpoch)return;
       assertCurrent();

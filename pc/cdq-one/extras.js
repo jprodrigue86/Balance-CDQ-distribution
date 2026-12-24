@@ -116,7 +116,7 @@
       (old?attachment(old)+`<label class="ex-check"><input type="checkbox" name="remove">Retirer le justificatif actuel</label>`:'')+
       (receipt?input('Motif si reçu manquant','absence',item.absence,'text','maxlength="300"'):'')+
       hint(note+' Fichiers d’essai seulement, 2 Mo par fichier après conversion.')+
-      button(receipt?'Enregistrer la dépense':'Transmettre au bureau','exSubmit',{type,id:item.id||''},'primary',receipt?'save':'send')+
+      button(receipt?'Enregistrer la dépense':'Transmettre au bureau','exSubmit',{type,id:item.id||''},'',receipt?'save':'send')+
       (existing ? link('Annuler',type,{},'','cancel'):'')+'</section>';
   }
 
@@ -130,9 +130,9 @@
     const controls=item.status==='pending' && office() ?
       area(receipt?'Note au technicien':'Réponse du bureau','response')+
       row(receipt?
-        button('Approuver','exReply',{id:item.id,type,choice:'approved'},'primary','save')+
+        button('Approuver','exReply',{id:item.id,type,choice:'approved'},'','save')+
         button('À corriger','exReply',{id:item.id,type,choice:'returned'},'','back'):
-        button('Enregistrer la réponse','exReply',{id:item.id,type,choice:'closed'},'primary','send')) :
+        button('Enregistrer la réponse','exReply',{id:item.id,type,choice:'closed'},'','send')) :
       (item.status==='returned' && item.userId===who().id ? link('Corriger le reçu',type,{edit:item.id},'','rename'):'');
     return `<details class="ex-card card" ${open?'open':''}><summary><strong>${esc(nameOf(item))}</strong>`+
       `<span class="accent">${info}</span><span class="badge">${esc(state[item.status])}</span></summary>`+
@@ -213,7 +213,7 @@
       pair(input('Quantité','qty','1','number','required min="1" max="9999" step="1" inputmode="numeric"'),
         input('Balance, si connue','scale','','text','maxlength="160" list="part-scales"'))+
       '<datalist id="part-scales">'+(O.calibrations?.sheets(o)||[]).map(x=>'<option value="'+esc(x.scaleId)+'"></option>').join('')+'</datalist>'+
-      button('Demander l’identification au Bureau','partAsk',{order:o.id,visit:v.id},'primary','save')+'</div>'+partBack(o,v)):''
+      button('Demander l’identification au Bureau','partAsk',{order:o.id,visit:v.id},'','save')+'</div>'+partBack(o,v)):''
     return stack(hint('Suivi interne. La signature du bon reste disponible. Le Bureau vérifie séparément le tarif, le stock et la facturation.')+
       (O.remote()?.dirty||O.remote()?.pending?hint('En attente de synchronisation.'): '')+
       (office()&&o?link('Toutes les demandes','partRequests',{},'small','list'):'')+
@@ -352,7 +352,7 @@
     const editor=edit && office() && model ?
       `<div data-due class="stack">`+ input('Prochain étalonnage','next',due,'date')+
       hint('Effacer la date pour replacer cet équipement dans « À vérifier ».')+
-      row(button('Enregistrer','exDue',{id:o.id},'primary','save')+link('Annuler','due',{},'','close'))+'</div>' :
+      row(button('Enregistrer','exDue',{id:o.id},'','save')+link('Annuler','due',{},'','close'))+'</div>' :
       row(link('Fiche client','client',{client:c.id},'small','users')+
         link(o.number,'order',{order:o.id},'small','bon')+
         link('Nouveau bon','newOrder',{client:c.id},'small','add')+

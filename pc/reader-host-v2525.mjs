@@ -108,7 +108,7 @@ async function openReaderInternal(data,context){
     guardContext();
   }
   let bris3013=null,brisPending3013=false,brisArchived3013=false,intermediate3013=null;
-  const technicianSourceV2767=data.workspaceSource||window.selectorWindow||document.getElementById('app')?.contentWindow;
+  const technicianSourceV2767=data.workspaceSource||document.getElementById('app')?.contentWindow;
   const workspaceContextV2767=()=>{try{return technicianSourceV2767?.cdqReaderWorkspaceV2767?.()||null;}catch{return null;}};
   const technicianContextV2767=()=>{try{return technicianSourceV2767?.cdqTechniciansV2767?.()||null;}catch{return null;}};
   const {sourceBlob}=context;

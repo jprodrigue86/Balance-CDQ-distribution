@@ -3,7 +3,7 @@
   'use strict';
   const normalize=value=>String(value||'').trim().toLowerCase();
   const terminal=new Set(['completed','blocked','cancelled','closed']);
-  const phaseLabels={preparation:'Préparation des PDF…',assemblage:'Assemblage et archivage des PDF…',publication:'Publication sur la page client…',envoi:'Envoi du courriel…',verification:'Courriel à vérifier — aucun renvoi automatique.'};
+  const phaseLabels={conversion:'Conversion des PDF…',preparation:'Conversion des PDF…',assemblage:'Assemblage et archivage des PDF…',publication:'Publication sur la page client…',envoi:'Envoi du courriel…',verification:'Courriel à vérifier — aucun renvoi automatique.'};
   const integer=value=>Number.isSafeInteger(value)&&value>=0&&value<=10000;
   function snapshot(result,complete=host.cdqDeliveryActionsV2866?.complete){
     if(!result||typeof result!=='object')return null;

@@ -245,7 +245,7 @@
       note('Une fin plus tôt que le début indique le lendemain.')+
       pause+vehicle+km+people+estimate+
       (trip?note('Chaque occupant reçoit son temps de route. Les kilomètres ne comptent qu’une fois.'):note('Enregistrez la route dans Trajets. Une présence planifiée ne crée aucune heure.'))+
-      button(r?.estimate?'Enregistrer le retour':trip?'Enregistrer le trajet':'Enregistrer les heures','hrSave',opts,'primary','save')+
+      button(r?.estimate?'Enregistrer le retour':trip?'Enregistrer le trajet':'Enregistrer les heures','hrSave',opts,'','save')+
       (r ? row(link('Annuler',mode,c.ids,'','cancel')+(c.signed?'':button('Supprimer','hrRemove',opts,'danger','delete'))) : '')+'</section>';
   }
   function entryList(c,trip) {
@@ -272,7 +272,7 @@
     const editable=c.open && (trip||!c.signed);
     const left = editable && (!p.edit || (r && canEdit(c,r,trip))) ? entryForm(c,trip,r) :
       card((p.edit ? note('Cette ligne ne peut plus être modifiée.') : '')+link('Consulter les travaux','work',c.ids,'','note')+
-        (c.open && c.signed?link('Confirmer un retour','trips',c.ids,'primary','move'):'')+
+        (c.open && c.signed?link('Confirmer un retour','trips',c.ids,'','move'):'')+
         link('Rapport de service','report',c.ids,'','report'));
     return stack(summary(c)+tabs(c,trip?'trips':'time')+cols(left,entryList(c,trip)+link('Mes heures de la semaine','hours',{date:c.v.date},'','time')));
   }
@@ -344,7 +344,7 @@
       return card(title+note(sheet.done?'Feuille confirmée':'Feuille non confirmée',sheet.done?'good':'warn')+
         (sheet.absence?note('Absence · '+esc(sheet.absence)):'')+
         note(esc(sheet.work||O.workSummary(c.v.id)||'Aucun travail indiqué.'))+
-        (sheet.next&&!sheet.followVisitId&&c.open&&office()?link('Planifier la suite','appointment',{order:c.o.id,sheet:sheet.id,date:sheet.nextDate||today()},'primary','deadline'):'')+
+        (sheet.next&&!sheet.followVisitId&&c.open&&office()?link('Planifier la suite','appointment',{order:c.o.id,sheet:sheet.id,date:sheet.nextDate||today()},'','deadline'):'')+
         link('Mes heures de la semaine','hours',{date:c.v.date,user},'','time'));
     }
     const locked = c.signed && !sheet.done;
@@ -360,8 +360,8 @@
       input('reason','Motif si la date est inconnue','text',sheet.reason,'maxlength="200"')+
       options('owner','Responsable du suivi',[['','Bureau'],...db().users.filter(u=>canFollow(c.o,u)).map(u=>[u.id,u.name])],sheet.owner||'')+
       input('reminder','Date de relance','date',sheet.reminder)+'</div></details>';
-    const action = pending ? note('Un retour doit être confirmé avant de terminer la journée.','warn')+link('Confirmer le retour','trips',c.ids,'primary','move') :
-      button('Terminer la journée et garder le bon ouvert','hrFinish',{...c.ids,user},'primary','save');
+    const action = pending ? note('Un retour doit être confirmé avant de terminer la journée.','warn')+link('Confirmer le retour','trips',c.ids,'','move') :
+      button('Terminer la journée et garder le bon ouvert','hrFinish',{...c.ids,user},'','save');
     return `<section class="card stack hr-fields" data-hr>${title}`+
       (minutes?'':note('Aucune durée saisie. Enregistrez les heures ou indiquez le motif de l’absence.','warn'))+
       (O.workSummary(c.v.id)?note(esc(O.workSummary(c.v.id))):'')+
@@ -448,7 +448,7 @@
     });
     return `<section id="hr-request" data-hr class="card stack"><h2>Approbation de la semaine</h2>${splitInput}`+
       note('Les modifications après envoi nécessitent une nouvelle approbation du bureau.')+
-      button('Soumettre au bureau','hrRequest',{user,week},'primary','send')+'</section>';
+      button('Soumettre au bureau','hrRequest',{user,week},'','send')+'</section>';
   }
   route('hours','Mes heures','time',p=>{
     const user=office() && db().users.some(u=>u.id===p.user)?p.user:who().id;
@@ -471,13 +471,14 @@
     const action = current ? card(details(a)+(office()&&a.status==='pending'?decisionForm(a):'')) :
       total ? newRequest(user,week,total) : card(note('Aucune heure saisie cette semaine.')+link('Consulter la planification','plan',{date:week},'','deadline'));
     const other = history.filter(r=>!current||r.id!==a.id);
-    const selector = office() ? `<div class="card stack" data-hr>`+options('user','Consulter une autre feuille',db().users.map(u=>[u.id,u.name]),user)+button('Voir cette semaine','hrPerson',{week},'small','users')+'</div>' : '';
+    const selector = office() ? `<div class="card stack" data-hr>`+options('user','Consulter une autre feuille',db().users.map(u=>[u.id,u.name]),user)+'</div>' : '';
+    if(office())O.after(()=>{
+      // Choisir un employé navigue directement vers sa feuille de la semaine.
+      const sel=document.querySelector('[data-hr] select[name="user"]');
+      if(sel)sel.addEventListener('change',()=>go('hours',{date:week,user:sel.value}));
+    });
     return stack(header+cols(card('<h2>Heures par jour</h2><div class="hr-week">'+days.map(entryDay).join('')+'</div>'+note('Une plage de nuit est répartie à minuit. Les pauses sont déduites.'))+reminders,
       action+(other.length?card('<h2>Historique</h2>'+other.map(details).join('')):'')+selector));
-  });
-  act('hrPerson',el=>{
-    check(office(),'Accès réservé au bureau.');
-    go('hours',{date:el.dataset.week,user:getValue(el,'user')});
   });
   act('hrRequest',async el=>{
     const {user,week}=el.dataset;
@@ -499,7 +500,7 @@
   });
   function decisionForm(a) {
     return `<div data-hr class="stack">` + input('why','Commentaire du bureau','text','','maxlength="300"')+
-      row(button('Approuver','hrDecide',{id:a.id,choice:'approved'},'primary','save')+
+      row(button('Approuver','hrDecide',{id:a.id,choice:'approved'},'','save')+
         button('Retourner pour correction','hrDecide',{id:a.id,choice:'returned'},'','back'))+'</div>';
   }
   act('hrDecide',async el=>{

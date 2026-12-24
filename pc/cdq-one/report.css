@@ -6,10 +6,11 @@
 .rep-fields,.rep-pads { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .rep-flex,.rep-choice { display:flex; flex-wrap:wrap; align-items:center; gap:9px }
 .rep-flex>* { flex:1 0 auto; max-width:100% }
+.rep-choice>* { flex:1 1 auto; min-width:0 }
 .rep-grid>*,.rep-col>* { min-width:0; overflow-wrap:anywhere }
 .rep-col>h2,.rep-col>h3,.rep-col>p { margin:0 }
 .rep-col small,.rep-hint { color:#bad5f2; font-size:.9rem; line-height:1.4 }
-.rep-col label:not(.rep-upload) { display:grid; gap:7px; align-content:start; font-weight:650; color:#dcefff }
+.rep-col label:not(.rep-upload) { display:grid; gap:7px; align-content:start; font-weight:650; color:#dcefff; text-align:center }
 .rep-col label>textarea { min-height:80px; resize:vertical }
 .rep-col label>input,.rep-col label>textarea,.rep-col label>select { font-size:1rem; min-width:0; width:100%; font-weight:400 }
 .rep-col button,.rep-col .btn { white-space:normal }

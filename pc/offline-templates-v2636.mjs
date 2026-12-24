@@ -32,9 +32,13 @@ const identifier = value => typeof value==='string' && /^[\w-]{1,150}$/.test(val
 // A new report keeps its identity beside the durable blank PDF until the reader
 // or the background filler saves complete PDF bytes. Do not parse and serialize
 // the whole report on the user's opening path just to insert company details.
+// V3042: a creation draft may also carry the identification of a balance
+// already on file (never test data). The reader still applies every value
+// only to an empty field of a brand-new report.
+const IDENTITY_DRAFT_NAME_V3042=/^(?:client_(?:nom|telephone|technicien|adresse|ville|province|code_postal)|indicateur_(?:fabricant|modele|numero_serie|numero_am)|base_balance_(?:fabricant|modele|numero_serie|numero_am)|imprimante_(?:fabricant|modele|numero_serie)|identification_balance|type_balance|type_plateau|resolution|etendue_verifiee|legal_pour_commerce|capacite_maximale|unite_mesure|echelon|etalon_utilise|frequence_etalonnage)$/;
 export function identityDraftV2730(values) {
   const entries=Object.entries(values||{});
-  if(!entries.length||entries.some(([name,value])=>!/^client_(nom|telephone|technicien|adresse|ville|province|code_postal)$/.test(name)||typeof value!=='string'||value.length>1000))return null;
+  if(!entries.length||entries.some(([name,value])=>!IDENTITY_DRAFT_NAME_V3042.test(name)||typeof value!=='string'||value.length>1000))return null;
   return Object.fromEntries(entries.filter(([,value])=>value.trim()!==''));
 }
 export function validDestination(d) {
@@ -381,7 +385,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     const current=session,stamp=epoch,access=readAccessVersion;
     const guard=()=>{selectorGuard();if(!current||current.email!==plan.email||session!==current||epoch!==stamp||access!==readAccessVersion||pendingAccessTransitions||navigator.onLine===false)throw Error('Le compte, l’accès ou la connexion a changé.');};
     guard();
-    return retireCanonicalBatch(plan,{database,guard,retire:localOnlyRetirementV2755,
+    return retireCanonicalBatch(plan,{database,guard,retire:(c,email,now)=>c.kind==='sheet'?{...c,removed:true}:localOnlyRetirementV2755(c,email,now),
       busy:id=>inflight.has(id)||readers.has(id)||pausedSyncV2740.has(id)||blockedSyncV2819.has(id)||cancelFencesV2933.has(id)});
   };
   const destinationNames=new Map(),destinationJobs=new Map();
@@ -1083,6 +1087,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         }else{
           if(!identifier(data.clientId))throw Error('Compagnie absente.');
           await put('copies',{[COPY_BASE_V2816]:old?.[COPY_BASE_V2816],id,email:current.email,kind:'sheet',driveId:data.fileId,name:String(data.name||'Classeur CDQ').slice(0,500),account:String(data.account||'').slice(0,320),confirmed:data.confirmed===true,
+            retirementBatchV186:data.retirementBatchV186||'',snapshotRevisionV3042:String(data.snapshotRevisionV3042||''),snapshotSavedAtV3042:Number(data.snapshotSavedAtV3042)||0,snapshotProofV2864:String(data.snapshotProofV2864||''),verifiedCompleteV2914:data.verifiedCompleteV2914===true,
             destination:{clientId:data.clientId,folderId:data.folderId||old?.destination?.folderId||'',ancestorIds:Array.isArray(data.ancestorIds)?data.ancestorIds.filter(identifier).slice(0,100):old?.destination?.ancestorIds||[],name:String(data.clientName||'Compagnie').slice(0,500)},createdAt:old?.createdAt||Date.now(),removed:false});
         }
         reply({ok:true});await refresh();

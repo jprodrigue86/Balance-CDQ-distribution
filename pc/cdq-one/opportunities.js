@@ -64,7 +64,7 @@
       show()
     })
     return '<div class="stack"><div class="split"><div><h2>'+count+' en cours</h2><p class="accent">'+pending+' à relancer</p></div>'+
-      link('Nouvelle opportunité',page,{new:1},'primary','add')+'</div>'+
+      link('Nouvelle opportunité',page,{new:1},'','add')+'</div>'+
       '<div class="op-search" data-source="'+esc(location.hash)+'"><input id="op-query" type="search" aria-label="Rechercher une opportunité" value="'+esc(term)+'" placeholder="Client, projet, responsable ou bon">'+
       '<select aria-label="Filtrer les opportunités" id="op-filter">'+options(filters,filter)+'</select></div>'+
       '<div class="grid2" id="op-results"></div></div>'
@@ -109,16 +109,16 @@
       '<label class="field">Responsable du bureau<select name="owner" required>'+options(assigned,o?.ownerId || who().id)+'</select></label>'+
       '<label class="field">Prochain suivi<input type="date" name="due" required value="'+esc(o?.due || today())+'"></label></div>'+
       '<label class="field">Notes du bureau (facultatif)<textarea rows="3" name="note" maxlength="1800">'+esc(o?.note)+'</textarea></label>'+
-      '<div class="row">'+button('Enregistrer','opSave',{},'primary','save')+link('Annuler',page,o?{id:o.id}:{},'ghost','cancel')+'</div></form>'
+      '<div class="row">'+button('Enregistrer','opSave',{},'','save')+link('Annuler',page,o?{id:o.id}:{},'ghost','cancel')+'</div></form>'
   }
   function detail(o) {
     const id = o.id
     const follow = '<div class="row">'+link('Modifier le suivi',page,{id,edit:1},'','rename')+
-      (owner(o) ? button('Créer le bon','opConvert',{id},'primary','bon') : '')+'</div>'+
+      (owner(o) ? button('Créer le bon','opConvert',{id},'','bon') : '')+'</div>'+
       '<details class="op-close"><summary>Fermer sans créer de bon</summary><label class="field">Motif de fermeture'+
       '<input id="op-reason" maxlength="300" placeholder="Projet annulé"></label>'+button('Fermer l’opportunité','opClose',{id},'danger','close')+'</details>'
     const linked = o.orderId && order(o.orderId)
-    const result = linked ? '<div class="row">'+link('Ouvrir '+linked.number,'order',{order:linked.id},'primary','bon')+
+    const result = linked ? '<div class="row">'+link('Ouvrir '+linked.number,'order',{order:linked.id},'','bon')+
       link('Soumissions du bon','quotes',{order:linked.id},'','price')+'</div>' :
       '<div class="stack"><p>Motif de fermeture · '+esc(o.reason)+'</p>'+button('Rouvrir le suivi','opReopen',{id},'','back')+'</div>'
     return '<div class="stack op-panel">'+all()+'<section class="card stack" id="op-detail" data-revision="'+db().revision+'">'+

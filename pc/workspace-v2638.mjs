@@ -122,10 +122,18 @@ const pageByRoute={dossier:'cdqDrivePageV2638',favorites:'cdqDrivePageV2638',cal
 const labels={Accueil:'home',Dossier:'dossier',Dossiers:'dossier',Favoris:'favorites',Rapport:'report',Calibration:'calibration',Calcul:'calcul',Inventaire:'inventory',Catalogue:'catalog',Factures:'invoices',Opportunités:'opportunities','Gestion des opportunités':'opportunityBoard',Réglages:'settings',Corbeille:'trash'};
 const order=[...new Set(Object.values(labels))];
 const navColors={home:'#2466ff',dossier:'#ff49b6',favorites:'#ffd34d',report:'#458fff',calibration:'#00deee',calcul:'#ff8b19',inventory:'#aa4dff',catalog:'#dce2e9',opportunityBoard:'#21e966',invoices:'#ffd839',opportunities:'#21e966',drive:'#48ceff',settings:'#af8bdc',trash:'#ff3544'};
+// Relevé 2026-12-24 (E) : le slogan « La qualité, un souci partagé » ferme
+// aussi les pages workspace, au bout du défilement — clone du pied de
+// l'accueil du sélecteur (même œuvre, styles du document hôte).
+function brandFooterCloneV3044(){
+  const src=[...document.querySelectorAll('.brand-footer')].find(n=>!n.closest('.cdq-workspace-page'));
+  if(!src)return null;
+  const f=src.cloneNode(true);f.removeAttribute('id');return f;
+}
 function page(id,title,subtitle=''){
   let p=$('#'+id);if(p)return p;p=document.createElement('section');p.id=id;p.className='cdq-workspace-page';p.hidden=true;p.setAttribute('aria-label',title);if(subtitle)p.setAttribute('aria-description',subtitle);
   p.innerHTML='<header class="cdq-workspace-head"><h2>'+esc(title)+'</h2><button type="button" data-workspace-close aria-label="Fermer la page">×</button></header><main class="cdq-workspace-body"></main>';
-  document.body.append(p);$('[data-workspace-close]',p).onclick=()=>navigate('');return p;
+  document.body.append(p);$('[data-workspace-close]',p).onclick=()=>navigate('');const pied=brandFooterCloneV3044();if(pied)p.append(pied);return p;
 }
 const commercial=createCommercialWorkspace({owner:ownerKey,canRead,canWrite,rpc,page,navigate,theme:iconTheme,getOpportunities:()=>opportunities,opportunityEpoch:()=>opportunityEpoch,setOpportunities:items=>{opportunityEpoch++;opportunities=items;},updateOpportunity:item=>{opportunityEpoch++;const old=opportunities.find(x=>x.id===item.id);if(old)Object.assign(old,item);else opportunities.unshift(item);const p=document.getElementById(pageByRoute.opportunities);if(p&&!p.hidden)renderOpportunities(p);}});
 function measure(){
@@ -150,13 +158,14 @@ function syncHeadings(){
     ['#cdqReportOverlayV2578 header','h2'],
     ['.cdq-cal-head','h2'],
     ['.deadline-head','h2'],
-    ['.cdq-settings-head-v2967','h2']
+    ['.cdq-settings-head-v2967','h2'],
+    ['.cdq-home-head-v3044','h1']
   ])for(const h of $$(head)){
     h.setAttribute('data-cdq-heading-v2671','');
     $(title,h)?.setAttribute('data-cdq-heading-title-v2671','');
     const layout=$('.cdq-im-head',h)||h;
     layout.setAttribute('data-cdq-heading-layout-v2675','');
-    const key=h.closest('#deadline-panel')?'deadline':h.closest('#cdqSettingsModalV2294')?'settings':h.closest('#cdqCatalogPageV2721')?'catalog':h.closest('#cdqOpportunityBoardV2721')?'opportunities':h.closest('#cdqTrashPageV2713')?'trash':h.closest('#cdqCalibrationDialogV2565')?'calibration':h.closest('#cdqInventoryModernV2592')?'inventory':h.closest('#cdqInvoicePageV2590')?'invoices':h.closest('#cdqReportOverlayV2578')?'report':h.closest('#cdqCalculPageV2638')?'calcul':h.closest('#cdqOpportunitiesPageV2638')?'opportunities':'dossier';
+    const key=h.classList.contains('cdq-home-head-v3044')?'home':h.closest('#deadline-panel')?'deadline':h.closest('#cdqSettingsModalV2294')?'settings':h.closest('#cdqCatalogPageV2721')?'catalog':h.closest('#cdqOpportunityBoardV2721')?'opportunities':h.closest('#cdqTrashPageV2713')?'trash':h.closest('#cdqCalibrationDialogV2565')?'calibration':h.closest('#cdqInventoryModernV2592')?'inventory':h.closest('#cdqInvoicePageV2590')?'invoices':h.closest('#cdqReportOverlayV2578')?'report':h.closest('#cdqCalculPageV2638')?'calcul':h.closest('#cdqOpportunitiesPageV2638')?'opportunities':'dossier';
     const ink=window.cdqThemeBlueV2965.accent(key==='catalog'&&document.documentElement.dataset.cdqPalette==='light'?'#59616b':navColors[key],iconTheme());
     if(h.style.getPropertyValue('--cdq-close-ink')!==ink)h.style.setProperty('--cdq-close-ink',ink);
     let visual=$(':scope > [data-cdq-heading-icon-v2675]',layout);
@@ -286,7 +295,7 @@ function syncHome(){
     actions.innerHTML='<button type="button" data-client-folder>Nouveau dossier</button><button type="button" data-client-list>Liste de balances</button><button type="button" data-client-report>Nouveau rapport</button>';files.before(actions);
     $('[data-client-folder]',actions).onclick=()=>{if(!companyId()||!canWrite())return;try{ouvrirCreationDossier();}catch(e){window.afficherErreur?.(e);}};
     $('[data-client-report]',actions).onclick=()=>{if(companyId()&&canWrite())window.cdqRapportsV2578?.menu();};
-    $('[data-client-list]',actions).onclick=()=>{if(companyId()&&canRead())window.cdqBalanceListV2638?.menu?.();};
+    $('[data-client-list]',actions).onclick=()=>{if(companyId()&&canRead())window.cdqBalanceListV2638?.open?.();};
   }
   if(actions){for(const [attr,key,label]of [['data-client-folder','newfolder','Nouveau dossier'],['data-client-list','list','Liste de balances'],['data-client-report','report','Nouveau rapport']]){const b=actions.querySelector('['+attr+']'),theme=iconTheme(),signature=theme+'|2799';if(b&&b.dataset.materialDrawing!==signature){const art=window.cdqMaterialIconV2799?.(key,theme)||workspaceIcon(key,theme);b.innerHTML='<span class="cdq-material-client-icon" aria-hidden="true">'+art+'</span><span>'+label+'</span>';b.dataset.materialDrawing=signature;}}}
   if(actions){
@@ -330,7 +339,8 @@ function openTrash() {
   msg.setAttribute('role','status');msg.dataset.workspaceStatus='';
   const list=make('section','cdq-workspace-list');
   list.setAttribute('aria-label','Éléments supprimés');
-  const refresh=action('Actualiser',()=>load(null)),more=action('Voir la suite',()=>load(next));
+  const refresh=action('↻',()=>load(null)),more=action('Voir la suite',()=>load(next));
+  refresh.title='Actualiser la corbeille';refresh.setAttribute('aria-label','Actualiser la corbeille');
   bar.append(refresh);more.hidden=true;
   body.append(bar,msg,list,more);
   p.scrollTop=body.scrollTop=0;
@@ -346,7 +356,7 @@ function openTrash() {
   function failure(e,writing){
     if(!current())return;
     const code=e?.code||e?.message||'';
-    let message='La corbeille est indisponible. Appuyez sur « Actualiser ».';
+    let message='La corbeille est indisponible. Appuyez sur ↻ pour réessayer.';
     if(writing)message='Restauration à vérifier. Actualisez la corbeille avant de réessayer.';
     if(navigator.onLine===false)message='Connexion Internet requise pour consulter la corbeille.';
     else if(code==='CDQ_NAME_CONFLICT')message='Ce nom existe déjà dans le dossier d’origine. Aucun fichier n’a été remplacé.';

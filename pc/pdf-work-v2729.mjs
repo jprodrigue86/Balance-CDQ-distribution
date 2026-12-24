@@ -8,9 +8,9 @@ const copyPdfWorkInfoV2753=info=>{
 // Only the trusted reader's same-pass save result may skip a second PDF read.
 // Malformed or old messages use the ordinary inspection path instead.
 export function validatedPdfSaveInfoV2753(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.name!=='string'||value.name.length>200||value.name&&(!/\.pdf$/i.test(value.name)||/[\u0000-\u001f\u007f/\\]/.test(value.name))||!['conforming','nonconforming','unknown'].includes(value.conformity)||typeof value.equipment!=='string'||value.equipment.length>2500)return null;
+ if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.name!=='string'||value.name.length>200||value.name&&(!/\.pdf$/i.test(value.name)||/[\u0000-\u001f\u007f/\\]/.test(value.name))||!['conforming','nonconforming','unknown'].includes(value.conformity)||typeof value.equipment!=='string'||value.equipment.length>10000)return null;
  let equipment;try{equipment=JSON.parse(value.equipment);}catch{return null;}
- if(equipment!==null&&(!Array.isArray(equipment)||equipment.length!==6||!equipment.slice(0,5).every(item=>typeof item==='string'&&item.length<=400)||equipment[5]!==value.conformity))return null;
+ if(equipment!==null&&(!Array.isArray(equipment)||!(equipment.length===6||equipment.length===22)||!equipment.every(item=>typeof item==='string'&&item.length<=400)||equipment[5]!==value.conformity))return null;
  const artwork=validatedReaderStaticArtworkV2753(value.staticArtworkV2753);
  return {name:value.name,equipment:value.equipment,conformity:value.conformity,...(artwork?{staticArtworkV2753:artwork}:{})};
 }

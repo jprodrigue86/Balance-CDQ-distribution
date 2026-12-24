@@ -14,7 +14,11 @@ export function balanceSheetSignatureV2788(record,file,options={}){
   return record.equipmentSignature;
  }
  const values=sheetBalanceValuesV2703(record.onglets[0].valeurs);
- return values==='null'?values:JSON.stringify([...JSON.parse(values),sheetReportConformityV2727(record)]);
+ if(values==='null')return values;
+ // V3042: sheetBalanceValuesV2703 emits the 22-slot layout without its
+ // conformity slot; insert the conformity at index 5. (Server summaries
+ // above keep their own legacy 6-value format, validated as-is.)
+ const parsed=JSON.parse(values);parsed.splice(5,0,sheetReportConformityV2727(record));return JSON.stringify(parsed);
 }
 
 // Only active reads are coalesced. The existing equipment tracker owns durable

@@ -44,17 +44,21 @@ import {pdfSerialV2876,cleanSerialV2876} from './serial-number-v2876.mjs';
 import {balanceSourceRowsV2751,balanceDisplayRowsV2751} from './balance-list-index-v2751.mjs';
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 const clean=value=>{const text=String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,160);return /^(?:[-–—]+|n\/?a|non renseign[eé]|true|false|vrai|faux)$/i.test(text)?'':text;};
-export const EQUIPMENT_FIELDS_V2746=Object.freeze(['base_balance_numero_serie','indicateur_numero_serie','base_balance_fabricant','indicateur_fabricant','base_balance_modele','indicateur_modele','capacite_maximale','echelon','unite_mesure','identification_balance','Bouton_Conforme','Bouton_NonConforme','Bouton_ACompleter','Statut_conformite']);
+export const EQUIPMENT_FIELDS_V2746=Object.freeze(['base_balance_numero_serie','indicateur_numero_serie','base_balance_fabricant','indicateur_fabricant','base_balance_modele','indicateur_modele','capacite_maximale','echelon','unite_mesure','identification_balance','Bouton_Conforme','Bouton_NonConforme','Bouton_ACompleter','Statut_conformite','indicateur_numero_am','base_balance_numero_am','imprimante_fabricant','imprimante_modele','imprimante_numero_serie','type_balance','type_plateau','resolution','etendue_verifiee','legal_pour_commerce','etalon_utilise','frequence_etalonnage']);
 export function equipmentEditSignatureV2746(values){
  if(!values||typeof values!=='object'||!Object.prototype.hasOwnProperty.call(values,'identification_balance'))return null;
  const text=name=>clean(Array.isArray(values[name])?values[name].join(', '):values[name]),checked=name=>values[name]===true||['yes','on','true','1','oui'].includes(norm(values[name]));
  const unit=text('unite_mesure'),cap=text('capacite_maximale'),inc=text('echelon'),status=norm(values.Statut_conformite);
  const bad=checked('Bouton_NonConforme')||status==='non conforme',good=!(checked('Bouton_ACompleter')||status==='a completer')&&(checked('Bouton_Conforme')||status==='conforme');
- return JSON.stringify([text('base_balance_fabricant')||text('indicateur_fabricant'),text('base_balance_modele')||text('indicateur_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),text('identification_balance'),bad?'nonconforming':good?'conforming':'unknown']);
+ // V3042: same 22-slot layout as equipmentValuesV2697, indicator first.
+ // Fields a live edit message does not carry stay empty, never invented.
+ return JSON.stringify([text('indicateur_fabricant')||text('base_balance_fabricant'),text('indicateur_modele')||text('base_balance_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),text('identification_balance'),bad?'nonconforming':good?'conforming':'unknown',
+  text('indicateur_numero_serie'),text('indicateur_numero_am'),text('base_balance_fabricant'),text('base_balance_modele'),text('base_balance_numero_serie'),text('base_balance_numero_am'),
+  text('imprimante_fabricant'),text('imprimante_modele'),text('imprimante_numero_serie'),text('type_balance'),text('type_plateau'),text('resolution'),text('etendue_verifiee'),text('legal_pour_commerce'),text('etalon_utilise'),text('frequence_etalonnage')]);
 }
 export function equipmentSignatureRowV2746(signature,{id,source='',revision=''}={}){
  let values;try{values=JSON.parse(signature);}catch{return null;}
- if(!id||!Array.isArray(values)||values.length!==6||!values.slice(0,5).every(value=>typeof value==='string'&&value.length<=320)||!['conforming','nonconforming','unknown'].includes(values[5]))return null;
+ if(!id||!Array.isArray(values)||!(values.length===6||values.length===22)||!values.every(value=>typeof value==='string'&&value.length<=320)||!['conforming','nonconforming','unknown'].includes(values[5]))return null;
  const[fabricant,modele,capacite,echelon,identification,conformity]=values;return {id:String(id),source:String(source).slice(0,200),revision:String(revision),fabricant,modele,capacite,echelon,identification,conformity};
 }
 

@@ -44,7 +44,15 @@ function render() {
  publish.addEventListener('change',render);email.addEventListener('change',render);
  reset();return {read,render,reset,assertTicket,complete,validActions,bris};
 }
-if(typeof window!=='undefined'&&typeof document!=='undefined'&&document.getElementById('cdqPublishV2866'))window.cdqDeliveryActionsV2866=installDeliveryActions();
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  // Lot 1.3 (C-1) : toujours exposer le module. Si les éléments de la
+  // modale manquent au chargement, les fonctions pures (complete,
+  // validActions, assertTicket) restent utilisables et read() échoue
+  // avec le message clair existant au lieu de planter chez l'appelant.
+  let installed=null;
+  try{installed=installDeliveryActions();}catch{installed=null;}
+  window.cdqDeliveryActionsV2866=installed||{read(){throw Error('Les options de livraison ne sont pas disponibles.');},render(){},reset(){},assertTicket,complete,validActions,bris:null};
+}
 
 // The signed report plan deliberately keeps its two historical actions.
 // The separate list is always re-resolved by the server at submission.
@@ -80,6 +88,8 @@ function installBris3013(doc, publish, email, button, render) {
     enabled.disabled=loading||!entries.some(e=>e.allowed);
     for(const e of entries)e.input.disabled=!enabled.checked||!e.allowed;
     refresh.disabled=loading;
+    refresh.hidden=!problem;
+    if(problem)refresh.textContent='Réessayer';
     info.textContent=loading?'Recherche des bris associés aux rapports…':problem||(!entries.length
       ? 'Aucun bris de sceau associé à cette sélection.'
       : selected.length+' sur '+entries.length+' · Samuel uniquement'+(samuel?' ('+samuel+')':''));

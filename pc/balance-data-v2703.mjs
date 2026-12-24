@@ -36,7 +36,9 @@ function cdqWsSheetBalanceV2638_(rows,meta){
     if(key==='identification')equipmentLabel=true;
     if(key==='fabricant'||key==='modele'){
       var h=recent(headers,r),base=recent(baseHeaders,r);
-      values[key]=(base?at(r,base.c):'')||(h?at(r,h.c):'')||next(row,c);
+      // V3042: the indicator column wins; the base column is the fallback
+      // (decision of 2026-12-23: the list describes the indicator).
+      values[key]=(h?at(r,h.c):'')||(base?at(r,base.c):'')||next(row,c);
     }else values[key]=next(row,c);
   });});
   rows.forEach(function(row){row.forEach(function(v){var cap=String(v||'').match(/^\s*([\d\s.,]+)\s*(mg|kg|g|lb|lbs|oz|t)?\s*[x×]\s*([\d\s.,]+)\s*(mg|kg|g|lb|lbs|oz|t)?\s*$/i);
@@ -49,4 +51,11 @@ function cdqWsSheetBalanceV2638_(rows,meta){
   if(!values.fabricant&&!values.modele&&!values.identification&&!values.capacite)return null;
   return Object.assign({id:meta.id,source:meta.name,revision:meta.modifiedTime},values);
 }
-export function sheetBalanceValuesV2703(rows){const r=cdqWsSheetBalanceV2638_(rows.slice(0,60).map(row=>row.slice(0,100)),{});return r?JSON.stringify(['fabricant','modele','capacite','echelon','identification'].map(k=>r[k]||'')):'null';}
+export function sheetBalanceValuesV2703(rows){const r=cdqWsSheetBalanceV2638_(rows.slice(0,60).map(row=>row.slice(0,100)),{});if(!r)return 'null';
+ // V3042: emit the current 22-slot signature layout WITHOUT its conformity
+ // slot: callers insert the conformity at index 5. Legacy sheet cells only
+ // document the historical head (fabricant, modele, capacite, echelon,
+ // identification); every other identification slot stays empty rather than
+ // invented.
+ const head=['fabricant','modele','capacite','echelon','identification'].map(k=>r[k]||'');
+ return JSON.stringify([...head,...new Array(16).fill('')]);}

@@ -9,6 +9,10 @@ const panel=document.querySelector('#deadline-panel');
 const field=name=>panel.querySelector('[data-field="'+name+'"]');
 // Keep scan status visible above long client lists on both platforms.
 panel.querySelector('.deadline-body').prepend(field('coverage'));
+// Relevé 2026-12-24 (E) : le slogan « La qualité, un souci partagé » ferme
+// aussi le panneau Échéances, au bout du défilement — clone du pied de
+// l'accueil du sélecteur (même œuvre, styles du document hôte).
+{const src=document.querySelector('.brand-footer');if(src){const f=src.cloneNode(true);f.removeAttribute('id');panel.querySelector('.deadline-body').append(f);}}
 const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
 const command=(label,run)=>{const b=text('button',label);b.type='button';b.addEventListener('click',run);return b;};
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -125,7 +129,7 @@ function planning(row,parent){
      if(stored)stored.plan=result.plan;
      // Keep the server revision. The next delta retrieves the saved plan for every device.
      field('notice').textContent='Suivi enregistré.';details.open=false;scheduleRender();
-   }catch(error){if(account===identity && stamp===generation){field('notice').textContent=/CONFLICT/.test(String(error.code||error.message))?'Le suivi a changé. Actualisez avant de saisir votre modification.':'Enregistrement non confirmé. Actualisez pour vérifier le suivi.';}}
+   }catch(error){if(account===identity && stamp===generation){field('notice').textContent=/CONFLICT/.test(String(error.code||error.message))?'Le suivi a changé. La liste se mettra à jour automatiquement; vérifiez avant de saisir votre modification.':'Enregistrement non confirmé. La liste se mettra à jour automatiquement; vérifiez le suivi.';}}
    finally{save.disabled=false;}
  });
  if(window.cdqDeadlineSession?.()?.canWrite)details.append(save);
@@ -359,7 +363,7 @@ async function refresh(){
    syncFailed=true;
    const msg=String(error.code||'')+' '+String(error.message||'');
    if(/SESSION|FORBIDDEN|DENIED|NOT_AUTHORIZED|SCOPE|CONSENT/.test(msg)){records.clear();hydrated='';scan=null;}
-   field('notice').textContent='Actualisation non confirmée. Réessayez dans les filtres.';
+   field('notice').textContent='Actualisation non confirmée. Elle reprendra automatiquement.';
  }finally{
    if(ticket===syncToken){
      loading=false;
@@ -421,7 +425,7 @@ document.addEventListener('click',e=>{
  if(tab&&tab!==button){requested=false;if(panel.open)close();else forgetSheet();}
 },true);
 field('close').onclick=close;panel.addEventListener('cancel',close);
-field('refresh').onclick=()=>{if(!loading)refresh();};for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
+for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
 for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed','cdq:deadline-focus-confirmed']){
  window.addEventListener(type,event=>{if(event.detail?.clientId&&(!event.detail.owner||event.detail.owner===identity))queueRefresh3011();});
 }

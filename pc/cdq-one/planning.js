@@ -37,7 +37,7 @@
   const active = item => item.active !== false;
   const assigned = o => db().visits.filter(v => v.orderId === o.id);
   const dateOf = p => validDate(p.date) ? p.date : today();
-  const buttonLink = (o, v) => link('Ouvrir le bon', 'order', {order:o.id, ...(v ? {visit:v.id} : {})}, 'primary', 'bon');
+  const buttonLink = (o, v) => link('Ouvrir le bon', 'order', {order:o.id, ...(v ? {visit:v.id} : {})}, '', 'bon');
   const nameOf = o => client(o.clientId)?.name || 'Compagnie non trouvée';
   // Noms proches : signaler les fiches à vérifier, sans fusion de comptes ni d'affectations.
   const personKey = value => fold(value).replace(/[\s.'’‐‑–—-]/g,'');
@@ -130,7 +130,7 @@
     const el = document.querySelector(selector);
     if (el) tools(el,fn);
   });
-  const commit = (label,action,fields = {}) => '<div data-commit>' + button(label,action,fields,'primary','save') + '</div>';
+  const commit = (label,action,fields = {}) => '<div data-commit>' + button(label,action,fields,'','save') + '</div>';
   const dayList = (date, count) => Array.from({length:count}, (_,i) => shift(date,i));
   const daysFor = p => p.view === 'work' ? dayList(dateOf(p),5) : dayList(monday(dateOf(p)),7);
   const empty = text => '<p class="pl-tip">' + esc(text) + '</p>';
@@ -266,8 +266,8 @@
         (isOffice ? flatten([['day','Jour'],['work','5 jours'],['week','Semaine']].map(([id,label]) =>
           link(label,'plan',{...params,view:id},view === id ? 'small primary':'small'))) : '')) +
       (params.order && order(params.order).status === 'open' ?
-        link('Ajouter une visite','appointment',{order:params.order,date},'primary','add') :
-        link('Nouveau bon','newOrder',{date},'primary','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
+        link('Ajouter une visite','appointment',{order:params.order,date},'','add') :
+        link('Nouveau bon','newOrder',{date},'','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
       '<div class="pl-week">' + jump(shift(date,-step),'Période précédente','prev') + '<b>' + title + '</b>' +
       jump(shift(date,step),'Période suivante','next') + '</div>' +
       '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([o.number,nameOf(o)])])],params.order) +
@@ -655,7 +655,7 @@
           'placeholder="'+esc(client(c.id)?.[k]||'')+'"')).join('')+
         select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
           info.poRequired===true?'yes':info.poRequired===false?'no':'')+
-        button('Enregistrer la fiche interne','plSiteSave',{client:c.id},'primary','save')+'</div></details>':''));
+        button('Enregistrer la fiche interne','plSiteSave',{client:c.id},'','save')+'</div></details>':''));
   }
   act('plSiteSave',async el=>{
     const id=el.dataset.client, c=client(id),form=document.getElementById('plSite');
@@ -746,20 +746,21 @@
     if (p.client && !c) return backTo('Compagnie introuvable.','clients');
     if (c) {
       const orders = clientOrders(c.id);
+      const contactInfo = '<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
+        detail('Contact',c.contact) + detail('Téléphone',c.phone) + detail('Courriel',c.email) +
+        (office() ? detail('Entente ALCOA',c.account) : '') + '</div>' +
+        O.visitContact(c,true) +
+        (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
+          '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
+        (c.notes ? tip(c.notes) : '');
       return wrap('<div class="pl-split"><h2>' + esc(c.name) + '</h2>' +
         group(
         button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
         button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
         link('Balance neuve','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
-        link('Nouveau bon','newOrder',{client:c.id},'primary','add')) + '</div>' +
-        card('<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
-          detail('Contact',c.contact) + detail('Téléphone',c.phone) + detail('Courriel',c.email) +
-          (office() ? detail('Entente ALCOA',c.account) : '') + '</div>' +
-          O.visitContact(c,true) +
-          (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
-            '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
-          (c.notes ? tip(c.notes) : '')) +
+        link('Nouveau bon','newOrder',{client:c.id},'','add')) + '</div>' +
+        (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
         siteCard(c)+serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
           '<div class="pl-line pl-split"><span>' + esc(join([o.number,o.title])) + '</span>' + buttonLink(o) + '</div>')) ||
@@ -772,7 +773,7 @@
   const typeLabel = type => type === 'vehicle' ? 'Véhicule' : 'Membre';
   function roster(type, title) {
     const entries = (type==='user'?planningUsers():[...teamList(type)]).sort((a,b) => Number(active(b))-Number(active(a)) || sortName(a,b));
-    return card('<div class="pl-split"><h3>' + title + '</h3>' + link('Ajouter','team',{type},'small primary','add') +
+    return card('<div class="pl-split"><h3>' + title + '</h3>' + link('Ajouter','team',{type},'small','add') +
       '</div><div>' + (flatten(entries.map(item => {
         const own = item.id === who().id;
         return '<div class="pl-line pl-split"><div class="pl-entry"><b>' + esc(item.name) + '</b>' +
@@ -965,7 +966,7 @@
     if(!m)return office()&&can?'<details class="card"><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
       '<label class="field">Commande<input maxlength="120" name="reference"></label>'+
       '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur"></textarea></label>'+
-      button('Affecter à cette visite','plManifest',{visit:v.id},'primary','save')+'</div></details>':''
+      button('Affecter à cette visite','plManifest',{visit:v.id},'','save')+'</div></details>':''
     const due=remaining(m), status=deliveryState(m)
     const photos=db().attachments.filter(a=>a.visitId===v.id && a.type==='image/jpeg')
     return '<section class="card stack"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
@@ -979,7 +980,7 @@
         '<label class="field">Photo de remise<select name="proof"><option value="">Aucune</option>'+
         photos.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('')+'</select></label>'+
         link('Ajouter une photo de remise','work',{order:o.id,visit:v.id},'small','photo')+
-        button('Confirmer la remise ou le report','plDeliver',{visit:v.id},'primary','save')+
+        button('Confirmer la remise ou le report','plDeliver',{visit:v.id},'','save')+
         '<small>Ce reçu décrit la remise. Les mouvements d’inventaire et la facturation restent distincts.</small></div>':
         due.some(Boolean)?entry('Reste à livrer',m.items.map((p,i)=>due[i]+' × '+p.name).join(', ')):'')+'</section>'
   }

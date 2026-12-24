@@ -71,7 +71,7 @@ export function beforeClose({store,PDFLib,original,layoutBytes,show,finish}){
         requireTrue(locks.get(key)===lock&&!archived,'Formulaire déjà traité');
         const snapshot=copy(values);
         const job=tail.then(()=>store.stage(key,draft.sealId,snapshot));
-        tail=job.catch(()=>{});return job;
+        tail=job.catch(error=>{try{globalThis.console?.warn?.('[CDQ] Bris — écriture d’étape non confirmée :',error?.message||error);}catch{}});return job;
       }
       const onChange=v=>{if(!busy&&!archived)return stage(v)};
       const onBack=async v=>{if(busy)return false;if(!archived)await stage(v);unlock();return true};

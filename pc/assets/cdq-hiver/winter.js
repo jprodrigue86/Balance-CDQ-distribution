@@ -75,7 +75,7 @@
         const old=saved.find(([key])=>key===a.animationName);
         if(old && old[1]!=null) a.currentTime=old[1];
       }
-      if(!stop && !stage.classList.contains('cdq-winter-video-mode')) stop=window.cdqWinterMotion(stage,{base,mobile:mobile || undefined});
+      if(!stop && !stage.classList.contains('cdq-winter-video-mode')) stop=window.cdqWinterMotion?.(stage,{base,mobile:mobile || undefined});
     }
     const dialog=host?.closest('dialog[open]');
     const parent=dialog||document.body;

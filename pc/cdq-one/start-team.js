@@ -26,7 +26,7 @@
     const detail = document.createElement('p');
     detail.textContent = 'Reconnecte-toi dans Étalonnage avant de réessayer.';
     const retry = document.createElement('button');
-    retry.className = 'btn primary';
+    retry.className = 'btn';
     retry.textContent = 'Réessayer';
     retry.onclick = () => location.reload();
     box.append(heading,detail,retry);

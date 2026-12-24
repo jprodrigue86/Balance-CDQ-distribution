@@ -251,8 +251,8 @@
         </div>
       </div>
       <div class="rep-flex">${editable ?
-        '<button type="submit" value="save" class="btn">'+icon('save')+'Enregistrer</button><button type="submit" value="preview" class="btn primary">'+icon('report')+'Enregistrer et voir le rapport</button>' :
-        link('Rapport de service','report',{order:oid,visit:vid},'primary','report') + link('Retour au bon','order',{order:oid,visit:vid},'','bon')}</div>
+        '<button type="submit" value="save" class="btn">'+icon('save')+'Enregistrer</button><button type="submit" value="preview" class="btn">'+icon('report')+'Enregistrer et voir le rapport</button>' :
+        link('Rapport de service','report',{order:oid,visit:vid},'','report') + link('Retour au bon','order',{order:oid,visit:vid},'','bon')}</div>
       ${editable ? reset() : ''}
       </form></div>`;
   });
@@ -743,7 +743,7 @@
       </div>
       <small>La confirmation fige le contenu du rapport. Le retour réel pourra être ajouté séparément.</small>
       <div class="rep-danger" tabindex="-1" role="alert"></div>
-      <button class="btn primary" type="submit">Confirmer les deux signatures</button>
+      <button class="btn" type="submit">Confirmer les deux signatures</button>
       ${reset()}
     </form>`;
   }
@@ -778,7 +778,7 @@
   const mailRef = r => [r.snapshot.site||r.snapshot.client,fmtDate(r.snapshot.days[0].date)].join(' · ');
   O.signedMailAction = r => r && signedCopy(r.orderId,r.id) ?
     link(draftFor(r)?'Revoir le brouillon du bon signé':'Envoyer le bon signé','signedMail',
-      {order:r.orderId,id:r.id},'primary','send'):'';
+      {order:r.orderId,id:r.id},'','send'):'';
   route('signedMail','Bon signé par lien','send',p=>{
     const r=signedCopy(p.order,p.id);
     if(!r)return notFound();
@@ -817,7 +817,7 @@
       (draft&&O.team?.active&&O.sync.previewAllowed?.(O.remote().scope)?
         button('Vérifier le bon et la page client','repMailCheck',{id:r.id},'','report')+
         '<div role="status" data-rep-check></div>':'')+
-      button('Enregistrer le brouillon','repMailSave',{id:r.id},'primary','save')+
+      button('Enregistrer le brouillon','repMailSave',{id:r.id},'','save')+
       link('Revoir le bon signé','report',{order:r.orderId,id:r.id},'','report')+'</div></div>';
   });
   // Les données vérifiées restent en mémoire le temps de cet aperçu.
@@ -928,7 +928,7 @@
         ${picker}
         <div class="rep-preview" id="rep-preview">${documentHtml(s,frozen)}</div>
         <div class="rep-flex">
-        ${button('Télécharger le PDF','repPdf',{},'primary','pdf')}
+        ${button('Télécharger le PDF','repPdf',{},'','pdf')}
         ${O.androidHost?'':button('Imprimer','repPrint',{},'','report')}
         ${O.androidHost?'':button('Copie hors ligne','repCopy',{ref:frozen?.number || o.number + '-brouillon'},'','download')}
         </div>
@@ -936,9 +936,9 @@
       <div class="rep-col">
         ${frozen ? O.signedMailAction(frozen)+supplement(frozen) : ''}
         ${editable ? progress(o,s) : ''}
-        ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'primary','rename'):''}
+        ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'','rename'):''}
         ${frozen && frozen.status !== 'signed' && !single && unresolved.length && o.status === 'open' ?
-          link('Reprendre les visites à signer','report',{order:oid},'primary','report'):''}
+          link('Reprendre les visites à signer','report',{order:oid},'','report'):''}
         ${!editable && !frozen ? '<div class="card muted">Consultation seulement. Le bon doit être ouvert et le signataire affecté aux visites retenues.</div>':''}
         <div class="card rep-col"><h3>${txt(o.number)}</h3>
           ${single && oneVisit ?

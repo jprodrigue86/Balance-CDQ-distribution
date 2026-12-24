@@ -43,7 +43,7 @@
   const lower=['calibration','drive','catalog','inventory','quotes',...(office()?['opportunities','team','hours']:[]),'more','settings']
   const dock=[home,'plan','orders','calibration','drive','more']
   $('#rail').innerHTML='<a href="#'+home+'" class="rail-logo">'+logo+'</a><div class="mode">CDQ ONE <b>· '+module+'</b></div><nav>'+nav(top,active)+'<hr>'+nav(lower,active)+'</nav><a class="person" href="#settings"><em>'+esc(initials())+'</em><span>'+esc(who().name)+'<small>Compte CDQ</small></span></a>'
-  $('#mast').innerHTML='<div class="mobile-head"><a href="#'+home+'">'+logo+'</a><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+(p.name!==home?'<button type="button" class="back" data-act="backOne" aria-label="Retour">'+icon('back',35)+'</button>':icon(page.ic,39))+'<h1>'+esc(heading)+'</h1></div><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
+  $('#mast').innerHTML='<div class="mobile-head"><a href="#'+home+'">'+logo+'</a><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+icon(page.ic,39)+'</div><h1>'+esc(heading)+'</h1><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
   O.team?.paint()
   $('#dock').innerHTML=nav(dock,dock.includes(active)?active:'more',true)
   document.body.classList.toggle('bureau',office())
@@ -58,7 +58,7 @@
   const date=p.date||today(),list=assigned().filter(v=>v.date===date),v=list.find(x=>order(x.orderId).status==='open'&&!O.visitDone(x.id,who().id))||list[0]
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date},'ghost small'))+
-   (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'primary','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
+   (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
    (list.length>1?section('Autres visites','<span class="muted">'+(list.length-1)+' visite'+(list.length>2?'s':'')+'</span>')+list.filter(x=>x!==v).map(x=>job(x)).join(''):'')+
    O.shiftPlan(list)+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
    (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
@@ -91,7 +91,7 @@
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>v.date===today())
   const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Prêts à facturer','orders',{view:'approved'}]]
-  return '<div class="stack">'+O.team.deliveryBox()+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'primary','add')+'</div>')+
+  return '<div class="stack">'+O.team.deliveryBox()+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'','add')+'</div>')+
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
    [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
@@ -113,7 +113,7 @@
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
-  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'primary','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -130,14 +130,14 @@
   const id=o.id,params={order:id}
   const issues=checks(id)
   const follow=visits(id).some(v=>O.signed(id,v.id)&&!O.accepted(id,v.id))
-  const status=(key,t,style='primary')=>button(t,'transition',{id,key},style,key==='open'?'back':'select-all')
+  const status=(key,t,style='')=>button(t,'transition',{id,key},style,key==='open'?'back':'select-all')
   return '<section class="card stack"><h2>Contrôle du bon</h2>'+
    (issues.length?'<ul class="pending">'+issues.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'')+
    (follow?'<p class="warn">Signature manquante documentée. Un suivi du bureau est requis.</p>':'')+
    (o.reviewNote?'<p>Note du bureau · '+esc(o.reviewNote)+'</p>':'')+
    (o.status==='open'?(!issues.length?status('review','Transmettre au bureau'):'') :
     o.status==='review'?(office()?'<label class="field">Note du bureau<textarea id="review-note" rows="2" placeholder="Motif du retour ou suivi de la signature"></textarea></label><div class="row">'+status('open','Renvoyer au terrain','')+(!issues.length?status('approved','Approuver le bon'):'')+'</div>':'<p>Le bureau vérifie le bon.</p>'):
-    (office()?link('Préparation de facture','invoices',params,'primary','invoices')+(o.status==='approved'&&!db().invoices.some(x=>x.orderId===id)?status('open','Rouvrir pour correction',''):''):'<p>'+esc(stat(o))+'</p>'))+'</section>'
+    (office()?link('Préparation de facture','invoices',params,'','invoices')+(o.status==='approved'&&!db().invoices.some(x=>x.orderId===id)?status('open','Rouvrir pour correction',''):''):'<p>'+esc(stat(o))+'</p>'))+'</section>'
  }
  act('transition',async el=>{
   const {id,key}=el.dataset,o=order(id)
@@ -189,12 +189,12 @@
      (O.calibrations?.panel(o,v)||'')+O.deliveryPanel(o,v)+
      sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Suivi requis':'Vérifier et signer','report','report')+
      O.signedMailAction(db().reports.find(r=>r.status==='signed'&&r.orderId===id&&r.visitIds.includes(v.id)))+
-     (o.status==='open'?link(O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'primary','save'):''):
+     (o.status==='open'?link(O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'','save'):''):
      '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
    (vs.length?task('Rapport global','Toutes les visites','pdf','report',props):'')+
    task('Soumissions','Consulter ou préparer une demande','price','quotes',props)+progress(o)+O.cancelPanel(o)+
-   (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'primary','etal'))+'</aside></div></div>'
+   (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'','etal'))+'</aside></div></div>'
  })
  route('more','Plus','more',()=>{
   const all=['clients','hours','catalog','inventory','quotes',...(office()?['team','approvals','invoices','opportunities']:[]),'alerts','queue','settings']
@@ -238,7 +238,7 @@
  route('drive','Dossiers des bons','folder',p=>{
   const o=order(p.order)
   const menu='<p class="muted">Documents des bons de travail.</p>'+
-    (o?button('Étalonnage du client','oneCompany',{},'primary','etal'):button('Ouvrir les dossiers dans Étalonnage','hostReturn',{},'primary','folder'))
+    (o?button('Étalonnage du client','oneCompany',{},'','etal'):button('Ouvrir les dossiers dans Étalonnage','hostReturn',{},'','folder'))
   if(!o)return '<div class="stack">'+menu+visible().map(o=>task(addr(o).name,o.number+' · '+o.title,'folder','drive',{order:o.id})).join('')+task('Sauvegardes','Ouvrir ou transférer une copie','save','queue')+'</div>'
   const files=db().attachments.filter(a=>a.orderId===o.id),reports=db().reports.filter(a=>a.orderId===o.id)
   return '<div class="stack">'+section(o.number+' · '+addr(o).name,link('Ouvrir le bon','order',{order:o.id},'','bon'))+menu+
@@ -258,7 +258,7 @@
   const o=order(p.order)
   return '<div class="stack"><div class="card stack">'+icon('etal',62)+'<h2>CDQ Étalonnage</h2>'+
    (o?'<p>'+esc(o.number)+' · '+esc(addr(o).name)+'</p>':'')+
-   (O.host?'<p>Retrouve le sélecteur, les balances et les rapports de l’application. Ton bon reste ouvert dans CDQ One.</p>'+button('Revenir à Étalonnage','hostReturn',{},'primary','back'):
+   (O.host?'<p>Retrouve le sélecteur, les balances et les rapports de l’application. Ton bon reste ouvert dans CDQ One.</p>'+button('Revenir à Étalonnage','hostReturn',{},'','back'):
    '<p>Cette version autonome conserve uniquement les dossiers d’essai. Le retour au sélecteur Étalonnage est disponible dans la version intégrée.</p>')+
    '</div>'+task('Bons de travail','Ouvrir une visite','bon','orders')+task('Dossiers des bons','Voir les documents des bons','drive','drive',o?{order:o.id}:{})+'</div>'
  })

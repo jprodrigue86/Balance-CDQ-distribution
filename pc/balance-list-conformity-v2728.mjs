@@ -24,7 +24,7 @@ export async function ensureBalanceListConformityV2728({result,clientId,clientNa
     const before=await rpc('obtenirMetaFichier',file.id);guard();rev=revision(before);
     const snapshot=await loadSheet(file.id,clientId);guard();
     const values=sheetBalanceValuesV2703(snapshot?.onglets?.[0]?.valeurs||[]);
-    signature=values==='null'?values:JSON.stringify([...JSON.parse(values),sheetReportConformityV2727(snapshot)]);
+    if(values==='null')signature=values;else{const parsed=JSON.parse(values);parsed.splice(5,0,sheetReportConformityV2727(snapshot));signature=JSON.stringify(parsed);}
    }else{
     const rec=await loadPdf(file.id);guard();rev=revision(rec);
     if(!rec?.blob)throw Error('Rapport PDF absent.');
@@ -34,7 +34,9 @@ export async function ensureBalanceListConformityV2728({result,clientId,clientNa
   if(!rev)throw Error('Révision du rapport absente.');
   versions.push({id:String(file.id),revision:rev});
   const values=JSON.parse(signature);if(values===null)return;
-  if(!Array.isArray(values)||values.length!==6)throw Error('Données de balance incomplètes.');
+  // V3042: legacy 6-value and current 22-value signatures both render; the
+  // rendered list only consumes the six head positions.
+  if(!Array.isArray(values)||!(values.length===6||values.length===22))throw Error('Données de balance incomplètes.');
   const [fabricant,modele,capacite,echelon,identification,conformity]=values;
   records.push({id:String(file.id),source:file.nom||file.name||'',revision:rev,fabricant,modele,capacite,echelon,identification,conformity});
  }

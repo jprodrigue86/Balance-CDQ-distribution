@@ -1,6 +1,9 @@
 /* V26.52: prepare the complete local interface before revealing the Selector.
  * The same readiness barrier serves pending authorization and approved access.
- * It never restores an identity, fetches Drive data or calls preference RPCs. */
+ * It never restores an identity, fetches Drive data or calls preference RPCs.
+ * V27.97: artwork failures degrade instead of blocking the interface, the
+ * artwork the preparation already decoded is not decoded a second time, and
+ * the shell names the step that actually failed (see cdq/index.html). */
 (() => {
   'use strict';
   if(window.top===window)return;
@@ -64,12 +67,27 @@
       run.stops.delete(stop);
     }
   }
+  function alreadyDecoded(src){
+    // The navigation-art preparation has already decoded part of what
+    // decodeAll collects: the tile images it rendered into the document, and
+    // the source sheet it cut those tiles from (the sheet had to be decoded
+    // to produce them). Decoding any of those a second time — the sheet
+    // alone is 1.9 MB — cannot change the outcome, only burn budget.
+    for(const control of controls())for(const node of [control,...control.querySelectorAll('*')]){
+      if(!(node instanceof HTMLImageElement))continue;
+      const current=node.currentSrc||node.src;
+      if(current===src&&node.complete&&node.naturalWidth)return true;
+      if(node.dataset.cdqArtSrcV2685===src&&typeof current==='string'&&current.startsWith('blob:')&&node.complete&&node.naturalWidth)return true;
+    }
+    return false;
+  }
   function decodeAll(run){
     check(run);
     run.step='ART_SCAN';
     const sources=urls();
     run.step='ART_DECODE';
     return Promise.all(sources.map(src=>{
+      if(alreadyDecoded(src))return Promise.resolve();
       if(!run.decoded.has(src))run.decoded.set(src,decode(run,src));
       return run.decoded.get(src);
     }));
@@ -149,6 +167,13 @@
     const artwork=paints().then(async()=>{
       await retryDecode(run,()=>window.cdqPrepareNavigationArtV2685());
       return decodeAll(run);
+    }).catch(error=>{
+      // Artwork is decorative: a theme image that cannot be prepared must
+      // not block the whole interface. Remember the failure and let the
+      // barrier finish in degraded mode (flag set in finish). A scope
+      // change (STALE) still aborts the run.
+      if(error===STALE)throw error;
+      run.artError=error;
     });
     await Promise.all([artwork,fonts]);
     check(run);
@@ -164,7 +189,10 @@
     check(run);
     let last=prepared.ready?prepared.signature:'',started=performance.now();
     for(;;){
-      await decodeAll(run);
+      await decodeAll(run).catch(error=>{
+        if(error===STALE)throw error;
+        if(!run.artError)run.artError=error;
+      });
       check(run);
       run.step='GEOMETRY';
       await paints();
@@ -213,6 +241,10 @@
     }
     run.ready=true;
     document.documentElement.dataset.cdqStartupReadyV2652='true';
+    // Degraded mode, wired at last: the interface opens even though some
+    // theme artwork could not be prepared; the flag says so, and the art
+    // module keeps preparing and repainting icons in the background.
+    if(run.artError)document.documentElement.dataset.cdqStartupArtworkDegradedV2797='true';
     if(run.armed)announce(run);
     run.resolve();
   }

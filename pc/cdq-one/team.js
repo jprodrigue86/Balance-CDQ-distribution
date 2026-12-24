@@ -250,6 +250,7 @@
     if(line){
       line.textContent=label+(detail?' · '+detail:'')
       document.querySelector('#team-resolve').hidden=!['blocked','conflict','denied'].includes(state)
+      const retry=document.querySelector('#team-refresh');if(retry)retry.hidden=!['blocked','conflict'].includes(state)
       document.querySelector('#team-base').textContent='Version reçue · '+O.remote().base
     }
   }
@@ -434,7 +435,7 @@
     gate.className='card stack'
     gate.id='team-locked'
     gate.innerHTML='<h2>Session interrompue</h2><p>Reconnecte-toi à ton compte. Les modifications déjà enregistrées sont conservées sur cet appareil.</p>'+
-      '<button class="btn primary" id="team-login">Réessayer</button>'+
+      '<button class="btn" id="team-login">Réessayer</button>'+
       (O.host?'<button class="btn" id="team-exit">Retour à Étalonnage</button>':'')
     document.body.append(gate)
     gate.querySelector('#team-login').onclick=()=>location.reload()
@@ -613,11 +614,11 @@
     return '<div class="stack">'+deliveryBox()+'<section class="card stack"><h2>Échanges de l’équipe</h2>'+
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
       '<p>La synchronisation reprend automatiquement au retour du réseau. En cas de conflit, la reprise conserve la version locale dans une copie de récupération.</p>'+
-      '<div class="row"><button type="button" class="btn primary" id="team-refresh">'+O.icon('refresh')+'Actualiser</button>'+
+      '<div class="row"><button type="button" class="btn" id="team-refresh" hidden>'+O.icon('refresh')+'Réessayer maintenant</button>'+
       '<button type="button" class="btn" id="team-resolve" hidden>Reprendre la version de l’équipe</button></div></section>'+
       local+(bureau?'<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
       '<p>Une copie de la dernière version synchronisée avec les rapports, les signatures, les factures et les pièces jointes. Conserve ce fichier lisible en clair dans un emplacement privé.</p>'+
-      '<div class="row"><button type="button" class="btn primary" id="team-export">'+O.icon('download')+'Exporter le dossier complet</button></div>'+
+      '<div class="row"><button type="button" class="btn" id="team-export">'+O.icon('download')+'Exporter le dossier complet</button></div>'+
       '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>'+
       '<section class="card stack"><h2>Récupération locale</h2>'+
       '<p>Une copie contient les données du dossier en clair. Conserve-la dans un endroit privé.</p>'+

@@ -76,14 +76,11 @@ function paintRows(){
   if(!show||!name)dot?.remove();
   else if(!dot){dot=document.createElement('span');dot.dataset.reportNonconformingV2727='';dot.className='cdq-report-nonconforming-v2727';dot.setAttribute('role','img');dot.setAttribute('aria-label','Balance non conforme');dot.title='Balance non conforme';name.prepend(dot);}
   else if(name.firstChild!==dot)name.prepend(dot);
-  // An unreadable result is neither compliant nor non-compliant. Make the
-  // verification problem visible without adding a false red conformity dot.
-  const failure=canRead()&&file&&!show?tracker.failedState(file,id):'';
-  let uncertain=row.querySelector('[data-report-read-problem-v2773]');
-  if(!failure||!name){uncertain?.remove();continue;}
-  if(!uncertain){uncertain=document.createElement('span');uncertain.dataset.reportReadProblemV2773='';uncertain.textContent='?';uncertain.style.cssText='display:inline-block;margin-right:.35em;color:#737b87;font-size:.8em';uncertain.setAttribute('role','img');name.prepend(uncertain);}
-  uncertain.setAttribute('aria-label',failure==='retry'?'Vérification à reprendre automatiquement':'Vérification indisponible');
-  uncertain.title=failure==='retry'?'Vérification en attente de nouvelle tentative':'Vérification indisponible. Rouvrez le dossier pour réessayer.';
+  // Décision de Jean-pierre (2026-12-23) : un résultat illisible ou non
+  // vérifié ne peint RIEN — non conforme = le point rouge ci-dessus, tout le
+  // reste = aucune marque. L'ancien « ? » gris avait l'air d'une erreur. La
+  // vérification et sa reprise automatique continuent en arrière-plan
+  // (traqueur inchangé); seule la peinture du « ? » a disparu.
  }
 }
 // Prefer the rows the user just displayed; do not crawl unloaded folders.

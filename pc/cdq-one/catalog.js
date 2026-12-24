@@ -115,7 +115,7 @@
   function chooseOrder(routeName,os) {
     return box(h('Choisir un bon')+(os.length ? os.map(o =>
       link(o.number+' · '+(O.client(o.clientId)?.name||'')+' · '+o.title,routeName,{order:o.id},'cat-nav','bon')).join('') :
-      empty('Aucun bon accessible.')+link('Créer un bon','newOrder',{},'primary','add')))
+      empty('Aucun bon accessible.')+link('Créer un bon','newOrder',{},'','add')))
   }
   function listLine(l,extra='',showMoney=true) {
     return '<div class="cat-line">'+split('<div><strong>'+e(l.name)+'</strong>'+sub([l.ugs||'UGS à confirmer',l.detail].filter(Boolean).join(' · '))+'</div>',
@@ -244,7 +244,7 @@
     })
     return wrap(heading+box(fields+split('<strong role="status" id="cat-count"></strong>',
       row(button('Effacer','catReset',{},'small ghost','refresh')+
-        (office()&&source.length?link(args.stock?'Nouvelle pièce':'Nouvelle fiche','newItem',scope,'small primary','add'):'')))+
+        (office()&&source.length?link(args.stock?'Nouvelle pièce':'Nouvelle fiche','newItem',scope,'small','add'):'')))+
       sub(visible.length?'Références en consultation. Les tarifs sont en attente de validation.':'Aucune référence autorisée chargée.'))+
       '<div id="cat-items" class="cat-results"></div><div class="row" id="cat-pager"></div>')
   }
@@ -322,7 +322,7 @@
           input('from','Date d’effet',today(),'type="date"')+
           '<p id="cat-hint" class="muted cat-sub" role="status"></p>'+
           note('validated','J’ai vérifié l’UGS, l’unité, le prix et la date d’effet, y compris toute gratuité.')+
-          button('Créer la fiche','catCreate',{},'primary','save')))+
+          button('Créer la fiche','catCreate',{},'','save')))+
       '</div>')
   })
   act('catCreate',async()=>{
@@ -372,7 +372,7 @@
       if (!(q ? isDraft(o,q) : editable(o,v))) form=box(sub('Cette intervention est en lecture seule.'))
       else if (previous) form=box(h('Ligne déjà présente')+sub('Le prix enregistré sur la ligne est conservé.')+
         listLine(previous)+row(input('qty','Quantité totale',previous.qty,'inputmode="decimal"')+
-          button('Modifier la quantité','catSet',{id:previous.id},'primary','save')+
+          button('Modifier la quantité','catSet',{id:previous.id},'','save')+
           button('Retirer','catRemove',{id:previous.id},'danger','delete')))
       else if (!fail) {
         const expected = v && relevantHours(p,O.totals(o.id,v.id))
@@ -382,14 +382,14 @@
           (suggest?sub('Total de la visite. Vérifiez la répartition entre les différents taux.'):'')+
           (piece(p)&&!q?pickStock(p,''):'')+
           (p.family==='Déplacements'?sub('Le kilométrage est compté une seule fois par trajet et par véhicule.'):'')+
-          button(q?'Ajouter au devis':'Ajouter au bon','catAdd',{},'primary','add'))
+          button(q?'Ajouter au devis':'Ajouter au bon','catAdd',{},'','add'))
       }
     } else if (!args.stock && !fail) {
       const list=orders().filter(b=>b.status==='open' && allowed(p,O.client(b.clientId)))
         .flatMap(b=>visits(b).filter(x=>editable(b,x)).map(x=>[x,b]))
       form=list.length?box(h('Utiliser sur un bon')+
         select('pick','Visite',choose('','Sélectionner une visite')+list.map(([x,b])=>choose(x.id,b.number+' · '+O.client(b.clientId).name+' · '+visitTag(x))).join(''))+
-        button('Saisir la quantité','catPick',{},'primary','bon')):box(sub('Aucune visite modifiable pour ce produit.')+link('Voir les bons','orders',{},'small','bon'))
+        button('Saisir la quantité','catPick',{},'','bon')):box(sub('Aucune visite modifiable pour ce produit.')+link('Voir les bons','orders',{},'small','bon'))
     }
     const admin = office()?box('<details><summary>Tarifs et historique · '+history.length+'</summary><div class="stack">'+
       sub('Les changements ne modifient ni les bons ni les soumissions déjà enregistrés.')+
@@ -405,7 +405,7 @@
         arr('clients').filter(a=>allowed(p,a)).map(a=>choose(a.id,a.name+' · '+(a.site||''),c?.id)).join(''))+
       input('reason','Référence de l’entente ou motif','','maxlength="220"')+
       note('validated','J’ai vérifié la référence, les unités, le montant et la date d’effet, y compris toute gratuité.')+
-      button('Enregistrer le tarif','catRate',{},'primary','save')+'</div></details>'):''
+      button('Enregistrer le tarif','catRate',{},'','save')+'</div></details>'):''
     return grid('<div class="stack">'+panel+admin+'</div>'+form)
   }
   act('catPick',()=>{
@@ -501,7 +501,7 @@
     if(!o || (p.visit&&!v)) return blocked()
     if(o.kind==='calibration') return box(h('Étalonnage au forfait')+
       sub('Pour ajouter une pièce ou du temps de réparation, ouvre un appel de service distinct.')+
-      visitLink(o,v)+(o.status==='open'?link('Nouvel appel de service','newOrder',{sourceOrderId:o.id,sourceVisitId:v?.id},'primary','add'):''))
+      visitLink(o,v)+(o.status==='open'?link('Nouvel appel de service','newOrder',{sourceOrderId:o.id,sourceVisitId:v?.id},'','add'):''))
     const list=v?[v]:visits(o)
     const contents=list.map(x=>{
       const lines=orderLines(o,x)
@@ -510,7 +510,7 @@
       return box(split(h(visitTag(x)),badge(canEdit?'Modifiable':'Verrouillée'))+
         (lines.map(l=>listLine(l,canEdit?link('Modifier','catalog',{...scope,ref:l.ref},'small','rename'):'')).join('') ||
           empty('Aucune ligne pour cette visite.'))+
-        (canEdit?link('Ajouter une pièce ou un service','catalog',scope,'primary','add'):'')+
+        (canEdit?link('Ajouter une pièce ou un service','catalog',scope,'','add'):'')+
         row(link('Heures','time',scope,'small','time')+link('Trajets','trips',scope,'small','move')))
     }).join('')
     return wrap(split(h(c.name),visitLink(o,v))+
@@ -524,7 +524,7 @@
     if(!p.ref){
       const known=[...new Set(arr('stock').map(m=>m.ref))].map(id=>refItem(id)).filter(Boolean)
       return wrap(box(h('Stock par emplacement')+sub('Seules les pièces avec mouvements sont affichées. Les quantités du relevé de prix ne sont pas des stocks.')+
-        row(link('Rechercher une pièce','catalog',{stock:'1'},'primary','search')+
+        row(link('Rechercher une pièce','catalog',{stock:'1'},'','search')+
           (office()?link('Nouvelle pièce','newItem',{stock:'1'},'','add'):'')))+
         (known.length?'<div class="grid2">'+known.map(i=>box(split(h(i.name),badge(publicRef(i)))+
           places().map(l=>split(sub(l.name),'<b>'+stock(i.id,l.id)+'</b>')).join('')+
@@ -541,7 +541,7 @@
     const editor=reason?warn(reason):office()?box(h('Enregistrer un mouvement')+
       grid(select('from','Départ',choose('','Entrée externe')+choices)+select('to','Destination',choices+choose('','Sortie externe')))+
       input('qty','Quantité',1,'inputmode="numeric"')+input('reason','Motif ou référence','','maxlength="160"')+
-      button('Confirmer le mouvement','catStock',{},'primary','move')):''
+      button('Confirmer le mouvement','catStock',{},'','move')):''
     const journal=arr('stock').filter(m=>m.ref===item.id).reverse().map(m=>
       '<div class="cat-line">'+split('<strong>'+e(place(m.from)+' → '+place(m.to))+'</strong>',badge(m.qty+' pcs'))+
       sub([new Date(m.at).toLocaleString('fr-CA'),byId('users',m.by)?.name,m.reason].join(' · '))+'</div>').join('')
@@ -572,7 +572,7 @@
   const requestRows=()=>arr('equipmentRequests').filter(x=>(office()||x.by===who().id)&&O.client(x.clientId))
   function requestList(){
     const list=requestRows().slice().reverse()
-    return box(split(h('Balances neuves'),link('Nouvelle demande','quotes',{equipment:'new'},'primary','add'))+
+    return box(split(h('Balances neuves'),link('Nouvelle demande','quotes',{equipment:'new'},'','add'))+
       list.map(x=>row(link(O.client(x.clientId).name+' · '+x.qty+' × '+(x.spec.type||'Balance neuve'),'quotes',
         {equipment:x.id},'small','price')+badge(x.response?'Réponse du Bureau':'Demandée')+sub(fmtDate(x.date)))).join(''))
   }
@@ -608,7 +608,7 @@
         Object.entries(specFields).map(([k,label])=>input('rq-'+k,label,['contact','email','phone'].includes(k)?c[k]||'':'',
           'maxlength="500" placeholder="À déterminer"'+(k==='email'?' type="email"':''))).join(''))+
       '<label class="field">Photo facultative<input type="file" accept="image/jpeg,image/png" id="cat-photo"></label>'+
-      button('Transmettre à Samuel','equipAsk',{client:c.id},'primary','send')))
+      button('Transmettre à Samuel','equipAsk',{client:c.id},'','send')))
   }
   act('equipAsk',async el=>{
     const c=O.client(el.dataset.client),qty=Number(value('qty')),actor=who().id
@@ -790,19 +790,19 @@
       link(t.title+' · '+quoteLabel[t.status],'quotes',{order:o.id,quote:t.id},t.id===q?.id?'small primary':'small','opportunities')).join('')
     if(!q) return wrap(nav+grid(box(h('Soumissions du bon')+(tabs||empty('Aucune demande pour ce bon.')))+
       (o.status==='closed'?'':box(h('Nouvelle demande')+link('Balance neuve','quotes',{order:o.id,equipment:'new'},'small','add')+input('title','Objet de la demande','','maxlength="130"')+
-      input('message','Précisions','','maxlength="500"')+button('Créer la demande','catAsk',{},'primary','send')))))
+      input('message','Précisions','','maxlength="500"')+button('Créer la demande','catAsk',{},'','send')))))
     const show=office() || q.status==='accepted'
     const lines=show && q.lines.map(l=>listLine(l,edit?link('Modifier','catalog',{...p,ref:l.ref},'small','rename'):'')).join('')
     return wrap(nav+row(tabs+link('Toutes les demandes','quotes',scope,'small','list'))+
       grid(box(split(h(q.title),badge(quoteLabel[q.status]))+sub(fmtDate(q.date)+' · '+q.message)+
         (lines||empty(show?'Aucune ligne.':'En attente du bureau.'))+
-        (edit?link('Chiffrer une ligne','catalog',p,'primary','catalogue'):'')+
+        (edit?link('Chiffrer une ligne','catalog',p,'','catalogue'):'')+
         (office()?split('<b>Estimation avant taxes</b>','<b class="amount">'+e(due(total(q.lines)))+'</b>'):'')+
         sub('Une estimation ne déclenche ni mouvement de stock ni facturation.'))+
         (edit?box(h('Réponse du client')+sub('Consignez seulement une décision déjà reçue. Aucun envoi externe.')+
           input('decision','Référence ou motif','','maxlength="180"')+
           note('validated','J’ai confirmé les montants en CAD, les conditions et les dates d’effet.')+
-          row((q.lines.length?button('Acceptée','catDecision',{state:'accepted'},'primary','save'):'')+
+          row((q.lines.length?button('Acceptée','catDecision',{state:'accepted'},'','save'):'')+
             button('Refusée','catDecision',{state:'declined'},'','cancel'))):
           box(h('Suivi')+sub(q.decision||quoteLabel[q.status])+
             link('Pièces et services réels','lines',scope,'small','list')))))
@@ -1052,13 +1052,20 @@
     const paging=pages===1?'':row((page>1?nav('Mois précédents',page-1):'')+
       badge('Page '+page+' / '+pages)+(page<pages?nav('Mois suivants',page+1):''))
     const sync=O.remote?.()
+    O.after(()=>{
+      // Les dates personnalisées s’appliquent dès leur modification, avec les
+      // mêmes validations que les préréglages (chemin act('period')).
+      for(const k of ['from','until','fiscal'])field(k)?.addEventListener('change',()=>{
+        try{applyPeriod()}catch(err){toast(err.message,'error')}
+      })
+    })
     return wrap(row(link('Opérations','ops',{},'small','back')+link('Facturation','invoices',{},'small','invoices'))+
       box(h('Suivi interne en CAD')+sub('Les préparations ne sont pas des ventes comptabilisées. Les règlements d’essai suivent leur date d’encaissement consignée. Une dépense approuvée ne confirme pas un décaissement.')+
       sub('Les coûts, revenus comptabilisés et soldes bancaires sont incomplets. Aucun bénéfice ni taux de marge n’est calculé.')+
       grid(input('from','Début',start,'type="date"')+input('until','Fin',end,'type="date"'))+
       input('fiscal','Début réel de l’exercice, si connu',fiscal,'type="date"')+
       row(button('Mois','period',{kind:'month'},'small')+button('Trimestre civil','period',{kind:'quarter'},'small')+
-       button('Exercice à date','period',{kind:'year'},'small')+button('Actualiser','period',{},'small','refresh'))+
+       button('Exercice à date','period',{kind:'year'},'small'))+
       (end>=now?warn('Période en cours ou incomplète.'):'')+
       (sync?.pending||sync?.dirty?warn('Synchronisation en attente. Les montants peuvent changer.'):'')+
       (omitted?warn(omitted+' écriture(s) exclue(s) des calculs. Vérifier les dates et les montants.'):'')+
@@ -1074,14 +1081,15 @@
         empty('Aucun mouvement de ce type.')))+
       grid(labels.join('')||empty('Aucune préparation ni dépense attribuée pour cette période.')))
   })
-  act('period',el=>{
-    const end=value('until'),fiscal=value('fiscal'),kind=el.dataset.kind
+  function applyPeriod(kind){
+    const end=value('until'),fiscal=value('fiscal')
     check(office()&&validDay(end)&&(!fiscal||validDay(fiscal)&&fiscal<=end&&end<shifted(fiscal,12)),'Vérifie la fin de période et le début de l’exercice.')
     const start=kind==='month'?calendar(end):kind==='quarter'?calendar(end,-((Number(end.slice(5,7))-1)%3)):
       kind==='year'?fiscal:value('from')
     check(validDay(start)&&start<=end,kind==='year'?'Précise la date d’ouverture de l’exercice.':'Sélectionne une période valide.')
     go('finances',{start,end,fiscal})
-  })
+  }
+  act('period',el=>applyPeriod(el.dataset.kind))
   function breakdown(o,v) {
     const t=O.totals(o.id,v.id)
     const rows=sourceRows(o,v)
@@ -1204,7 +1212,7 @@
         input('approval','Référence du contrôle ou de l’autorisation','','maxlength="150"')+
         note('terms','Je confirme les tarifs en CAD à la date de chaque visite, les unités, les frais de transport et les lignes non facturées.')+
         note('partial','Le client a autorisé une préparation partielle si un solde demeure.')+
-        button('Enregistrer la préparation','catInvoice',{},'primary','invoices'):
+        button('Enregistrer la préparation','catInvoice',{},'','invoices'):
         r.projected?sub('Estimation interne du supplément. Aucune ligne ajoutée au bon ni aux préparations.'):
         warn('Le bureau doit approuver le bon avant de préparer la facture.')))
   }

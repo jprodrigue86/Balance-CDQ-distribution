@@ -59,7 +59,7 @@
    area.readOnly=true;area.rows=7;area.value=text
    area.setAttribute('aria-label','Contenu du fichier')
    const action=document.createElement('button')
-   action.textContent='Copier le contenu';action.className='btn primary'
+   action.textContent='Copier le contenu';action.className='btn'
    const state=document.createElement('p')
    state.textContent='Copie locale. Conserve ces données dans un emplacement privé.'
    action.onclick=async()=>{

@@ -40,7 +40,7 @@ export function balanceEngineConfirmedReadV2874(cache,file,clientId){
 }
 export function balanceSignatureValuesV2751(signature){
  if(typeof signature!=='string'||!signature)return null;
- try{const value=JSON.parse(signature);return value===null||Array.isArray(value)&&value.length===6&&value.slice(0,5).every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(value[5])?{values:value}:null;}catch{return null;}
+ try{const value=JSON.parse(signature);return value===null||Array.isArray(value)&&(value.length===6||value.length===22)&&value.every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(value[5])?{values:value}:null;}catch{return null;}
 }
 export function balanceSourceRowsV2751(index){
  if(!index?.exhaustive||!Array.isArray(index.sources))return null;

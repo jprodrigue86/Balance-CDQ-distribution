@@ -1,10 +1,19 @@
 // The reader supplies field values only. Owner, client and source identity are
 // attached by the trusted opener after validating its current frame/session.
+// V3042: the channel carries the COMPLETE identification (the historical 13
+// fields, then the approval numbers, the printer row and the rest of the
+// identification block), so the shell sees every identification edit, not a
+// subset. Names are the native template names; the reader translates the
+// plancher dialect (reportFieldNameV2819) before reading values.
 export const READER_EQUIPMENT_FIELDS_V2746=Object.freeze([
  'base_balance_fabricant','base_balance_modele','base_balance_numero_serie',
  'indicateur_fabricant','indicateur_modele','indicateur_numero_serie',
  'capacite_maximale','echelon','unite_mesure','identification_balance',
- 'Statut_conformite','Bouton_Conforme','Bouton_NonConforme'
+ 'Statut_conformite','Bouton_Conforme','Bouton_NonConforme',
+ 'indicateur_numero_am','base_balance_numero_am',
+ 'imprimante_fabricant','imprimante_modele','imprimante_numero_serie',
+ 'type_balance','type_plateau','resolution','etendue_verifiee',
+ 'legal_pour_commerce','etalon_utilise','frequence_etalonnage'
 ]);
 export function validateReaderEquipmentValuesV2746(values){
  const names=READER_EQUIPMENT_FIELDS_V2746;
@@ -47,7 +56,7 @@ export function createLocalReaderEquipmentRelayV2746({isTrusted,owner,validateOw
   if(durable){
    if(!canEdit()||d.email!==email||typeof d.clientId!=='string'||!d.clientId||typeof d.localId!=='string'||!d.localId||typeof d.uploadId!=='string'||!d.uploadId||typeof d.equipmentSignature!=='string')return false;
    let values;try{values=JSON.parse(d.equipmentSignature);}catch{return false;}
-   if(!Array.isArray(values)||values.length!==6||!values.slice(0,5).every(value=>typeof value==='string'&&value.length<=320)||!['conforming','nonconforming','unknown'].includes(values[5]))return false;
+   if(!Array.isArray(values)||!(values.length===6||values.length===22)||!values.every(value=>typeof value==='string'&&value.length<=320)||!['conforming','nonconforming','unknown'].includes(values[5]))return false;
    const key=JSON.stringify([email,d.localId,d.uploadId]);if(saved.has(key))return false;saved.set(key,true);if(saved.size>500)saved.delete(saved.keys().next().value);
    const sourceId='cdq-local-'+d.localId;
    publish('cdq:pdf-local-saved',{owner:email,clientId:d.clientId,localId:d.localId,id:sourceId,sourceId,saveId:d.uploadId,name:String(d.name||''),pending:true,equipmentSignature:d.equipmentSignature});return true;

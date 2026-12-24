@@ -148,7 +148,7 @@
   // La page d’équipe conserve sa propre cloche dans son en-tête.
   // Une seule commande est déplacée entre les en-têtes du sélecteur.
   let bell, bellFrame = 0, count = 0;
-  const headers = '.cdq-settings-head-v2967,.deadline-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.cdq-workspace-head,#cdqPcHomeHeading';
+  const headers = '.cdq-settings-head-v2967,.deadline-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.cdq-workspace-head,.cdq-home-head-v3044,#cdqPcHomeHeading';
   function positionBell() {
     bellFrame = 0;
     if (!row || !bell) return;
@@ -159,14 +159,28 @@
       return;
     }
     const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-    let target = document.getElementById('appHeader');
-    if (desktop || !target || !visible(target)) {
-      const choices = [...document.querySelectorAll(headers)].filter(visible);
-      target = choices.find(el=>el.closest('dialog[open],#cdqSettingsModalV2294')) ||
-        choices.find(el=>el.id!=='cdqPcHomeHeading') || choices[0];
+    // Patron d'en-tête approuvé : quand un en-tête de page est visible, la
+    // cloche y descend à la place du X; la bannière ne la reçoit que sinon.
+    const choices = [...document.querySelectorAll(headers)].filter(visible);
+    // Ordre : dialogue ou Réglages ouverts, puis en-tête d'une page ouverte,
+    // puis tout autre en-tête de page, puis l'en-tête d'accueil (Étalonnage),
+    // puis l'en-tête d'accueil PC; la bannière ne reçoit la cloche que sinon.
+    let target = choices.find(el=>el.closest('dialog[open],#cdqSettingsModalV2294')) ||
+      choices.find(el=>el.closest('.cdq-workspace-page,dialog')) ||
+      choices.find(el=>el.id!=='cdqPcHomeHeading' && !el.classList.contains('cdq-home-head-v3044')) ||
+      choices.find(el=>el.classList.contains('cdq-home-head-v3044')) ||
+      choices[0];
+    if (!target) {
+      target = document.getElementById('appHeader');
+      if (target && !visible(target)) target = null;
     }
-    if (!target) bell.remove();
-    else if (bell.parentNode !== target) target.append(bell);
+    if (!target) { bell.remove(); return; }
+    // L'Inventaire moderne porte sa grille d'en-tête dans un enfant
+    // (.cdq-im-head) : la cloche y descend pour prendre la colonne 3,
+    // à la place de son X, comme dans les autres en-têtes au patron.
+    const host = target.matches('[data-cdq-heading-layout-v2675]') ? target :
+      target.querySelector('[data-cdq-heading-layout-v2675]') || target;
+    if (bell.parentNode !== host) host.append(bell);
   }
   function queueBell() {
     if (bell && !bellFrame) bellFrame = requestAnimationFrame(positionBell);

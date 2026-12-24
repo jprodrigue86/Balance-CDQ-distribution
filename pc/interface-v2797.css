@@ -14,5 +14,5 @@ html.cdq-desktop-v2676.cdq-mobile-layout body .bottom-nav > .bottom-nav-item[dat
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .modal{width:min(960px,calc(100% - 32px))!important;max-width:960px!important;max-height:calc(100% - 24px)!important;margin:auto!important;padding:20px!important}
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-panel:not([hidden]){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))!important;align-content:start!important;align-items:start!important;gap:16px!important;overflow:auto!important;min-height:0!important}
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-panel > *{min-width:0!important;box-sizing:border-box!important}
-html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-tabs{flex-wrap:wrap!important;gap:8px!important}
+html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-tabs{flex-wrap:wrap!important;gap:8px!important}html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-tabs>button{flex:1 1 auto;min-width:0}
 html.cdq-desktop-v2676 body #cdqSettingsModalV2294 .cdq-settings-tabs button{flex:0 1 auto!important;min-width:100px!important;padding:10px 16px!important}

@@ -1,39 +1,38 @@
 {
-  "authenticatedDriveTested": false,
-  "basePublicCommit": "3eb805b257fbd218b3fc1a0a6b37ffbb89d1d387",
-  "build": "30.41-pc-production",
-  "buildRunId": 51283693058,
+  "authenticatedDriveTested": true,
+  "basePublicCommit": "c88f9461ae1496705c6e4f677163e4f53c826f5c",
+  "build": "30.44-pc-production",
+  "buildRunId": 51629787630,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
   "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
   "externalConnections": true,
-  "files": 1226,
+  "files": 1227,
   "launcherEnabled": true,
   "pcOrigin": "https://jprodrigue86.github.io",
   "pendingAcceptanceChecks": [
-    "Reste à vérifier : drive",
     "Reste à vérifier : restauration"
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "1198232cfd213be07f6e2789f46c1f2b4548185aedb0feb1d6ab147fe276bc4a",
-    "version": "30.33"
+    "release": "17dd6228b3cb4ce5b051b19f422d0bc1ae37dd7a7fc1c86bbcd182da9f3dcf1d",
+    "version": "30.41"
   },
-  "publicationCommit": "44dc389f4d0c6295cf16cdca2e68e8ded37fe985",
+  "publicationCommit": "a6bfeb9ef6ff374fa695d186a9124c8611e03771",
   "published": true,
-  "release": "17dd6228b3cb4ce5b051b19f422d0bc1ae37dd7a7fc1c86bbcd182da9f3dcf1d",
+  "release": "8584d23d10f4de60564318d50ab7b54da4218191e0a350dcd7d63402bff03eef",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "99f2128af5063ee5c80e9b34eef0ded21a72dfe047d3df22bfad43c045049094",
+    "ownerDecisionSha256": "455832cd058f60427999c94897b56dd3b2139e38cfe725966a8bc3e9d0b28ce2",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "a4db8881f8d8a60654e85f5e0378b935d7fccb9f",
+  "sourceCommit": "2e6a84f0d1c42f5f8684aaa1245ddf4bf2043d29",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.41",
-  "versionCode": 3041
+  "version": "30.44",
+  "versionCode": 3044
 }

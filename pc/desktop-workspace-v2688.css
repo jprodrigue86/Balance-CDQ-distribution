@@ -284,6 +284,13 @@ html.cdq-desktop-v2676 body #cdqPcHomeHeading [data-pc-clear-client] svg {
   height:100%!important;
 }
 
+/* Relevés 2026-12-24 (A/D) : dans l'en-tête d'accueil PC, la cloche prend
+   la colonne de droite et le X « Fermer le dossier client » disparaît tant
+   qu'elle est là — même patron que les autres en-têtes. La désélection du
+   dossier reste possible par le sélecteur de compagnie de la barre du haut. */
+html.cdq-desktop-v2676 body #cdqPcHomeHeading>#cdqNoticeBell{grid-column:3!important;grid-row:1!important;position:relative!important;inset:auto!important;transform:none!important;justify-self:end}
+html.cdq-desktop-v2676 body #cdqPcHomeHeading:has(>#cdqNoticeBell)>[data-pc-clear-client]{display:none!important}
+
 @media (min-width:900px) {
   html.cdq-desktop-v2676 body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640)
   > button:not([hidden]):is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-report],[data-client-list]) {

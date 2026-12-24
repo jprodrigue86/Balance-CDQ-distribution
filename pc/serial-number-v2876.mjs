@@ -10,9 +10,11 @@ export function cleanSerialV2876(v){
 function agreed(values){const entries=values.map(cleanSerialV2876).filter(Boolean);return entries.length&&entries.every(v=>v===entries[0])?entries[0]:'';}
 export function pdfSerialV2876(fields){
  const read=names=>names.filter(n=>Object.hasOwn(fields||{},n)).map(n=>value(fields[n]));
- const base=read(['base_balance_numero_serie','essai_cdq_base_balance_numero_serie']);
- if(base.some(v=>cleanSerialV2876(v)))return agreed(base);
- return agreed(read(['indicateur_numero_serie','essai_cdq_indicateur_numero_serie']));
+ // V3042 (décision du 2026-12-23) : la Liste décrit l'INDICATEUR. Son numéro de
+ // série prime; celui de la base n'est qu'un repli quand l'indicateur est vide.
+ const indicator=read(['indicateur_numero_serie','essai_cdq_indicateur_numero_serie']);
+ if(indicator.some(v=>cleanSerialV2876(v)))return agreed(indicator);
+ return agreed(read(['base_balance_numero_serie','essai_cdq_base_balance_numero_serie']));
 }
 export function sheetSerialV2876(snapshot){
  const tabs=(snapshot?.onglets||[]).filter(t=>!t.hidden&&!t.masque&&!t.isSheetHidden);
@@ -29,7 +31,8 @@ export function sheetSerialV2876(snapshot){
    const base=nearest(bases),indicator=nearest(indicators);
    const at=h=>h&&!serial(row[h.c])?cleanSerialV2876(row[h.c]):'';
    // Only a labelled equipment column is authoritative in matrix layouts.
-   if(base||indicator){const s=at(base)||at(indicator);if(s)results.push(s);return;}
+   // V3042: the indicator column wins, the base column is the fallback.
+   if(base||indicator){const s=at(indicator)||at(base);if(s)results.push(s);return;}
    // A simple label/value form is accepted only without competing equipment.
    if(rows.some(a=>a.some(x=>/^(imprimante|cellule(?: de charge)?)$/.test(label(x)))))return;
    for(let n=c+1;n<Math.min(row.length,c+20);n++){

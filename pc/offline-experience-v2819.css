@@ -24,7 +24,7 @@ html body #cdqDocumentPrepare .cdq24-checklist label span{min-width:0;overflow-w
 html body #cdqDocumentPrepare :is(.cdq24-saved-row,.cdq24-checklist details){border-color:var(--cdq-line,#647079)!important;}
 html body :is(#cdqDocumentPrepare .cdq24-actions button,.cdq-portal-group-v2815 h3){font-size:16px!important;}
 html body .cdq-portal-actions-v2793{grid-template-columns:repeat(2,minmax(0,1fr));}
-html body .cdq-portal-primary-v2793{background:var(--cdq-selected,var(--cdq-raised,#24292d))!important;border-color:var(--cdq-accent,#c2cbd1)!important;}
+html body .cdq-portal-primary-v2793{background:var(--cdq-raised,#29343d)!important;border-color:var(--cdq-line,#697984)!important;}
 html body .cdq-portal-revoke-v2793 button{border-color:#d67a82!important;}
 html body .cdq24-offline-dot,html body .cdq24-ready-mark{background:#f4ce48!important;box-shadow:0 0 0 1px #0007!important;}
 html body .cdq24-offline-dot.cdq26-sheet-pending{background:transparent!important;border:2px solid #f4ce48!important;box-sizing:border-box;}

@@ -45,4 +45,11 @@ export function installDeliveryVisits(doc=document,{readState=id=>calibrationRpc
  }
  return {open,read,get ready(){return ready&&isCurrent();},show:publish=>{host.hidden=!publish;}};
 }
-if(typeof window!=='undefined'&&typeof document!=='undefined'&&document.getElementById('cdqVisitChoiceV2866'))window.cdqDeliveryVisitsV2866=installDeliveryVisits();
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  // Lot 1.3 (C-1) : même repli que delivery-actions — le module existe
+  // toujours; read() refuse clairement tant que la visite n'est pas
+  // confirmée, open() devient sans effet si la modale est absente.
+  let installed=null;
+  try{installed=installDeliveryVisits();}catch{installed=null;}
+  window.cdqDeliveryVisitsV2866=installed||{open:async()=>{},read(){throw Error('La visite n’est pas confirmée. Rouvrez la confirmation ou choisissez le courriel seul.');},ready:false,show(){}};
+}

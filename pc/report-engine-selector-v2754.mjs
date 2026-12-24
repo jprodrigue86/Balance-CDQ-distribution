@@ -144,7 +144,22 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     if(canWrite())context=await engine.beginEditV2816({context,fields:record.fields,name:record.name});
     return {...legacyRecord,id:String(fileId),clientId:context.clientId,folderId:context.destinationId,nom:record.name,blob:template.blob,revision:context.expectedDriveRevision,reportEngineV2754:context,reportSnapshotV2754:record.fields,readerPreparedVersion:2730};
   }
-  async function save(context,fields,requestId,name,preparedPdf){openPrewarmV2835.invalidate({reportId:context?.reportId});const engine=await client();if(!context.localOpeningV2816){if(context.baseRevision!==0)throw Error('Rouvrez le rapport avant de sauvegarder.');context=await engine.beginEditV2816({context,imported:true});}try{return await engine.save(context,fields,requestId,name,preparedPdf);}catch(error){if(error.localDraftV2816)post({type:'CDQ_REPORT_DRAFT_PRESERVED_V2816',email:owner(),record:error.localDraftV2816,message:error.message});throw error;}}
+  async function save(context,fields,requestId,name,preparedPdf){openPrewarmV2835.invalidate({reportId:context?.reportId});const engine=await client();if(!context.localOpeningV2816||engine.hasEditorV3042&&!engine.hasEditorV3042(context)){
+    // Phase 1.1 (E1) : le jeton d'édition peut manquer — rapport ouvert sans
+    // droits d'écriture (session provisoire, droits restaurés ensuite),
+    // moteur redémarré, ouverture reprise d'une session précédente. On ne
+    // refuse plus le travail du technicien : le jeton est recréé à la
+    // sauvegarde. Pour un rapport connu localement, beginEditV2816 compare
+    // le contexte d'ouverture à l'enregistrement local ACTUEL (contexte +
+    // réponses + nom) : tout changement local depuis l'ouverture produit
+    // un conflit explicite, jamais un écrasement; engine.save() applique
+    // ensuite ses propres vérifications (base, révision en attente,
+    // suppression). Le conflit serveur reste détecté à la synchronisation.
+    const stored=await engine.get(context).catch(()=>null);
+    if(stored)context=await engine.beginEditV2816({context,fields:stored.fields,name:stored.name});
+    else if(context.baseRevision===0)context=await engine.beginEditV2816({context,imported:true});
+    else throw Object.assign(Error('Ce rapport n’a pas de copie locale sur cet appareil. Vos réponses restent conservées dans le brouillon du lecteur; rouvrez le rapport depuis le dossier pour l’enregistrer.'),{code:'REPORT_LOCAL_MISSING_V3042'});
+  }try{return await engine.save(context,fields,requestId,name,preparedPdf);}catch(error){if(error.localDraftV2816)post({type:'CDQ_REPORT_DRAFT_PRESERVED_V2816',email:owner(),record:error.localDraftV2816,message:error.message});throw error;}}
   async function handle(data){
     if(data.type!=='CDQ_REPORT_ENGINE_SAVE_V2754'||data.email!==owner()||!canWrite()||!data.payload)return false;
     openPrewarmV2835.invalidate({reportId:data.payload.reportId});

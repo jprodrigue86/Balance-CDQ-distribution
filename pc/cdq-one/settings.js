@@ -43,7 +43,7 @@
           '<input id="team-reminder" type="number" min="0" max="40" step="1" inputmode="numeric" placeholder="Désactivé" ' +
             'aria-describedby="team-help" value="'+esc(current.weeklyReminder || '')+'"></label>' +
         '<small id="team-help" class="muted">De 1 à 40 h. Laisse vide pour désactiver le rappel. Le calcul des heures supplémentaires reste inchangé.</small>' +
-        button('Enregistrer les réglages','teamSettingsSave',{},'primary','save') +
+        button('Enregistrer les réglages','teamSettingsSave',{},'','save') +
       '</div>' +
       '<nav class="card stack" aria-label="Gestion du bureau"><h2>Gestion du bureau</h2>' +
         '<div class="grid2">'+links.map(([text,path,img])=>link(text,path,{},'small',img)).join('')+'</div>' +

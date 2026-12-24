@@ -76,16 +76,27 @@ export function captureReportFieldsV2754(definitions,readState,readWidget=defini
   }
   return reportFieldsV2754(states);
 }
-export function restoreReportFieldsV2754(fields,{objects,storage,onUpdate=()=>{}}={}){
-  const snapshot=reportFieldsV2754(fields),updates=[];
+export function restoreReportFieldsV2754(fields,{objects,storage,onUpdate=()=>{},onUnmatched=null}={}){
+  const snapshot=reportFieldsV2754(fields),updates=[],unmatched=[];
   for(const [name,state]of Object.entries(snapshot)){
     const raw=objects instanceof Map?objects.get(name):objects?.[name],defs=raw?Array.isArray(raw)?raw:[raw]:[];
     // Only actual fields in the pinned template can be restored. Permissions,
     // actions, rectangles and formulas always come from that template.
+    let restored=0;
     for(const def of defs){if(!def?.id)continue;const widget=state.widgets?.find(item=>item.id===def.id),{widgets,...canonical}=state,restore={...canonical,...widget};delete restore.id;if(buttonDefinitionV2754(def)){restore.value=buttonCheckedV2754(widget?.value??state.value,def);def.value=state.value===true?def.exportValues||'Yes':state.value===false?'Off':state.value;}else def.value=Array.isArray(restore.value)?[...restore.value]:restore.value;if(state.items)def.items=state.items.map(item=>({...item}));
-      storage?.setValue(def.id,restore);const update={id:def.id,name,...restore};updates.push(update);onUpdate(update);
+      storage?.setValue(def.id,restore);const update={id:def.id,name,...restore};updates.push(update);onUpdate(update);restored++;
     }
+    if(!restored)unmatched.push(name);
   }
+  // V3042: a snapshot name with no field in the reopened PDF used to be
+  // skipped in silence — the exact hole that would hide a template field
+  // rename. Restoration behaviour is unchanged; the gap is now visible
+  // (console trace, optional callback, and a property on the result).
+  if(unmatched.length){
+    try{console.warn('CDQ_RESTORE_UNMATCHED_FIELDS_V3042',unmatched);}catch{}
+    try{onUnmatched?.(unmatched);}catch{}
+  }
+  updates.unmatchedNamesV3042=unmatched;
   return updates;
 }
 export function reportContextV2754(value){
@@ -103,7 +114,10 @@ export const reportEngineStorageV2754=createReportEngineStorageV20261028;
 export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2754(),journal=createEditJournalV2816(),getAccount,canWrite=()=>true,onChange=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}={}){
   const editorsV2816=new Map(),jobs=new Map(),sends=new Map(),timers=new Map(),syncFlightsV2789=new Map();let generation=0;
   const key=(account,id)=>account+'|'+id;
-  const serial=(id,fn)=>{const p=(jobs.get(id)||Promise.resolve()).catch(()=>{}).then(fn);jobs.set(id,p);p.finally(()=>{if(jobs.get(id)===p)jobs.delete(id);}).catch(()=>{});return p;};
+  const serial=(id,fn)=>{const p=(jobs.get(id)||Promise.resolve()).catch(error=>traceQueueV3042('étape précédente de la file',error)).then(fn);jobs.set(id,p);p.finally(()=>{if(jobs.get(id)===p)jobs.delete(id);}).catch(error=>traceQueueV3042('nettoyage de la file',error));return p;};
+  // Lot 1.3 (A-10) : les échecs absorbés par la file sérialisée laissent
+  // une trace; la logique de la file ne change pas.
+  const traceQueueV3042=(scope,error)=>{try{globalThis.console?.warn?.('[CDQ] Moteur de rapports — '+scope+' :',error?.message||error);}catch{}};
   const notify=record=>{
    if(record.account!==getAccount())return;
    const editor=editorsV2816.get(record.localEditorV2816);
@@ -235,7 +249,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
     try{
       claimed=await journal.claim(record.key,attempt,leaseOwner);
       if(!claimed){schedule(record.key,2500);return;}
-      leaseTimer=setInterval(()=>journal.claim(record.key,attempt,leaseOwner).catch(()=>{}),20000);
+      leaseTimer=setInterval(()=>journal.claim(record.key,attempt,leaseOwner).catch(error=>traceQueueV3042('renouvellement du bail du journal',error)),20000);
       let latest=await storage.get(record.key);
       if(latest?.unresolvedAncestorV20261103){
        latest=await reconcileAncestorV20261103(latest,valid);
@@ -286,9 +300,18 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
       else if(deleting||result.deleted){if(!deleting&&result.drivePending!==false)schedule(record.key,1500);}
       else if(result.pdf?.status!=='confirmed')schedule(record.key,1500);
     }catch(error){if(error?.code==='LOCAL_EDIT_CONFLICT')return;const failureV2979=reportSaveFailureV2979(error,record);error=Object.assign(Error(failureV2979.message),{code:failureV2979.code});const remoteDeleted=isDeletedReportV2784(error),conflict=failureV2979.blocked||remoteDeleted||/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_/i.test(String(error.code||''));await journal.mark(record.draftKeyV2816,conflict?'conflict':'unconfirmed',error.message);await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.deleted&&current.deleteAck&&!current.pending)return;if(current.payload.requestId!==attempt){if(!current.deleted&&descendantV2816(current,record,record.payload.baseRevision+1)&&!current.unresolvedAncestorV20261103){const held={...current,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(record)};await storage.commit(held,true,current);notify(held);}return;}const updated={...current,...(remoteDeleted?{remoteDeletedV2784:true}:{}),error:remoteDeleted?DELETED_REPORT_MESSAGE_V2784:error.message,errorDetailsV2979:failureV2979.details,blocked:conflict,pending:true};await storage.commit(updated,true,current);notify(updated);if(!record.deleted&&!conflict)schedule(record.key,5000);}).catch(error=>{if(error?.code!=='LOCAL_EDIT_CONFLICT')throw error;});}
-    finally{if(leaseTimer)clearInterval(leaseTimer);if(claimed)await journal.release(record.key,leaseOwner).catch(()=>{});sends.delete(record.key);}
+    finally{if(leaseTimer)clearInterval(leaseTimer);if(claimed)await journal.release(record.key,leaseOwner).catch(error=>traceQueueV3042('libération du bail du journal',error));sends.delete(record.key);}
   }
-  function schedule(id,delay){if(timers.has(id))return;const stamp=generation;timers.set(id,setTimeout(async()=>{timers.delete(id);if(stamp!==generation)return;const record=await storage.get(id).catch(()=>null);if(record?.pending&&!record.blocked)syncRecord(record);},delay));}
+  function schedule(id,delay){if(timers.has(id))return;const stamp=generation;timers.set(id,setTimeout(async()=>{timers.delete(id);if(stamp!==generation)return;const record=await storage.get(id).catch(()=>null);if(!record?.pending||record.blocked||record.remoteDeletedV2784||record.account!==getAccount())return;
+    // Lot 1.2 (rupture A) : cette minuterie n'est armée que par la chaîne
+    // d'envoi déjà lancée (bail du journal, confirmation PDF, réessai après
+    // échec). Si la synchronisation ne peut pas avancer à cet instant (hors
+    // ligne ou écriture momentanément fermée), elle se réarme au lieu de
+    // mourir en silence ; l'enregistrement reste en attente dans le stockage
+    // durable, visible aux Tâches. Une sauvegarde jamais lancée n'est pas
+    // armée ici : elle attend les événements de reprise (voir syncRecord).
+    if(!canWrite()||!isOnline()){schedule(id,5000);return;}
+    syncRecord(record);},delay));}
   return {
  async beginEditV2816({context,fields,name,imported=false}){
   const account=getAccount(),meta=reportContextV2754(context),stamp=generation;
@@ -300,6 +323,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
   return {...meta,localOpeningV2816:token};
  },
  endEditV2816(context){if(context?.localOpeningV2816)editorsV2816.delete(context.localOpeningV2816);},
+ hasEditorV3042(context){const editor=editorsV2816.get(context?.localOpeningV2816);return !!editor&&editor.account===getAccount();},
  async save(context,fields,requestId,name,preparedPdf){
   const account=getAccount(),token=context?.localOpeningV2816,editor=editorsV2816.get(token),stamp=generation;
   if(!account||!canWrite()||!editor||editor.account!==account)throw conflictV2816('Cette ouverture ne permet plus de sauvegarder. Conservez le PDF depuis le lecteur, puis rouvrez le rapport.');

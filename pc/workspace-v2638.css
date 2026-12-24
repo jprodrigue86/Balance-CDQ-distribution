@@ -43,8 +43,7 @@ html[data-cdq-palette="light"] .cdq-workspace-page{color-scheme:light}
 .cdq-workspace-card{border:1px solid var(--cdq-line,#345268);border-radius:15px;background:var(--cdq-surface,#101820);padding:16px;margin-bottom:14px;min-width:0}
 .cdq-workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cdq-workspace-grid .wide{grid-column:1/-1}
-.cdq-workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.cdq-workspace-actions .primary{background:var(--cdq-selected);border-color:var(--cdq-accent)}
+.cdq-workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.cdq-workspace-actions>:is(button,a){flex:1 1 auto;min-width:0}
 .cdq-workspace-result{display:block;padding:12px;margin-top:12px;border-radius:10px;border:1px solid var(--cdq-line);font-size:18px;background:var(--cdq-selected);overflow-wrap:anywhere}
 .cdq-workspace-result:empty{display:none}
 .cdq-workspace-hint{font-size:13px;color:var(--cdq-muted)}
@@ -156,7 +155,25 @@ body [data-cdq-heading-center-v2675]{grid-column:2!important;grid-row:1!importan
 body [data-cdq-heading-center-v2675] :is([data-cdq-heading-title-v2671],[data-cdq-heading-subtitle-v2671]){text-align:center!important}
 body [data-cdq-heading-icon-v2675]{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center;justify-content:center;width:44px!important;height:44px!important}
 body [data-cdq-heading-icon-v2675] :is(img,svg){width:44px!important;height:44px!important;object-fit:contain!important;max-width:44px!important;max-height:44px!important}
-body [data-cdq-heading-layout-v2675] [data-cdq-heading-close-v2671]{grid-column:3!important;grid-row:1!important;position:static!important}
+body [data-cdq-heading-layout-v2675] [data-cdq-heading-close-v2671]{grid-column:3!important;grid-row:1!important;position:static!important}.cdq-workspace-head>#cdqNoticeBell{grid-column:3!important;grid-row:1!important;position:relative!important;inset:auto!important;transform:none!important;justify-self:end}.cdq-workspace-head:has(>#cdqNoticeBell)>[data-cdq-heading-close-v2671]{display:none!important}
+/* Relevés 2026-12-24 (A) : le patron « la cloche prend la place du X » vaut
+   pour tous les en-têtes au patron, pas seulement les pages workspace :
+   dès que la cloche est dans l'en-tête, elle prend la colonne 3 et le X
+   de fermeture disparaît. La fermeture de chaque écran reste possible par
+   sa navigation normale (bouton Fermer, navigation, touche Échap). */
+body [data-cdq-heading-layout-v2675]>#cdqNoticeBell{grid-column:3!important;grid-row:1!important;position:relative!important;inset:auto!important;transform:none!important;justify-self:end}
+body [data-cdq-heading-layout-v2675]:has(>#cdqNoticeBell)>[data-cdq-heading-close-v2671]{display:none!important}
+/* Relevé 2026-12-24 (A) : l'en-tête « Gestion des utilisateurs » perd aussi
+   son X — le bouton « Fermer » du pied de la modale, toujours visible,
+   reste la fermeture normale de cet écran. */
+.cdq-admin-header .cdq-admin-close{display:none!important}
+/* Relevé 2026-12-24 (D) : en-tête de l'accueil du sélecteur (Étalonnage),
+   même patron que les autres pages principales. Masqué quand l'en-tête
+   d'accueil PC (#cdqPcHomeHeading) existe, et en vue Terrain. */
+.cdq-home-head-v3044{position:sticky;top:0;z-index:5;background:var(--cdq-surface,#101820);border-bottom:1px solid var(--cdq-line,#345268);margin:0 0 10px}
+.cdq-home-head-v3044 h1{margin:0;font-size:21px;line-height:1.2;font-weight:700}
+body:has(#cdqPcHomeHeading) .cdq-home-head-v3044{display:none!important}
+html[data-terrain-view] body .cdq-home-head-v3044{display:none!important}
 body [data-cdq-heading-back-v2671],body [data-cdq-heading-layout-v2675]>.cdq-calibration-indicator,body .cdq-invoice-title>i,body [data-cdq-heading-layout-v2675]>img{display:none!important}
 body #cdqInventoryModernV2592 #cdqImBack,body #cdqReportOverlayV2578 [data-cdq-heading-layout-v2675] [data-report-back],body #cdqCalibrationDialogV2565 [data-cdq-heading-layout-v2675] [data-cal-back]{display:none!important}
 body #cdqInvoicePageV2590 .cdq-invoice-tech{margin-top:12px!important}

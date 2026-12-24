@@ -391,7 +391,7 @@ function render(navigate=false){
   (p.params.visit&&(!visit(p.params.visit)||!canSee(visit(p.params.visit).orderId)||(p.params.order&&visit(p.params.visit).orderId!==p.params.order)))
  callbacks.length=0
  let page=def
- if(!def||forbidden)page={title:forbidden?'Accès limité':'Page introuvable',ic:'protect',view:()=>'<section class="card stack"><p>Ce dossier ou cette page ne fait pas partie de ta sélection.</p>'+link('Accueil',home(),{},'primary','home')+'</section>'}
+ if(!def||forbidden)page={title:forbidden?'Accès limité':'Page introuvable',ic:'protect',view:()=>'<section class="card stack"><p>Ce dossier ou cette page ne fait pas partie de ta sélection.</p>'+link('Accueil',home(),{},'','home')+'</section>'}
  const pos=main.scrollTop
  const thisHash=location.hash||hash(home())
  if(last!==thisHash){
@@ -465,7 +465,7 @@ async function init(){
  }catch(e){
   crash=true
   if(One.team?.active){
-   $('#content').innerHTML='<div class="card stack"><h2>Session d’équipe indisponible</h2><p>'+esc(One.team.problem(e))+'</p><button class="btn primary" id="retry">Réessayer</button>'+(host?'<button class="btn" id="team-back">Retour à Étalonnage</button>':'')+'</div>'
+   $('#content').innerHTML='<div class="card stack"><h2>Session d’équipe indisponible</h2><p>'+esc(One.team.problem(e))+'</p><button class="btn" id="retry">Réessayer</button>'+(host?'<button class="btn" id="team-back">Retour à Étalonnage</button>':'')+'</div>'
    $('#retry').onclick=()=>location.reload()
    if(host)$('#team-back').onclick=()=>bridge('return')
    bridge('ready')

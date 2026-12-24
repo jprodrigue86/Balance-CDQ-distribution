@@ -65,7 +65,8 @@ export function sheetHeaderColumns(snapshot){
 }
 export function columnValues(metadata,signature){
   let v=null;try{v=JSON.parse(signature);}catch{/* absent */}
-  const valid=Array.isArray(v)&&v.length===6&&v.slice(0,5).every(x=>typeof x==='string');
+  // V3042: capacity and division keep positions 2 and 3 in both formats.
+  const valid=Array.isArray(v)&&(v.length===6||v.length===22)&&v.slice(0,5).every(x=>typeof x==='string');
   // No fallback to fabricant de base, modèle de base, identification, etc.
   return {make:hasIndicatorRead(metadata)?metadata.indicatorMake:'',model:hasIndicatorRead(metadata)?metadata.indicatorModel:'',capacity:valid?v[2]:'',division:valid?v[3]:''};
 }

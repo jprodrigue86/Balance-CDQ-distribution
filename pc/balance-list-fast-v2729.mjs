@@ -78,7 +78,7 @@ function folderContent(response,id){
 }
 function signatureValues(signature){
  if(typeof signature!=='string'||!signature)return null;
- try{const values=JSON.parse(signature);return values===null||Array.isArray(values)&&values.length===6&&values.slice(0,5).every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(values[5])?{values}:null;}catch{return null;}
+ try{const values=JSON.parse(signature);return values===null||Array.isArray(values)&&(values.length===6||values.length===22)&&values.every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(values[5])?{values}:null;}catch{return null;}
 }
 function completeSheet(snapshot,file,clientId){
  try{validateReportReadV2729(snapshot,file,{clientId,sheet:true});}catch(error){throw Error('Le rapport Sheets a changé ou sa lecture est incomplète. '+error.message);}

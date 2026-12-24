@@ -103,7 +103,7 @@ html[data-cdq-background-v2793] #cdqCalibrationDialogV2565 :is(.cdq-cal-shell,.c
 #cdq-settings-panel-appearance [data-personal-images] label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
 #cdq-settings-panel-appearance [data-personal-images] [role=status]{overflow-wrap:anywhere;color:var(--cdq-muted);font-size:.88em}
 #cdq-settings-panel-appearance [data-personal-images] img{width:100%;height:120px;border-radius:6px;background:var(--cdq-page)}
-#cdq-settings-panel-appearance .personal-actions{display:flex;gap:8px;flex-wrap:wrap}
+#cdq-settings-panel-appearance .personal-actions{display:flex;gap:8px;flex-wrap:wrap}#cdq-settings-panel-appearance .personal-actions>:is(button,a){flex:1 1 auto;min-width:0}
 #cdq-settings-panel-appearance .personal-actions button:disabled{opacity:.5}
 
 /* The approved S2 composition puts the band of embers directly above navigation. */

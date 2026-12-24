@@ -50,7 +50,7 @@
       meta.base?'Dernier échange confirmé · version '+meta.base:'Aucun échange confirmé.'
     let controls=''
     if (pending || !meta.base || meta.dirty)
-      controls+=button(pending?'Reprendre l’envoi':'Transmettre','qSend',{},'primary','send')
+      controls+=button(pending?'Reprendre l’envoi':'Transmettre','qSend',{},'','send')
     controls+=button('Consulter la version distante','qPull',{},'','refresh')
     return card('Espace de qualification','share',
       '<strong class="'+(pending?'warn':'accent')+'">'+esc(info)+'</strong>'+
@@ -84,7 +84,7 @@
     })
     const archive=card('Fichier de sauvegarde','download',
       text('Les bons, les signatures et les pièces jointes sont inclus. Le fichier JSON est lisible en clair. Conserve-le dans un emplacement privé.')+
-      row(button(O.androidHost?'Consulter et copier le dossier':'Exporter le dossier','qExport',{},'primary','download'))+
+      row(button(O.androidHost?'Consulter et copier le dossier':'Exporter le dossier','qExport',{},'','download'))+
       '<input id="one-backup" type="file" accept=".json,application/json" hidden>'+
       row(button('Choisir une sauvegarde','qChoose',{},'','folder'))+
       '<p class="muted" role="status" id="one-backup-status"></p>'+

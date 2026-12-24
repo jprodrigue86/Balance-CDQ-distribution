@@ -341,6 +341,12 @@ let techniciansV2767=null, technicianReaderId='';
 let initialValuesV2730=null,initialAppliedV2730=false,initialUpdatesV2730=[],initialPreparedDraftV2730=false;
 // V27.79: only a brand-new report may adopt the signed-in technician.
 const cdqNewReportIdentityV2779=()=>initialPreparedDraftV2730&&!reportSnapshotV2754&&!resumeSavedV2767?.fields;
+// V3042 (décision du 2026-12-23) : à la création seulement, l'identité du
+// client ET l'identification d'une balance déjà au dossier peuvent remplir
+// les champs encore vides. On remplit ce qu'on sait, on n'invente rien : les
+// données d'essai ne sont jamais admises ici, et la protection « seulement si
+// vide » plus bas s'applique à chaque valeur.
+const SANDBOX_EQUIPMENT_IDENTITY_V3042=new Set(['indicateur_fabricant','indicateur_modele','indicateur_numero_serie','indicateur_numero_am','base_balance_fabricant','base_balance_modele','base_balance_numero_serie','base_balance_numero_am','imprimante_fabricant','imprimante_modele','imprimante_numero_serie','identification_balance','type_balance','type_plateau','resolution','etendue_verifiee','legal_pour_commerce','capacite_maximale','unite_mesure','echelon','etalon_utilise','frequence_etalonnage']);
 function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraft=false){
   const updates=[];if(locked||reportSnapshotV2754||resumeSavedV2767?.fields)return updates;
   if(preparedDraft&&contactWeightForm(data.objects))values=contactWeightValues(values,data.objects);
@@ -348,7 +354,7 @@ function initializeSandboxIdentityV2730(data,values,document,locked,preparedDraf
     const weights=!!(data.objects?.get?.('poids_14_06')||data.objects?.poids_14_06);
     const weightDate=name==='date_etalonnage'&&weightsDateParts(value)&&weights;
     const weightChoice=preparedDraft&&weights&&isWeightCreationFieldV2872(name,value);
-    if((!/^client_(nom|telephone|technicien|adresse|ville|province|code_postal)$/.test(name)&&!weightDate&&!weightChoice)||typeof value!=='string'||value.length>1000||!value.trim())continue;
+    if((!/^client_(nom|telephone|technicien|adresse|ville|province|code_postal)$/.test(name)&&!SANDBOX_EQUIPMENT_IDENTITY_V3042.has(name)&&!weightDate&&!weightChoice)||typeof value!=='string'||value.length>1000||!value.trim())continue;
     const actualName=reportFieldNameV2819(data.objects,name),raw=data.objects?.get?.(actualName)||data.objects?.[actualName],defs=raw?(Array.isArray(raw)?raw:[raw]):[];
     // CREATE historically replaced the approved template's static Qc default.
     // Keep onlyEmpty protection for every private value and untrusted report.
@@ -1203,7 +1209,12 @@ async function save(external=false){
       if(closed||doc!==feedbackDocV2766||version!==snapshot)throw Error('Des réponses ont changé. Reprenez l’enregistrement.');
     }
     verifyReaderDraft3013();
-    if(external||!hosted||!fileId){cdqPerfFinish3025('cancel');const receipt=await downloadPdf(blob,name);busy(false);status(receipt);if(closeAfterSave){closeAfterSave=false;close();}return;}
+    if(external||!hosted||!fileId){cdqPerfFinish3025('cancel');const receipt=await downloadPdf(blob,name);busy(false);
+    // Phase 1.1 (E8) : un export vers Téléchargements n'est PAS un
+    // enregistrement. Le message doit le dire, sinon le technicien croit
+    // son rapport sauvegardé alors qu'aucun enregistrement suivi n'existe.
+    status(external?receipt+' — Copie seulement : vos modifications ne sont pas enregistrées dans le dossier.':receipt);
+    if(closeAfterSave){closeAfterSave=false;close();}return;}
     const requestId=reusable?lastAttempt.id:'save-'+crypto.randomUUID();
     let calibrationDevicesV2784=null;try{calibrationDevicesV2784=reusable?lastAttempt.calibrationDevicesV2784:readerCalibration?.snapshot()||null;}catch{}
     lastAttempt={id:requestId,version:snapshot,...prepared,calibrationDevicesV2784,...(dataOnly?{retryKeyV20261103:savePreparationIdentityV20261103(prepared.reportSnapshotV2754).key}:{}),semanticSignatureV2782:reportValueSignatureV2782(prepared.reportSnapshotV2754||capturePreparedReaderFieldsV2759())};

@@ -79,7 +79,7 @@
       (recap?'<details><summary>Résultats par visite</summary><ul>'+recap+'</ul></details>':'')+
       (canLink?'<small>Enregistre le rapport final dans Étalonnage, puis confirme la balance de cette visite. Le PDF reste dans CDQ Drive.</small>'+
         button('Étalonnage du client','oneCompany',{},'','etal')+
-        button('Relever les résultats enregistrés','calReceipts',{},'primary','list')+
+        button('Relever les résultats enregistrés','calReceipts',{},'','list')+
         '<div id="one-receipts" class="stack" aria-live="polite"></div>':'')+
       (rates||line?'<details><summary>Forfait du Bureau · avant taxes</summary><div class="stack">'+
         (rates?'<label class="field">Montant négocié en CAD<input id="one-flat" inputmode="decimal" value="'+esc(line?.price??'')+'"></label>'+

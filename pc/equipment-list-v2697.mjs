@@ -15,7 +15,39 @@ export function equipmentValuesV2697(form){
  const value=n=>{const f=fields.get(n);return clean(f?.getText?.()??f?.getSelected?.().join(', ')??'');},unit=value('unite_mesure'),cap=value('capacite_maximale'),inc=value('echelon');
  // Match the populated columns, including the saved final conclusion. Reading
  // changes alone still do not rebuild the list when its final status is stable.
- return JSON.stringify([value('base_balance_fabricant')||value('indicateur_fabricant'),value('base_balance_modele')||value('indicateur_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),value('identification_balance'),pdfReportConformityV2727(form)]);
+ // V3042 (décisions du 2026-12-23) : identification COMPLÈTE, dans l'ordre de
+ // lecture du rapport, INDICATEUR en tête. Les positions 0 à 5 gardent les
+ // rôles historiques (fabricant, modèle, capacité, échelon, identification,
+ // conformité) pour que les lecteurs de la tête restent valides; les positions
+ // 6 à 21 portent le reste du tableau d'équipement et du bloc d'identification.
+ // L'ancien format à 6 valeurs reste accepté à la lecture (completeSignature)
+ // et il est recalculé au format courant à la prochaine lecture vérifiée.
+ return JSON.stringify([value('indicateur_fabricant')||value('base_balance_fabricant'),value('indicateur_modele')||value('base_balance_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),value('identification_balance'),pdfReportConformityV2727(form),
+  value('indicateur_numero_serie'),value('indicateur_numero_am'),
+  value('base_balance_fabricant'),value('base_balance_modele'),value('base_balance_numero_serie'),value('base_balance_numero_am'),
+  value('imprimante_fabricant'),value('imprimante_modele'),value('imprimante_numero_serie'),
+  value('type_balance'),value('type_plateau'),value('resolution'),value('etendue_verifiee'),value('legal_pour_commerce'),value('etalon_utilise'),value('frequence_etalonnage')]);
+}
+// V3042: field names carried by signature positions 6..21, in order. Positions
+// 2 and 3 fuse value and unit for display, so they are not prefill sources.
+export const EQUIPMENT_SIGNATURE_TAIL_FIELDS_V3042=Object.freeze(['indicateur_numero_serie','indicateur_numero_am','base_balance_fabricant','base_balance_modele','base_balance_numero_serie','base_balance_numero_am','imprimante_fabricant','imprimante_modele','imprimante_numero_serie','type_balance','type_plateau','resolution','etendue_verifiee','legal_pour_commerce','etalon_utilise','frequence_etalonnage']);
+// Creation prefill for a balance already on file: rebuild the identification
+// values from its current-format signature. Empty slots stay absent so the
+// reader's only-if-empty protection decides; nothing is invented.
+export function equipmentPrefillValuesV3042(signature){
+ let values;try{values=JSON.parse(signature);}catch{return {};}
+ if(!Array.isArray(values)||values.length!==22)return {};
+ const out={};
+ const put=(name,v)=>{if(typeof v==='string'&&v)out[name]=v;};
+ // Positions 0/1 fuse indicator and base (indicator first). Attribute them to
+ // the indicator only when the tail proves the indicator itself is documented
+ // (its own serial/approval number, values differing from the base slots, or
+ // no base at all); a head that merely repeats the base slots is not proof.
+ const indicatorKnown=!!(values[6]||values[7])||values[0]!==values[8]||values[1]!==values[9]||(!values[8]&&!values[9]);
+ if(indicatorKnown){put('indicateur_fabricant',values[0]);put('indicateur_modele',values[1]);}
+ put('identification_balance',values[4]);
+ EQUIPMENT_SIGNATURE_TAIL_FIELDS_V3042.forEach((name,i)=>put(name,values[6+i]));
+ return out;
 }
 export async function equipmentSnapshotV2697(blob,L){
  if(!(blob instanceof Blob))throw Error('PDF absent');const worker=pdfWorkV2729();if(worker)return (await worker.inspect(blob)).equipment;
@@ -30,7 +62,12 @@ export function createEquipmentTrackerV2697({identity,library,loadPdf,loadSheet,
  function persist(){if(!owner||owner!==account())return false;try{storage.setItem(storageKey(),JSON.stringify(data));return true;}catch(cause){readDirty=true;onStorageError(Object.assign(Error('Les rapports analysés ne peuvent pas être conservés sur cet appareil. Libérez de l’espace puis reprenez l’analyse.'),{code:'LOCAL_CHECKPOINT_FAILED',cause,owner}));return false;}}
  const stamp=f=>JSON.stringify([f.modifiedTime||f.dateModification||f.revision||'',String(f.version||''),f.md5Checksum||f.sha256Checksum||'']);
  const readStamp=f=>JSON.stringify([String(f.id),f.nom||f.name||'',({'application/pdf':'PDF','application/vnd.google-apps.spreadsheet':'GOOGLE_SHEETS'})[f.mimeType||f.type]||f.mimeType||f.type||'',stamp(f)]);
- const completeSignature=s=>{try{const value=JSON.parse(s);return value===null||Array.isArray(value)&&value.length===6&&value.slice(0,5).every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(value[5]);}catch{return false;}};
+ // V3042: two readable formats. Legacy signatures hold 6 values; current ones
+ // hold 22 (complete identification). Both stay "complete" so a confirmed list
+ // never loses its standing merely because it predates the widening; current-
+ // format signatures are distinguished for the recalculation-on-read below.
+ const completeSignature=s=>{try{const value=JSON.parse(s);return value===null||Array.isArray(value)&&(value.length===6||value.length===22)&&value.every(v=>typeof v==='string')&&['conforming','nonconforming','unknown'].includes(value[5]);}catch{return false;}};
+ const currentSignature=s=>{try{const value=JSON.parse(s);return Array.isArray(value)&&value.length===22;}catch{return false;}};
  async function details(blob){
   if(!(blob instanceof Blob))throw Error('PDF absent');
   const worker=pdfWorkV2729();if(worker){const info=await worker.inspect(blob);if(typeof info.metadata?.numeroSerie==='string')return {signature:info.equipment,numeroSerie:info.metadata.numeroSerie};}
@@ -41,7 +78,7 @@ export function createEquipmentTrackerV2697({identity,library,loadPdf,loadSheet,
  function noteSave(rec,blob,saveId){
   sync();const email=owner,generation=epoch,id=String(rec?.id||''),token=String(saveId||'');if(!email||!id||!token||rec?.owner&&String(rec.owner?.email??rec.owner).trim().toLowerCase()!==email)return Promise.reject(Error('Le compte du rapport a changé.'));
   const previous=data.saves[token],prior=data.reports[id],sequence=++data.sequence,waiting=[...analyses.values()].filter(a=>a.owner===email&&a.fileId===id).map(a=>a.job.catch(()=>{}));
-  const clientId=String(rec.clientId||''),known=prior&&(!clientId||prior.clientId===clientId)&&completeSignature(prior.signature)&&((prior.verifiedReadV2729&&!prior.local&&prior.stamp===stamp(rec))||(prior.local&&prior.saveId===rec.pendingSaveId))?prior.signature:null;
+  const clientId=String(rec.clientId||''),known=prior&&(!clientId||prior.clientId===clientId)&&completeSignature(prior.signature)&&currentSignature(prior.signature)&&((prior.verifiedReadV2729&&!prior.local&&prior.stamp===stamp(rec))||(prior.local&&prior.saveId===rec.pendingSaveId))?prior.signature:null;
   const save={...previous,fileId:id,clientId,at:Date.now(),sequence,previous:prior,ready:false};data.saves[token]=save;
   data.reports[id]={...prior,clientId:clientId||prior?.clientId||'',local:true,saveId:token,confirmedRevision:''};persist();
   const job=(async()=>{const [before,after]=await Promise.all([known===null||typeof (prior.numeroSerie??prior.metadata?.numeroSerie)!=='string'?details(rec.blob):Promise.resolve({signature:known,numeroSerie:prior.numeroSerie??prior.metadata.numeroSerie}),details(blob)]);await Promise.all(waiting);if(!valid(email,generation))throw Error('Le compte a changé.');if(data.saves[token]!==save||save.retired)return false;
@@ -67,10 +104,20 @@ export function createEquipmentTrackerV2697({identity,library,loadPdf,loadSheet,
    // A stale folder response must not reread a version older than our upload.
    const listed=Date.parse(file.modifiedTime||file.dateModification||file.revision||''),confirmed=Date.parse(old?.confirmedRevision||'');
    if(confirmed&&listed&&listed<confirmed)continue;
-   if(old?.verifiedReadV2729&&(!clientId||old.clientId===String(clientId))&&old.stamp===version&&completeSignature(old.signature))continue;
+   // V3042 migration by recalculation: a verified PDF record whose signature
+   // is still legacy-format is re-read once so its identification becomes
+   // complete and indicator-first. Its confirmed standing is untouched
+   // (completeSignature still accepts the legacy format). Sheet sources keep
+   // the old skip: a server summary may legitimately stay legacy-format.
+   if(old?.verifiedReadV2729&&(!clientId||old.clientId===String(clientId))&&old.stamp===version&&completeSignature(old.signature)&&(['GOOGLE_SHEETS','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type)||currentSignature(old.signature)))continue;
    try{let next;if(['GOOGLE_SHEETS','application/vnd.google-apps.spreadsheet'].includes(file.mimeType||file.type)){const sheet=await loadSheet(file.id,expected,clientId);if(!valid(email,generation)||!stillCurrent())break;next=balanceSheetSignatureV2788(sheet,file,{owner:email,clientId});}else{const rec=await loadPdf(file.id,expected);if(!valid(email,generation)||!stillCurrent())break;validateReportReadV2729(rec,file,{owner:email,clientId});next=await snapshot(rec.blob);}if(!valid(email,generation)||!stillCurrent())break;
     if(stamp(file)!==version||data.reports[file.id]!==old)continue; // A changed folder or newer local edit wins a delayed read.
-    if(old&&old.signature!==next)changed=true;data.reports[file.id]={signature:next,stamp:version,clientId:String(clientId||''),verifiedReadV2729:true};persist();
+    if(old&&old.signature!==next)changed=true;
+    // A V3042 migration re-reads the SAME bytes, so the verified historical
+    // metadata stays valid and is carried over; a genuinely changed file
+    // starts fresh, exactly as before.
+    const migrating=old?.verifiedReadV2729&&old.stamp===version&&completeSignature(old.signature)&&!currentSignature(old.signature);
+    data.reports[file.id]={signature:next,stamp:version,clientId:String(clientId||''),verifiedReadV2729:true,...(migrating&&old.metadataVersion===2866&&validHistoricalMetadata(old.metadata)?{readStamp:old.readStamp,metadataVersion:2866,metadata:old.metadata}:{})};persist();
    }catch{ /* Leave the previous fingerprint intact; the next Drive event can retry. */ }
   }return changed;})();scan=task;try{return await task;}finally{if(scan===task)scan=null;}
  }

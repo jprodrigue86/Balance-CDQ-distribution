@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.41" data-cdq-pc-release="17dd6228b3cb4ce5b051b19f422d0bc1ae37dd7a7fc1c86bbcd182da9f3dcf1d">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.44" data-cdq-pc-release="8584d23d10f4de60564318d50ab7b54da4218191e0a350dcd7d63402bff03eef">
 <head>
 <meta charset="utf-8">
 <script id="cdq-storage-gate">
@@ -212,22 +212,9 @@ html:root:not([data-cdq-startup-handed-off])::before,
   background:#000 var(--cdq-wall) center/100% 100% no-repeat!important;
   filter:grayscale(1) contrast(1.04) brightness(.91)!important
 }
-html:root:not([data-cdq-startup-handed-off])::after,
-#loading .music-wall-image:not([style*="background-image"])+.cdq-wall-highlight{
-  content:"";position:absolute;inset:0 0 0;pointer-events:none;z-index:1;
-  background:var(--cdq-wall) center/100% 100% no-repeat;
-  clip-path:polygon(76.6% 2%,97.6% 1.7%,97.8% 5.8%,96% 6%,96.5% 9%,80.4% 9%,78.5% 5.8%,76.6% 5%);
-  mask-image:radial-gradient(ellipse 14.5% 4.4% at 87.2% 5.1%,#000 64%,transparent 94%);
-  filter:grayscale(1) brightness(3.15) contrast(1.06)
-}
-html:root:not([data-cdq-startup-handed-off])::after{position:fixed;bottom:0;z-index:-1}
-@media(orientation:landscape){
- html:root:not([data-cdq-startup-handed-off])::after,
- #loading .music-wall-image:not([style*="background-image"])+.cdq-wall-highlight{
-  mask-image:radial-gradient(ellipse 8.5% 8.2% at 53% 10.4%,#000 62%,transparent 94%);
-  clip-path:polygon(46.8% 4.3%,59.2% 3.6%,59.4% 10%,58% 10%,58% 16.6%,48.6% 17.6%,48.1% 11%,46.8% 10%)
- }
-}
+/* Relevé 2026-12-24 : la surbrillance qui éclaircissait « Cannibal Corpse »
+   (brightness 3.15 sur la seule zone du nom) est retirée — le nom garde le
+   même ton gris/argenté que les autres noms du mur. */
 #loading .music-wall-image[style*="background-image"]{
   bottom:0!important;height:auto!important;filter:none!important
 }
@@ -679,7 +666,7 @@ moins de groupes mais des noms plus lisibles.
 <body>
 <div id="cdq-auth-bottom-mask-v2507" aria-hidden="true"></div>
 <div id="loading">
-<div class="music-wall-image" aria-hidden="true"></div><div class="cdq-wall-highlight" aria-hidden="true"></div>
+<div class="music-wall-image" aria-hidden="true"></div>
 <div class="music-wall-pc" aria-hidden="true"><span class="pc-band white" style="--r:-2deg">Metallica</span><span class="pc-band red" style="--r:1deg">Slayer</span><span class="pc-band blue" style="--r:0deg">Megadeth</span><span class="pc-band white" style="--r:-1deg">Iron Maiden</span><span class="pc-band dim" style="--r:2deg">Judas Priest</span><span class="pc-band white" style="--r:0deg">Black Sabbath</span><span class="pc-band red" style="--r:-2deg">Slipknot</span><span class="pc-band white" style="--r:1deg">Korn</span><span class="pc-band dim" style="--r:0deg">System of a Down</span><span class="pc-band white" style="--r:-1deg">Disturbed</span><span class="pc-band dim" style="--r:2deg">Tool</span><span class="pc-band blue" style="--r:0deg">Deftones</span><span class="pc-band white" style="--r:-2deg">Lorna Shore</span><span class="pc-band red" style="--r:1deg">Cannibal Corpse</span><span class="pc-band white" style="--r:0deg">Despised Icon</span><span class="pc-band dim" style="--r:-1deg">Whitechapel</span><span class="pc-band white" style="--r:2deg">Gojira</span><span class="pc-band blue" style="--r:0deg">Meshuggah</span><span class="pc-band white" style="--r:-2deg">Lamb of God</span><span class="pc-band dim" style="--r:1deg">Behemoth</span><span class="pc-band white" style="--r:0deg">Arch Enemy</span><span class="pc-band blue" style="--r:-1deg">In Flames</span><span class="pc-band white" style="--r:2deg">Children of Bodom</span><span class="pc-band dim" style="--r:0deg">Trivium</span><span class="pc-band white" style="--r:-2deg">Killswitch Engage</span><span class="pc-band white" style="--r:1deg">Parkway Drive</span><span class="pc-band red" style="--r:0deg">August Burns Red</span><span class="pc-band blue" style="--r:-1deg">Periphery</span><span class="pc-band white" style="--r:2deg">Death</span><span class="pc-band dim" style="--r:0deg">Tesseract</span><img class="music-wall-pc-logo" src="./icons/icon-heavy-v3-512.png" alt=""></div>
 <div class="box">
 <div class="loading-title">CDQ Bureau</div>
@@ -719,7 +706,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.41-pc-production';
+const CDQ_PWA_BUILD = '30.44-pc-production';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
@@ -871,6 +858,9 @@ let loadingTimer = null;
 let hideLoadingTimer = null;
 let loadGeneration = 0;
 document.getElementById('open-direct').href = cdqFreshAppUrl('direct');
+/* Lot 1.3 (A-5) : si pc-update.js a refusé cette origine (QA, aperçu),
+   le démarrage continue sans la porte de mise à jour au lieu de planter. */
+if(!window.cdqPcStartupReady)window.cdqPcStartupReady=Promise.resolve();
 window.cdqPcStartupReady.then(()=>{if(!cdqDeferReloadV2679())app.src=cdqFreshAppUrl('startup');});
 
 function afficherConnexionCDQ(premiere=false, cause='chargement') {
@@ -1267,6 +1257,26 @@ function cdqHandleDocumentAction(data,source){
 
 // V22.82 — l'ouverture PDF ne passe plus par la coque PWA.
 // =====================================================
+
+// V27.97 — la barrière du Selector envoie toujours sa raison exacte
+// (data.reason). La nommer en mots simples, au lieu du texte générique
+// « Une image ou un module » qui accusait une image même quand la cause
+// réelle était l'accès Drive (HOME). HOME/ACCESS reprennent la carte de
+// connexion existante : même carte, mêmes mots que la connexion.
+function cdqExpliquerEchecInterfaceV2797(reason){
+  switch(String(reason||'')){
+    case 'HOME': case 'ACCESS':
+      return ['Connexion à Balance CDQ','Votre accès à CDQ Drive n’a pas pu être vérifié. Reconnectez-vous, puis réessayez le chargement.'];
+    case 'ART_PREP': case 'ART_DECODE': case 'ART_TIMEOUT':
+      return ['Préparation de l’interface','Une image du thème n’a pas pu être préparée. Réessayez le chargement.'];
+    case 'NAV':
+      return ['Préparation de l’interface','Un module de navigation n’a pas pu être chargé. Réessayez le chargement.'];
+    case 'FONTS':
+      return ['Préparation de l’interface','Les polices de l’interface n’ont pas pu être chargées. Réessayez le chargement.'];
+    default:
+      return ['Préparation de l’interface','L’interface n’a pas fini de se préparer. Réessayez le chargement.'];
+  }
+}
 window.addEventListener('message', event => {
 const data = event.data || {};
 if (!isSelectorMessage(event)) return;
@@ -1294,8 +1304,18 @@ if(data.type==='CDQ_INTERFACE_FAILED_V2652'){
      (data.state&&data.state!==cdqFrameAccessV2751))return;
   loadHelp.style.display='flex';
   loadHelp.dataset.cdqStartupError3013=String(loadGeneration);
-  document.getElementById('load-title').textContent='Préparation de l’interface';
-  document.getElementById('load-message').textContent='Une image ou un module n’a pas pu être chargé. Réessayez le chargement.';
+  const [titreEchec,messageEchec]=cdqExpliquerEchecInterfaceV2797(data.reason);
+  const messageEl=document.getElementById('load-message');
+  document.getElementById('load-title').textContent=titreEchec;
+  messageEl.textContent=messageEchec;
+  if(data.reason){
+    // La raison technique reste visible en petit, pour le diagnostic.
+    const detail=document.createElement('span');
+    detail.className='small';
+    detail.style.display='block';
+    detail.textContent='Détail technique : '+String(data.reason);
+    messageEl.appendChild(detail);
+  }
   return;
 }
 if(data.type==='CDQ_SELECTOR_READY' || (data.type==='CDQ_ACCESS_STATE' && data.state!=='pending'))replyToSelector(event.source,{type:'CDQ_FIRST_FRAME_ARM_V2543',generation:loadGeneration});
@@ -1305,9 +1325,11 @@ if(data.type==='CDQ_FIRST_FRAME_STABLE_V2543'){
   // prompts share this container and must remain visible.
   if(loadHelp.dataset.cdqStartupError3013===String(loadGeneration)){
     delete loadHelp.dataset.cdqStartupError3013;
-    if(document.getElementById('load-title').textContent==='Préparation de l’interface'){
-      loadHelp.style.display='none';
-    }
+    // V27.97: the marker alone identifies our own failed-start overlay —
+    // the title now varies with the failure reason, so it can no longer
+    // serve as the check. The marker is only ever set by the failure
+    // handler above; account and authorization prompts never set it.
+    loadHelp.style.display='none';
   }
   cdqFirstFrameStableV2543=true;
   cdqFirstFrameStableSourceV2543='signal';
@@ -1448,7 +1470,7 @@ function cdqWarmPdfReaderV2554(){
   return cdqReaderPrewarmV2554;
 }
 
-const READER_EQUIPMENT_FIELDS_V2746=Object.freeze(["base_balance_fabricant","base_balance_modele","base_balance_numero_serie","indicateur_fabricant","indicateur_modele","indicateur_numero_serie","capacite_maximale","echelon","unite_mesure","identification_balance","Statut_conformite","Bouton_Conforme","Bouton_NonConforme"]);
+const READER_EQUIPMENT_FIELDS_V2746=Object.freeze(["base_balance_fabricant","base_balance_modele","base_balance_numero_serie","indicateur_fabricant","indicateur_modele","indicateur_numero_serie","capacite_maximale","echelon","unite_mesure","identification_balance","Statut_conformite","Bouton_Conforme","Bouton_NonConforme","indicateur_numero_am","base_balance_numero_am","imprimante_fabricant","imprimante_modele","imprimante_numero_serie","type_balance","type_plateau","resolution","etendue_verifiee","legal_pour_commerce","etalon_utilise","frequence_etalonnage"]);
 function validateReaderEquipmentValuesV2746(values){
  const names=READER_EQUIPMENT_FIELDS_V2746;
  if(!values||typeof values!=='object'||Array.isArray(values)||Object.keys(values).length!==names.length||Object.keys(values).some(name=>!names.includes(name)))return null;
