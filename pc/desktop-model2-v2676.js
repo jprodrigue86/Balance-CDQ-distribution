@@ -150,11 +150,44 @@
     decorateFilesV2724();
     if(menuOwner&&!menuOwner.isConnected)closeMenu();
     filterFiles();
+    modeTogglePcV3045(accountBlockPcV3045());
+  }
+  /* Bloc compte (nom + En ligne - PC, bas a gauche). Fonction propre,
+     appelable hors home() : le montage cdq-one reconstruit la barre de
+     navigation a son attache et peut emporter le bloc cree trop tot;
+     l'evenement 'cdq:mode-state' (publie juste apres l'attache) le
+     recree alors a coup sur (correctif controles 30.45). */
+  function accountBlockPcV3045(){
     let account=$('#cdqPcAccount');
     if(!account){account=document.createElement('div');account.id='cdqPcAccount';account.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29v-5a11 11 0 0 1 22 0v5"/></svg><div><strong></strong><span data-pc-online></span></div>';const nav=$('.bottom-nav');nav?.append(account);}
     const nav=$('.bottom-nav');if(nav&&account.parentElement!==nav)nav.append(account);
     const user=identity();account.title=(user.name||user.email||'Connexion CDQ')+' · PC '+root.dataset.cdqPcVersion;text(account.querySelector('strong'),user.name||user.email||'Connexion CDQ');text(account.querySelector('[data-pc-online]'),navigator.onLine?'En ligne':'Hors ligne');account.dataset.online=String(navigator.onLine);
     let version=$('#cdqPcVersion');if(!version){version=document.createElement('div');version.id='cdqPcVersion';account.querySelector('div').append(version);}if(version.parentElement!==account.querySelector('div'))account.querySelector('div').append(version);text(version,'PC '+root.dataset.cdqPcVersion);
+    return account;
+  }
+  /* Lot 9 (30.45) : interrupteur a bascule bleu Bureau/Terrain, a cote du
+     compte (nom + En ligne - PC, bas a gauche). Le montage cdq-one expose
+     l'etat (cdqTerrainHost.modeState) et la bascule (switchMode); l'etat se
+     repeint sur l'evenement 'cdq:mode-state' et a chaque home(). Aucun
+     affichage si le compte n'a pas les deux modes. */
+  function modeTogglePcV3045(account){
+    let toggle=document.getElementById('cdqPcModeToggleV3045');
+    const state=window.cdqTerrainHost?.modeState?.();
+    if(!state||!Array.isArray(state.modes)||state.modes.length!==2){toggle?.remove();return;}
+    if(!toggle){
+      toggle=document.createElement('button');
+      toggle.type='button';toggle.id='cdqPcModeToggleV3045';
+      toggle.innerHTML='<span class="cdq-mode-track-v3045" aria-hidden="true"><span class="cdq-mode-knob-v3045"></span></span><span class="cdq-mode-label-v3045"></span>';
+      toggle.addEventListener('click',()=>{window.cdqTerrainHost?.switchMode?.();});
+    }
+    if(toggle.parentElement!==account.parentElement)account.after(toggle);
+    const current=state.role==='bureau'?'Bureau':'Terrain';
+    const next=current==='Bureau'?'Terrain':'Bureau';
+    toggle.dataset.mode=current;
+    toggle.setAttribute('aria-label','Mode '+current+'. Passer à CDQ '+next);
+    toggle.title='Passer à CDQ '+next;
+    const label=toggle.querySelector('.cdq-mode-label-v3045');
+    if(label&&label.textContent!=='CDQ '+current)label.textContent='CDQ '+current;
   }
   const chromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqPcHomeControls,#cdqPcHomeHeading,#filesContainer,#selectionBar,#sendArea,#message';
   const pagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay,#cdqSettingsModalV2294';
@@ -200,7 +233,7 @@
       if(chromeChangedV2724||fileRootsV2724.size)queueRenderV2724();
     }).observe(root,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['disabled','hidden','open','class','data-cdq-current','data-cdq-palette','data-workspace-route','data-cdq-workspace','data-file-date','data-file-type','data-file-name']});
   }
-  function start(){home();const company=$('#companyMenu');if(company&&window.cdqInstallCompanyChooserV2674&&!window.cdqCompanyChooserV2674)window.cdqCompanyChooserV2674=window.cdqInstallCompanyChooserV2674(company);layout();observeDesktopV2724();addEventListener('resize',()=>{closeMenu();schedule();},{passive:true});addEventListener('online',schedule);addEventListener('offline',schedule);document.addEventListener('cdq:icons-changed',schedule);addEventListener('cdq:drive-cleared-v2632',()=>closeMenu());addEventListener('cdq:access-ready',schedule);document.addEventListener('pointerdown',e=>{if(e.button!==3&&menu&&!menu.contains(e.target))closeMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu)closeMenu(true);});}
+  function start(){window.addEventListener('cdq:mode-state',()=>{modeTogglePcV3045(accountBlockPcV3045())});home();const company=$('#companyMenu');if(company&&window.cdqInstallCompanyChooserV2674&&!window.cdqCompanyChooserV2674)window.cdqCompanyChooserV2674=window.cdqInstallCompanyChooserV2674(company);layout();observeDesktopV2724();addEventListener('resize',()=>{closeMenu();schedule();},{passive:true});addEventListener('online',schedule);addEventListener('offline',schedule);document.addEventListener('cdq:icons-changed',schedule);addEventListener('cdq:drive-cleared-v2632',()=>closeMenu());addEventListener('cdq:access-ready',schedule);document.addEventListener('pointerdown',e=>{if(e.button!==3&&menu&&!menu.contains(e.target))closeMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu)closeMenu(true);});}
   function positionReader(frame){
     const {left,top,bottom}=layout();
     set(frame,{position:'fixed',top:top+'px',left:left+'px',right:bottom+'px',bottom:bottom+'px',width:Math.max(0,innerWidth-left-bottom)+'px',height:Math.max(0,innerHeight-top-bottom)+'px','z-index':'2800'});

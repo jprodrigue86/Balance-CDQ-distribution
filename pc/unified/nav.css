@@ -326,6 +326,7 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
     &:focus-visible {outline:2px solid currentColor;outline-offset:1px}
   }
   html body #appHeader > #cdqNoticeBell {right:3%!important}
+  html[data-cdq-skin="light"] body #cdqNoticeBell {background:#dbe5f4!important;color:#102646!important;border-color:#8299b6!important}
   html[data-cdq-pc-scene] body #cdqNoticeBell {
     top:auto!important;bottom:calc((var(--cdq-page-strip,48px) - 44px) / 2)!important;
     transform:none!important

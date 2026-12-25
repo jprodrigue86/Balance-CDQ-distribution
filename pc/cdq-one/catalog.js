@@ -181,10 +181,11 @@
     if ((args.quote&&args.visit) || (args.order&&!o) || (args.visit&&!v) || (args.quote&&(!q||!office()))) return blocked()
     const back = q ? link('Soumission','quotes',{order:o.id,quote:q.id},'small','opportunities') :
       v ? link('Lignes du bon','lines',{order:o.id,visit:v.id},'small','list') :
-      o ? visitLink(o,v) : args.stock ? link('Inventaire','inventory',{},'small','inventory') : ''
+      o ? visitLink(o,v) : args.stock ? link('Stock','inventory',{},'small','inventory') : ''
     const scope = q ? {order:o.id,quote:q.id} : v ? {order:o.id,visit:v.id} :
       o ? {order:o.id} : args.stock ? {stock:'1'} : {}
     const heading = o ? split('<div>'+h(c.name)+sub([o.number,q?'Estimation':v?visitTag(v):'Choisir une visite',c.account].filter(Boolean).join(' · '))+'</div>',back) : back
+    const onglets = !o && !q && !v ? '<div class="tabs">'+link('Catalogue','catalog',{},'small primary','catalogue')+link('Stock','inventory',{},'small','inventory')+'</div>' : ''
     const visible = visibleReferences()
     const titles=visible.filter(i=>canBrowse(i,c,o)&&(!args.stock||piece(i)))
     if(args.ref) {
@@ -242,13 +243,13 @@
       })
       refresh()
     })
-    return wrap(heading+box(fields+split('<strong role="status" id="cat-count"></strong>',
+    return wrap(heading+onglets+box(fields+split('<strong role="status" id="cat-count"></strong>',
       row(button('Effacer','catReset',{},'small ghost','refresh')+
         (office()&&source.length?link(args.stock?'Nouvelle pièce':'Nouvelle fiche','newItem',scope,'small','add'):'')))+
       sub(visible.length?'Références en consultation. Les tarifs sont en attente de validation.':'Aucune référence autorisée chargée.'))+
       '<div id="cat-items" class="cat-results"></div><div class="row" id="cat-pager"></div>')
   }
-  route('catalog','Catalogue','catalogue',catalog)
+  route('catalog','Pièces et services','catalogue',catalog)
   act('catReset',()=>{filter={};O.redraw()})
   act('catPage',el=>{filter.page+=Number(el.dataset.dir);O.redraw();field('count')?.scrollIntoView({block:'start'})})
   act('catView',el=>go('catalog',{...param(),ref:el.dataset.ref}))
@@ -520,10 +521,10 @@
       (contents?'<div class="grid2">'+contents+'</div>':empty('Planifiez une visite depuis le bon pour ajouter des lignes.')))
   })
 
-  route('inventory','Inventaire','inventory',p=>{
+  route('inventory','Pièces et services','inventory',p=>{
     if(!p.ref){
       const known=[...new Set(arr('stock').map(m=>m.ref))].map(id=>refItem(id)).filter(Boolean)
-      return wrap(box(h('Stock par emplacement')+sub('Seules les pièces avec mouvements sont affichées. Les quantités du relevé de prix ne sont pas des stocks.')+
+      return wrap('<div class="tabs">'+link('Catalogue','catalog',{},'small','catalogue')+link('Stock','inventory',{},'small primary','inventory')+'</div>'+box(h('Stock par emplacement')+sub('Seules les pièces avec mouvements sont affichées. Les quantités du relevé de prix ne sont pas des stocks.')+
         row(link('Rechercher une pièce','catalog',{stock:'1'},'','search')+
           (office()?link('Nouvelle pièce','newItem',{stock:'1'},'','add'):'')))+
         (known.length?'<div class="grid2">'+known.map(i=>box(split(h(i.name),badge(publicRef(i)))+
@@ -537,7 +538,7 @@
     const reason = restriction(card)
     const head=box(split(h(card.name),badge(custom(card)?'CDQ':card.id))+sub([card.sku,card.detail].filter(Boolean).join(' · '))+
       locations.map(l=>split(sub(l.name),'<b>'+stock(card.id,l.id)+' pcs</b>')).join('')+
-      row(link('Inventaire','inventory',{},'small','inventory')+link('Fiche complète','catalog',{ref:card.id},'small','catalogue')))
+      row(link('Stock','inventory',{},'small','inventory')+link('Fiche complète','catalog',{ref:card.id},'small','catalogue')))
     const editor=reason?warn(reason):office()?box(h('Enregistrer un mouvement')+
       grid(select('from','Départ',choose('','Entrée externe')+choices)+select('to','Destination',choices+choose('','Sortie externe')))+
       input('qty','Quantité',1,'inputmode="numeric"')+input('reason','Motif ou référence','','maxlength="160"')+
@@ -1325,3 +1326,5 @@
     O.download(i.number.replace(/[^A-Za-z0-9_-]/g,'_')+'.csv',new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}))
   })
 })()
+
+;

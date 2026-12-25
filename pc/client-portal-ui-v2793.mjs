@@ -71,6 +71,7 @@ async function open(){
  publicationHelp.textContent='La publication utilise les rapports sélectionnés dans le dossier du client. Aucun courriel ne sera envoyé.';
  management.append(managementTitle,choices,publicationHelp);body.append(management);
  const retryRead=button('Réessayer la lecture',()=>{if(valid())open()});retryRead.hidden=true;linkSection.append(retryRead);
+ const showRetryRead=()=>{actions.append(retryRead);retryRead.hidden=false;};
  function showVerified(response){
   if(response?.clientId!=null&&String(response.clientId)!==id)throw Error('Le lien reçu concerne un autre dossier. Actualise la page.');
   const url=safeUrl(response.url);
@@ -122,12 +123,12 @@ async function open(){
  }
  try{
   await afterPaint();if(!valid())return;
-  if(navigator.onLine===false){status.textContent='Hors ligne. Reconnectez-vous pour consulter le lien actuel.';retryRead.hidden=false;return;}
+  if(navigator.onLine===false){status.textContent='Hors ligne. Reconnectez-vous pour consulter le lien actuel.';showRetryRead();return;}
   const response=await portalLinkPromise(id,owner);
   if(!valid())return;
   showVerified(response);
  }catch(error){
-  if(valid()){status.textContent=error?.message||'Lecture indisponible.';retryRead.hidden=false;
+  if(valid()){status.textContent=error?.message||'Lecture indisponible.';showRetryRead();
    const reason=String(error?.code||'')+' '+String(error?.message||'');
    if(/PORTAL_KEY_CHANGED|changement de cl[ée]/i.test(reason)){
      status.textContent='La clé du lien enregistré ne correspond plus à celle du serveur. Le lien existant, le code QR et les documents restent inchangés. Réessaie la lecture ou préviens le Bureau.';
@@ -168,6 +169,7 @@ async function open(){
        unavailable.title='Lecture du lien privé requise';
        actions.append(unavailable);
      }
+     actions.append(retryRead);
      return;
    }
    if(/PORTAL_REVOKED/.test(reason))

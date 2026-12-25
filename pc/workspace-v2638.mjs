@@ -660,7 +660,11 @@ function back(){
  const calibration=document.querySelector('#cdqCalibrationDialogV2565');
  if(active==='calibration'&&calibration?.open){const b=calibration.querySelector('[data-cal-back]');if(b)b.click();else{calibration.close();navigate('');}return true;}
  if(active==='dossier'){if(driveState.mode==='favorites')openDrive('drive');else if(driveState.crumbs.length>1)loadDrive(false,driveState.crumbs.at(-2).id);else navigate('');return true;}
- if(['calcul','opportunities','trash','catalog','opportunityBoard','settings'].includes(active)){navigate('');return true;}
+ /* Lot 11 (30.45) — fil d'Ariane par onglet : ces pages SONT la racine de
+    leur onglet; le recul ne pivote plus vers l'accueil. On rend la main au
+    gestionnaire du sélecteur (fermetures de panneaux/modales, comme pour
+    report/inventory/invoices); s'il n'y a rien à fermer, il ne se passe
+    rien — l'app ne se ferme pas. */
  return false;
 }
 function start(){

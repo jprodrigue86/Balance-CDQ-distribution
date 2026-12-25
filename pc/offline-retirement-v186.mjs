@@ -1,5 +1,6 @@
 import {withRetirementWrite} from './offline-retirement-lock-v186.mjs';
 export {withRetirementLocks} from './offline-retirement-lock-v186.mjs';
+import {journalDraftEventV3045} from './reader-draft-journal-v3045.mjs';
 import {createEditJournalV2816} from './report-edit-guard-v2816.mjs';
 import {createReportEngineStorageV20261028} from './report-engine-storage-20261028.mjs';
 
@@ -24,6 +25,7 @@ const validId=id=>typeof id==='string'&&/^[\w-]+$/.test(id);
 const uncertain='La dernière version du lot reste à vérifier. Les copies sont conservées.';
 const sheetHeld='Copie du classeur conservée : sa copie complète n’a pas pu être confirmée sur cet appareil.';
 const pending='Des modifications, un brouillon ou une synchronisation restent en cours.';
+const draftPending='Un brouillon de rapport non enregistré reste sur cet appareil. Le lot est conservé.';
 const hold=message=>{throw Error(message);};
 export function retirementDatabase(){
   return new Promise((resolve,reject)=>{
@@ -246,8 +248,21 @@ export async function verifyRetirementWork(plan,store=globalThis.localStorage){
   }
   for(let i=0;i<store.length;i++){
     const key=store.key(i),start='cdq-reader-draft-v2767:';if(!key?.startsWith(start))continue;
-    const [owner,,id]=JSON.parse(key.slice(start.length));
-    if(owner===plan.email.toLowerCase()&&ids.has(id)&&JSON.parse(store.getItem(key))?.dirty)return hold(pending);
+    // Lot G-2 : les deux formes de clé portent le fichier — [owner, fileId]
+    // (stable) et [owner, sessionId, fileId] (ancien format). L'ancien
+    // balayage ne lisait que la troisième position : un brouillon stable
+    // ne retenait pas le lot. La retenue nomme maintenant sa cause et la
+    // journalise au lieu du message générique silencieux.
+    let parts;try{parts=JSON.parse(key.slice(start.length));}catch{continue;}
+    if(!Array.isArray(parts))continue;
+    const id=parts.length===3?parts[2]:parts[1];
+    if(parts[0]!==plan.email.toLowerCase()||!ids.has(id))continue;
+    let draft=null;try{draft=JSON.parse(store.getItem(key)||'null');}catch{draft=null;}
+    if(draft?.dirty){
+      journalDraftEventV3045(store,{owner:plan.email,cause:'retraite-retenue',identity:key.slice(start.length),
+        fileId:id,clientId:plan.clientId,draftAt:draft.at});
+      return hold(draftPending);
+    }
   }
 }
 export async function verifyRetirementDrive(plan,metadata,guard){

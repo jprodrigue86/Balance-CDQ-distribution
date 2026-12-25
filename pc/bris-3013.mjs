@@ -5,6 +5,7 @@ import {eventKey,finalDecision} from './bris-3013-regles.mjs';
 import {observation,beforeClose,valuesFor} from './bris-3013-intervention.mjs';
 import {layoutBytes} from './bris-3013-placement.mjs';
 import {measurementErrorV2736} from './reader-measurements-v2736.mjs';
+import {journalDraftEventV3045} from './reader-draft-journal-v3045.mjs';
 const verifier=(v,raison)=>{if(!v)throw Error(raison)};
 const propre=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 const copier=o=>JSON.parse(JSON.stringify(o));
@@ -219,8 +220,11 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
       const prior=indexKey({...c,baseRevision:base});
       const old=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+saved.identity)||'null');
       delete saved.rebased;
-      if(ref.sessionId!==context.sessionId&&old?.at===at&&old.interventionCDQ?.localRevision===revision)
+      if(ref.sessionId!==context.sessionId&&old?.at===at&&old.interventionCDQ?.localRevision===revision){
         localStorage.setItem('cdq-recovered:3013:'+saved.identity,String(at));
+        journalDraftEventV3045(localStorage,{owner:c.owner,cause:'transfert-bris',identity:saved.identity,
+          fileId:context.fileId,clientId:c.clientId,draftAt:at});
+      }
       if(localStorage.getItem(prior)===JSON.stringify(ref)&&
         (ref.sessionId===context.sessionId||localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(at)))
         localStorage.removeItem(prior);
@@ -230,8 +234,11 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
       const old=JSON.stringify([c.owner,link.sessionId,context.fileId]);
       const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+old)||'null');
       if(entry?.identity===old&&entry.at===link.at&&entry.interventionCDQ?.key===key&&
-        entry.interventionCDQ.technicianId===c.owner&&entry.interventionCDQ.localRevision===link.revision)
+        entry.interventionCDQ.technicianId===c.owner&&entry.interventionCDQ.localRevision===link.revision){
         localStorage.setItem('cdq-recovered:3013:'+old,String(entry.at));
+        journalDraftEventV3045(localStorage,{owner:c.owner,cause:'transfert-bris',identity:old,
+          fileId:context.fileId,clientId:c.clientId,draftAt:entry.at});
+      }
     }
     delete journal.transfers;
     if(saved)delete saved.prior;

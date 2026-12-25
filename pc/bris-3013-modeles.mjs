@@ -1,6 +1,6 @@
 export default {
   "camion": {
-    "sha256": "89f5edf51e047dbf1ede6e15b67126787de2eed61c87fde79bcc41b7f94216dd",
+    "sha256": "c319909155d96972ffbb2f91038b3d87b720bccd15f75a843c08c681d87e37e6",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -27,7 +27,7 @@ export default {
     ]
   },
   "chariot": {
-    "sha256": "6931b280877331c8c4b8a65aa2b25064aa15fae088b94b3da3fd3f597381b948",
+    "sha256": "529d3553db44953562b86f77cb6d28d80515b467aa562d886e38c5733e43a33f",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -45,7 +45,7 @@ export default {
     ]
   },
   "convoyeur": {
-    "sha256": "17b0129080fc799d669554146c52fca06f4f25fa7cc2ea6f4a23c2fa03fbcb5e",
+    "sha256": "c7dca275e0d65584db8fa54d0f2cd8a9b0de09383b00619fb83cc52711ad7705",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -63,7 +63,7 @@ export default {
     ]
   },
   "cuve4": {
-    "sha256": "205587885d8a9ae3d63fbe0894c7df7d80f41891d8b196cb41b2eff62f3e93cb",
+    "sha256": "af20e897adbcf5e79251883af674488716b329a23d67c9fa4d4ad2fe6261b1cb",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -81,7 +81,7 @@ export default {
     ]
   },
   "multitete": {
-    "sha256": "658f53fb64db5231667fbd7c9b8630838bd71d35c2b0e11bd6f15d8e76cbfe2c",
+    "sha256": "f7b549ea6c9927e7cd93393df90a090be6e6362a0259afe6c5caabf7ac05347e",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -117,7 +117,7 @@ export default {
     ]
   },
   "plancher": {
-    "sha256": "7c1b6c65de7cf44f7928a381262b6d9ac24c67b914a5474830d83be7c45d5e6d",
+    "sha256": "8236caa452f984b6e66937fae706ecff87996a0c5b040f138b14c324892bf81b",
     "legal": "essai_cdq_legal_commerce",
     "unit": "essai_cdq_unite",
     "prefix": "essai_cdq_",
@@ -135,7 +135,7 @@ export default {
     ]
   },
   "precision": {
-    "sha256": "82e13130e74f683da59472414ee69b14e5373162b088b5731af1226d04c76543",
+    "sha256": "fd184d3387aa600c457a98093451c1f8819395356ec573f5bb68e3e523713575",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -154,7 +154,7 @@ export default {
     ]
   },
   "suspendue": {
-    "sha256": "6fbb32c4694312fa984b24794e8c2eb6db7e3b1631f8b59807d494f7e658c2f4",
+    "sha256": "a8e946898a0b539845c96d461859989f0a9ad1e7479cd5e6608f5f1927b90fd9",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -169,7 +169,7 @@ export default {
     ]
   },
   "table": {
-    "sha256": "550d6e74e60d5dec4e60e714bb0993582b58498435a01baf88c58662f3d8783e",
+    "sha256": "babc84eb417ee61286ed416d2eb0bdec9d42c5e00883808c30c1bfa1aee66554",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -187,7 +187,7 @@ export default {
     ]
   },
   "trackscale": {
-    "sha256": "e25ad13d3d3b103443360e9feb4df643538ba296391b4d4baaf4fb93b99aa47f",
+    "sha256": "4a19cf7997e3bc28cf4812ba602e59b5a548b294a989785127b1d9e497f4cfaa",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -203,7 +203,7 @@ export default {
     ]
   },
   "train": {
-    "sha256": "bedb00e8eef0a909685dc4a98c1cdb125e551a3c50e419926d93aa95d554608c",
+    "sha256": "c42e9d423535ac38b1bd530b941a16c9863571ae9b260414656a89ee98311515",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",
@@ -230,7 +230,7 @@ export default {
     ]
   },
   "tremie4": {
-    "sha256": "3eee57997a68db4ba91aa6a93bb4805d048b37b4d7e06202e006e45cff4d8ae6",
+    "sha256": "1c88057ef8d315a35d99d1393465cb7f03c0361af268550e6691c56e6aaaa65d",
     "legal": "legal_pour_commerce",
     "unit": "unite_mesure",
     "prefix": "",

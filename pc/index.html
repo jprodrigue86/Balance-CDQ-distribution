@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.44" data-cdq-pc-release="8584d23d10f4de60564318d50ab7b54da4218191e0a350dcd7d63402bff03eef">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.45" data-cdq-pc-release="957618faf3bb59f3b48a6ee81dbb5bffb875b41f52e3c6bac13ac00f05b6f762">
 <head>
 <meta charset="utf-8">
 <script id="cdq-storage-gate">
@@ -240,6 +240,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
 <script src="./app-session-v2661.js"></script>
 <script src="./pc-update.js"></script>
 
+<script src="./coffre-jetons-v3045.js"></script>
 <script src="./direct-startup-v2645.js"></script>
 <script src="./embedded-rpc.js"></script>
 <link rel="icon" href="./icons/icon-heavy-v3-192.png?v=c5f3e55b344730c8">
@@ -649,6 +650,15 @@ moins de groupes mais des noms plus lisibles.
 #loading .loading-label{font-size:13px!important;line-height:18px!important;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 7px #000!important}
 #loading .loading-bar{height:4px!important;margin-top:7px!important;background:rgba(255,255,255,.32)!important;box-shadow:0 1px 4px #000}
 </style>
+<style id="cdq-update-screen-v3045">
+/* Lot 14 (30.45) : ecran noir « Mise a jour » pendant l'installation au demarrage. */
+#cdqUpdateScreenV3045{display:none}
+html[data-cdq-pc-update-v3045="1"] #loading{background:#000!important}
+html[data-cdq-pc-update-v3045="1"] #loading .music-wall-image{display:none!important}
+html[data-cdq-pc-update-v3045="1"] #cdqUpdateScreenV3045{
+  display:flex;position:absolute;inset:0;align-items:center;justify-content:center;
+  font:600 30px/1.2 Arial,sans-serif;color:#fff;letter-spacing:.02em;z-index:1}
+</style>
 <style id="cdq-google-pc-3013">
 #load-help:has(#google-touch-fallback:not([hidden])) {padding:10px}
 #load-help:has(#google-touch-fallback:not([hidden])) .load-card {
@@ -706,7 +716,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.44-pc-production';
+const CDQ_PWA_BUILD = '30.45-pc-production';
 const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';

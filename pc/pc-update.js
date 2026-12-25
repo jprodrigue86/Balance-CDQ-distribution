@@ -63,7 +63,7 @@
   window.cdqPcStartupReady=new Promise(resolve=>{resolveStartup=resolve;});
   function startupLabel(){if(startupPending)text(document.querySelector('#loading .loading-label'),state.message);}
   document.addEventListener('DOMContentLoaded',startupLabel,{once:true});
-  function finishStartup(){startupPending=false;document.documentElement.dataset.cdqPcStartupV2717='ready';text(document.querySelector('#loading .loading-label'),'Chargement');resolveStartup();}
+  function finishStartup(){updateScreenV3045(false);startupPending=false;document.documentElement.dataset.cdqPcStartupV2717='ready';text(document.querySelector('#loading .loading-label'),'Chargement');resolveStartup();}
   let pcDeferredUntil3025=0;
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type!=='CDQ_PC_DEFER_3025'||!reg?.waiting||e.source!==reg.waiting||
@@ -73,11 +73,28 @@
     if(startupPending)finishStartup();
     status('Mise à jour en attente. Terminez vos saisies et fermez les autres fenêtres CDQ.',true);
   });
+  /* Lot 14 (30.45) : pendant le telechargement et l'installation au
+     demarrage, l'ecran de chargement devient l'ecran noir « Mise a jour »
+     de la vision cible — fond noir, titre seul, statut en dessous. Le
+     parcours reste entierement automatique : detection, telechargement,
+     activation, un seul rechargement. En cas d'echec de telechargement,
+     l'ecran se retire et la version actuelle demarre normalement. */
+  function updateScreenV3045(on){
+    const rootEl=document.documentElement;
+    if(on){
+      rootEl.dataset.cdqPcUpdateV3045='1';
+      const loading=document.getElementById('loading');
+      if(loading&&!document.getElementById('cdqUpdateScreenV3045')){
+        const el=document.createElement('div');el.id='cdqUpdateScreenV3045';el.textContent='Mise à jour';loading.append(el);
+      }
+    }else delete rootEl.dataset.cdqPcUpdateV3045;
+  }
   async function startOnLaunch(){
     document.documentElement.dataset.cdqPcStartupV2717='checking';
     await check(true);
     if(!startupPending)return;
     if(!latest||latest.release===current){finishStartup();return;}
+    updateScreenV3045(true);
     document.documentElement.dataset.cdqPcStartupV2717='downloading';
     status('Téléchargement de la mise à jour PC '+latest.version+'…',false,true);
     const deadline=Date.now()+180000;
@@ -201,7 +218,7 @@
           const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3044||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3045||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         if(reuse && !reg.installing && !reg.waiting && reg.active) {

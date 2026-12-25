@@ -1,40 +1,38 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.44/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.45/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": true,
   "baseProvenance": {
-    "productSha256": "ec61c8d1604885ba1cc786d04ac5f405aabb2b55cc9bb6cf574b92afef881d3c",
-    "version": "30.41"
+    "productSha256": "886965ad39425ae9b0560909e1e6f787b66d1223274bcd679a91726e5faf135a",
+    "version": "30.44"
   },
-  "buildRunId": 51629787630,
-  "bytes": 145404516,
+  "buildRunId": 51841839829,
+  "bytes": 167692472,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
-  "fieldFollowUp": [
-    "Reste à vérifier : restauration"
-  ],
+  "fieldFollowUp": [],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1274,
-    "manifestSha256": "b3b5e2381aaa94b17088deb3040a94546e399957db4052a753c15666560cf8d1",
-    "path": "native/v30.44/",
+    "files": 1376,
+    "manifestSha256": "553accb4b8666db5635ad6ad012d2191e097cf822a06d7aaa847b3fbce83d0c0",
+    "path": "native/v30.45/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "a6bfeb9ef6ff374fa695d186a9124c8611e03771",
+  "publicationCommit": "6183932d007de5bf19cb0a59d16f533ab38affff",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "455832cd058f60427999c94897b56dd3b2139e38cfe725966a8bc3e9d0b28ce2",
-    "status": "published-with-limited-validation"
+    "ownerDecisionSha256": "77841c298e78f79a3278e8014c48690d3ec063acd8424992f8ed107ed3a85903",
+    "status": "published"
   },
-  "runtimeQualificationComplete": false,
+  "runtimeQualificationComplete": true,
   "scope": [
-    "CDQ Terrain et Bureau 30.44"
+    "CDQ Terrain et Bureau 30.45"
   ],
-  "sha256": "886965ad39425ae9b0560909e1e6f787b66d1223274bcd679a91726e5faf135a",
+  "sha256": "eb722362839fa8d6a90cd012ea629023956e44b01d8366712ba3b614119491ae",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "2e6a84f0d1c42f5f8684aaa1245ddf4bf2043d29",
-  "versionCode": 3044,
-  "versionName": "30.44"
+  "sourceCommit": "d070939f97e04810be639a8f34d4449c523d4b24",
+  "versionCode": 3045,
+  "versionName": "30.45"
 }

@@ -71,6 +71,13 @@ function cleanupInheritedListCalmV3021(id){
 }
 const hydrated=new Set(),reviews=new Map(),reviewReceipts=new Map(),pausedClients=new Set();
 const previewJobs=new Map(),previews=new Map(),waitChecks=new Map(),warmIndexes=new Set();
+/* Lot GEL-2 (30.45), parité PC : cadence minimale entre deux vérifications
+   AUTOMATIQUES d'une même attente — même plafond que le jumeau Android
+   (voir la déclaration de waitAutoCheckAtV3045 côté Android et
+   RAPPORT-GEL-2.md). Sur PC, reconcileWaits n'a pas de paramètre
+   acceptRetained : « automatique » y signifie simplement non forcé; les
+   appels forcés (Réconcilier manuel, flux d'envoi) ne sont pas plafonnés. */
+const waitAutoCheckAtV3045=new Map(),WAIT_AUTO_CHECK_MIN_MS_V3045=60000;
 const engineListsV2754=new Map(),engineImportsV2754=new Map(),engineListFlightsV2754=new Map(),enginePendingRowsV2754=new Map(),engineDataAcksV2754=new Map(),engineRetiredRequestsV2754=new Map();
 const engineV2754=()=>window.cdqReportEngineSelectorV2754?.enabled?window.cdqReportEngineSelectorV2754:null;
 const peerScans=new Map();
@@ -244,6 +251,69 @@ function resumeJournals3007(){
  };
  setTimeout(proceed,350);
 }
+/* Lot 13 (30.45) — nettoyage à l'installation d'une mise à jour.
+   À la première ouverture d'une version dont le nettoyage n'a pas encore
+   tourné pour ce compte, chaque ligne de rapport encore « en attente » dans
+   les journaux locaux est confrontée au moteur : elle n'est retirée du
+   suivi que si le serveur confirme la sauvegarde (mêmes critères que le
+   reçu du moteur). Tout le reste — ligne absente du serveur, encore en
+   attente, supprimée, bloquée, d'un autre compte ou d'un autre client —
+   est CONSERVÉ tel quel : un travail qui n'existe qu'en local ne part
+   jamais. La décision est une fonction pure (installCleanupDecisionV3045),
+   prouvée au banc; la passe est bornée (un appel metadata par client
+   concerné, aucun vol en boucle) et ne tourne qu'une fois par version. */
+const installCleanupBuildV3045='30.45';
+function installCleanupDecisionV3045(localRow,serverRow,account){
+ if(!localRow?.reportId||!serverRow)return 'conserver';
+ const ctx=serverRow.context||{};
+ if(serverRow.account!==account)return 'conserver';
+ if(String(ctx.clientId||'')!==String(localRow.clientId||''))return 'conserver';
+ if(String(ctx.reportId||'')!==String(localRow.reportId))return 'conserver';
+ if(serverRow.deleted||serverRow.blocked||serverRow.remoteDeletedV2784||serverRow.pending)return 'conserver';
+ if(serverRow.dataSaved!==true||serverRow.pdf?.status!=='confirmed'||!serverRow.pdf?.fileId)return 'conserver';
+ if(!Number.isSafeInteger(serverRow.serverRevision)||serverRow.serverRevision<1)return 'conserver';
+ return 'retirer';
+}
+let installCleanupFlightV3045=null;
+async function installCleanupV3045(){
+ if(installCleanupFlightV3045)return installCleanupFlightV3045;
+ const account=calibrationIdentity().email,version=epoch;
+ const markerKey='cdqInstallCleanupV3045:'+account;
+ let done='';try{done=localStorage.getItem(markerKey)||'';}catch{}
+ if(done===installCleanupBuildV3045||!canRead()||!engineV2754()||navigator.onLine===false)return;
+ const flight=(async()=>{
+  try{
+   const api=await engineV2754().client();
+   if(!api||epoch!==version||calibrationIdentity().email!==account)return;
+   const prefix='cdqBalanceListJournalV2730:'+account+'|';
+   const ids=[];
+   for(let i=0;i<localStorage.length;i++){
+    const name=localStorage.key(i);
+    if(!name?.startsWith(prefix))continue;
+    const data=localStorage.getItem(name)||'';
+    if(!data.includes('enginePendingRowsV2754')||data.includes('"enginePendingRowsV2754":[]'))continue;
+    ids.push(name.slice(prefix.length));
+   }
+   for(const id of ids){
+    if(epoch!==version||calibrationIdentity().email!==account)return;
+    restoreClient(id);
+    const pending=enginePendingRowsV2754.get(key(id));
+    if(!pending?.size)continue;
+    let rows=[];try{rows=await api.metadata({clientId:id});}catch{continue;}
+    if(epoch!==version||calibrationIdentity().email!==account)return;
+    const confirmed=new Set();
+    for(const row of pending.values()){
+     const serverRow=rows.find(r=>String(r?.context?.reportId||'')===String(row.reportId));
+     if(installCleanupDecisionV3045({reportId:row.reportId,clientId:id},serverRow,account)==='retirer')confirmed.add(String(row.reportId));
+    }
+    if(confirmed.size){retireEngineRowsV2754(id,row=>confirmed.has(String(row.reportId)));persistClient(id);paintRows();}
+   }
+   try{localStorage.setItem(markerKey,installCleanupBuildV3045);}catch{}
+  }catch{}
+ })();
+ installCleanupFlightV3045=flight;
+ try{await flight;}finally{if(installCleanupFlightV3045===flight)installCleanupFlightV3045=null;}
+}
 function backgroundLists3007(ids){
  const previous=ids.indexOf(lastBackgroundList3007);
  const order=ids.slice(previous+1).concat(ids.slice(0,previous+1));
@@ -331,6 +401,21 @@ function resumeList3007(id){
  return refreshEngineListV2754(id,{resume3007:{read,current,commit}}).catch(()=>null);
 }
 
+// Lot G-1 (30.45) — un changement survenu pendant un vol relançait la
+// relecture immédiatement, sans délai ni plafond : deux contextes qui
+// s'écrivent dans le journal partagé pouvaient entretenir une boucle
+// chaude en continu (relecture + écriture du journal + publication vers
+// le pont natif, sans repos). Le réarmement passe maintenant par un
+// délai court et un plafond de chaîne; au-delà, le pilote habituel
+// (scheduleClient, avec ses gardes) prend le relais.
+const engineRefreshRearmsV3045=new Map();
+function rearmEngineRefreshV3045(id,k,flight){
+ const chain=(engineRefreshRearmsV3045.get(k)||0)+1;
+ if(chain>3){engineRefreshRearmsV3045.delete(k);scheduleClient(id,1500);return;}
+ engineRefreshRearmsV3045.set(k,chain);
+ const stamp=epoch,account=calibrationIdentity().email;
+ setTimeout(()=>{if(stamp===epoch&&account===calibrationIdentity().email&&canRead())refreshEngineListV2754(id,{deferReady:flight.deferReady}).catch(()=>{});},200);
+}
 async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false,resume3007=null}={}){
  const api=engineV2754(),k=key(id),stamp=epoch,account=calibrationIdentity().email;
  if(!api||!engineListsV2754.has(k)&&!hydrate)return null;
@@ -406,7 +491,7 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
      else if(publishing){cdqListProgressStepV2778(id,result.pdf.status==='running'?94:88,'Publication Drive en cours…');schedulePublicationRead(id);}
    }
   return record;
- }).finally(()=>{if(engineListFlightsV2754.get(k)===flight)engineListFlightsV2754.delete(k);if(!resume3007&&flight.change!==(changes.get(k)||0)&&stamp===epoch&&account===calibrationIdentity().email&&canRead())refreshEngineListV2754(id,{deferReady:flight.deferReady}).catch(()=>{});publishBackground();});
+ }).finally(()=>{if(engineListFlightsV2754.get(k)===flight)engineListFlightsV2754.delete(k);if(!resume3007&&flight.change!==(changes.get(k)||0)&&stamp===epoch&&account===calibrationIdentity().email&&canRead())rearmEngineRefreshV3045(id,k,flight);else if(!resume3007)engineRefreshRearmsV3045.delete(k);publishBackground();});
  engineListFlightsV2754.set(k,flight);return flight.promise;
 }
 async function importEngineIndexV2754(id,state,{externalRevision=null,bootstrapCurrent=null}={}){
@@ -631,9 +716,15 @@ function absorbPeerCDQ(id){
  try{
   const raw=localStorage.getItem(journalKey(id));
   if(journalHeadsCDQ.has(k)&&journalHeadsCDQ.get(k)===raw)return;
-  // Une nouvelle copie valide peut remplacer un journal illisible.
-  // Une écriture locale en échec doit au contraire rester en mémoire.
-  if(journalErrorsV20261028.has(k)&&journalErrorsV20261028.get(k)!==journalInvalidCDQ)return;
+  // Une nouvelle copie valide peut remplacer un journal illisible ou
+  // marqué en conflit d'écriture : le conflit venait d'une écriture
+  // concurrente, et adopter la copie relue (décodage strict ci-dessous)
+  // remplace l'état en mémoire au lieu d'écraser celui de l'autre
+  // fenêtre — le CAS de writeJournalCDQ n'est pas affaibli, et sans
+  // cette adoption la tête restait périmée à jamais (tout geste refusé).
+  // Une erreur d'écriture locale (espace, conservation) doit au
+  // contraire rester en mémoire et continuer de bloquer.
+  if(journalErrorsV20261028.has(k)&&![journalInvalidCDQ,journalConflictCDQ].includes(journalErrorsV20261028.get(k)))return;
   decodeJournalCDQ(id,raw);
   journalErrorsV20261028.delete(k);
   for(const map of [hydrated,changes,satisfied,saveWaits,saveWaitSince,reviews,reviewReceipts,states,
@@ -680,6 +771,39 @@ function persistClient(id){
 // V29.33: expose only account-bound local list work in the existing PC task panel.
 const pausedGeneration=new Map(),readGuards=new Map();
 function generationOf(k){return JSON.stringify([changes.get(k)||0,[...(reviews.get(k)||[])].sort()]);}
+// Lot GEL-2 (suivi) : nature d'un suivi, relue au moment de l'action.
+// Les gestes du panneau (Retirer le suivi, Annuler) ne comparent plus la
+// génération capturée à l'affichage — compteurs changes/reviews qu'une
+// vérification automatique, un reçu absorbé ou le dialogue de
+// confirmation laissent le temps de périmer — mais la NATURE du suivi :
+// les identités des attentes de reçu et la révision de publication
+// suivie. Une attente nouvelle jamais vue par l'utilisateur, ou une
+// autre révision de publication, change la nature et le geste reste
+// refusé; des attentes résolues entre-temps (sous-ensemble) ne bloquent
+// pas : le geste porte sur ce qui reste, relu maintenant.
+function waitsNatureCDQ(k){
+ const entry=engineListsV2754.get(k);
+ return JSON.stringify([[...(saveWaits.get(k)||[])].map(([source])=>String(source)).sort(),
+  needsDriveCheck(entry)?entry?.revision||0:0]);
+}
+function sameWaitsNatureCDQ(captured,k){
+ if(typeof captured!=='string')return false;
+ let seen;try{seen=JSON.parse(captured);}catch{return false;}
+ if(!Array.isArray(seen)||!Array.isArray(seen[0]))return false;
+ const now=JSON.parse(waitsNatureCDQ(k));
+ if(now[1]!==seen[1])return false;
+ const known=new Set(seen[0]);
+ return now[0].every(source=>known.has(source));
+}
+// Relecture finale de Réconcilier : la confirmation est acquise si le
+// journal relu maintenant porte la même base moteur que l'état en
+// mémoire (rapport, révision, fichier PDF) — peu importe qu'une
+// vérification ait rafraîchi d'autres champs du journal entre-temps.
+function journalConfirmedCDQ(id){
+ const k=key(id);let fresh;try{fresh=decodeJournalCDQ(id,localStorage.getItem(journalKey(id)));}catch{return false;}
+ const entry=engineListsV2754.get(k),base=fresh?.ready?.engineBaselineV2754;
+ return !!entry&&!!base&&base.reportId===entry.reportId&&base.revision===entry.revision&&base.pdf?.fileId===entry.pdf?.fileId;
+}
 function isPaused(k){
  if(!pausedGeneration.has(k))try{pausedGeneration.set(k,localStorage.getItem('cdqListPaused2906:'+k));}catch{}
  return pausedGeneration.get(k)===generationOf(k);
@@ -725,13 +849,20 @@ function listTasks(){
   const phase=issue||(publication&&listMessage3027(entry))||(publication?'Publication Drive à vérifier':saving?'En attente de la sauvegarde du rapport':running?'Vérification du dossier client':'Vérification en attente');
   const blocked=publication?receiptBlock3007(k):'';
   const phaseLabel=publication?(issue||listMessage3027(entry)||blocked||phase):'';
-  items.push({source:'balance-list',jobId:k,clientId:id,phaseLabel,owner:account,clientName:root(id)?.nom||root(id)?.name||'',fileName:'Liste de balance.pdf',folderName:'Liste de balance',status:issue?'bloque':'en_cours',phase,canCancel:!publication&&!running,generation:generationOf(k)});
+  items.push({source:'balance-list',jobId:k,clientId:id,phaseLabel,owner:account,clientName:root(id)?.nom||root(id)?.name||'',fileName:'Liste de balance.pdf',folderName:'Liste de balance',status:issue?'bloque':(publication||saving)&&!running?'sauvegarde_a_verifier':'en_cours',phase,canCancel:!publication&&!running,generation:generationOf(k),waitsNature:waitsNatureCDQ(k)});
  }
  return items;
 }
 function cancelCheck(task){
- const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner&&row.generation===task.generation);
+ const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner);
  if(!current?.canCancel||!canWrite())throw Error('La tâche a changé. Actualisez son état.');
+ // Relecture au moment de l'action (voir waitsNatureCDQ) : l'annulation
+ // vise la vérification en cours pour cette liste, relue maintenant;
+ // elle n'est refusée que si la nature du suivi a changé depuis
+ // l'affichage. Sans nature capturée (ancien panneau), repli sur
+ // l'ancienne comparaison de génération.
+ if(task.waitsNature!==undefined?!sameWaitsNatureCDQ(task.waitsNature,current.jobId):task.generation!==current.generation)
+  throw Error('La tâche a changé. Actualisez son état.');
  const k=current.jobId,storageKey='cdqListPaused2906:'+k;
  // Persist before reporting success. A failed write must leave this task visible.
  try{localStorage.setItem(storageKey,current.generation);if(localStorage.getItem(storageKey)!==current.generation)throw Error('readback');}
@@ -742,8 +873,15 @@ function cancelCheck(task){
  cdqListProgressStepV2778(task.clientId,0,'','cancelled');publishBackground();return true;
 }
 function dropSaveWaits(task){
- const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner&&row.generation===task.generation);
+ const current=listTasks().find(row=>row.jobId===task.jobId&&row.owner===task.owner);
  if(!current||!canWrite())throw Error('La tâche a changé. Actualisez son état.');
+ // Relecture au moment de l'action (voir waitsNatureCDQ) : le retrait
+ // porte sur le suivi relu maintenant. Il n'est refusé que si sa nature
+ // a changé depuis l'affichage (attente nouvelle jamais vue, autre
+ // révision de publication). Sans nature capturée (ancien panneau),
+ // repli sur l'ancienne comparaison de génération.
+ if(task.waitsNature!==undefined?!sameWaitsNatureCDQ(task.waitsNature,current.jobId):task.generation!==current.generation)
+  throw Error('La tâche a changé. Actualisez son état.');
  const k=current.jobId,waits=saveWaits.get(k);
  const entry=engineListsV2754.get(k),publication=needsDriveCheck(entry);
  if(!waits?.size&&!publication)throw Error('Il n’y a plus d’attente de reçu à retirer pour cette liste.');
@@ -762,6 +900,12 @@ const needsUpdate=k=>(changes.get(k)||0)>(satisfied.get(k)||0)||(reviews.get(k)?
 async function reconcileWaits(id,force=false){
  restoreClient(id);const k=key(id);if(isPaused(k)||!waiting(id)||!canWrite()||!queueOwner())return;
  if(waitChecks.has(k))return waitChecks.get(k);
+ /* Lot GEL-2, parité PC : plafond de cadence des vérifications automatiques
+    (voir la déclaration de waitAutoCheckAtV3045). On ne refait ni les
+    lectures ni la republication de présence si la dernière vérification
+    automatique de cette attente date de moins de
+    WAIT_AUTO_CHECK_MIN_MS_V3045. */
+ if(!force&&Date.now()-(waitAutoCheckAtV3045.get(k)||0)<WAIT_AUTO_CHECK_MIN_MS_V3045)return;
  const version=epoch,account=calibrationIdentity().email;
  const task=(async()=>{for(const [sourceId,saveId]of [...(saveWaits.get(k)||[])]){
   // Une sauvegarde de secours prouve que les données sont encore sur cet
@@ -810,7 +954,7 @@ async function reconcileWaits(id,force=false){
   }
  }
  if(!force&&version===epoch&&account===calibrationIdentity().email&&canWrite()&&queueOwnerRawV3021()&&!waiting(id)&&!journalErrorsV20261028.has(k))refreshEngineListV2754(id,{repair:true}).catch(()=>{});
- })().catch(error=>{if(version===epoch&&account===calibrationIdentity().email){journalErrorsV20261028.set(k,'La vérification des reçus de cette liste a échoué : '+String(error?.message||error||'erreur inconnue'));publishBackground();}}).finally(()=>{releaseRead3007(waitChecks,k,task);if(version===epoch&&account===calibrationIdentity().email){absorbPeerCDQ(id);publishBackground();signalTrackingCDQ(id);}});waitChecks.set(k,task);return task;
+ })().catch(error=>{if(version===epoch&&account===calibrationIdentity().email){journalErrorsV20261028.set(k,'La vérification des reçus de cette liste a échoué : '+String(error?.message||error||'erreur inconnue'));publishBackground();}}).finally(()=>{releaseRead3007(waitChecks,k,task);if(version===epoch&&account===calibrationIdentity().email){absorbPeerCDQ(id);publishBackground();signalTrackingCDQ(id);}});waitAutoCheckAtV3045.set(k,Date.now());waitChecks.set(k,task);return task;
 }
 function listSupersedeDecisionV3021({localRevision=0,serverRevision=0,confirmed=false,sameClient=false,sameFile=false,sameReport=false,conflict=false,pending=false}={}){return confirmed&&sameClient&&sameFile&&sameReport&&!conflict&&!pending&&Number.isSafeInteger(serverRevision)&&serverRevision>0&&Number.isSafeInteger(localRevision)&&localRevision>=0&&serverRevision>=localRevision;}
 const noProofCDQ='Le moteur n’a pas confirmé la publication de cette liste. Le suivi est conservé.';
@@ -874,9 +1018,23 @@ async function reconcileListPublicationV3021(id,current){
   !jobs.has(k)&&!refreshFlightsV2792.has(k)&&!engineImportsV2754.has(k)&&!engineReconcileFlightsV2792.has(k)&&
   !readGuards.has(k)&&!waitChecks.has(k)&&!peerScans.has(k)&&!clientTimers.has(k)&&
   !window.cdqFileDeletionV2746?.activeForClient?.(id)&&generation===generationOf(k);
+ // Relecture au moment de l'action : plutôt que d'exiger la même chaîne
+ // de journal qu'à l'entrée (toute vérification qui rafraîchit le bloc
+ // ready la périmait), on relit le journal et on compare sa NATURE :
+ // même liste prête (fichier, dossier, rapport, révision, révisions du
+ // PDF), toujours aucune attente ni revue ni ligne moteur en suspens,
+ // et changes===satisfied comme à l'entrée. Un journal illisible ou
+ // dont la nature a changé refuse toujours le geste.
+ const journalNature=()=>{let fresh;try{fresh=decodeJournalCDQ(id,localStorage.getItem(journalKey(id)));}catch{return null;}
+  const fready=fresh?.ready,fbase=fready?.engineBaselineV2754;
+  if(!fresh||fready?.status!=='ready'||fready.fileId!==file||fready.folderId!==folder||fready.clientId!==id||
+     fbase?.clientId!==id||fbase?.pdf?.fileId!==file||fbase?.reportId!==entry.reportId||fbase?.revision!==revision||
+     fbase?.pdf?.driveRevision!==entry.pdf.driveRevision||fbase?.pdf?.revision!==entry.pdf.revision||
+     fresh.pending?.length||fresh.reviews?.length||fresh.enginePendingRowsV2754?.length||
+     fready.enginePendingRowsV2754?.length||fresh.changes!==fresh.satisfied)return null;return fresh;};
  const unchanged=()=>eligible()&&engineListsV2754.get(k)===entry&&states.get(k)===state&&
   entry.revision===revision&&entry.pdf?.fileId===file&&state.folderId===folder&&
-  clientFingerprint(id)===fingerprint&&localStorage.getItem(journalKey(id))===raw;
+  clientFingerprint(id)===fingerprint&&journalNature()!==null;
  if(!unchanged()||engineListFlightsV2754.has(k))return false;
  let committed;
  async function read(){
@@ -896,9 +1054,13 @@ async function reconcileListPublicationV3021(id,current){
  }
  function commit(record){
   if(!unchanged()||!confirmedListFormatV2885(record.engineBaselineV2754))throw Error(changedCDQ);
-  const ready={...before};
+  // Le commit se construit sur le journal RELU à cet instant (ses
+  // champs hors ready — accusés, jetons retirés — sont préservés tels
+  // quels), jamais sur la copie capturée à l'entrée de la fonction.
+  const fresh=journalNature();if(!fresh)throw Error(changedCDQ);
+  const ready={...fresh.ready};
   for(const field of ['rows','count','updatedAt','sourceIndexV2751','enginePdfV2754','engineBaselineV2754','reconciliationRequired'])ready[field]=record[field];
-  committed=JSON.stringify({...original,ready});
+  committed=JSON.stringify({...fresh,ready});
   writeJournalCDQ(id,committed);
  }
  // Réutiliser la projection et le cache de lecture du module 30.25. Le
@@ -919,6 +1081,11 @@ async function reconcile(id=client()){
  if(manualChecksCDQ.has(k))return manualChecksCDQ.get(k);
  const initial=waitState(id);
  if(!initial.canReconcile)return unconfirmed(initial.message||'Aucune vérification à effectuer pour ce dossier.');
+ // Relecture au moment de l'action : absorber d'abord tout journal écrit
+ // par une autre fenêtre du même compte (ou laissé en conflit) au lieu de
+ // juger le geste sur un drapeau « pair » ou une erreur périmés. Si un
+ // suivi est actif, absorbPeerCDQ ne fait rien et la garde reste fermée.
+ journalPeersCDQ.add(k);absorbPeerCDQ(id);
  const same=()=>stamp===epoch&&account===calibrationIdentity().email&&canRead();
  const current=()=>same()&&client()===selected&&canWrite()&&queueOwnerRawV3021()&&!isPaused(k)&&
   navigator.onLine!==false&&api===engineV2754()&&!journalErrorsV20261028.has(k)&&!journalPeersCDQ.has(k);
@@ -960,7 +1127,7 @@ async function reconcile(id=client()){
   }
   if(!same()||client()!==selected)return unconfirmed(changedCDQ);
   const after=waitState(id);
-  if(confirmed&&current()&&!after.waiting&&journalHeadsCDQ.get(k)===localStorage.getItem(journalKey(id)))
+  if(confirmed&&current()&&!after.waiting&&journalConfirmedCDQ(id))
    return {...after,confirmed:true,message:'La publication de la liste est confirmée.'};
   return after.waiting?after:unconfirmed(message);
  });
@@ -1546,7 +1713,7 @@ function inspect(){
   if(owner!==calibrationIdentity().email)reset();
   const id=client(),entered=id!==visibleClient;if(entered){visibleClient=id;closeMenu();if(listNoticeV2892&&window.cdqActivityStatusV2745?.state.seq===listNoticeV2892.seq)window.cdqActivityStatusV2745.reset();listNoticeV2892=null;document.querySelector('[data-balance-list-status]')?.remove();}
   paintRows();if(!canWrite()||document.hidden)return;
-  resumeJournals3007();
+  resumeJournals3007();installCleanupV3045();
   const tree=root(id);if(!id||!tree||deferForDeletion(id))return;
   if(isPaused(key(id)))return;
   restoreClient(id);cleanupInheritedListCalmV3021(id);

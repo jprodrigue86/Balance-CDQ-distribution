@@ -51,6 +51,9 @@ hr{border:0;border-top:1px solid #2866aa63;width:100%}
 .tabs>*{flex:1 1 auto;min-width:0}
 :is(.row,.split,.grid2,.grid3,.stack,.columns)>*{min-width:0}
 .card,.task,.slot,.metrics>a,.summary,dialog,.empty{padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}
+details:not([class]){padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}
+details:not([class])>summary{cursor:pointer;font-weight:600}
+details:not([class])>summary~*{margin-top:10px}
 .task,.btn,.notice,.slot,.metrics>a,#rail a,#dock a{transition:background-color .16s,border-color .16s,box-shadow .16s}
 .btn{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;font-weight:600;line-height:1.25;text-align:center;font-size:.97rem;max-width:100%;border-radius:10px;border:1px solid #2362af;color:#eff7ff;background:linear-gradient(#102a50,#07162c 60%,#06142d);box-shadow:var(--sh)}
 .btn.primary,.primary.btn{background:linear-gradient(#185bc4,#0a3f99);border-color:#339aff;box-shadow:inset 0 1px 0 #97daff63,0 2px 8px #006bff1f;color:white}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.44" data-cdq-pc-release="8584d23d10f4de60564318d50ab7b54da4218191e0a350dcd7d63402bff03eef">
+<html data-cdq-pc-version="30.45" data-cdq-pc-release="957618faf3bb59f3b48a6ee81dbb5bffb875b41f52e3c6bac13ac00f05b6f762">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -204,6 +204,7 @@
 <link id="cdqWinterStyle" rel="stylesheet" href="./assets/cdq-hiver/winter.css">
 <link id="cdqWinterFrames" rel="stylesheet" href="./assets/cdq-hiver/frames.css">
 <script defer data-surface="pc" src="./assets/cdq-hiver/winter.js"></script>
+<script src="./coffre-jetons-v3045.js"></script>
 
 <style>@layer cdqSeasonalArt,cdqSkins,cdqMenuPalette,cdqPersonalColors;</style>
 <script src="./desktop-boot-v2676.js"></script>
@@ -217,7 +218,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
  const expected=()=>{try{return String(native?.durableOwnerV2751?.()||'').trim().toLowerCase();}catch{return '';}};
  const blocked=()=>{if(isHeadless())try{native?.recoveryBlockedV2751?.();}catch{}return false;};
  const account=()=>String(read('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
- function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&!!read('cdq_auth_device_token_v2');}
+ function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&(!!read('cdq_auth_device_token_v2')||!!read('cdq_auth_device_token_v3'));}
  function accepts(state){return !isHeadless()||storedOwner()&&state?.autorise===true&&String(state.email||'').trim().toLowerCase()===expected()&&['admin','technicien'].includes(String(state.role||'').trim().toLowerCase())&&!!String(state.jetonSession||'').trim();}
  function arm(owner){
   if(native?.armDurableV2751&&native.armDurableV2751(String(owner||''))!==true)throw Error('La reprise durable de cette sauvegarde n’a pas pu être préparée. Réessayez.');
@@ -400,7 +401,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
 })();
 </script>
 <link rel="stylesheet" href="./theme-blue-v2965.css">
-<script id="cdqStyleBootV3021">(function(){try{var email=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase(),saved=email?JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+email)||'null'):null,styles=['current','minimal','dark-pro','metal-music','isometric'],style=Number.isSafeInteger(saved?.revision)&&saved.revision>0&&styles.includes(saved.style)?saved.style:'metal-music';document.documentElement.dataset.cdqIconStyle=style;window.cdqStyleBootV3021={style:style,force:localStorage.getItem('cdqStyleBootV3021')!=='candidate8-1'};}catch(_){document.documentElement.dataset.cdqIconStyle='metal-music';window.cdqStyleBootV3021={style:'metal-music',force:true};}})();</script>
+<script id="cdqStyleBootV3021">(function(){try{var email=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase(),saved=email?JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+email)||'null'):null,styles=['current','minimal','dark-pro','metal-music','isometric','bmw'],style=Number.isSafeInteger(saved?.revision)&&saved.revision>0&&styles.includes(saved.style)?saved.style:'current';document.documentElement.dataset.cdqIconStyle=style;window.cdqStyleBootV3021={style:style,force:localStorage.getItem('cdqStyleBootV3021')!=='candidate8-1'};}catch(_){document.documentElement.dataset.cdqIconStyle='current';window.cdqStyleBootV3021={style:'current',force:true};}})();</script>
 <script src="./theme-blue-v2965.js"></script>
 <script id="cdqFileActionsV2655">(function(){
   'use strict';
@@ -469,7 +470,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
       return '<svg data-action-icon="'+key+'" data-icon-theme="metal-music" viewBox="0 0 80 80" aria-hidden="true"><svg x="'+(80-w*scale)/2+'" y="'+(80-h*scale)/2+'" width="'+w*scale+'" height="'+h*scale+'" viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden"><image width="1024" height="1536" href="'+asset+'"/></svg>'+checks+'</svg>';
     }
     if(!Object.hasOwn(glyphs,key))return '';
-    if(!['current','minimal','dark-pro','metal-music','isometric'].includes(id))id='current';
+    if(!['current','minimal','dark-pro','metal-music','isometric','bmw'].includes(id))id='current';
     const signature=key+'|'+id+'|'+palette;if(cache.has(signature))return cache.get(signature);
     let result;
     const tile=tileKeys.indexOf(key==='share'?'send':key);
@@ -500,7 +501,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
 
 (function () {
   'use strict';
-  const styles = ['current','minimal','dark-pro','metal-music','isometric'];
+  const styles = ['current','minimal','dark-pro','metal-music','isometric','bmw'];
   const labels = {'select-all':'Tout sélectionner',note:'Note',photo:'Photo',rename:'Renommer',delete:'Supprimer',move:'Déplacer',copy:'Copier',favorite:'Favori',send:'Envoyer',protect:'Protéger',duplicate:'Dupliquer',finish:'Fermer'};
   let current = 'current';
   function style() {
@@ -552,7 +553,10 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
   function start() {
     refresh();
     const observer=new MutationObserver(records=>{
-      if(records.some(r=>r.type==='characterData'||r.target.closest?.('.cdq-swipe-action,#selectionBar')||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.cdq-swipe-action,#selectionBar')||n.querySelector?.('.cdq-swipe-action')))))refresh();
+      // Lot G-1b: a text change only matters when it lands inside a file
+      // action (its caption is read from the button text); other characterData
+      // no longer repaints every file action in the document.
+      if(records.some(r=>(r.type==='characterData'&&r.target.parentElement?.closest?.('[data-file-action],.cdq-swipe-action,#selectionBar'))||r.target.closest?.('.cdq-swipe-action,#selectionBar')||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.cdq-swipe-action,#selectionBar')||n.querySelector?.('.cdq-swipe-action')))))refresh();
     });
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
     document.addEventListener('input',e=>{if(e.target.matches('#cdqGeneralScaleRange,#cdqTextScaleRange,#cdqIconScaleRange'))requestAnimationFrame(resize);});
@@ -567,7 +571,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
 </script>
 <script id="cdqThemeBootV2651">(function(){let t='metal';try{const saved=localStorage.getItem('cdqTheme');t=saved||(localStorage.getItem('modeRapports')==='light'?'light':'metal');if(!saved)localStorage.setItem('cdqTheme',t)}catch(_){}if(!['dark','light','metal','electric','steel','violet'].includes(t))t='metal';document.documentElement.dataset.cdqPalette=t;window.cdqThemeBootV2651=t;})();</script>
 <script id="cdqBackgroundBootV2793">(function(){
-try{var root=document.documentElement,p=root.dataset.cdqPalette||localStorage.getItem("cdqTheme")||"dark",
+try{var root=document.documentElement,p=root.dataset.cdqPalette||localStorage.getItem("cdqTheme")||"light",
  stored=localStorage.getItem("cdqBackgroundV2793:device")||"current";
  if(stored==='letter'){stored='leather';localStorage.setItem('cdqBackgroundV2793:device',stored);}
  root.dataset.cdqBackgroundV2793=stored;
@@ -579,7 +583,6 @@ try{var root=document.documentElement,p=root.dataset.cdqPalette||localStorage.ge
 window.cdqMaterialIconV2799=function(key,theme='current'){
  const hd=window.cdqHdArtworkV2963(key,theme);if(hd)return hd;
  if(theme!=='metal-music'){
-   if(['calibration','calcul','opportunities'].includes(key))return '';
    const actual=key==='display'?'settings':window.cdqPersonalIcons.canonical(key);
    return window.cdqPersonalNavigationArt?.(actual,theme)||window.cdqActionArtworkV2657?.(actual,theme,document.documentElement.dataset.cdqPalette)||'';
  }
@@ -763,9 +766,10 @@ window.cdqMaterialIconV2799=function(key,theme='current'){
   function start() {
     fit();
     if (typeof MutationObserver === 'function' && document.documentElement) {
+      const fitSelV3045=nameSelector+',.file-info,.file-row,.folder-header,.company-item,.company-wrapper,.company-reset-button,.client-info-name-wrap,#clientInfoBar';
       const observer = new MutationObserver(records=>{for(const record of records){
         if(record.target.id==='companyList'&&record.addedNodes.length>1){schedule(record.target);continue;}
-        if(record.type==='characterData'){const name=record.target.parentElement?.closest(nameSelector);if(name)schedule(name);continue;}for(const node of record.addedNodes)if(node.nodeType===1&&!/^(STYLE|SCRIPT)$/.test(node.tagName))schedule(node);}});
+        if(record.type==='characterData'){const name=record.target.parentElement?.closest(nameSelector);if(name)schedule(name);continue;}for(const node of record.addedNodes)if(node.nodeType===1&&!/^(STYLE|SCRIPT)$/.test(node.tagName)&&(node.matches(fitSelV3045)||node.querySelector(fitSelV3045)))schedule(node);}});
       observer.observe(document.documentElement, {subtree:true, childList:true, characterData:true});
     }
     document.fonts?.ready.then(()=>schedule()).catch(() => {});
@@ -1222,7 +1226,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.44-pc-production">
+<meta name="cdq-package-build" content="30.45-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1277,7 +1281,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.44-pc-production'
+    build:'30.45-pc-production'
   });
 }
 
@@ -1290,7 +1294,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.44-pc-production'
+        build:'30.45-pc-production'
       });
     }
   } catch(e) {}
@@ -4306,7 +4310,7 @@ html.ios .file-row{min-height:82px!important;padding:12px!important;gap:10px!imp
 html.ios .file-name{font-size:17px!important;line-height:1.18!important;}
 html.ios .file-date{font-size:13px!important;}
 html.ios .action-button.note,html.ios .action-button.renommer{min-width:52px!important;width:52px!important;min-height:52px!important;height:52px!important;}
-html.ios .bottom-nav{min-height:72px!important;height:auto!important;padding-bottom:max(8px,var(--cdq-content-safe-bottom,env(safe-area-inset-bottom)))!important;padding-left:max(8px,var(--cdq-content-safe-left,env(safe-area-inset-left)))!important;padding-right:max(8px,var(--cdq-content-safe-right,env(safe-area-inset-right)))!important;}
+html.ios .bottom-nav{min-height:72px!important;height:auto!important;padding-bottom:max(12px,var(--cdq-content-safe-bottom,env(safe-area-inset-bottom)))!important;padding-left:max(8px,var(--cdq-content-safe-left,env(safe-area-inset-left)))!important;padding-right:max(8px,var(--cdq-content-safe-right,env(safe-area-inset-right)))!important;}
 html.ios .bottom-nav-item{min-height:58px!important;}
 html.ios .company-menu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 @media(max-width:390px){html.ios .quick-buttons{gap:5px!important;}html.ios .quick-button{padding:6px 2px!important;}html.ios .quick-name{font-size:11.5px!important;}html.ios .file-name{font-size:16px!important;}html.ios .file-date{font-size:12px!important;}html.ios .bottom-nav-item small{font-size:10.5px!important;}}
@@ -6288,6 +6292,13 @@ html body #filesContainer .cdq-pending-menu-button-v2731[hidden]{display:none!im
 .cdq-confirm-retire-v3042 form>div{display:flex;gap:8px;justify-content:flex-end}
 .cdq-confirm-retire-v3042 button{min-height:40px;padding:8px 14px;border:1px solid var(--cdq-line,#35434c);border-radius:7px;background:var(--cdq-raised,#151c24);color:inherit;font:15px Arial,sans-serif;cursor:pointer}
 .cdq-confirm-retire-v3042 button[value="yes"]{font-weight:700}
+.cdq-confirm-maison-v3045{box-sizing:border-box;width:340px;max-width:calc(100vw - 32px);padding:16px;border:1px solid var(--cdq-line,#35434c);border-radius:12px;background:var(--cdq-surface,#10151c);box-shadow:0 12px 40px #0008;color:var(--cdq-ink,#f0f4f8)}
+.cdq-confirm-maison-v3045::backdrop{background:#0009}
+.cdq-confirm-maison-v3045 h2{margin:0 0 8px;font:700 17px Arial,sans-serif}
+.cdq-confirm-maison-v3045 p{margin:0 0 14px;font:14px/1.45 Arial,sans-serif}
+.cdq-confirm-maison-v3045 form>div{display:flex;gap:8px;justify-content:flex-end}
+.cdq-confirm-maison-v3045 button{min-height:40px;padding:8px 14px;border:1px solid var(--cdq-line,#35434c);border-radius:7px;background:var(--cdq-raised,#151c24);color:inherit;font:15px Arial,sans-serif;cursor:pointer}
+.cdq-confirm-maison-v3045 button[value="yes"]{font-weight:700}
 @media(min-width:1000px){html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-modal-body{padding:18px 24px!important}html body #cdq-settings-panel-sizes .cdq-ui-scale-box{max-width:none!important}html body #cdqSettingsModalV2294#cdqSettingsModalV2294 .cdq-setting-buttons{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 </style>
 <style id="cdqInterfaceCssV2710">/* Rich black pages; borders, bright artwork and accent lines carry contrast. */
@@ -7566,7 +7577,7 @@ function mount(panel,owner){
    <section data-admin-panel="users"><label class="cdq-admin-search">Rechercher un utilisateur<input id="cdqAdminSearchV2521" type="search" placeholder="Nom ou courriel…"></label><p id="cdqAdminCountV2521" role="status"></p><div id="adminUserList"></div></section>
    <section data-admin-panel="dossiers" id="cdqFolderAccess3026" hidden></section>
    <section data-admin-panel="add" hidden><h3>Ajouter un utilisateur</h3><div class="admin-add-row"><label>Courriel<input id="adminEmailInput" type="email" autocomplete="email" placeholder="nom@entreprise.com"></label><label>Nom affiché sur les rapports<input id="adminNomInput" type="text" maxlength="80" placeholder="Prénom et nom"></label><div id="cdqBirthdayAddV2980"></div><label>Rôle<select id="adminRoleInput" class="admin-role"><option value="technicien">Technicien</option><option value="lecture">Lecture seule</option><option value="admin">Administrateur</option></select></label><button type="button" onclick="ajouterUtilisateurDepuisInterface()">Ajouter l’utilisateur</button></div></section>
-   <section data-admin-panel="codes" hidden><h3>Codes d’activation</h3><p>Génère les codes manquants pour les nouveaux utilisateurs. Les appareils déjà enregistrés se reconnectent automatiquement.</p><div class="admin-security-actions"><button type="button" onclick="genererCodesManquantsDepuisInterface()">Générer les codes manquants</button></div><div id="adminCodesPanel" class="admin-codes-panel" style="display:none;"><label for="adminCodesOutput">Codes générés — à copier avant de fermer</label><textarea id="adminCodesOutput" readonly></textarea><button type="button" onclick="copierCodesAdmin()">Copier les codes</button></div></section>
+   <section data-admin-panel="codes" hidden><h3>Codes d’activation</h3><p>Les codes se créent un par un, depuis la fiche de chaque utilisateur (onglet Utilisateurs). Les appareils déjà enregistrés se reconnectent automatiquement.</p><div id="adminCodesPanel" class="admin-codes-panel" style="display:none;"><label for="adminCodesOutput">Codes générés — à copier avant de fermer</label><textarea id="adminCodesOutput" readonly></textarea><button type="button" onclick="copierCodesAdmin()">Copier les codes</button></div></section>
   </div>
   <footer class="modal-buttons"><button type="button" class="modal-button cancel-button" onclick="fermerGestionUtilisateurs()">Fermer</button></footer>
  </div>
@@ -8961,12 +8972,18 @@ let cdqJetonMemoireV41 = null;
 const CDQ_ACTIVATION_SESSION_KEY_V41 = 'cdq_activation_pending_v41';
 function cdqObtenirJetonAppareil(){
   if(cdqJetonMemoireV41!==null)return cdqJetonMemoireV41;
+  const emballe=window.cdqCoffreV3045?.valeur?.();
+  if(emballe){cdqJetonMemoireV41=emballe;return emballe;}
   try{return localStorage.getItem(CDQ_AUTH_DEVICE_TOKEN_KEY)||'';}catch(e){return '';}
+}
+function cdqPersisterJetonV3045(jeton){
+  // Lot 18 (30.45) : persistance uniquement enveloppée (coffre). Aucun écrit en clair.
+  if(window.cdqCoffreV3045){window.cdqCoffreV3045.sauver(String(jeton||'')).catch(()=>{});}
 }
 function cdqSauverJetonAppareil(jeton){
   cdqJetonMemoireV41=String(jeton||'');
   if(!jeton)cdqSession24.clear();
-  try{if(jeton)localStorage.setItem(CDQ_AUTH_DEVICE_TOKEN_KEY,jeton);else localStorage.removeItem(CDQ_AUTH_DEVICE_TOKEN_KEY);}catch(e){}
+  cdqPersisterJetonV3045(cdqJetonMemoireV41);
   cdqTokenBridgePost({type:'CDQ_AUTH_TOKEN_STORE',token:cdqJetonMemoireV41});
 }
 
@@ -9054,14 +9071,28 @@ function cdqImporterJetonStablePuisVerifier(){
     termine=true;clearTimeout(timer);
     window.removeEventListener('message',recevoir);
     if(recu){
-      
-      
-      
+      if(!jeton){
+        // Lot 18 (30.45) : l'hôte répond encore avec la clé v2 en clair, que
+        // le coffre efface à l'enveloppement (v3). Une réponse vide du pont
+        // ne prouve donc pas l'absence de jeton : consulter le coffre (en
+        // attendant son hydratation au besoin) avant de conclure, et ne
+        // jamais persister un jeton vide par-dessus celui du coffre.
+        const coffre=window.cdqCoffreV3045;
+        let enveloppe=false;
+        try{enveloppe=!!localStorage.getItem('cdq_auth_device_token_v3');}catch(e){}
+        if(coffre&&(enveloppe||coffre.valeur())){
+          Promise.resolve(coffre.ready).then(function(){
+            const v=coffre.valeur()||'';
+            if(v){cdqJetonMemoireV41=v;cdqPersisterJetonV3045(v);}
+            cdqReprendreOuVerifierV41(pending);
+          });
+          return;
+        }
+      }
       if(jeton || cdqPwaAvailable()){
         cdqJetonMemoireV41=String(jeton||'');
   if(!jeton)cdqSession24.clear();
-        try{if(jeton)localStorage.setItem(CDQ_AUTH_DEVICE_TOKEN_KEY,String(jeton));
-          else localStorage.removeItem(CDQ_AUTH_DEVICE_TOKEN_KEY);}catch(e){}
+        cdqPersisterJetonV3045(cdqJetonMemoireV41);
       }
     }
     cdqReprendreOuVerifierV41(pending);
@@ -9139,12 +9170,15 @@ function appliquerAccesAutorise(etat){
 const cdqSession24 = (() => {
   const key='cdqResumeSessionV2524', grace=18*60*60*1000;
   let touched=0;
+  // Lot 18 (30.45) — A-1 : réécrire sans le jeton un ancien objet de reprise
+  // qui le contiendrait encore; le jeton de session ne se stocke plus du tout.
+  try{const ancienObj=JSON.parse(localStorage.getItem(key)||'null');if(ancienObj&&'token' in ancienObj){delete ancienObj.token;localStorage.setItem(key,JSON.stringify(ancienObj));}}catch(_){}
   const mobile=()=>/Android|iPhone|iPad|BalanceCDQAndroid\//i.test(navigator.userAgent||'');
   function clear(){try{localStorage.removeItem(key);}catch(_){}}
   function remember(){
     if(!mobile()||cdqAccessState!=='ready'||!cdqSessionRpcV58||!cdqObtenirJetonAppareil())return;
     touched=Date.now();
-    try{localStorage.setItem(key,JSON.stringify({token:cdqSessionRpcV58,email:utilisateurCourantEmail,role:utilisateurCourantRole,sessionId:window.cdqAppSessionV2661?.id||'',serverExpiresAtV2686:Number(window.cdqSessionExpiryV2686)||0,until:Number(window.cdqSessionExpiryV2686)||touched+grace}));}catch(_){}
+    try{localStorage.setItem(key,JSON.stringify({email:utilisateurCourantEmail,role:utilisateurCourantRole,sessionId:window.cdqAppSessionV2661?.id||'',serverExpiresAtV2686:Number(window.cdqSessionExpiryV2686)||0,until:Number(window.cdqSessionExpiryV2686)||touched+grace}));}catch(_){}
   }
   window.addEventListener('cdq:access-ready',remember);
   for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>{if(Date.now()-touched>60000)remember();},{passive:true});
@@ -9165,7 +9199,7 @@ function cdqSessionHorsLigneV3025(){
   try{saved=JSON.parse(localStorage.getItem('cdqResumeSessionV2524')||'null');}catch(_){}
   const email=String(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
   const now=Date.now();
-  if(!email||!cdqObtenirJetonAppareil()||!saved?.token||
+  if(!email||!cdqObtenirJetonAppareil()||!saved?.sessionId||
      String(saved.email||'').trim().toLowerCase()!==email||
      !(Number(saved.until)>now)||!(Number(saved.serverExpiresAtV2686)>now))return false;
   utilisateurCourantEmail=email;
@@ -9536,9 +9570,8 @@ function modifierProfilTechnicienDepuisInterface(email,nom,actif,bouton,birthday
 function ajouterUtilisateurDepuisInterface(){const birthdayField=cdqSetupAddBirthdayV2980();let birthday;
       try{if(birthdayField&&!birthdayField.disabled&&document.getElementById('adminRoleInput').value!=='lecture')birthday=birthdayField.readDate();}
       catch(error){afficherErreur(error);return;}const input=document.getElementById("adminEmailInput"),nomInput=document.getElementById("adminNomInput"),role=document.getElementById("adminRoleInput").value,email=input.value.trim(),nom=String(nomInput&&nomInput.value||"").replace(/\s+/g," ").trim();if(!email){alert("Entrez une adresse courriel.");return;}if((role==="technicien"||role==="admin")&&!nom){alert("Entrez le nom à afficher dans les rapports.");return;}cdqAdminApiV2521().withSuccessHandler(function(rep){input.value="";if(nomInput)nomInput.value="";document.getElementById("cdqBirthdayAddV2980").replaceChildren(cdqBirthdayFieldsV2980());cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).ajouterUtilisateur(email,role,nom,...(birthday?[birthday]:[]));}
-function genererNouveauCodeDepuisInterface(email,dejaDefini){const question=dejaDefini?("Créer un NOUVEAU code d’activation à usage unique pour "+email+" ?\n\nSon NIP actuel et ses appareils connectés seront réinitialisés."):("Créer le code d’activation à usage unique de "+email+" ?");if(!confirm(question))return;cdqAdminApiV2521().withSuccessHandler(function(rep){chargerUtilisateursAdmin();if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).genererNouveauCodeUtilisateur(email);}
-function genererCodesManquantsDepuisInterface(){if(!confirm("Générer un code seulement pour les utilisateurs qui n’ont NI NIP configuré NI code d’activation en attente ?\n\nLes techniciens déjà activés ne seront pas modifiés."))return;cdqAdminApiV2521().withSuccessHandler(function(rep){chargerUtilisateursAdmin();afficherCodesAdmin(rep&&rep.codes?rep.codes:[]);}).withFailureHandler(afficherErreur).genererCodesManquants();}
-function supprimerUtilisateurDepuisInterface(email){if(!confirm("Retirer l’accès à "+email+" ?"))return;cdqAdminApiV2521().withSuccessHandler(function(){cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);}).withFailureHandler(afficherErreur).supprimerUtilisateur(email);}
+async function genererNouveauCodeDepuisInterface(email,dejaDefini){const question=dejaDefini?("Créer un NOUVEAU code d’activation à usage unique pour "+email+" ?\n\nSon NIP actuel et ses appareils connectés seront réinitialisés."):("Créer le code d’activation à usage unique de "+email+" ?");const partiesQuestion=question.split('\n\n');if(!await cdqConfirmMaisonV3045(partiesQuestion[0],partiesQuestion.slice(1).join('\n\n'),'Créer le code'))return;cdqAdminApiV2521().withSuccessHandler(function(rep){chargerUtilisateursAdmin();if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).genererNouveauCodeUtilisateur(email);}
+async function supprimerUtilisateurDepuisInterface(email){if(!await cdqConfirmMaisonV3045("Retirer l’accès à "+email+" ?","","Retirer l’accès"))return;cdqAdminApiV2521().withSuccessHandler(function(){cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);}).withFailureHandler(afficherErreur).supprimerUtilisateur(email);}
 function modifierRoleUtilisateurDepuisInterface(email,role){cdqAdminApiV2521().withSuccessHandler(function(){cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);}).withFailureHandler(function(erreur){afficherErreur(erreur);chargerUtilisateursAdmin();}).modifierRoleUtilisateur(email,role);}
 function appliquerDroitsRoleInterface(){
   document.body.classList.remove("cdq-role-admin","cdq-role-technicien","cdq-role-lecture");
@@ -13536,7 +13569,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.44-pc-production";
+  const CDQ_BUILD = "30.45-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15814,7 +15847,7 @@ function cdqRefreshUpdateCenterUI(){
       echelleIcones:cdqIconValueV89(),
       appuiLong:(localStorage.getItem("cdqLongPressMs")||"1000")+" ms",
       glissement:localStorage.getItem("cdqSwipeSensitivity")||"normal",
-      theme:localStorage.getItem("cdqTheme")||"dark"
+      theme:localStorage.getItem("cdqTheme")||"light"
     };
 
     const renderDiagnostic=data=>{
@@ -16364,12 +16397,21 @@ window.addEventListener("resize",cdqScheduleBottomNavV96,{passive:true});
 window.addEventListener("orientationchange",cdqScheduleBottomNavV96,{passive:true});
 if(window.visualViewport)visualViewport.addEventListener("resize",cdqScheduleBottomNavV96,{passive:true});
 try{
-  new MutationObserver(cdqScheduleBottomNavV96).observe(document.body,{childList:true,subtree:true});
+  // Lot G-1b: the repair only depends on the bottom nav and the display
+  // button; ignore unrelated body churn instead of re-arming on it.
+  new MutationObserver(records=>{
+    for(const record of records){
+      if(record.target.closest&&record.target.closest('.bottom-nav')){cdqScheduleBottomNavV96();return;}
+      for(const node of [...record.addedNodes,...record.removedNodes]){
+        if(node.nodeType===1&&(node.matches('.bottom-nav,#displayModeButton,#cdqTopDisplayButtonV2204,#cdqDisplayRescueV96')||node.querySelector('.bottom-nav,#displayModeButton,#cdqTopDisplayButtonV2204,#cdqDisplayRescueV96'))){cdqScheduleBottomNavV96();return;}
+      }
+    }
+  }).observe(document.body,{childList:true,subtree:true});
 }catch(_){}
 let cdqPrefsSaveTimerV72=null;
 function cdqCollectPreferencesV72(){
   return {
-    theme:localStorage.getItem("cdqTheme")||"dark",
+    theme:localStorage.getItem("cdqTheme")||"light",
     textSize:localStorage.getItem("cdqTextSize")||"normal",
     density:localStorage.getItem("cdqDensity")||"normal",
     uiScale:cdqGeneralValueV89(),
@@ -17131,7 +17173,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.44-pc-production";
+const CDQ_V19_BUILD = "30.45-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -20523,6 +20565,25 @@ function cdqConfirmRetireV3042(title,detail){
  box.querySelector('h2').textContent=title;box.querySelector('p').textContent=detail;box.returnValue='no';
  return new Promise(resolve=>{box.addEventListener('close',()=>resolve(box.returnValue==='yes'),{once:true});box.showModal();});
 }
+// House confirmation, generic form (Lot 8, 30.45): same pattern as
+// cdqConfirmRetireV3042, with a caller-chosen confirm label. Resolves true
+// only on the confirm button; closing any other way resolves false.
+function cdqConfirmMaisonV3045(title,detail,okLabel){
+ const existing=document.getElementById('cdqConfirmMaisonV3045');
+ if(existing?.open)return Promise.resolve(false);
+ const box=existing||document.createElement('dialog');
+ if(!existing){
+  box.id='cdqConfirmMaisonV3045';box.className='cdq-confirm-maison-v3045';
+  box.innerHTML='<form method="dialog"><h2></h2><p></p><div><button type="submit" value="no">Annuler</button><button type="submit" value="yes"></button></div></form>';
+  document.body.append(box);
+ }
+ box.querySelector('h2').textContent=title;
+ const p=box.querySelector('p');p.textContent=detail||'';p.hidden=!detail;
+ box.querySelector('button[value="yes"]').textContent=okLabel||'Confirmer';
+ box.returnValue='no';
+ return new Promise(resolve=>{box.addEventListener('close',()=>resolve(box.returnValue==='yes'),{once:true});box.showModal();});
+}
+window.cdqConfirmMaisonV3045=cdqConfirmMaisonV3045;
 window.cdqRetireLocalReportV2714=async(id,client)=>{
   const email=String(utilisateurCourantEmail||'');
   if(cdqAccessState!=='ready'||!email||!['admin','technicien'].includes(utilisateurCourantRole))throw Error('Accès en écriture requis.');
@@ -21764,7 +21825,8 @@ const cdqOffline24 = (() => {
 
   }
   let scheduled=false;
-  new MutationObserver(changes=>{if(changes.some(c=>Array.from(c.addedNodes).some(n=>n.nodeType===1&&!n.classList.contains('cdq24-offline-dot')))&&!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(cdqAccessState==='ready')paintDots();});}}).observe(document.body,{childList:true,subtree:true});
+  const dotRowSelV3045='.file-row,.cdq23-drive-row,[data-file-id],.pc17-files';
+  new MutationObserver(changes=>{if(changes.some(c=>Array.from(c.addedNodes).some(n=>n.nodeType===1&&!n.classList.contains('cdq24-offline-dot')&&(n.matches(dotRowSelV3045)||n.querySelector(dotRowSelV3045)||n.closest('#filesContainer,.pc17-files'))))&&!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(cdqAccessState==='ready')paintDots();});}}).observe(document.body,{childList:true,subtree:true});
   function lock(){
     if(job?.running)job.cancelled=true;
     retirementNoticesV186.clear();clearTimeout(retirementTimerV186);
@@ -22307,7 +22369,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.44-pc-production";
+const CDQ_V20_BUILD = "30.45-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -23160,7 +23222,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.44-pc-production";
+const CDQ_V21_BUILD = "30.45-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -25200,9 +25262,12 @@ window.addEventListener("load",function(){
 });
 
 try{
+  // Lot G-1b: characterData only matters for the info bar, whose emptiness
+  // is read from the name/stats text. The files container's emptiness comes
+  // from its rows, so text churn inside rows no longer re-arms the fix.
   [document.getElementById("clientInfoBar"),document.getElementById("filesContainer")].filter(Boolean).forEach(function(target){
     new MutationObserver(scheduleFixV2210).observe(target,{
-      childList:true,subtree:true,characterData:true
+      childList:true,subtree:true,characterData:target.id==="clientInfoBar"
     });
   });
 }catch(e){}
@@ -26085,7 +26150,16 @@ function scheduleApply(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){applyButtons();setTimeout(applyButtons,500);},{once:true});
 else{applyButtons();setTimeout(applyButtons,500);}
 window.addEventListener('load',function(){setTimeout(applyButtons,120);setTimeout(applyButtons,1100);});
-try{new MutationObserver(scheduleApply).observe(document.body,{childList:true,subtree:true});}catch(_){}
+try{new MutationObserver(records=>{
+  // Lot G-1b: applyButtons only rewrites #displayModeButton and
+  // .desktop-sidebar-action; ignore mutations that cannot create or move them.
+  for(const record of records){
+    if(record.target.closest&&record.target.closest('.bottom-nav,.desktop-sidebar-action')){scheduleApply();return;}
+    for(const node of [...record.addedNodes,...record.removedNodes]){
+      if(node.nodeType===1&&(node.matches('.bottom-nav,.desktop-sidebar-action,#displayModeButton')||node.querySelector('.bottom-nav,.desktop-sidebar-action,#displayModeButton'))){scheduleApply();return;}
+    }
+  }
+}).observe(document.body,{childList:true,subtree:true});}catch(_){}
 window.addEventListener('cdq:access-ready',function(){setTimeout(refreshSettings,100);});
 })();
 </script>
@@ -26316,7 +26390,13 @@ window.cdqPartagerApkDirectV2502=share;
 window.cdqReinstallerApkV2502=reinstall;
 window.cdqMajApkV2502=update;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(wire,100);setTimeout(wire,600);},{once:true});else{setTimeout(wire,30);setTimeout(wire,600);}
-try{new MutationObserver(function(){setTimeout(wire,80);}).observe(document.body,{childList:true,subtree:true});}catch(_){}
+try{new MutationObserver(function(records){
+  // Lot G-1b: wire() only binds the two settings buttons below; only re-check
+  // when one of them may have appeared.
+  for(const record of records)for(const node of record.addedNodes){
+    if(node.nodeType===1&&(node.matches('#cdqInstallShareSettingsButton,#cdqAdminApkButtonV2501')||node.querySelector('#cdqInstallShareSettingsButton,#cdqAdminApkButtonV2501'))){setTimeout(wire,80);return;}
+  }
+}).observe(document.body,{childList:true,subtree:true});}catch(_){}
 })();
 </script>
 
@@ -27176,6 +27256,7 @@ function organizeAppearance(panel) {
     {id:'dark-pro', title:'Dark Pro', crop:152, y:400},
     {id:'metal-music', title:'Métal CDQ', crop:164, y:559},
     {id:'isometric', title:'3D isométrique', crop:164, y:720},
+    {id:'bmw', title:'BMW', crop:164, y:720},
 
   ];
   const names = ['Accueil','Favoris','Dossier','Inventaire','Factures','Corbeille'];
@@ -27620,7 +27701,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.44-pc-production';
+const BUILD='30.45-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -28007,7 +28088,6 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     // Keep the context that received the click; never adopt a new account.
     try{if(epoch!==creationEpoch||owner!==String(typeof utilisateurCourantEmail==='undefined'?'':utilisateurCourantEmail)||client!==companyId()||destination!==destinationId()||busy)return;}catch{return;}
     const scope=JSON.stringify([owner,client,destination,key,key==='poids'?options.weightRowsV2871:undefined,key==='poids'?options.weightSelectionV2872:undefined]);
-    if(!pendingCreations.has(scope)&&!window.confirm('Créer le rapport « '+model.label+' » pour '+companyName()+' dans le dossier sélectionné ?'))return;
     if(busy||epoch!==creationEpoch||client!==companyId()||destination!==destinationId()||owner!==String(typeof utilisateurCourantEmail==='undefined'?'':utilisateurCourantEmail))return;
     const creation=pendingCreations.get(scope)||requestId();pendingCreations.set(scope,creation);activeCreation=creation;setBusy(true);status('Création de « '+model.label+' »…',false);
     try{
@@ -28025,7 +28105,9 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
   function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;sync();});}
   function start(){
     sync();
-    new MutationObserver(function(rows){if(rows.some(r=>r.addedNodes.length||r.removedNodes.length))schedule();}).observe(document.body,{subtree:true,childList:true});
+    // Lot G-1b: sync() only removes #reportNavButtonV2578 when present; only
+    // additions that can contain it need to schedule a pass.
+    new MutationObserver(function(rows){if(rows.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.id==='reportNavButtonV2578'||n.querySelector('#reportNavButtonV2578')))))schedule();}).observe(document.body,{subtree:true,childList:true});
     window.addEventListener('resize',schedule,{passive:true});
     window.addEventListener('cdq:access-ready',schedule);
   }
@@ -29242,7 +29324,7 @@ function cdqMountRecovery3013(panel,logout){
  function theme(){
   if(window.cdqIconThemesV2514?.getStyle)return window.cdqIconThemesV2514.getStyle();
   try{if(parent!==window&&parent.cdqIconThemesV2514?.getStyle)return parent.cdqIconThemesV2514.getStyle()}catch(_){}
-  try{const owner=localStorage.getItem('cdqLastUnlockEmailV2511')||'',saved=JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+owner.trim().toLowerCase())||'null');if(['current','minimal','dark-pro','metal-music','isometric'].includes(saved?.style))return saved.style}catch(_){}
+  try{const owner=localStorage.getItem('cdqLastUnlockEmailV2511')||'',saved=JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+owner.trim().toLowerCase())||'null');if(['current','minimal','dark-pro','metal-music','isometric','bmw'].includes(saved?.style))return saved.style}catch(_){}
   return 'current';
  }
  function palette(){return root.dataset.cdqPalette||root.dataset.readerTheme||'dark'}
@@ -29323,7 +29405,14 @@ function cdqMountRecovery3013(panel,logout){
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;paint()})}
  function start(){
   paint();
-  new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'||r.type==='characterData'||r.addedNodes.length))schedule()}).observe(document.body,{subtree:true,childList:true,characterData:true});
+  // Lot G-1b: paint() only repaints buttons and a fixed set of hosts. Text
+  // changes outside a button and additions without buttons/hosts cannot
+  // change its result, so they no longer schedule a full-document pass.
+  const paintSelV3045='button,[role="button"],[data-personal-file-kind],.company-wrapper,.cdq-pc-file-search,[data-open-deadlines],#cdqSettingsNavButtonV2793,.cdq-company-drive,.cdq-company-trash,.cdq-drive-search-icon-v20261208,#cdqSettingsModalV2294';
+  new MutationObserver(records=>{if(records.some(r=>{
+    if(r.type==='characterData')return !!r.target.parentElement?.closest('button,[role="button"]');
+    return Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(paintSelV3045)||n.querySelector(paintSelV3045)));
+  }))schedule()}).observe(document.body,{subtree:true,childList:true,characterData:true});
   new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-cdq-palette','data-cdq-icon-style','data-reader-theme']});
   document.addEventListener('cdq:icons-changed',schedule);document.addEventListener('input',schedule);window.addEventListener('resize',schedule);window.addEventListener('storage',schedule);
  }
@@ -30162,7 +30251,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(localCancelBusyV2933)return;
     let context;try{context=current();guardOwner(context);if(task.owner!==normalized(context.owner)||String(task.clientId)!==String(context.clientId))throw Error('Le client ou le compte a changé.');}
     catch(error){note(error.message);return;}
-    if(!window.confirm('Retirer le suivi de cette sauvegarde ? La confirmation du rapport ne sera plus vérifiée pour cette liste ; la confirmation de publication de la liste, elle aussi, ne sera plus vérifiée. La copie locale du rapport reste conservée sur cet appareil.'))return;
+    if(!await cdqConfirmMaisonV3045('Retirer le suivi de cette sauvegarde ?','La confirmation du rapport ne sera plus vérifiée pour cette liste ; la confirmation de publication de la liste, elle aussi, ne sera plus vérifiée. La copie locale du rapport reste conservée sur cet appareil.','Retirer'))return;
     localCancelBusyV2933=true;
     try{guardOwner(context);window.cdqBalanceListV2638.dropSaveWaits(task);note('Suivi retiré. La copie locale du rapport reste conservée sur cet appareil.');}
     catch(error){note(error.message);}finally{localCancelBusyV2933=false;refreshPresence();}
@@ -30171,7 +30260,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(localCancelBusyV2933||!task.canCancel)return;
     let context;try{context=current();guardOwner(context);if(task.owner!==normalized(context.owner)||task.clientId!==context.clientId)throw Error('Le client ou le compte a changé.');}
     catch(error){note(error.message);return;}
-    if(!window.confirm(task.source==='offline'?'Annuler l’envoi automatique de ce rapport ? Le PDF et les réponses resteront sur cet appareil. Un envoi déjà commencé peut encore se terminer dans Drive.':'Annuler cette tâche de liste de balances ? Les rapports et la liste existante seront conservés.'))return;
+    if(!await cdqConfirmMaisonV3045(task.source==='offline'?'Annuler l’envoi automatique de ce rapport ?':'Annuler cette tâche de liste de balances ?',task.source==='offline'?'Le PDF et les réponses resteront sur cet appareil. Un envoi déjà commencé peut encore se terminer dans Drive.':'Les rapports et la liste existante seront conservés.','Annuler'))return;
     if(task.source==='balance-list'){
       localCancelBusyV2933=true;try{guardOwner(context);window.cdqBalanceListV2638.cancelCheck(task);note('Tâche de liste annulée. Les rapports et la liste existante sont conservés.');}
       catch(error){note(error.message);}finally{localCancelBusyV2933=false;refreshPresence();}return;
@@ -30567,7 +30656,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(busy)return;
     try{if(current().clientId!==clientId)throw Error('Le client a changé. Rouvrez les tâches.');}
     catch(e){note(String(e.message||e));return;}
-    if(!window.confirm('Effacer les envois terminés de cet historique ? Les tâches actives ou à vérifier et les documents seront conservés.'))return;
+    if(!await cdqConfirmMaisonV3045('Effacer les envois terminés de cet historique ?','Les tâches actives ou à vérifier et les documents seront conservés.','Effacer'))return;
     busy=true;let outcome='';
     try{
       const x=await rpc('cdqGererEnvoiEnAttenteV20261112',[clientId,'historique','effacer_historique','EFFACER_HISTORIQUE_TERMINE']);
@@ -30580,11 +30669,11 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(busy)return;
     let confirmation='';
     if(action==='annuler'){
-      if(!window.confirm(cancelPrompt2968(task)))return;
+      if(!await cdqConfirmMaisonV3045(cancelPrompt2968(task),'','Confirmer'))return;
     }else if(action==='reprendre'){
-      if(!window.confirm('Reprendre cette tâche seulement si aucun courriel n’a été tenté ? Le traitement pourra poursuivre son envoi.'))return;
+      if(!await cdqConfirmMaisonV3045('Reprendre cette tâche seulement si aucun courriel n’a été tenté ?','Le traitement pourra poursuivre son envoi.','Reprendre'))return;
     }else if(action==='clore_apres_verification'){
-      if(!window.confirm('ATTENTION : le courriel a peut-être déjà été envoyé. Vérifiez les éléments envoyés de la boîte qui a effectué l’envoi avant de clore la tâche. Libérer le blocage permettra un nouvel envoi MANUEL qui pourrait créer un doublon. Continuer ?'))return;
+      if(!await cdqConfirmMaisonV3045('ATTENTION : le courriel a peut-être déjà été envoyé.','Vérifiez les éléments envoyés de la boîte qui a effectué l’envoi avant de clore la tâche. Libérer le blocage permettra un nouvel envoi MANUEL qui pourrait créer un doublon.','Continuer'))return;
       const typed=window.prompt('Pour confirmer après vérification des éléments envoyés, écrivez : VERIFIE');
       if(String(typed||'').trim().toUpperCase()!=='VERIFIE'){note('Clôture annulée : confirmation manquante.');return;}
       confirmation='JE_CONFIRME_VERIFICATION_ET_RISQUE_DE_DOUBLON';
@@ -31115,6 +31204,24 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
       margin:0!important;font:500 10px/1.25 Arial,sans-serif!important;white-space:nowrap;
     }
     & #cdqPcVersion::before {content:"·";margin-right:4px}
+    /* Lot 9 (30.45) : interrupteur Bureau/Terrain a cote du compte. */
+    & #cdqPcModeToggleV3045 {
+      display:flex;align-items:center;gap:7px;cursor:pointer;box-sizing:border-box;
+      margin:2px 0 0;padding:4px 2px;background:none;border:none;text-align:left;
+    }
+    & #cdqPcModeToggleV3045 .cdq-mode-track-v3045 {
+      position:relative;flex:none;width:36px;height:20px;border-radius:10px;
+      background:linear-gradient(180deg,#1785ed,#0c58ae);border:1px solid #77ceff;
+    }
+    & #cdqPcModeToggleV3045 .cdq-mode-knob-v3045 {
+      position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+      background:#eaf5ff;transition:left .18s ease;
+    }
+    & #cdqPcModeToggleV3045[data-mode="Bureau"] .cdq-mode-knob-v3045 {left:18px}
+    & #cdqPcModeToggleV3045 .cdq-mode-label-v3045 {
+      font:600 11px/1.2 Arial,sans-serif;color:inherit;white-space:nowrap;
+    }
+    & #cdqPcModeToggleV3045:focus-visible {outline:2px solid currentColor;outline-offset:2px}
     & #cdqUpdateBanner {display:none!important}
     & #cdqPcAccount #cdqUpdateBanner.show {
       grid-column:3;grid-row:2;justify-self:end;display:block!important;box-sizing:border-box;

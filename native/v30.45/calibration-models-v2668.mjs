@@ -1,0 +1,3 @@
+// Procédures de calibration : chargées après connexion, rien d'embarqué.
+import {calibrationProceduresV2668,calibrationReasonsV2668,calibrationReviewLabelV2668,calibrationReviewUrlV2668,calibrationReviewCheckedAtV2668} from './calibration-data-v3023.mjs';
+export function applyCalibrationModelsV2668(devices){for(const d of devices){const key=d.manufacturer+'::'+d.model,value=calibrationProceduresV2668.get(key);if(value){d.method=value;d.verified=true;d.status='documented';}else if(calibrationReasonsV2668[key])d.review={label:calibrationReviewLabelV2668,reason:calibrationReasonsV2668[key],url:calibrationReviewUrlV2668,checkedAt:calibrationReviewCheckedAtV2668};}}

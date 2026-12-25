@@ -314,7 +314,7 @@ function verifyReaderDraft3013(){
  if(resumeContextV2767&&!resumeJournalV2767.current(resumeContextV2767))
    throw Error('La copie du bris a changé dans un autre lecteur. Rouvrez le rapport.');
 }
-function rememberReaderV2767(){
+function rememberReaderV2767(allowClearV3045=false){
  if(!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict||readOnly&&resumeSavedV2767?.interventionCDQ)return false;
  const fields=!staticDocumentV2788&&!readOnly&&(mustSaveV2782||userEditedV2783||bris3013?.tracked())?capturePreparedReaderFieldsV2759():null;
  const active=document.activeElement;
@@ -323,7 +323,7 @@ function rememberReaderV2767(){
   for(const widget of field.widgets||[]){widget.value=active.value;delete widget.formattedValue;}
  }
  const meaningfulDirtyV2783=!!fields&&hasChangesV2782(fields);
- try{const interventionCDQ=bris3013?.state();const ok=resumeJournalV2767.write(resumeContextV2767,{fields,interventionCDQ,dirty:meaningfulDirtyV2783||!!interventionCDQ,viewport:{scale:viewer.currentScale,page:viewer.currentPageNumber,left:$('container').scrollLeft,top:$('container').scrollTop}});if(ok&&interventionCDQ)bris3013.pointer();return ok;}
+ try{const interventionCDQ=bris3013?.state();const ok=resumeJournalV2767.write(resumeContextV2767,{fields,interventionCDQ,dirty:meaningfulDirtyV2783||!!interventionCDQ,clearDirty:allowClearV3045===true,viewport:{scale:viewer.currentScale,page:viewer.currentPageNumber,left:$('container').scrollLeft,top:$('container').scrollTop}});if(ok&&interventionCDQ)bris3013.pointer();return ok;}
  catch(error){status(error.message);return false;}
 }
 function scheduleReaderResumeV2767(){clearTimeout(resumeTimerV2767);resumeTimerV2767=setTimeout(rememberReaderV2767,250);}
@@ -1185,7 +1185,7 @@ async function save(external=false){
       await bris3013.confirm(bris3013.receipt());
       lastAttempt=null;mustSaveV2782=false;userEditedV2783=false;dirty=false;
       savedVersion=version;cleanSignatureV2782=reportValueSignatureV2782(capturePreparedReaderFieldsV2759());
-      busy(false);rememberReaderV2767();status('Rapport et bris de sceau confirmés dans Drive.');
+      busy(false);rememberReaderV2767(true);status('Rapport et bris de sceau confirmés dans Drive.');
       if(closeAfterSave){closeAfterSave=false;close()}return;
     }
     const dataOnly=!!reportEngineV2754&&hosted&&!!fileId&&!external;
@@ -1562,7 +1562,7 @@ window.addEventListener('message',async e=>{
     const progressTrackedV2758=readerSaveProgressV2758.acknowledge(d.requestId,snapshot),savedGenerationV2758=documentGenerationV2730;
     cleanSignatureV2782=lastAttempt?.semanticSignatureV2782??cleanSignatureV2782;mustSaveV2782=false;lastAttempt=null;savedVersion=snapshot;dirty=version!==savedVersion;
     if(d.reportEngineV2754)reportEngineV2754=reportContextV2754(d.reportEngineV2754)||reportEngineV2754;
-    busy(false);rememberReaderV2767();
+    busy(false);rememberReaderV2767(true);
     try{await scripting.dispatchDidSave();}catch{if(!closed&&savedGenerationV2758===documentGenerationV2730&&!saving){closeAfterSave=false;console.warn('CDQ_READER_DID_SAVE');}return;}
     if(closed||savedGenerationV2758!==documentGenerationV2730||saving||pending)return;
     if(progressTrackedV2758)renderReaderSaveProgressV2758(d.requestId,true);status('');

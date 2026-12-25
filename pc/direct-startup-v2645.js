@@ -2,11 +2,13 @@
 (() => {
   'use strict';
   const read=key=>{try{return localStorage.getItem(key)||'';}catch(_){return '';}};
-  const token=read('cdq_auth_device_token_v2');
+  let token=read('cdq_auth_device_token_v2');
   const email=read('cdqLastUnlockEmailV2511').trim().toLowerCase();
-  if(window.top!==window||!token||!email||navigator.onLine===false)return;
+  if(window.top!==window||!email||navigator.onLine===false)return;
   let session=null,taken=false,access=null,accessSession=null,accessStarted=0;
-  const current=()=>read('cdq_auth_device_token_v2')===token&&read('cdqLastUnlockEmailV2511').trim().toLowerCase()===email;
+  const current=()=>!!token&&(read('cdq_auth_device_token_v2')===token||window.cdqCoffreV3045?.valeur?.()===token)&&read('cdqLastUnlockEmailV2511').trim().toLowerCase()===email;
+  // Lot 18 (30.45) : le jeton enveloppé (coffre) est adopté dès qu'il est déchiffré.
+  if(!token)window.addEventListener('cdq:coffre-pret-v3045',()=>{const v=window.cdqCoffreV3045?.valeur?.();if(v&&!token){token=v;prepare();}});
   function prepare(){
     if(session||!current()||!window.cdqEmbeddedRpcV2529)return;
     let saved=null,restored=false;
@@ -14,6 +16,8 @@
       restored=window.BalanceCDQNative?.isTaskRestoredV2686?.()===true;
       saved=JSON.parse(read('cdqResumeSessionV2524')||'null');
     }catch(_){}
+    // Lot 18 (30.45) — A-1 : le jeton de session ne se réutilise plus depuis le stockage.
+    if(saved&&'token' in saved){delete saved.token;try{localStorage.setItem('cdqResumeSessionV2524',JSON.stringify(saved));}catch(_){}}
     const sameTask=restored&&window.cdqAppSessionV2661?.id&&
       saved?.sessionId===window.cdqAppSessionV2661.id&&
       String(saved.email||'').trim().toLowerCase()===email&&saved.token&&

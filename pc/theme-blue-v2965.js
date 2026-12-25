@@ -204,17 +204,21 @@
   const canonical = key => aliases[key] || key;
   const currentTheme = () => root.dataset.cdqIconStyle || window.cdqIconThemesV2514?.getStyle?.() || 'current';
   const source = key => new URL('./assets/theme-blue-2965/' + key + '.webp', document.baseURI).href;
+  const sourceBmw = key => new URL('./assets/theme-bmw-3045/' + key + '.webp', document.baseURI).href;
 
   window.cdqHdAssetV2963 = function (key, theme = 'metal-music') {
     key = canonical(key);
-    return key === 'pdf' || (theme === 'metal-music' && allowed.has(key)) ? source(key) : '';
+    if (!allowed.has(key)) return '';
+    if (theme === 'metal-music') return source(key);
+    if (theme === 'bmw') return sourceBmw(key);
+    return '';
   };
   // Keep native icon pixels/aspect ratios; contain them in the existing square.
   window.cdqHdGeometryV2964 = function () { return [0, 0, 512]; };
   window.cdqHdArtworkV2963 = function (key, theme = 'metal-music') {
     const url = window.cdqHdAssetV2963(key, theme);
     if (!url) return '';
-    return '<svg data-hd-artwork-v2963="' + canonical(key) + '" data-action-icon="' + key + '" data-commercial-icon="' + key + '" data-icon-theme="metal-music" data-artwork-version="2965" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><image x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet" href="' + url + '"/></svg>';
+    return '<svg data-hd-artwork-v2963="' + canonical(key) + '" data-action-icon="' + key + '" data-commercial-icon="' + key + '" data-icon-theme="' + theme + '" data-artwork-version="2965" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><image x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet" href="' + url + '"/></svg>';
   };
   window.cdqCloseToneV2963 = function (node) {
     for (const [selector, key] of routes) if (node?.closest?.(selector)) return key;
@@ -223,7 +227,7 @@
   };
   window.cdqCloseArtworkV2963 = function (tone = 'home') {
     if (!tones.has(tone)) tone = 'home';
-    return '<svg data-close-artwork-v2963="" data-close-tone-v2963="' + tone + '" data-action-icon="finish" data-icon-theme="metal-music" data-artwork-version="2965" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><image width="512" height="512" preserveAspectRatio="xMidYMid meet" href="' + source('close') + '"/></svg>';
+    return '<svg data-close-artwork-v2963="" data-close-tone-v2963="' + tone + '" data-action-icon="finish" data-icon-theme="metal-music" data-artwork-version="2965" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><image width="512" height="512" preserveAspectRatio="xMidYMid meet" href="' + (currentTheme() === 'bmw' ? sourceBmw('close') : source('close')) + '"/></svg>';
   };
   window.cdqThemeBlueV2965 = Object.freeze({
     keys: Object.freeze(keys.slice()),
@@ -246,7 +250,7 @@
     }
     const theme = currentTheme();
     let art = title.querySelector(':scope > .cdq-settings-heading-art-v2965');
-    if (theme !== 'metal-music') { art?.remove(); return; }
+    if (theme !== 'metal-music' && theme !== 'bmw') { art?.remove(); return; }
     if (art?.querySelector('image')) return;
     if (!art) {
       art = document.createElement('span');
@@ -297,7 +301,7 @@
   };
   const colors={home:'#49aaff',folder:'#e5b740',newfolder:'#e5b740',calibration:'#50ddce',calcul:'#ffa246',catalogue:'#a9c9e3',invoices:'#f6c251',opportunities:'#63d791',deadline:'#f19370',trash:'#e4696d',portal:'#9e88df',list:'#77c8dd',report:'#5f9fe8',diagnostic:'#6fcbdc',users:'#b498e2','zoom-in':'#72b6da','zoom-out':'#72b6da',gallery:'#6ec9a6',undo:'#78b7dc',redo:'#78b7dc',previous:'#78b7dc',next:'#78b7dc',keyboard:'#9eb2ca',help:'#79badc',pdf:'#e77478',sheet:'#83c991',doc:'#79a9e7',slides:'#e7ac68',file:'#adc0ce',error:'#ee765a',loading:'#70a7d3',share:'#68c7b0'};
   const aliases={dossier:'folder',drive:'folder',root:'home',catalog:'catalogue',opportunityBoard:'opportunities',favorites:'favorite',fav:'favorite',photos:'photo',camera:'photo',close:'finish',trashfile:'delete'};
-  const families={'current':'Icônes actuelles','minimal':'Minimaliste','dark-pro':'Dark Pro','metal-music':'Métal CDQ','isometric':'3D isométrique'};
+  const families={'current':'Icônes actuelles','minimal':'Minimaliste','dark-pro':'Dark Pro','metal-music':'Métal CDQ','isometric':'3D isométrique','bmw':'BMW'};
   function historyMetal(key){
     if(key!=='undo'&&key!=='redo')return '';
     const transform=key==='redo'?'translate(64 0) scale(-1 1)':'';
@@ -319,7 +323,7 @@
   // The original palette ids are part of the application protocol. The richer
   // presets are local to a technician and keep that lower-level palette intact.
   const skinNames = {
-    cdq:'CDQ', degrade:'Dégradé CDQ', light:'Clair', cobalt:'Cobalt poli', neon:'Minuit néon',
+    cdq:'Métal CDQ', degrade:'Dégradé CDQ', light:'Clair', cobalt:'Cobalt poli', neon:'Minuit néon',
     graphite:'Graphite', sapphire:'Saphir', edition:'CDQ Édition noire', bmw:'BMW'
   };
   const skins = {
@@ -360,7 +364,7 @@
     return copy(state.byTheme[key]||preset(key));
   }
   function skinOf(look){
-    return skins[look.skin]||skins[({metal:'cdq',light:'light',steel:'graphite',electric:'cobalt',violet:'neon'})[look.palette]||'cdq'];
+    return skins[look.skin]||skins[({metal:'cdq',light:'light',steel:'graphite',electric:'cobalt',violet:'neon'})[look.palette]||'light'];
   }
   const opacityOf=(look,key)=>look.opacity?.[key]??look.opacity?.fill??100;
   function baseFill(s,key){
@@ -498,7 +502,7 @@
       const s=skins[key]||skinOf(old);
       for(const color of s.chips){const chip=el('i');chip.style.setProperty('--chip',color);dots.append(chip);}
       if(key==='bmw')dots.replaceChildren(el('img',{alt:'',src:'./assets/themes/cdq-bmw.webp'}));
-      b.append(dots,el('span',{text:name+(key==='cdq'?' · par défaut':'')}),el('b',{'aria-hidden':'true',text:isActive?'✓':''}));
+      b.append(dots,el('span',{text:name+(key==='light'?' · par défaut':'')}),el('b',{'aria-hidden':'true',text:isActive?'✓':''}));
       list.append(b);
       if(key===focused)b.focus({preventScroll:true});
     }
@@ -527,7 +531,7 @@
   const hex = value => /^#[0-9a-f]{6}$/i.test(value||'')?value.toLowerCase():null;
   const copy = value=>JSON.parse(JSON.stringify(value));
   const read = (key,fallback='')=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
-  const defaults = ()=>preset('cdq');
+  const defaults = ()=>({...preset('light'),icons:'current'});
   function initialLook(user){
     const live=layers();
     if(!reader&&user===identity()&&window.cdqBackgroundV2793?.get)
@@ -812,7 +816,7 @@
     card.append(main,status);
     const save=btn('Enregistrer',()=>commit(false),{'data-save-appearance':'',class:'personal-primary'});
     dialog.append(el('header',{},el('h2',{id:'cdqPersonalTitle',text:'Personnaliser le thème'}),btn('Fermer',()=>dialog.close(),{'aria-label':'Fermer la personnalisation'})),card,
-      el('footer',{},btn('Réinitialiser',()=>{draft=defaults();slot=null;loadPreset('Apparence CDQ par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
+      el('footer',{},btn('Réinitialiser',()=>{draft=defaults();slot=null;loadPreset('Apparence Clair par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
     editing={dialog,user};
     function baseline(){
       const now=retrieve(user);if(now.revision!==baseRevision)throw Error('Vos préférences ont changé dans une autre fenêtre. Fermez puis rouvrez la personnalisation.');
@@ -1030,7 +1034,7 @@
       const storeButton=btn('Enregistrer dans cet emplacement',()=>commit(true),{'data-store-profile':''});storeButton.disabled=slot===null;
       const use=btn('Utiliser ce profil',()=>{if(slot===null||!store.slots[slot])return;draft=copy(store.slots[slot].look);commit(false);},{'data-use-profile':''});use.disabled=slot===null||!store.slots[slot];
       profiles.append(label,el('div',{class:'personal-profile-actions'},storeButton,use),
-        btn('Aperçu de l’apparence CDQ par défaut',()=>{slot=null;draft=defaults();name.value='';loadPreset('Apparence CDQ par défaut en aperçu.');}));
+        btn('Aperçu de l’apparence Clair par défaut',()=>{slot=null;draft=defaults();name.value='';loadPreset('Apparence Clair par défaut en aperçu.');}));
     }
     function render(){
       for(const [key,b]of Object.entries(tabs))b.setAttribute('aria-pressed',String(section===key));

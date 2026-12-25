@@ -147,10 +147,11 @@
   const titleObserver = new MutationObserver(title);
   // La page d’équipe conserve sa propre cloche dans son en-tête.
   // Une seule commande est déplacée entre les en-têtes du sélecteur.
-  let bell, bellFrame = 0, count = 0;
+  let bell, bellFrame = 0, count = 0, bellLastRun = 0, bellTrail = 0;
   const headers = '.cdq-settings-head-v2967,.deadline-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.cdq-workspace-head,.cdq-home-head-v3044,#cdqPcHomeHeading';
   function positionBell() {
     bellFrame = 0;
+    bellLastRun = Date.now();
     if (!row || !bell) return;
     const root = document.documentElement;
     if (root.matches('[data-terrain-view],.cdq-workspace-reader-open') ||
@@ -182,10 +183,38 @@
       target.querySelector('[data-cdq-heading-layout-v2675]') || target;
     if (bell.parentNode !== host) host.append(bell);
   }
+  // Lot G-1 (30.45) — le placement de la cloche n'a pas à suivre chaque
+  // mutation : sous une rafale (repeints de la liste, mesures du lecteur),
+  // le balayage complet des en-têtes à chaque image sature le fil
+  // principal. Au plus un balayage par 150 ms; la dernière mutation
+  // obtient toujours son passage de rattrapage.
   function queueBell() {
-    if (bell && !bellFrame) bellFrame = requestAnimationFrame(positionBell);
+    if (!bell || bellFrame) return;
+    const wait = 150 - (Date.now() - bellLastRun);
+    if (wait <= 0) { bellFrame = requestAnimationFrame(positionBell); return; }
+    if (!bellTrail) bellTrail = setTimeout(() => {
+      bellTrail = 0;
+      if (bell && !bellFrame) bellFrame = requestAnimationFrame(positionBell);
+    }, wait);
   }
-  const headerChanges = new MutationObserver(queueBell);
+  // Lot G-1b (30.45) — le resultat de positionBell ne depend que de
+  // l'ensemble des en-tetes presents, de la banniere et des classes
+  // d'etat (racine et corps). Les mutations d'attributs observees
+  // gardent leur declenchement direct; pour le childList du corps,
+  // seuls les noeuds qui portent un en-tete, la banniere ou la cloche
+  // elle-meme peuvent changer le resultat : le reste du brassage du
+  // corps (repeints, minuteurs, bulles) ne rearme plus le balayage.
+  function queueBellOnChange(records) {
+    for (const record of records) {
+      if (record.type === 'attributes') { queueBell(); return; }
+      for (const node of [...record.addedNodes, ...record.removedNodes]) {
+        if (node.nodeType === 1 && (node === bell || node.id === 'appHeader' ||
+            node.matches(headers) || !!node.querySelector(headers) ||
+            !!node.querySelector('#appHeader'))) { queueBell(); return; }
+      }
+    }
+  }
+  const headerChanges = new MutationObserver(queueBellOnChange);
   function noticeCount(n) {
     if (!bell || !Number.isSafeInteger(n) || n < 0) return;
     if (n !== count) {
@@ -221,7 +250,10 @@
   function detach() {
     headerChanges.disconnect();
     cancelAnimationFrame(bellFrame);
+    clearTimeout(bellTrail);
     bellFrame = count = 0;
+    bellTrail = 0;
+    bellLastRun = 0;
     bell?.remove();
     bell = null;
     cancelAnimationFrame(scrollTask);
