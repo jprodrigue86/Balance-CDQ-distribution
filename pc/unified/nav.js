@@ -6,7 +6,7 @@
   // Route, compact caption, native drawing, full desktop/accessibility label.
   const primary = [
     ['day', 'Ma journée', 'home'],
-    ['plan', 'Horaire', 'deadline'],
+    ['plan', 'Horaire', 'history'],
     ['orders', 'Bons', 'select-all', 'Bons de travail']
   ];
   const shared = [

@@ -213,9 +213,9 @@
     }
     window.addEventListener('pagehide',()=>{suspended=true;reset();changed()});
     window.addEventListener('storage',event=>{
-      if(event.key && !['cdqLastUnlockEmailV2511','cdq_auth_device_token_v2'].includes(event.key))return;
-      // La fenêtre Horaire peut inscrire l’adresse du compte déjà ouvert
-      // pour la première fois. Un remplacement, même nominal, reste bloquant.
+      if(event.key && !['cdqLastUnlockEmailV2511','cdq_auth_device_token_v2','cdq_auth_device_token_v3'].includes(event.key))return;
+      if(event.storageArea===window.localStorage && window.cdqCoffreV3045?.changementInterne(event))return;
+      // Autoriser la première inscription par Horaire du même compte ouvert.
       const seen=state();
       if(event.key==='cdqLastUnlockEmailV2511' && event.oldValue===null &&
          event.storageArea===window.localStorage && last && seen?.token===last.token &&
@@ -348,7 +348,7 @@ const fmtDate = s=>s && !isNaN(Date.parse(s))?new Intl.DateTimeFormat('fr-CA',{w
 const currency = new Intl.NumberFormat('fr-CA',{style:'currency',currency:'CAD',minimumFractionDigits:2,maximumFractionDigits:3})
 const money = n=>currency.format(n)
 const icons='add annuler-lecteur back calcul calibration cancel catalogue close copy deadline delete diagnostic download duplicate essence etiquette favorite folder history home import inventory invoices list move newfolder note offline opportunities pdf photo portal price protect refaire-lecteur refresh rename report save scanner search select-all send settings share trash unlock users zoom-in zoom-out'.split(' ')
-const variants={bon:'select-all',time:'history',etal:'calibration',drive:'folder',more:'settings',office:'portal',gantt:'deadline',team:'users',sign:'rename',tools:'diagnostic',chat:'note',rights:'protect',gps:'move',bell:'etiquette',plane:'send',ai:'diagnostic',calendar:'deadline',clock:'history',edit:'rename',car:'essence',check:'select-all',plus:'add',book:'catalogue',print:'pdf'}
+const variants={bon:'select-all',time:'history',etal:'calibration',drive:'folder',more:'settings',office:'portal',gantt:'history',team:'users',sign:'rename',tools:'diagnostic',chat:'note',rights:'protect',gps:'move',bell:'etiquette',plane:'send',ai:'diagnostic',calendar:'deadline',clock:'history',edit:'rename',car:'essence',check:'select-all',plus:'add',book:'catalogue',print:'pdf'}
 function icon(key,size=28) {
  if(!key) return ''
  let file=variants[key]||key

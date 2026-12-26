@@ -2,31 +2,25 @@
 (() => {
   'use strict';
   const read=key=>{try{return localStorage.getItem(key)||'';}catch(_){return '';}};
-  let token=read('cdq_auth_device_token_v2');
+  const coffre=window.cdqCoffreV3045;
+  let token='';
   const email=read('cdqLastUnlockEmailV2511').trim().toLowerCase();
   if(window.top!==window||!email||navigator.onLine===false)return;
   let session=null,taken=false,access=null,accessSession=null,accessStarted=0;
-  const current=()=>!!token&&(read('cdq_auth_device_token_v2')===token||window.cdqCoffreV3045?.valeur?.()===token)&&read('cdqLastUnlockEmailV2511').trim().toLowerCase()===email;
-  // Lot 18 (30.45) : le jeton enveloppé (coffre) est adopté dès qu'il est déchiffré.
-  if(!token)window.addEventListener('cdq:coffre-pret-v3045',()=>{const v=window.cdqCoffreV3045?.valeur?.();if(v&&!token){token=v;prepare();}});
+  const current=()=>!!token&&coffre?.valeur()===token&&read('cdqLastUnlockEmailV2511').trim().toLowerCase()===email;
+  // Même autorité dans les deux cadres, y compris si le coffre est déjà prêt.
+  coffre?.ready.then(()=>{token=coffre.valeur()||'';prepare();});
   function prepare(){
     if(session||!current()||!window.cdqEmbeddedRpcV2529)return;
-    let saved=null,restored=false;
-    try{
-      restored=window.BalanceCDQNative?.isTaskRestoredV2686?.()===true;
-      saved=JSON.parse(read('cdqResumeSessionV2524')||'null');
+    // La session RPC est éphémère. Retirer les anciens jetons de reprise.
+    try {
+      const saved=JSON.parse(read('cdqResumeSessionV2524')||'null');
+      if(saved&&'token' in saved){
+        delete saved.token;
+        localStorage.setItem('cdqResumeSessionV2524',JSON.stringify(saved));
+      }
     }catch(_){}
-    // Lot 18 (30.45) — A-1 : le jeton de session ne se réutilise plus depuis le stockage.
-    if(saved&&'token' in saved){delete saved.token;try{localStorage.setItem('cdqResumeSessionV2524',JSON.stringify(saved));}catch(_){}}
-    const sameTask=restored&&window.cdqAppSessionV2661?.id&&
-      saved?.sessionId===window.cdqAppSessionV2661.id&&
-      String(saved.email||'').trim().toLowerCase()===email&&saved.token&&
-      Number(saved.until)>Date.now()&&Number(saved.serverExpiresAtV2686)>Date.now();
-    const fresh=()=>window.cdqEmbeddedRpcV2529.prepareSession(token);
-    session=sameTask?new Promise((resolve,reject)=>{
-      window.cdqEmbeddedRpcV2529.run.withSuccessHandler(resolve).withFailureHandler(reject)
-        .reprendreSessionCourteCDQV2524(saved.token,token);
-    }).then(state=>state?.autorise===true?state:fresh(),()=>fresh()):fresh();
+    session=window.cdqEmbeddedRpcV2529.prepareSession(token);
     session.then(state=>{
       if(!current()||state?.autorise!==true||String(state.email||'').trim().toLowerCase()!==email||!state.jetonSession)return;
       accessSession=state.jetonSession;

@@ -218,7 +218,7 @@
           const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3045||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3047||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         if(reuse && !reg.installing && !reg.waiting && reg.active) {

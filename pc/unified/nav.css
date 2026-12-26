@@ -331,6 +331,13 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
     top:auto!important;bottom:calc((var(--cdq-page-strip,48px) - 44px) / 2)!important;
     transform:none!important
   }
+  /* Lot visuel post-30.45 : dans un en-tête à grille (icône | titre | cloche),
+     la cloche redevient la case de droite de la grille, en miroir de l'icône
+     de gauche, au lieu du recul absolu pensé pour la bannière (#appHeader). */
+  html body [data-cdq-heading-layout-v2675] > #cdqNoticeBell {
+    grid-column:3!important;grid-row:1!important;position:relative!important;
+    inset:auto!important;transform:none!important;justify-self:end!important;
+  }
   html[data-terrain-view] body #cdqNoticeBell,
   html.cdq-workspace-reader-open body #cdqNoticeBell,
   html body.selection-active #cdqNoticeBell {display:none!important}

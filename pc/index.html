@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.45" data-cdq-pc-release="957618faf3bb59f3b48a6ee81dbb5bffb875b41f52e3c6bac13ac00f05b6f762">
+<html data-cdq-pc-boot-gate-v2717="1" lang="fr" data-cdq-pc-version="30.47" data-cdq-pc-release="878151744c11da5e64a86e3068be50515a7d4013f5620d40572b46ef363597b9">
 <head>
 <meta charset="utf-8">
 <script id="cdq-storage-gate">
@@ -227,7 +227,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
  const expected=()=>{try{return String(native?.durableOwnerV2751?.()||'').trim().toLowerCase();}catch{return '';}};
  const blocked=()=>{if(isHeadless())try{native?.recoveryBlockedV2751?.();}catch{}return false;};
  const account=()=>String(read('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
- function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&!!read('cdq_auth_device_token_v2');}
+ function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&window.cdqCoffreV3045?.present()===true;}
  function accepts(state){return !isHeadless()||storedOwner()&&state?.autorise===true&&String(state.email||'').trim().toLowerCase()===expected()&&['admin','technicien'].includes(String(state.role||'').trim().toLowerCase())&&!!String(state.jetonSession||'').trim();}
  function arm(owner){
   if(native?.armDurableV2751&&native.armDurableV2751(String(owner||''))!==true)throw Error('La reprise durable de cette sauvegarde n’a pas pu être préparée. Réessayez.');
@@ -716,8 +716,7 @@ referrerpolicy="strict-origin-when-cross-origin">
 
 
 <script>
-const CDQ_PWA_BUILD = '30.45-pc-production';
-const CDQ_STABLE_DEVICE_TOKEN_KEY = 'cdq_auth_device_token_v2';
+const CDQ_PWA_BUILD = '30.47-pc-production';
 let slowLoadingTimer = null;
 const CDQ_ACTIVATION_SESSION_KEY = 'cdq_activation_pending_v41';
 let swRegistration = null;
@@ -860,8 +859,9 @@ const link=document.createElement('link');link.rel='modulepreload';link.href='./
 }
 },
 unlock:async email=>{
+  await window.cdqCoffreV3045?.ready;
   const saved=String(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
-  if(!saved||saved!==String(email||'').trim().toLowerCase()||!localStorage.getItem('cdq_auth_device_token_v2'))throw Error('Connectez d’abord votre compte CDQ avec Internet.');
+  if(!saved||saved!==String(email||'').trim().toLowerCase()||!window.cdqCoffreV3045?.valeur())throw Error('Connectez d’abord votre compte CDQ avec Internet.');
 }
 })).catch(()=>({handle(){},lock(){}}));
 let loadingTimer = null;
@@ -898,17 +898,12 @@ function lireActivationEnAttente() {
   }catch(e){return null;}
 }
 function memoireConnexion(data,send) {
-  if(data.type==='CDQ_AUTH_TOKEN_REQUEST'){
-    let token='';try{token=localStorage.getItem(CDQ_STABLE_DEVICE_TOKEN_KEY)||'';}catch(e){}
-    send({type:'CDQ_AUTH_TOKEN_VALUE',token,pendingActivation:lireActivationEnAttente()});return true;
+  // Le pont conserve uniquement la reprise temporaire de l'activation.
+  if(data.type==='CDQ_ACTIVATION_REQUEST'){
+    send({type:'CDQ_ACTIVATION_VALUE',pendingActivation:lireActivationEnAttente()});return true;
   }
-  if(data.type==='CDQ_AUTH_TOKEN_STORE'){
-    const token=String(data.token||'');if(token.length>512)return true;
-    try{
-      if(token)localStorage.setItem(CDQ_STABLE_DEVICE_TOKEN_KEY,token);
-      else{localStorage.removeItem(CDQ_STABLE_DEVICE_TOKEN_KEY);cdqOffline.then(controller=>controller.lock());}
-    }catch(e){}
-    return true;
+  if(data.type==='CDQ_DEVICE_FORGOTTEN'){
+    cdqOffline.then(controller=>controller.lock());return true;
   }
   if(data.type==='CDQ_ACTIVATION_STORE'){
     const p=data.pending;
@@ -1582,7 +1577,7 @@ else {
 import {displayImage} from './personal-images.mjs';
 try{const owner=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();if(owner){
  const cancel=()=>void displayImage('','startup');
- window.addEventListener('storage',e=>{if(!e.key||e.key==='cdqLastUnlockEmailV2511'||e.key==='cdq_auth_device_token_v2')cancel();});
+ window.addEventListener('storage',e=>{if(!e.key||e.key==='cdqLastUnlockEmailV2511'||e.key==='cdq_auth_device_token_v2'||e.key==='cdq_auth_device_token_v3')cancel();});
  window.addEventListener('pagehide',cancel,{once:true});
  window.addEventListener('cdq:startup-end',cancel,{once:true});
  void displayImage(owner,'startup');

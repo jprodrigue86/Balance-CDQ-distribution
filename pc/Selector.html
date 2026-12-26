@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.45" data-cdq-pc-release="957618faf3bb59f3b48a6ee81dbb5bffb875b41f52e3c6bac13ac00f05b6f762">
+<html data-cdq-pc-version="30.47" data-cdq-pc-release="878151744c11da5e64a86e3068be50515a7d4013f5620d40572b46ef363597b9">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -218,7 +218,7 @@ window.cdqDurableResumeV2751=(function createDurableResumeV2751({native=null,rea
  const expected=()=>{try{return String(native?.durableOwnerV2751?.()||'').trim().toLowerCase();}catch{return '';}};
  const blocked=()=>{if(isHeadless())try{native?.recoveryBlockedV2751?.();}catch{}return false;};
  const account=()=>String(read('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
- function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&(!!read('cdq_auth_device_token_v2')||!!read('cdq_auth_device_token_v3'));}
+ function storedOwner(){return !isHeadless()||!!expected()&&account()===expected()&&window.cdqCoffreV3045?.present()===true;}
  function accepts(state){return !isHeadless()||storedOwner()&&state?.autorise===true&&String(state.email||'').trim().toLowerCase()===expected()&&['admin','technicien'].includes(String(state.role||'').trim().toLowerCase())&&!!String(state.jetonSession||'').trim();}
  function arm(owner){
   if(native?.armDurableV2751&&native.armDurableV2751(String(owner||''))!==true)throw Error('La reprise durable de cette sauvegarde n’a pas pu être préparée. Réessayez.');
@@ -1226,7 +1226,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.45-pc-production">
+<meta name="cdq-package-build" content="30.47-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1281,7 +1281,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.45-pc-production'
+    build:'30.47-pc-production'
   });
 }
 
@@ -1294,7 +1294,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.45-pc-production'
+        build:'30.47-pc-production'
       });
     }
   } catch(e) {}
@@ -8962,32 +8962,23 @@ if(document.readyState==="loading"){
 
 
 
-const CDQ_AUTH_DEVICE_TOKEN_KEY = "cdq_auth_device_token_v2";
 let cdqActivationToken = "";
 let cdqActivationEmail = "";
 let cdqEtatDeverrouillage = null;
 
 
-let cdqJetonMemoireV41 = null;
 const CDQ_ACTIVATION_SESSION_KEY_V41 = 'cdq_activation_pending_v41';
 function cdqObtenirJetonAppareil(){
-  if(cdqJetonMemoireV41!==null)return cdqJetonMemoireV41;
-  const emballe=window.cdqCoffreV3045?.valeur?.();
-  if(emballe){cdqJetonMemoireV41=emballe;return emballe;}
-  try{return localStorage.getItem(CDQ_AUTH_DEVICE_TOKEN_KEY)||'';}catch(e){return '';}
-}
-function cdqPersisterJetonV3045(jeton){
-  // Lot 18 (30.45) : persistance uniquement enveloppée (coffre). Aucun écrit en clair.
-  if(window.cdqCoffreV3045){window.cdqCoffreV3045.sauver(String(jeton||'')).catch(()=>{});}
+  return window.cdqCoffreV3045?.valeur()||'';
 }
 function cdqSauverJetonAppareil(jeton){
-  cdqJetonMemoireV41=String(jeton||'');
-  if(!jeton)cdqSession24.clear();
-  cdqPersisterJetonV3045(cdqJetonMemoireV41);
-  cdqTokenBridgePost({type:'CDQ_AUTH_TOKEN_STORE',token:cdqJetonMemoireV41});
+  const coffre=window.cdqCoffreV3045;
+  if(jeton)return coffre?.sauver(String(jeton));
+  cdqSession24.clear();
+  const ok=coffre?.effacer();
+  cdqTokenBridgePost({type:'CDQ_DEVICE_FORGOTTEN'});
+  return ok;
 }
-
-
 
 let cdqSessionRpcV58 = "";
 
@@ -9062,50 +9053,24 @@ function cdqReprendreOuVerifierV41(pending){
   }).withFailureHandler(function(){cdqGarderActivationV41(null);verifierAccesApplication();})
     .reprendreActivationCDQ(String(p.token));
 }
-function cdqImporterJetonStablePuisVerifier(){
-  if(!cdqPwaAvailable() && !(typeof cdqLoginDirect!=='undefined'&&cdqLoginDirect&&typeof cdqLoginPeer!=='undefined'&&cdqLoginPeer)){cdqReprendreOuVerifierV41(null);return;}
+async function cdqImporterJetonStablePuisVerifier(){
+  await window.cdqCoffreV3045?.ready;
+  if(!cdqPwaAvailable()){cdqReprendreOuVerifierV41(null);return;}
   let termine=false;
-  let timer;
-  function continuer(jeton,pending,recu){
+  function continuer(pending){
     if(termine)return;
-    termine=true;clearTimeout(timer);
+    termine=true;
+    clearTimeout(timer);
     window.removeEventListener('message',recevoir);
-    if(recu){
-      if(!jeton){
-        // Lot 18 (30.45) : l'hôte répond encore avec la clé v2 en clair, que
-        // le coffre efface à l'enveloppement (v3). Une réponse vide du pont
-        // ne prouve donc pas l'absence de jeton : consulter le coffre (en
-        // attendant son hydratation au besoin) avant de conclure, et ne
-        // jamais persister un jeton vide par-dessus celui du coffre.
-        const coffre=window.cdqCoffreV3045;
-        let enveloppe=false;
-        try{enveloppe=!!localStorage.getItem('cdq_auth_device_token_v3');}catch(e){}
-        if(coffre&&(enveloppe||coffre.valeur())){
-          Promise.resolve(coffre.ready).then(function(){
-            const v=coffre.valeur()||'';
-            if(v){cdqJetonMemoireV41=v;cdqPersisterJetonV3045(v);}
-            cdqReprendreOuVerifierV41(pending);
-          });
-          return;
-        }
-      }
-      if(jeton || cdqPwaAvailable()){
-        cdqJetonMemoireV41=String(jeton||'');
-  if(!jeton)cdqSession24.clear();
-        cdqPersisterJetonV3045(cdqJetonMemoireV41);
-      }
-    }
     cdqReprendreOuVerifierV41(pending);
   }
   function recevoir(e){
-    if(!cdqTokenBridgeFrom(e))return;
-    const d=e.data||{};
-    if(d.type!=='CDQ_AUTH_TOKEN_VALUE')return;
-    continuer(String(d.token||''),d.pendingActivation||null,true);
+    if(!cdqTokenBridgeFrom(e)||e.data?.type!=='CDQ_ACTIVATION_VALUE')return;
+    continuer(e.data.pendingActivation||null);
   }
   window.addEventListener('message',recevoir);
-  timer=setTimeout(function(){continuer('',null,false);},350);
-  if(!cdqTokenBridgePost({type:'CDQ_AUTH_TOKEN_REQUEST'}))continuer('',null,false);
+  const timer=setTimeout(()=>continuer(null),350);
+  if(!cdqTokenBridgePost({type:'CDQ_ACTIVATION_REQUEST'}))continuer(null);
 }
 function cdqMasquerPanneauxAcces(){
   ["accessLogin","accessPinSetup","accessUnlock"].forEach(function(id){
@@ -9136,15 +9101,28 @@ function cdqAfterFirstFrameV2686(task){
     if(cdqAccessState==='ready'&&email===String(utilisateurCourantEmail||''))task();
   },400)).catch(()=>{});
 }
-function appliquerAccesAutorise(etat){
+async function appliquerAccesAutorise(etat){
   if(!window.cdqDurableResumeV2751.accepts(etat)){window.cdqDurableResumeV2751.blocked();return false;}
   if(etat?.autorise!==true||!String(etat.email||'').trim()||!String(etat.jetonSession||'').trim())return false;
-  try{if(etat&&etat.email&&cdqObtenirJetonAppareil())localStorage.setItem('cdqLastUnlockEmailV2511',String(etat.email));}catch(_){}
 
-  if(etat&&etat.jetonSession)cdqSauverSessionRpcV58(etat.jetonSession);
+  const appareil=etat.jetonAppareil||cdqObtenirJetonAppareil();
+  if(etat.jetonAppareil){
+    const tentative=cdqDirectAttemptV2645;
+    cdqSetAccessState('pending');cdqMasquerPanneauxAcces();
+    await cdqSauverJetonAppareil(appareil);
+    if(tentative!==cdqDirectAttemptV2645)return false;
+    if(cdqObtenirJetonAppareil()!==appareil){
+      cdqDirectFailureV2645(Error('Le coffre de connexion est indisponible. Rouvrez CDQ.'));
+      return false;
+    }
+  }
+  const coffre=window.cdqCoffreV3045;
+  if(appareil&&coffre?.present()&&!coffre.modeDegrade()){
+    try{localStorage.setItem('cdqLastUnlockEmailV2511',String(etat.email).trim().toLowerCase());}catch(_){}
+  }
+  cdqSauverSessionRpcV58(etat.jetonSession);
   window.cdqSessionExpiryV2686=Number(etat.sessionExpiresAtV2686)||0;
   cdqGarderActivationV41(null);
-  if(etat&&etat.jetonAppareil)cdqSauverJetonAppareil(etat.jetonAppareil);
   const overlay=document.getElementById("accessOverlay");
   const status=document.getElementById("accessStatus");
   const error=document.getElementById("accessError");
@@ -9162,6 +9140,9 @@ function appliquerAccesAutorise(etat){
   utilisateurCourantRole='lecture'; // Attendre aussi l’autorisation des dossiers.
   appliquerDroitsRoleInterface();
   cdqSetAccessState("ready");
+  if(coffre?.modeDegrade()){
+    window.afficherMessage?.('Connexion ouverte. La reconnexion automatique reste à vérifier. Gardez CDQ ouvert et prévenez le bureau.',false);
+  }
   if(window.cdqDriveAccessGateV2620)window.cdqDriveAccessGateV2620.afterLogin(etat.compagniesInitiales,etat);
   else chargerClients(false,etat.compagniesInitiales);
   setTimeout(function(){if(cdqAccessState==="ready")nettoyerAncienCache();},3000);
@@ -9273,7 +9254,27 @@ async function verifierAccesApplication(){
       if(token&&expected&&String(state.email).trim().toLowerCase()!==expected)throw Error('Le compte CDQ ne correspond pas à cet appareil.');
       appliquerAccesAutorise(state);return;
     }
-    if(state?.oublierJeton)cdqSauverJetonAppareil('');
+    if(state?.compteDesactive || state?.oublierJeton){
+      // Sortir aussi de la reprise provisoire sans toucher aux travaux locaux.
+      cdqSauverSessionRpcV58('');
+      cdqGarderActivationV41(null);
+      window.cdqSessionExpiryV2686=0;
+      utilisateurCourantEmail='';utilisateurCourantRole='lecture';
+      if(state.oublierJeton)cdqSauverJetonAppareil('');
+      else cdqSession24.clear();
+      if(window.cdqDurableResumeV2751?.headless){window.cdqDurableResumeV2751.blocked();return;}
+      const overlay=document.getElementById('accessOverlay');
+      if(overlay)overlay.style.display='flex';
+      cdqMasquerPanneauxAcces();
+      if(state.compteDesactive){
+        const status=document.getElementById('accessStatus');
+        if(status)status.textContent=state.message;
+        if(retry)retry.style.display='block';
+        cdqSetAccessState('input');
+        return;
+      }
+      const pin=document.getElementById('accessPinInput');if(pin)pin.value='';
+    }
     if(state?.activationValidee&&state?.jetonActivation){cdqFinaliserActivationV2645(state);return;}
 
     afficherConnexionCodePersonnel(state?.message||'Connectez votre compte CDQ autorisé.',state?.emailSuggere||'');
@@ -13569,7 +13570,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.45-pc-production";
+  const CDQ_BUILD = "30.47-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -17173,7 +17174,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.45-pc-production";
+const CDQ_V19_BUILD = "30.47-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -22369,7 +22370,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.45-pc-production";
+const CDQ_V20_BUILD = "30.47-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -23222,7 +23223,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.45-pc-production";
+const CDQ_V21_BUILD = "30.47-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -26778,7 +26779,11 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
     const action = 16 * unit * iconScale;
     Object.entries({text,date:13.5*unit*textScale,fileIcon:24*unit*iconScale,rowMin:54*unit,rowY:5*unit,rowLeft:10*unit,rowRight:8*unit,rowGap:6*unit}).forEach(([key,value])=>root.style.setProperty('--cdq-row-'+key+'-v2631',px(value)));
     // Let the grid account for its padding AND wrapping labels before measuring it.
-    const navMinimum = 'calc(' + px(bottom + Math.max(10,label*1.15) + 9*unit) + ' + var(--cdq-safe-bottom))';
+    // Lot visuel post-30.45 (retravail barre du bas, miroir Android) : +6 au
+    // rembourrage du haut écrit par set(nav) ci-dessous et +6 à cette hauteur
+    // minimale — le moteur écrit en inline !important, seul levier effectif
+    // sur la géométrie de la barre (voir le commentaire Android).
+    const navMinimum = 'calc(' + px(bottom + Math.max(10,label*1.15) + 9*unit + 6) + ' + var(--cdq-safe-bottom))';
     root.style.setProperty('--cdq-nav-adaptive-min-v2859', navMinimum);
     root.style.setProperty('--cdq-phone-reference', String(reference));
     Object.entries({bottom, top, quick: top, file:24 * unit * iconScale, action})
@@ -26792,7 +26797,7 @@ html.cdq-mobile-layout #cdqCompanyBackdrop[hidden]{display:none!important}
       const count = nav.querySelectorAll(':scope > .bottom-nav-item').length || 1;
       set(nav, {'position':'fixed','left':'0','right':'0','bottom':'0','width':'100%','max-width':'100%','transform':'none','zoom':'1','margin':'0','display':'grid',
         'height':'auto', 'min-height':navMinimum, 'max-height':'none',
-        'padding':px(2 * unit)+' max(2px,var(--cdq-content-safe-right,env(safe-area-inset-right,0px))) calc('+px(3 * unit)+' + max(10px,var(--cdq-safe-bottom))) max(2px,var(--cdq-content-safe-left,env(safe-area-inset-left,0px)))',
+        'padding':px(2 * unit + 6)+' max(2px,var(--cdq-content-safe-right,env(safe-area-inset-right,0px))) calc('+px(3 * unit)+' + max(10px,var(--cdq-safe-bottom))) max(2px,var(--cdq-content-safe-left,env(safe-area-inset-left,0px)))',
         'gap':'0', 'z-index':'1000', 'grid-template-columns':document.body.classList.contains('selection-active')?'minmax(0,1fr)':'none', 'grid-auto-flow':'column',
         'grid-template-rows':'auto', 'align-items':'stretch', 'border':'0', 'box-shadow':'none', 'border-radius':'0'});
       set(document.body, {'padding-top':'var(--cdq-safe-top)', ...(root.dataset.cdqSafeFrame === '1' ? {'padding-left':'0','padding-right':'0'} : {})});
@@ -27701,7 +27706,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.45-pc-production';
+const BUILD='30.47-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -28180,6 +28185,15 @@ html:is(.android,.ios,.mobile-device) .brand-footer{
 }
 html:is(.android,.ios,.mobile-device) .bottom-nav{
   max-width:100vw!important;
+}
+/* Lot visuel post-30.45 : dégagement réel au-dessus des icônes de la barre
+   du bas, dimensionné pour les artworks les plus hauts (Métal + décor Noël).
+   Hauteur +6 et rembourrage du haut +6 : la boîte de contenu ne change pas,
+   le dégagement du bas (Lot 6) est intact. */
+html:is(.android,.ios,.mobile-device) body .bottom-nav{
+  height:84px!important;
+  min-height:84px!important;
+  padding-top:11px!important;
 }
 </style>
 <script id="cdq-mobile-page-fit-v2604">
@@ -30098,8 +30112,11 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const trouble=t.error||t.blocked||['bloque','a_verifier','sauvegarde_a_verifier','error'].includes(t.status);
     if(saving&&trouble){
       const code=String(t.errorCode||t.errorDetailsV2979?.code||t.blockedCodeV378||t.code||'');
-      const reason=String(t.error||t.description||t.phaseLabel||'Sauvegarde à vérifier');
-      return {text:(/^[A-Z][A-Z0-9_]{2,63}$/.test(code)?code:'CDQ-SAV')+' · '+reason,count:'',percent:null,running:false,failed:true};
+      const rawReason=String(t.error||t.description||t.phaseLabel||'');
+      const knownReason={ENGINE_UNAVAILABLE:'Moteur indisponible pour le moment.'};
+      let reason=knownReason[code]||knownReason[rawReason]||rawReason;
+      if(!reason||reason===code||/^[A-Z][A-Z0-9_]{2,63}$/.test(reason))reason='Sauvegarde à vérifier';
+      return {text:reason,count:'',percent:null,running:false,failed:true};
     }
     if(saving&&['en_cours','en_attente'].includes(t.status)){
       const offline=navigator.onLine===false;
