@@ -46,7 +46,7 @@ function unitsFor(articleId,loc){var index=inventoryIndexV2724();return (loc?ind
 function unitBySerial(articleId,serial){var key=serialKey(serial);return key?inventoryIndexV2724().serialByArticle.get(String(articleId))?.get(key)||null:null}
 function unitByBarcode(code){var c=clean(code).toLowerCase();return c?inventoryIndexV2724().barcode.get(c)||null:null}
 function unitByAnySerial(serial){var key=serialKey(serial);return key?inventoryIndexV2724().serial.get(key)||null:null}
-function clearInventoryLabelContext(){state.labelDataUrl='';state.labelText='';state.labelBarcode='';state.labelInfo=null;state.labelArticleId='';state.labelPendingKind='';state.labelRequest='';state.labelBusy=false;state.labelQuality=null;state.preserveLabelScanner=false}
+function clearInventoryLabelContext(){cancelInventoryLabel();state.labelDataUrl='';state.labelText='';state.labelBarcode='';state.labelInfo=null;state.labelArticleId='';state.labelPendingKind='';state.labelRequest='';state.labelBusy=false;state.labelQuality=null;state.preserveLabelScanner=false}
 function labelCaptureCard(kind,compact){var action=kind==='remove'?'retirer':kind==='add'?'ajouter':'identifier';return '<section class="cdq-im-label-card'+(compact?' compact':'')+'" data-label-card><div class="cdq-im-label-head"><span>▣</span><div><strong>Photo d’étiquette</strong><small>Photographiez l’étiquette pour '+action+' la bonne unité.</small></div></div><input type="file" accept="image/*" capture="environment" data-label-camera hidden><input type="file" accept="image/*" data-label-import hidden><div class="cdq-im-label-actions"><button type="button" data-label-take>📷 Prendre une photo</button><button type="button" data-label-import-btn>▧ Importer</button></div><div data-label-inline></div></section>'}
 function installLabelCapture(host,kind,compact){if(!host||host.querySelector('[data-label-card]'))return;var wrap=document.createElement('div');wrap.innerHTML=labelCaptureCard(kind,compact);var card=wrap.firstElementChild;host.insertBefore(card,host.firstChild);var camera=$('[data-label-camera]',card),gallery=$('[data-label-import]',card);$('[data-label-take]',card).onclick=function(){camera.click()};$('[data-label-import-btn]',card).onclick=function(){gallery.click()};camera.onchange=function(e){var file=e.target.files&&e.target.files[0];e.target.value='';if(file)analyzeInventoryLabelFile(file,kind)};gallery.onchange=function(e){var file=e.target.files&&e.target.files[0];e.target.value='';if(file)analyzeInventoryLabelFile(file,kind)};if(state.labelInfo){var hit=state.labelArticleId?findArticle(state.labelArticleId):null,inline=$('[data-label-inline]',card);if(inline)inline.innerHTML=labelSummaryHtml(state.labelInfo,hit)}}
 function firstLabelCapture(text,patterns){for(var i=0;i<patterns.length;i++){var m=String(text||'').match(patterns[i]);if(m&&m[1])return clean(m[1]).replace(/^[#:\- ]+|[;, ]+$/g,'')}return''}
@@ -147,27 +147,83 @@ function applyInventoryLabelResult(text,barcode,kind){
   if(state.labelPendingKind==='detail'&&article){state.article=article;setView('detail',{article:article});return}
   render();setStatus(article?'Étiquette reconnue : '+articleLabel(article):'Étiquette lue, mais aucun article fiable n’a été trouvé.','ok');
 }
-async function analyzeInventoryLabelFile(file,kind){
-  if(!file||state.labelBusy)return;
-  state.labelBusy=true;state.labelPendingKind=kind||'detail';setStatus('Vérification de la netteté…');
-  try{
-    var quality=await imageQualityFromFile(file);state.labelQuality=quality;
-    if(!quality.ok){state.labelBusy=false;setStatus(quality.reason,'error');return}
-    setStatus('Photo nette — lecture de l’étiquette…');
-    state.labelDataUrl=await compressImage(file,2400,.94);
-    var bridge=nativeInventoryLabelBridge();
-    if(bridge&&typeof bridge.recognizeInventoryLabel==='function'){
-      var id='invlabel-'+Date.now()+'-'+Math.random().toString(36).slice(2);state.labelRequest=id;window.__cdqInvLabelReqV2616=id;bridge.recognizeInventoryLabel(id,state.labelDataUrl);return;
-    }
-    var ocr=await rpc('cdqLireFactureOcrV2599',[state.labelDataUrl]),text=ocr&&ocr.text||'',barcode='';
-    if(bridge&&typeof bridge.recognizeInventoryBarcode==='function'){
-      var bid='invlabelbar-'+Date.now()+'-'+Math.random().toString(36).slice(2);window.__cdqInvLabelBarcodeReqV2616=bid;window.__cdqInvLabelBarcodeTextV2616=text;try{bridge.recognizeInventoryBarcode(bid,state.labelDataUrl);return}catch(_){}
-    }
-    applyInventoryLabelResult(text,barcode,kind);
-  }catch(e){setStatus(e.message||String(e),'error')}
-  finally{if(!state.labelRequest&&!window.__cdqInvLabelBarcodeReqV2616)state.labelBusy=false}
+let labelRun=null;
+function labelFolder(){
+  return JSON.stringify([window.cdqAppSessionV2661?.id,
+    typeof cdqDriveAccessEpochV2745==='undefined'?null:cdqDriveAccessEpochV2745,
+    typeof compagnieSelectionnee==='undefined'?null:compagnieSelectionnee,
+    typeof cdqDossierOuvertId==='undefined'?null:cdqDossierOuvertId]);
 }
-window.cdqNativeInventoryLabelV2616=function(id,ok,text,barcode,message){if(String(id)!==String(window.__cdqInvLabelReqV2616||''))return;window.__cdqInvLabelReqV2616='';state.labelRequest='';state.labelBusy=false;if(!ok)return setStatus(message||'Étiquette non lisible.','error');applyInventoryLabelResult(text,barcode,state.labelPendingKind)}
+function cancelInventoryLabel(run=labelRun){
+  if(!run||run!==labelRun)return;
+  labelRun=null;
+  clearTimeout(run.timer);
+  state.labelBusy=false;state.labelRequest='';
+  window.__cdqInvLabelReqV2616='';window.__cdqInvLabelBarcodeReqV2616='';
+  run.controller.abort();
+}
+function currentInventoryLabel(run){
+  if(!run||labelRun!==run)return false;
+  if(page===run.page&&page?.isConnected&&!page.hidden&&state.view===run.view&&run.folder===labelFolder()&&
+     run.article===state.article&&inventorySnapshotValidV2712(run.owner,run.epoch,run.revision))return true;
+  cancelInventoryLabel(run);
+  if(page===run.page&&!page.hidden&&state.view===run.view)setStatus('Lecture arrêtée. Vérifiez le dossier et reprenez la photo.');
+  return false;
+}
+function finishInventoryLabel(run,text,barcode,error){
+  if(!currentInventoryLabel(run))return;
+  cancelInventoryLabel(run);
+  if(error)return setStatus(error,'error');
+  state.labelDataUrl=run.photo;
+  try{applyInventoryLabelResult(text,barcode,run.kind)}
+  catch(_){setStatus('Vérifiez la fiche de l’article avant de poursuivre.','error')}
+}
+async function analyzeInventoryLabelFile(file,kind,preview=false){
+  if(!file||state.labelBusy||state.scanBusy||!page||page.hidden||!inventoryAllowedV2631())return;
+  const run=labelRun={controller:new AbortController(),owner:inventoryScopeV2631(),folder:labelFolder(),
+    epoch:inventoryEpochV2631,revision:inventoryRevisionV2631,view:state.view,article:state.article,
+    page,kind:kind||'detail',id:'invlabel-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
+  state.labelBusy=true;setStatus('Vérification de la netteté…');
+  run.timer=setTimeout(()=>finishInventoryLabel(run,'','','La lecture a pris trop de temps. Réessayez ou recherchez l’article manuellement.'),60000);
+  try{
+    const quality=await imageQualityFromFile(file);
+    if(!currentInventoryLabel(run))return;
+    state.labelQuality=quality;
+    if(!quality.ok)return finishInventoryLabel(run,'','',quality.reason||'Photo illisible.');
+    setStatus('Photo nette — lecture de l’étiquette…');
+    run.photo=await compressImage(file,2400,.94);
+    if(!currentInventoryLabel(run))return;
+    if(preview){
+      const box=$('#cdqImScanPreview',body);
+      if(!box)return cancelInventoryLabel(run);
+      state.scanDataUrl=run.photo;
+      const image=document.createElement('img');image.src=run.photo;box.replaceChildren(image);
+    }
+    const bridge=nativeInventoryLabelBridge();
+    if(bridge&&typeof bridge.recognizeInventoryLabel==='function'){
+      state.labelRequest=window.__cdqInvLabelReqV2616=run.id;
+      bridge.recognizeInventoryLabel(run.id,run.photo);return;
+    }
+    const {lirePhoto}=await import('./ocr-local.mjs');
+    if(!currentInventoryLabel(run))return;
+    run.local=true;
+    const result=await lirePhoto(run.photo,{signal:run.controller.signal});
+    if(!currentInventoryLabel(run))return;
+    if(result?.ok!==true||typeof result.text!=='string'||!result.text.trim())throw Error('Étiquette illisible.');
+    run.text=result.text;
+    if(bridge&&typeof bridge.recognizeInventoryBarcode==='function'){
+      window.__cdqInvLabelBarcodeReqV2616=run.id;
+      try{bridge.recognizeInventoryBarcode(run.id,run.photo);return}catch(_){}
+    }
+    finishInventoryLabel(run,run.text,'');
+  }catch(e){
+    finishInventoryLabel(run,'','',run.local&&e?.message||'Lecture impossible. Reprenez une photo nette ou recherchez l’article manuellement.');
+  }
+}
+window.cdqNativeInventoryLabelV2616=function(id,ok,text,barcode,message){
+  if(!labelRun||labelRun.id!==String(id)||state.labelRequest!==labelRun.id)return;
+  finishInventoryLabel(labelRun,text,barcode,ok?'':message||'Étiquette non lisible.');
+};
 
 function locations(){
   return inventoryIndexV2724().locations;
@@ -202,7 +258,7 @@ function loadPhoto(a,box){
 }
 
 function hydratePhotos(root,articles){if(!root)return;var map={};(articles||[]).forEach(a=>map[String(a.articleId)]=a);var boxes=Array.from(root.querySelectorAll('[data-photo]'));if(!('IntersectionObserver' in window)){boxes.forEach(box=>loadPhoto(map[box.dataset.photo],box));return}if(photoObserver)try{photoObserver.disconnect()}catch(_){}photoObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;photoObserver.unobserve(entry.target);loadPhoto(map[entry.target.dataset.photo],entry.target)}),{root:body,rootMargin:'180px 0px'});boxes.forEach(box=>photoObserver.observe(box))}
-function setView(name,data){state.view=name;if(data&&data.article)state.article=data.article;if(data&&data.query!=null)state.query=data.query;if(data&&data.kind)state.moveKind=data.kind;if(data&&data.location)state.preferredLocation=data.location;render();if(body)body.scrollTop=0}
+function setView(name,data){cancelBarcodeRequest();cancelInventoryLabel();state.view=name;if(data&&data.article)state.article=data.article;if(data&&data.query!=null)state.query=data.query;if(data&&data.kind)state.moveKind=data.kind;if(data&&data.location)state.preferredLocation=data.location;render();if(body)body.scrollTop=0}
 function back(){if(state.view==='home')return close();if(state.view==='move'&&state.pendingMoveKind){state.moveKind='';return setView('list')}if(['detail','price','history','scanner','create','move'].includes(state.view)){state.pendingMoveKind='';return setView('home')}if(state.view==='list'){state.pendingMoveKind='';return setView('home')}state.pendingMoveKind='';setView('home')}
 function searchHome(value){state.query=clean(value);state.category='Tous';state.locationFilter='';state.lowOnly=false;setView('list')}
 var inventoryOwnerV2631='',inventoryEpochV2631=0,inventoryRevisionV2631=0,inventoryLoadedAtV2631=0,inventoryPendingV2631=null,inventoryWarmTimerV2631=0;
@@ -229,7 +285,7 @@ function restoreInventorySnapshotV2712(){
 }
 function inventoryScopeV2631(){return email()+'|'+String(typeof utilisateurCourantRole==='undefined'?'':utilisateurCourantRole||'')}
 function inventoryAllowedV2631(){return (!window.cdqDriveEntryV2632||window.cdqDriveEntryV2632.canRead())&&!!email()&&(typeof cdqAccessState==='undefined'||cdqAccessState==='ready')}
-function resetInventoryCacheV2631(){if(typeof invalidateInventoryIndexesV2724==='function')invalidateInventoryIndexesV2724();inventoryEpochV2631++;inventoryPendingV2631=null;inventorySnapshotPendingV2712=null;historyPendingV2631=null;inventoryLoadedAtV2631=0;clearTimeout(inventoryWarmTimerV2631);state.inv=null;state.article=null;state.history=[];state.serialServerReady=null;photoCache.clear();photoPendingV2631.clear();inventoryOwnerV2631=inventoryScopeV2631()}
+function resetInventoryCacheV2631(){cancelBarcodeRequest();clearInventoryLabelContext();if(typeof invalidateInventoryIndexesV2724==='function')invalidateInventoryIndexesV2724();inventoryEpochV2631++;inventoryPendingV2631=null;inventorySnapshotPendingV2712=null;historyPendingV2631=null;inventoryLoadedAtV2631=0;clearTimeout(inventoryWarmTimerV2631);state.inv=null;state.article=null;state.history=[];state.serialServerReady=null;photoCache.clear();photoPendingV2631.clear();inventoryOwnerV2631=inventoryScopeV2631()}
 function syncInventoryScopeV2631(){if(inventoryOwnerV2631!==inventoryScopeV2631())resetInventoryCacheV2631()}
 function queueInventoryWarmV2631(){clearTimeout(inventoryWarmTimerV2631);var epoch=inventoryEpochV2631;inventoryWarmTimerV2631=setTimeout(()=>{if(epoch===inventoryEpochV2631&&inventoryAllowedV2631()&&document.visibilityState!=='hidden')restoreInventorySnapshotV2712().catch(()=>{})},1800)}
 function load(force){
@@ -399,8 +455,7 @@ function renderScanner(){
   $('#cdqImScanGalleryBtn',body).onclick=function(){$('#cdqImScanGallery',body).click()};
   $('#cdqImScanGallery',body).onchange=async function(e){
     var file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
-    try{state.scanDataUrl=await compressImage(file,2200,.94);var im=document.createElement('img');im.src=state.scanDataUrl;$('#cdqImScanPreview',body).replaceChildren(im);await analyzeInventoryLabelFile(file,'detail')}
-    catch(er){setStatus(er.message||String(er),'error')}
+    await analyzeInventoryLabelFile(file,'detail',true);
   };
 }
 function renderScanFound(){
@@ -432,34 +487,53 @@ function renderScanFound(){
 function nativeBarcodeBridge(){
   try{return window.BalanceCDQNative||(window.parent&&window.parent.BalanceCDQNative)||null}catch(_){return window.BalanceCDQNative||null}
 }
+let barcodeRun=null;
+function cancelBarcodeRequest(){
+  if(!barcodeRun)return;
+  clearTimeout(barcodeRun.timer);
+  barcodeRun=null;
+  state.scanBusy=false;
+  window.__cdqInvBarcodeReqV2592='';
+}
+function takeBarcodeRequest(id){
+  const run=barcodeRun;
+  if(!run||run.id!==String(id))return false;
+  cancelBarcodeRequest();
+  return page===run.page&&page?.isConnected&&!page.hidden&&state.view===run.view&&
+    run.folder===labelFolder()&&inventorySnapshotValidV2712(run.owner,run.epoch,run.revision);
+}
 function beginBarcodeRequest(label){
   var id='invscan-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  barcodeRun={id,page,view:state.view,folder:labelFolder(),owner:inventoryScopeV2631(),
+    epoch:inventoryEpochV2631,revision:inventoryRevisionV2631};
+  barcodeRun.timer=setTimeout(()=>{
+    if(takeBarcodeRequest(id))setStatus('Le scanner ne répond pas. Relancez la lecture ou recherchez l’article manuellement.','error');
+  },60000);
   window.__cdqInvBarcodeReqV2592=id;state.scanBusy=true;setStatus(label||'Lecture du code…');
   return id;
 }
 function startLiveBarcodeScanner(){
-  if(state.scanBusy)return;
+  if(state.scanBusy||state.labelBusy||!page||page.hidden||!inventoryAllowedV2631())return;
   var bridge=nativeBarcodeBridge();
   if(!bridge||typeof bridge.scanInventoryBarcode!=='function'){
     setStatus('Le scanner en direct nécessite la version Android 26.06. Vous pouvez encore lire une photo.','error');
     return;
   }
   var id=beginBarcodeRequest('Scanner actif — placez le code dans le cadre…');
-  try{bridge.scanInventoryBarcode(id)}catch(e){state.scanBusy=false;window.__cdqInvBarcodeReqV2592='';setStatus(e.message||String(e),'error')}
+  try{bridge.scanInventoryBarcode(id)}catch(e){if(takeBarcodeRequest(id))setStatus(e.message||String(e),'error')}
 }
 function scanBarcodePhoto(){
-  if(state.scanBusy)return;
+  if(state.scanBusy||state.labelBusy||!page||page.hidden||!inventoryAllowedV2631())return;
   var bridge=nativeBarcodeBridge();
   if(!bridge||typeof bridge.recognizeInventoryBarcode!=='function'){setStatus('Lecture de photo indisponible sur cet appareil.','error');return}
   var id=beginBarcodeRequest('Lecture de la photo…');
-  try{bridge.recognizeInventoryBarcode(id,state.scanDataUrl)}catch(e){state.scanBusy=false;window.__cdqInvBarcodeReqV2592='';setStatus(e.message||String(e),'error')}
+  try{bridge.recognizeInventoryBarcode(id,state.scanDataUrl)}catch(e){if(takeBarcodeRequest(id))setStatus(e.message||String(e),'error')}
 }
 window.cdqNativeInventoryBarcodeV2592=function(id,ok,value,message){
-  if(String(id)===String(window.__cdqInvLabelBarcodeReqV2616||'')){
-    window.__cdqInvLabelBarcodeReqV2616='';var txt=String(window.__cdqInvLabelBarcodeTextV2616||'');window.__cdqInvLabelBarcodeTextV2616='';state.labelBusy=false;applyInventoryLabelResult(txt,ok&&value?value:'',state.labelPendingKind);return;
+  if(labelRun&&String(id)===labelRun.id&&window.__cdqInvLabelBarcodeReqV2616===labelRun.id){
+    finishInventoryLabel(labelRun,labelRun.text,ok&&value?value:'');return;
   }
-  if(String(id)!==String(window.__cdqInvBarcodeReqV2592||''))return;
-  window.__cdqInvBarcodeReqV2592='';state.scanBusy=false;
+  if(!takeBarcodeRequest(id))return;
   if(!ok||!value){
     var detail=String(message||'');if(/annul/i.test(detail)){setStatus('Scan annulé.','');return}
     setStatus(detail||'Aucun code lisible détecté.','error');return;
@@ -510,7 +584,7 @@ function open(){syncInventoryScopeV2631();
       body.innerHTML='<section class="cdq-im-card"><h2>Aucune donnée d’inventaire accessible</h2><p>Vous pouvez consulter l’interface. Les articles et les stocks restent masqués sans permission Drive. Aucune modification n’est autorisée.</p></section>';
       setStatus('');position();return;
     }clearInventoryLabelContext();state.serialServerReady=null;if(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready'){if(typeof afficherMessage==='function')afficherMessage('Connectez-vous avant d’ouvrir Inventaire.',false);return}ensurePage();state.view='home';header('Inventaire','Accueil rapide',false);state.query='';state.category='Tous';state.locationFilter='';page.hidden=false;document.documentElement.classList.add('cdq-inventory-modern-open-v2592');position();var displayedV2631=state.inv;if(state.inv)render();else if(body)body.innerHTML='<div class="cdq-im-loader">Chargement de l’inventaire…</div>';restoreInventorySnapshotV2712();load(false).then(()=>{if(page&&!page.hidden&&state.inv!==displayedV2631&&state.view==='home'&&!document.activeElement?.closest('#cdqImBody input'))render()}).catch(()=>{if(page&&!page.hidden&&!state.inv&&state.view==='home')render()})}
-function close(){if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-inventory-modern-open-v2592')}
+function close(){cancelBarcodeRequest();cancelInventoryLabel();if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-inventory-modern-open-v2592')}
 function inventoryButton(){var nav=$('.bottom-nav');if(!nav)return null;return $$(':scope > .bottom-nav-item',nav).find(b=>String($('small',b)?.textContent||'').trim()==='Inventaire')||null}
 function install(){
   async function readInventoryCachedV2723(force=false){

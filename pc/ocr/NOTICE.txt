@@ -1,0 +1,15 @@
+Lecture locale de CDQ One pour PC
+
+Le dossier contient deux composants non modifiés sous licence Apache 2.0.
+La licence figure dans LICENSE.txt.
+
+Tesseract.js Core 7.0.0, naptha et contributeurs, version LSTM
+https://github.com/naptha/tesseract.js-core
+tesseract-core-lstm.js
+tesseract-core-lstm.wasm
+
+Modèle français de Tesseract, tessdata_fast
+https://github.com/tesseract-ocr/tessdata_fast/blob/87416418657359cb625c412a48b6e1d6d41c29bd/fra.traineddata
+fra.traineddata
+Tesseract OCR, Copyright 1988-1995 Hewlett Packard Company
+et 2006-2022 Google Inc. et contributeurs.

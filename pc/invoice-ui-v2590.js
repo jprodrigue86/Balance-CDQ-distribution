@@ -281,15 +281,39 @@ function syncAnalyzeButtonV3042(state){
 }
 function update(){if(!page)return;$('[data-inv-tech]',page).textContent=tech().replace(/\s*[-–—]\s*\d{4}\s*$/,'').trim();Array.from(page.querySelectorAll('[data-cat]')).forEach(function(b){b.classList.toggle('active',b.dataset.cat===category)});var note=$('[data-inv-cat-note]',page);if(note){if(categorySource==='manual'&&category)note.textContent='Choix manuel : '+category+(suggestedCategory&&suggestedCategory!==category?' · suggestion OCR : '+suggestedCategory:'');else if(categorySource==='ocr')note.textContent='Détectée automatiquement : '+category+' — vous pouvez la modifier';else note.textContent='La catégorie sera détectée à partir des achats du reçu.'}}
 function choose(c,source){var next=CATS.indexOf(c)>=0?c:'';if(source==='ocr'){suggestedCategory=next;if(categorySource==='manual'){update();return}categorySource=next?'ocr':''}else if(source==='manual'){categorySource='manual'}category=next;update()}
+let invoiceOcrView=0;
+function invoiceOcrScope(){
+  return JSON.stringify([invoiceOcrView,email(),userRole(),window.cdqAppSessionV2661?.id,
+    typeof cdqDriveAccessEpochV2745==='undefined'?null:cdqDriveAccessEpochV2745,
+    typeof compagnieSelectionnee==='undefined'?null:compagnieSelectionnee,
+    typeof cdqDossierOuvertId==='undefined'?null:cdqDossierOuvertId]);
+}
 function cancelInvoiceOcrV2733(){
+  const run=ocrRunV2733;
+  ocrRunV2733=null;
   const label=page?.querySelector('[data-inv-analyze]')?.lastChild;
   if(label?.nodeType===3)label.textContent='Analyser le reçu';
-  ocrRunV2733?.cropReply?.finish(null);clearTimeout(window.__cdqInvoiceOcrTimerV2590);window.__cdqInvoiceOcrRequestV2590='';ocrRunV2733=null}
-function currentInvoiceOcrV2733(run){return ocrRunV2733===run&&run.sequence===photoSequence&&run.owner===email()+'|'+userRole()&&(typeof cdqAccessState==='undefined'||cdqAccessState==='ready')&&(!window.cdqDriveEntryV2632||window.cdqDriveEntryV2632.canRead())}
+  clearTimeout(window.__cdqInvoiceOcrTimerV2590);window.__cdqInvoiceOcrRequestV2590='';
+  run?.cropReply?.finish(null);
+  run?.controller.abort();
+}
+function stopInvoiceOcr(){
+  cancelInvoiceOcrV2733();setBusy(false);
+  if(!page?.isConnected)return;
+  page.dataset.ocrPhase='cancelled';
+  detected('Lecture arrêtée','Complétez les champs ou relancez la lecture.','idle');status('');
+}
+function currentInvoiceOcrV2733(run){
+  if(ocrRunV2733!==run)return false;
+  if(run.sequence===photoSequence&&run.owner===invoiceOcrScope()&&page===run.page&&page?.isConnected&&!page.hidden&&
+    invoiceAllowedV2631()&&(!window.cdqDriveEntryV2632||window.cdqDriveEntryV2632.canRead()))return true;
+  stopInvoiceOcr();
+  return false;
+}
 function reset(){originalReceiptFile=null;invoiceReviewClearV2874();photoSequence++;cancelInvoiceOcrV2733();page?.querySelector('[data-inv-preview]')?.__cdqPreviewV2783?.destroy();dataUrl='';ocrText='';manualFieldsV2791={};category='';categorySource='';suggestedCategory='';busy=false;requestId=uid();$('#cdqInvoiceAmountV2590',page).value='';$('#cdqInvoiceDateV2590',page).value='';$('#cdqInvoiceMerchantV2590',page).value='';$('[data-inv-preview]',page).innerHTML='<div class="cdq-invoice-empty">'+svg('camera')+'<strong>Aucune photo</strong><span>Appuyez sur Prendre ou Importer pour ajouter le reçu.</span></div>';$('[data-inv-analyze]',page).disabled=true;$('[data-inv-clear]',page).disabled=true;detected("En attente d'une photo",'Montant, date et catégorie seront détectés automatiquement.','idle');status('');update();setBusy(false)}
 function setBusy(v,msg){busy=!!v;if(!page)return;$$('button,input,select',page).forEach(function(el){if(el.matches('[data-inv-close],[data-inv-file],.cdq-invoice-zoom-v2783 button'))return;el.disabled=busy||(el.matches('[data-inv-analyze]')&&!dataUrl)||(el.matches('[data-inv-clear]')&&!dataUrl)});if(msg)status('')}
 function compress(file){return import('./invoice-photo-v2659.mjs').then(function(photo){return photo.prepareInvoicePhoto(file)})}
-async function take(file){if(!file||busy)return;var sequence=++photoSequence,owner=email()+'|'+userRole(),ready=false;cancelInvoiceOcrV2733();setBusy(true,'Préparation de la photo…');try{var prepared=await compress(file);if(sequence!==photoSequence||owner!==email()+'|'+userRole()||(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready')||(window.cdqDriveEntryV2632&&!window.cdqDriveEntryV2632.canRead()))return;invoiceReviewClearV2874();dataUrl=prepared;originalReceiptFile=file.size<=4*1024*1024&&/^image\/jpeg$/i.test(file.type)?file:null;ocrText='';manualFieldsV2791={};category='';categorySource='';suggestedCategory='';$('#cdqInvoiceAmountV2590',page).value='';$('#cdqInvoiceDateV2590',page).value='';$('#cdqInvoiceMerchantV2590',page).value='';update();var box=$('[data-inv-preview]',page),im=document.createElement('img');im.src=dataUrl;im.alt='Aperçu du reçu';box.__cdqPreviewV2783?.destroy();box.replaceChildren(im);import('./invoice-preview-v2783.mjs').then(module=>{if(sequence===photoSequence&&box.contains(im))module.installInvoicePreviewV2783(box,im);}).catch(error=>console.warn('Aperçu interactif indisponible',error));$('[data-inv-analyze]',page).disabled=false;$('[data-inv-clear]',page).disabled=false;requestId=uid();ready=true;detected('Photo prête','Lecture automatique du reçu…','idle');status('')}catch(e){if(sequence===photoSequence&&owner===email()+'|'+userRole())status(e.message||String(e),'error')}finally{if(sequence===photoSequence&&owner===email()+'|'+userRole()){setBusy(false);if(ready&&dataUrl)analyze()}}}
+async function take(file){if(!file||busy)return;var sequence=++photoSequence,owner=invoiceOcrScope(),ready=false;cancelInvoiceOcrV2733();setBusy(true,'Préparation de la photo…');try{var prepared=await compress(file);if(sequence!==photoSequence||page?.hidden||owner!==invoiceOcrScope()||(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready')||(window.cdqDriveEntryV2632&&!window.cdqDriveEntryV2632.canRead()))return;invoiceReviewClearV2874();dataUrl=prepared;originalReceiptFile=file.size<=4*1024*1024&&/^image\/jpeg$/i.test(file.type)?file:null;ocrText='';manualFieldsV2791={};category='';categorySource='';suggestedCategory='';$('#cdqInvoiceAmountV2590',page).value='';$('#cdqInvoiceDateV2590',page).value='';$('#cdqInvoiceMerchantV2590',page).value='';update();var box=$('[data-inv-preview]',page),im=document.createElement('img');im.src=dataUrl;im.alt='Aperçu du reçu';box.__cdqPreviewV2783?.destroy();box.replaceChildren(im);import('./invoice-preview-v2783.mjs').then(module=>{if(sequence===photoSequence&&box.contains(im))module.installInvoicePreviewV2783(box,im);}).catch(error=>console.warn('Aperçu interactif indisponible',error));$('[data-inv-analyze]',page).disabled=false;$('[data-inv-clear]',page).disabled=false;requestId=uid();ready=true;detected('Photo prête','Lecture automatique du reçu…','idle');status('')}catch(e){if(sequence===photoSequence&&!page?.hidden&&owner===invoiceOcrScope())status(e.message||String(e),'error')}finally{if(sequence===photoSequence){setBusy(false);if(ready&&dataUrl&&!page?.hidden&&owner===invoiceOcrScope())analyze()}}}
 function removePhoto(){originalReceiptFile=null;invoiceReviewClearV2874();photoSequence++;cancelInvoiceOcrV2733();page?.querySelector('[data-inv-preview]')?.__cdqPreviewV2783?.destroy();dataUrl='';ocrText='';manualFieldsV2791={};category='';categorySource='';suggestedCategory='';$('#cdqInvoiceAmountV2590',page).value='';$('#cdqInvoiceDateV2590',page).value='';$('#cdqInvoiceMerchantV2590',page).value='';$('[data-inv-preview]',page).innerHTML='<div class="cdq-invoice-empty">'+svg('camera')+'<strong>Aucune photo</strong><span>Appuyez sur Prendre pour photographier le reçu.</span></div>';$('[data-inv-analyze]',page).disabled=true;$('[data-inv-clear]',page).disabled=true;detected("En attente d'une photo",'Montant, date et catégorie seront détectés automatiquement.','idle');status('');update()}
 function textLines(t){return String(t||'').split(/\r?\n/).map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean)}
 function invoiceAmountTokens(line){
@@ -1201,12 +1225,9 @@ function finishInvoiceOcrV2801(run,ok,text,message,layout,reading){
   return true;
 }
 async function analyze(){
-  if(ocrRunV2733){
-    cancelInvoiceOcrV2733();setBusy(false);page.dataset.ocrPhase='cancelled';
-    detected('Lecture arrêtée','Complétez les champs ou relancez la lecture.','idle');status('');return;
-  }
+  if(ocrRunV2733)return stopInvoiceOcr();
   if(!dataUrl||busy)return;
-  cancelInvoiceOcrV2733();var run={id:uid(),sequence:photoSequence,owner:email()+'|'+userRole(),photo:dataUrl};ocrRunV2733=run;
+  cancelInvoiceOcrV2733();var run={id:uid(),sequence:photoSequence,owner:invoiceOcrScope(),photo:dataUrl,page,controller:new AbortController()};ocrRunV2733=run;
   if(!currentInvoiceOcrV2733(run)){cancelInvoiceOcrV2733();detected('Connexion à vérifier','Reconnectez-vous avant de lire le reçu.','error');return;}
   // Show acknowledgement before invoking either transport, and never erase a
   // previous result until a fresh OCR response has actually arrived.
@@ -1214,7 +1235,7 @@ async function analyze(){
   const analyzeButton=$('[data-inv-analyze]',page);
   analyzeButton.hidden=false;
   if(analyzeButton.lastChild?.nodeType===3)analyzeButton.lastChild.textContent='Arrêter la lecture';
-  $$('[data-inv-analyze],#cdqInvoiceAmountV2590,#cdqInvoiceDateV2590,[data-cat]',page)
+  $$('[data-inv-analyze],#cdqInvoiceAmountV2590,#cdqInvoiceDateV2590,#cdqInvoiceMerchantV2590,[data-cat]',page)
     .forEach(el=>{el.disabled=false});
   var bridge;try{bridge=window.BalanceCDQNative||(window.parent&&window.parent.BalanceCDQNative)}catch(_){bridge=window.BalanceCDQNative}
   var native=!!(bridge&&typeof bridge.recognizeReceipt==='function');
@@ -1223,8 +1244,7 @@ async function analyze(){
   window.__cdqInvoiceOcrTimerV2590=setTimeout(function(){finishInvoiceOcrV2801(run,false,'','La lecture n’a pas répondu. Réessayez ou saisissez les champs manuellement.');},native?30000:60000);
   try{
     page.dataset.ocrPhase=native?'preparing-native':'preparing-web';
-    // The existing web service accepts at most 6 MiB of decoded image bytes.
-    // Adapt only the OCR copy; keep the archived photo unchanged.
+    // La lecture utilise une copie de travail. La photo à archiver reste intacte.
     var transportPhoto=run.photo;
     try{
       var photo=await import('./invoice-photo-v2659.mjs');
@@ -1257,18 +1277,17 @@ async function analyze(){
       })) : null;
       page.dataset.ocrPhase='native';bridge.recognizeReceipt(run.id,transportPhoto);return;
     }
-    page.dataset.ocrPhase='web';var r=await rpc('cdqLireFactureOcrV2599',[transportPhoto]);
-    if(!r||r.ok!==true)throw Error(r&&r.message||'La lecture automatique n’a pas été confirmée.');
+    page.dataset.ocrPhase='local';
+    const {lirePhoto}=await import('./ocr-local.mjs');
     if(!currentInvoiceOcrV2733(run))return;
-    const reading=invoiceReading(r.text,r.layout);
-    if(!reading.date&&!reading.dateConflict&&!manualFieldsV2791.cdqInvoiceDateV2590&&photo&&photo.recoverInvoiceDate){
-      try{reading.date=await photo.recoverInvoiceDate(transportPhoto,r.layout);}catch(_){}
-    }
-    finishInvoiceOcrV2801(run,true,r.text||'','',r.layout,reading);
+    run.local=true;
+    const result=await lirePhoto(transportPhoto,{signal:run.controller.signal});
+    if(!currentInvoiceOcrV2733(run))return;
+    if(Date.now()>=deadline||result?.ok!==true||typeof result.text!=='string'||!result.text.trim())
+      throw Error('Photo illisible.');
+    finishInvoiceOcrV2801(run,true,result.text,'');
   }catch(e){
-    var msg=e&&e.message?e.message:String(e||'Lecture automatique impossible.');
-    var missing=/cdqLireFactureOcrV2599|Script function not found|fonction.*introuvable|not found/i.test(msg);
-    finishInvoiceOcrV2801(run,false,'',missing?'Le service de lecture automatique est indisponible. Vérifiez son activation dans CDQ Script Manager.':msg);
+    finishInvoiceOcrV2801(run,false,'',(native||run.local)&&e?.message||'Lecture locale indisponible. Saisissez les champs manuellement.');
   }
 }
 window.cdqNativeReceiptOcrV2590=function(id,ok,text,msg,layout){
@@ -1276,7 +1295,7 @@ window.cdqNativeReceiptOcrV2590=function(id,ok,text,msg,layout){
   if(run?.cropReply && String(id)===run.cropReply.id && currentInvoiceOcrV2733(run)){
     run.cropReply.finish(ok?layout:null);return true;
   }
-  if(!run||String(id)!==String(window.__cdqInvoiceOcrRequestV2590||'')||String(id)!==String(run.id)||!currentInvoiceOcrV2733(run))return false;
+  if(!run?.bridge||String(id)!==String(window.__cdqInvoiceOcrRequestV2590||'')||String(id)!==String(run.id)||!currentInvoiceOcrV2733(run))return false;
   if(!ok)return finishInvoiceOcrV2801(run,false,'',String(msg||''));
   let reading;
   try{reading=invoiceReading(text,layout);}
@@ -1379,7 +1398,10 @@ function open(){syncInvoiceScopeV2631();
       page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();return;
     }
     if(page){delete page.dataset.cdqPreviewV2632;page.querySelector('[data-preview-v2632]')?.remove()}if(typeof cdqAccessState!=='undefined'&&cdqAccessState!=='ready'){if(typeof afficherMessage==='function')afficherMessage('Connectez-vous avant d’ouvrir Factures.',false);return}ensurePage();if(!busy&&!dataUrl){serverStorageMode='checking';reset();}page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();invoiceNav()?.classList.add('cdq-section-open-v2206');if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}
-function close(){closeInvoice3026();clearTimeout(invoiceMonthTimer);if(!page||page.hidden)return;page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
+function close(){closeInvoice3026();clearTimeout(invoiceMonthTimer);if(!page||page.hidden)return;
+  invoiceOcrView++;
+  if(ocrRunV2733)stopInvoiceOcr();
+  page.hidden=true;document.documentElement.classList.remove('cdq-invoice-open-v2590');invoiceNav()?.classList.remove('cdq-section-open-v2206')}
 function toggle(){page&&!page.hidden?close():open()}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;ensureNav();position()})}
 function start(){invoiceQueue3007.start();ensureNav();window.ouvrirFacturesCDQ=open;window.fermerFacturesCDQ=close;window.cdqFacturesV2590={open:open,close:close,toggle:toggle,resume:()=>{if(!page||!window.cdqDriveEntryV2632?.canRead()||invoiceScopeV2631!==email()+'|'+userRole()||page.dataset.cdqPreviewV2632)return open();page.hidden=false;document.documentElement.classList.add('cdq-invoice-open-v2590');position();if(!busy)context();refreshSaved();void invoiceQueue3007.paint()}};new MutationObserver(function(rows){if(rows.some(function(r){return r.addedNodes.length||r.removedNodes.length}))schedule()}).observe(document.body,{subtree:true,childList:true});addEventListener('resize',schedule,{passive:true});try{visualViewport?.addEventListener('resize',schedule,{passive:true})}catch(_){}window.addEventListener('cdq:access-ready',function(){resetInvoiceCacheV2631();schedule()});window.addEventListener('cdq:access-state-v2527',function(e){if(e.detail!=='ready'){resetInvoiceCacheV2631();close();}});document.addEventListener('click',function(e){var nav=$('.bottom-nav');if(!nav||!page||page.hidden)return;var b=e.target.closest('.bottom-nav-item');if(b&&b!==invoiceNav())close()},true)}

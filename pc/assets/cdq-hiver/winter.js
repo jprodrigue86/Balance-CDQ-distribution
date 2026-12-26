@@ -25,7 +25,16 @@
     }
   }
   const sizes=new ResizeObserver(schedule);
-  const visible=new IntersectionObserver(schedule);
+  // Une bannière hors écran peut conserver sa taille. Ne pas arrêter la
+  // neige de la page lorsque seule la vidéo quitte la zone visible.
+  const outside=new Set();
+  const visible=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!observed.has(target))continue;
+      if(isIntersecting)outside.delete(target);else outside.add(target);
+    }
+    schedule();
+  });
   function layout(){
     if(!stage) return;
     const w=stage.clientWidth,h=stage.clientHeight;
@@ -56,7 +65,7 @@
     if(!active || document.hidden) return;
     const hosts=[...document.querySelectorAll(target)];
     for(const el of observed) if(!hosts.includes(el)){
-      observed.delete(el);sizes.unobserve(el);visible.unobserve(el);
+      observed.delete(el);outside.delete(el);sizes.unobserve(el);visible.unobserve(el);
     }
     for (const host of hosts) if(!observed.has(host)){
       observed.add(host);sizes.observe(host);visible.observe(host);
@@ -96,7 +105,7 @@
     // Sur WebView, déplacer la bannière ou revenir du lecteur peut interrompre la lecture.
     const video=stage?.querySelector('video');
     if(!video)return;
-    if(paused||!stage.isConnected||!stage.clientWidth||!stage.clientHeight){
+    if(paused||!stage.isConnected||!observed.has(stage.parentNode)||outside.has(stage.parentNode)||!stage.clientWidth||!stage.clientHeight){
       if(!video.paused)video.pause();
       return;
     }
@@ -119,7 +128,7 @@
     active=next;
     if(!active){
       cancelAnimationFrame(token);pending=false;
-      changes.disconnect();visible.disconnect();sizes.disconnect();stageSize.disconnect();observed.clear();
+      changes.disconnect();visible.disconnect();sizes.disconnect();stageSize.disconnect();observed.clear();outside.clear();
       const video=stage.querySelector('video');
       if(video){video.pause();video.removeAttribute('src');video.load();}
       pendingVideo=null;

@@ -17,7 +17,6 @@
   const office = [
     ['ops', 'Opérations', 'portal'],
     ['approvals', 'Approbations', 'protect'],
-    ['team', 'Équipe', 'users', 'Équipe et véhicules'],
     ['invoices', 'Facturation', 'invoices', 'Facturation des bons']
   ];
   const sections = new Map([
@@ -381,5 +380,10 @@
       }
     }
   }, true);
-  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount});
+  function requestQuote(info) {
+    if (!actions || !links.has('quotes') || !info) return false;
+    actions.go('quotes',undefined,info);
+    return true;
+  }
+  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount, requestQuote});
 })();

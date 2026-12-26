@@ -559,7 +559,7 @@ function renderDriveRows(p){
     if(item.kind==='folder')$('.open',row).onpointerenter=()=>driveCache.request(item.id).catch(()=>{});
     $('.open',row).onclick=async()=>{if(item.kind==='folder'){driveState.mode='drive';active='dossier';document.documentElement.dataset.cdqWorkspace=active;syncNav();await loadDrive(false,item.id);}else try{if(item.inClientTree===false){
       window.CDQStorage.open('f',item.cdqNode||item.id);
-    }else if(item.mimeType==='application/pdf')await window.cdqOpenPdfV2520?.(item.id,{nom:item.nom});else if(item.mimeType==='application/vnd.google-apps.spreadsheet')await window.cdqOpenSheetV2526?.(item.cdqNode||item.id);else window.CDQStorage.open('f',item.cdqNode||item.id);}catch(e){status(p,e.message,true);}};
+    }else if(item.mimeType==='application/pdf')await window.cdqOpenPdfV2520?.(item.id,{nom:item.nom});else if(item.mimeType==='application/vnd.google-apps.spreadsheet')await window.cdqConsultDriveSheet(item,driveState.crumbs,()=>!p.hidden&&driveState.items.includes(item));else window.CDQStorage.open('f',item.cdqNode||item.id);}catch(e){status(p,e.message,true);}};
     const pin=$('.pin',row);pin.onclick=async()=>{pin.disabled=true;try{const r=await rpc('definirFavoriGeneralCDQV2521',item.id,!item.favori);item.favori=r.favori;driveCache.invalidate();if(driveState.mode==='favorites')driveState.items=driveState.items.filter(x=>x.id!==item.id||item.favori);if(!p.hidden)renderDriveRows(p);}catch(e){status(p,e.message,true);}finally{pin.disabled=false;}};
     row.dataset.driveId=String(item.id);row.dataset.fileName=item.nom;if(item.inClientTree!==false)installDriveActionsV2699(row,item,{favorite:()=>pin.click(),rpc,canWrite});list.append(row);
   }
@@ -601,6 +601,16 @@ function renderOpportunities(p){
   commercial.renderBoard();
   const list=$('[data-op-list]',p);if(!list)return;const query=$('[data-op-search]',p).value.toLocaleLowerCase('fr');list.replaceChildren();
   for(const item of opportunities.filter(x=>(x.titre+' '+x.clientNom+' '+x.etape).toLocaleLowerCase('fr').includes(query))){const card=document.createElement('article');card.className='cdq-workspace-card';card.innerHTML='<span class="cdq-opportunity-badge">'+esc(item.etape)+'</span><h3>'+esc(item.titre)+'</h3><p>'+esc(item.clientNom)+(item.contact?' · '+esc(item.contact):'')+'</p><p>'+esc(item.montant?fmt(item.montant)+' CAD':'Valeur à préciser')+(item.suivi?' · suivi : '+esc(item.suivi):'')+'</p><p class="cdq-workspace-hint">'+esc(item.responsable)+'</p><p class="cdq-workspace-hint">'+esc([item.typeVente,item.pipeline,item.dateReception?'Réception : '+item.dateReception:'',item.dateCloture?'Clôture : '+item.dateCloture:''].filter(Boolean).join(' · '))+'</p><p>'+esc(item.notes)+'</p><label>Étape<select data-op-stage>'+stagesV2699.map(t=>'<option '+(t===item.etape?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+    if(canWrite()&&canRead()&&window.cdqTerrainNav?.requestQuote){
+      const ask=document.createElement('button');
+      ask.type='button';ask.textContent='Demander une soumission';
+      ask.onclick=()=>{
+        if(!card.isConnected||!canRead()||!canWrite()||!opportunities.includes(item))return;
+        if(!window.cdqTerrainNav?.requestQuote?.({client:item.clientId,company:item.clientNom,title:item.titre,contact:item.contact}))
+          ask.textContent='Ouvre le mode Terrain ou Bureau pour continuer';
+      };
+      card.append(ask);
+    }
     const select=$('[data-op-stage]',card);select.disabled=!canWrite();select.onchange=async()=>{select.disabled=true;try{const r=await rpc('cdqEnregistrerOpportuniteV2638',encodeOpportunityV2699({...item,etape:select.value,expectedRevision:item.revision,requestId:'op-'+crypto.randomUUID()},{existing:true}));if(!r?.ok||!r.item)throw Error('Enregistrement non confirmé.');opportunityEpoch++;Object.assign(item,decodeOpportunityV2699(r.item));commercial.renderBoard();$('.cdq-opportunity-badge',card).textContent=item.etape;status(p,'Étape enregistrée.');}catch(e){select.value=item.etape;status(p,e.message,true);}finally{select.disabled=!canWrite();}};list.append(card);
   }
   if(!list.children.length)list.innerHTML='<section class="cdq-workspace-card"><h3>Aucune opportunité</h3><p>Créez un suivi pour un besoin futur, une soumission ou un projet client.</p></section>';
@@ -655,6 +665,7 @@ function requestHome(){
   returnHome();
 }
 function back(){
+ if(window.cdqOffline24?.closeSheetViewer?.())return true;
  const overlay=document.querySelector('dialog[open]:not(#cdqCalibrationDialogV2565)');
  if(overlay){if(overlay.querySelector('.copy-cancel,button[data-cancel]'))overlay.querySelector('.copy-cancel,button[data-cancel]').click();else overlay.dispatchEvent(new Event('cancel',{cancelable:true}));return true;}
  const calibration=document.querySelector('#cdqCalibrationDialogV2565');

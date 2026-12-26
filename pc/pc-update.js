@@ -106,12 +106,17 @@
       if(!applying && await waiting()){
         if(pdfOpen()){finishStartup();scheduleAutomatic();return;}
         const target=reg.waiting;
-        if(target){
+        if(target && verifiedWorkerReleases.get(target)===latest?.release){
           applying=true;document.documentElement.dataset.cdqPcStartupV2717='activating';
           status('Installation de la mise à jour PC…',false,true);
           try { target.postMessage({type:'CDQ_PC_ACTIVATE',release:latest.release}); }
           catch { applying=false; }
         }
+      }else if(!applying && !reg?.installing){
+        // Aucun transfert en cours et aucune version vérifiée à activer.
+        // La vérification périodique reprendra sans bloquer la fenêtre.
+        status('Mise à jour en attente. La version actuelle reste disponible.');
+        finishStartup();return;
       }
       await new Promise(resolve=>setTimeout(resolve,250));
     }
@@ -179,7 +184,7 @@
     if(reg?.waiting&&latest&&latest.release!==current){
       const expected=latest.release,worker=reg.waiting;
       const actual=await workerRelease(worker);
-      if(actual!==expected||worker!==reg.waiting)return false;
+      if(actual!==expected||expected!==latest?.release||worker!==reg.waiting)return false;
       status('Mise à jour PC '+latest.version+' prête. Installation automatique lorsque vos documents sont fermés et que vous avez terminé.',true);return true;}
     return false;
   }
@@ -218,18 +223,30 @@
           const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3047||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3048||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
-        if(reuse && !reg.installing && !reg.waiting && reg.active) {
+        // waiting() a déjà reconnu la bonne version. Une version intermédiaire
+        // en attente ne doit pas empêcher la recherche de la plus récente.
+        if(reuse && !reg.installing && (!reg.waiting || latest.release!==current) && reg.active) {
           if(startupPending && latest.release===current && sw.controller===reg.active)finishStartup();
-          try { await reg.update(); }
+          let limit;
+          try {
+            if(startupPending && reg.waiting){
+              // Le navigateur peut laisser update() en suspens. Ne bloquer ni
+              // le lancement ni les vérifications suivantes dans ce cas.
+              const delayed=new Promise((_,reject)=>{
+                limit=setTimeout(()=>reject(Error('Vérification différée. La version actuelle reste disponible.')),5000);
+              });
+              await Promise.race([reg.update(),delayed]);
+            }else await reg.update();
+          }
           catch (error) {
             if (error.name !== 'InvalidStateError') throw error;
             // The registration can retire while a previous release activates.
             reg = await sw.register(scriptURL,options);
             observeRegistration(reg);
-          }
+          }finally{clearTimeout(limit);}
         }
         if(await finishActive3007()||await waiting())return;
         if(latest.release===current)status('Version PC '+version+' à jour. Vérifiée à '+new Date().toLocaleTimeString('fr-CA')+'.');

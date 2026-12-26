@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.47" data-cdq-pc-release="878151744c11da5e64a86e3068be50515a7d4013f5620d40572b46ef363597b9">
+<html data-cdq-pc-version="30.48" data-cdq-pc-release="752abd7dcaae66bd70e4052933ab4e66dc097af4255d6e97a06bdf911429a6c6">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -1226,7 +1226,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.47-pc-production">
+<meta name="cdq-package-build" content="30.48-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1281,7 +1281,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.47-pc-production'
+    build:'30.48-pc-production'
   });
 }
 
@@ -1294,7 +1294,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.47-pc-production'
+        build:'30.48-pc-production'
       });
     }
   } catch(e) {}
@@ -7524,6 +7524,16 @@ function mount(panel,owner){
 
 
 <style id="cdqAuthV24">
+#accessLogin > [hidden]{display:none!important}
+html #accessOverlay[data-state="input"] #accessLogin button.cdq-access-alt{
+  background:transparent!important;border:1px solid #61728b!important;color:#d7e8ff!important;font-weight:600!important;
+}
+html #accessOverlay[data-state="input"] #accessLogin button.cdq-access-alt:not(:disabled):hover{background:#20334d!important}
+#accessOverlay #accessLogin #accessEmailInput{font-size:16px!important}
+#accessOverlay #accessLogin #accessPinInput{text-align:center;letter-spacing:.32em;font-size:21px!important}
+#accessOverlay #accessLogin #accessTarget{text-align:center;overflow-wrap:anywhere;font-weight:700}
+#accessOverlay #accessLogin :is(label,#accessTarget){color:#eef4ff!important}
+
 /* La carte de connexion ne paraît que lorsqu’une saisie est nécessaire. */
 #accessOverlay[data-state="pending"] .access-card{display:none!important;}
 #accessOverlay[data-state="pending"]::before{
@@ -7535,34 +7545,26 @@ function mount(panel,owner){
     <h2><svg class="cdq-access-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>Se connecter à <span>Balance CDQ</span></h2>
     <p id="accessStatus">Vérification de votre accès...</p>
     <p id="accessError" class="access-error" style="display:none;"></p>
-    <button id="accessConnectionRetryV41" type="button" style="display:none" onclick="verifierAccesApplication()">Réessayer la connexion</button>
+    <button id="accessConnectionRetryV41" type="button" style="display:none" onclick="cdqReessayerConnexion()">Réessayer la connexion</button>
 
     <div id="accessLogin" class="access-login">
-      <label for="accessEmailInput">Adresse courriel autorisée</label>
-      <input
-        id="accessEmailInput"
-        type="email"
-        inputmode="email"
-        autocomplete="email"
-        placeholder="nom@exemple.com">
-
-      <label for="accessPinInput">Code à six chiffres</label>
-      <input
-        id="accessPinInput"
-        type="password"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        maxlength="6"
-        pattern="[0-9]*"
-        placeholder="••••••">
-
-      <button id="accessLoginButton" type="button" onclick="connecterAvecCodeDepuisInterface()">
-        Continuer
-      </button>
-
-      <p class="access-login-help">
-        Le code fourni par l’administrateur ne sert qu’une fois.
-      </p>
+      <div id="accessEmailStep">
+        <label for="accessEmailInput">Adresse courriel autorisée</label>
+        <input id="accessEmailInput" type="email" inputmode="email" maxlength="254"
+          autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nom@exemple.com">
+        <button id="accessRequestCode" aria-live="off" type="button">Recevoir mon code</button>
+        <p class="access-login-help">Le code reçu par courriel est valable 5 minutes.</p>
+        <button id="accessHaveCode" class="cdq-access-alt" type="button">J’ai déjà un code</button>
+      </div>
+      <div id="accessCodeStep" hidden>
+        <p id="accessTarget" dir="auto"></p>
+        <label for="accessPinInput">Code à 6 chiffres</label>
+        <input id="accessPinInput" type="password" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" pattern="[0-9]{6}" placeholder="••••••">
+        <button id="accessLoginButton" type="button" onclick="connecterAvecCodeDepuisInterface()">Activer cet appareil</button>
+        <button id="accessResend" aria-live="off" class="cdq-access-alt" type="button">Renvoyer le code</button>
+        <button id="accessChangeEmail" class="cdq-access-alt" type="button">Changer d’adresse</button>
+      </div>
     </div>
 
     </div>
@@ -8971,11 +8973,11 @@ const CDQ_ACTIVATION_SESSION_KEY_V41 = 'cdq_activation_pending_v41';
 function cdqObtenirJetonAppareil(){
   return window.cdqCoffreV3045?.valeur()||'';
 }
-function cdqSauverJetonAppareil(jeton){
+function cdqSauverJetonAppareil(jeton,motif){
   const coffre=window.cdqCoffreV3045;
   if(jeton)return coffre?.sauver(String(jeton));
   cdqSession24.clear();
-  const ok=coffre?.effacer();
+  const ok=coffre?.effacer(motif);
   cdqTokenBridgePost({type:'CDQ_DEVICE_FORGOTTEN'});
   return ok;
 }
@@ -9088,8 +9090,11 @@ function afficherConnexionCodePersonnel(message,emailPrefill){
   const login=document.getElementById("accessLogin");
   const status=document.getElementById("accessStatus");
   const email=document.getElementById("accessEmailInput");
+  cdqConnexionCourriel.reset();
   if(login)login.style.display="block";
-  if(status)status.textContent=message||"Activation requise";
+  if(status)status.textContent=String(message||"Activation requise")
+    .replace(' Entrez un nouveau code à six chiffres fourni par le bureau.','')
+    .replace(' Demandez un code d’activation à votre administrateur CDQ.','');
   if(email && emailPrefill)email.value=String(emailPrefill||"");
   cdqNettoyerErreurAcces();
   cdqSetAccessState("input");
@@ -9107,6 +9112,7 @@ async function appliquerAccesAutorise(etat){
 
   const appareil=etat.jetonAppareil||cdqObtenirJetonAppareil();
   if(etat.jetonAppareil){
+    cdqSession24.clear();
     const tentative=cdqDirectAttemptV2645;
     cdqSetAccessState('pending');cdqMasquerPanneauxAcces();
     await cdqSauverJetonAppareil(appareil);
@@ -9154,14 +9160,17 @@ const cdqSession24 = (() => {
   // Lot 18 (30.45) — A-1 : réécrire sans le jeton un ancien objet de reprise
   // qui le contiendrait encore; le jeton de session ne se stocke plus du tout.
   try{const ancienObj=JSON.parse(localStorage.getItem(key)||'null');if(ancienObj&&'token' in ancienObj){delete ancienObj.token;localStorage.setItem(key,JSON.stringify(ancienObj));}}catch(_){}
-  const mobile=()=>/Android|iPhone|iPad|BalanceCDQAndroid\//i.test(navigator.userAgent||'');
   function clear(){try{localStorage.removeItem(key);}catch(_){}}
   function remember(){
-    if(!mobile()||cdqAccessState!=='ready'||!cdqSessionRpcV58||!cdqObtenirJetonAppareil())return;
+    const drive=window.cdqDriveEntryV2632;
+    if(cdqAccessState!=='ready'||!cdqSessionRpcV58||!cdqObtenirJetonAppareil()||
+       !drive?.confirmed()||!drive.canRead()||drive.approvedEmail()!==utilisateurCourantEmail||
+       window.cdqOfflineProvisionalV3025||window.cdqDurableResumeV2751?.headless)return;
     touched=Date.now();
-    try{localStorage.setItem(key,JSON.stringify({email:utilisateurCourantEmail,role:utilisateurCourantRole,sessionId:window.cdqAppSessionV2661?.id||'',serverExpiresAtV2686:Number(window.cdqSessionExpiryV2686)||0,until:Number(window.cdqSessionExpiryV2686)||touched+grace}));}catch(_){}
+    try{localStorage.setItem(key,JSON.stringify({email:utilisateurCourantEmail,role:utilisateurCourantRole,driveConfirmed:true,sessionId:window.cdqAppSessionV2661?.id||'',serverExpiresAtV2686:Number(window.cdqSessionExpiryV2686)||0,until:Number(window.cdqSessionExpiryV2686)||touched+grace}));}catch(_){}
   }
-  window.addEventListener('cdq:access-ready',remember);
+  // Les droits de l'utilisateur sont encore en attente au premier access-ready.
+  window.addEventListener('cdq:drive-ready-v2632',remember);
   for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>{if(Date.now()-touched>60000)remember();},{passive:true});
   
   document.addEventListener('visibilitychange',()=>{if(document.hidden)remember();});
@@ -9174,13 +9183,177 @@ function cdqDirectRpcV2645(name,args){
   return new Promise((resolve,reject)=>cdqApiRun().withSuccessHandler(resolve).withFailureHandler(reject)[name].apply(null,args));
 }
 
+// Une seule tentative à la fois. Reprendre la session, jamais l'écriture qui a échoué.
+let cdqAttenteReseau=null, cdqDelaiReseau=1000, cdqVerificationReseau=false;
+let cdqLimiteLocale=0,cdqHorlogeLocale=null,cdqRepriseBloquee=null;
+function cdqFinProvisoire(){
+  clearTimeout(cdqHorlogeLocale);
+  cdqLimiteLocale=0;cdqHorlogeLocale=null;
+  clearTimeout(cdqAttenteReseau);
+  cdqAttenteReseau=null;
+  cdqDelaiReseau=1000;
+  window.cdqOfflineProvisionalV3025=false;
+}
+// Une copie préparée ne prolonge pas les droits qui ont permis de la préparer.
+function cdqDemanderConfirmationLocale(){
+  const tentative=++cdqDirectAttemptV2645;
+  cdqFinProvisoire();
+  cdqSauverSessionRpcV58('');
+  utilisateurCourantEmail='';utilisateurCourantRole='lecture';
+  cdqDirectFailureV2645(Error('Reconnectez cet appareil à Internet pour confirmer vos accès. Vos dossiers et vos brouillons sont conservés.'),true);
+  cdqRepriseBloquee=tentative;
+  if(navigator.onLine!==false)cdqReprendreReseau();
+}
+function cdqVerifierEcheanceLocale(){
+  clearTimeout(cdqHorlogeLocale);
+  if(!window.cdqOfflineProvisionalV3025||!cdqLimiteLocale)return;
+  const reste=cdqLimiteLocale-Date.now();
+  if(reste<=0){cdqDemanderConfirmationLocale();return;}
+  cdqHorlogeLocale=setTimeout(cdqVerifierEcheanceLocale,Math.min(reste,2147483647));
+}
+function cdqReprendreReseau(){
+  if(cdqRepriseBloquee===cdqDirectAttemptV2645&&cdqAccessState==='input'&&
+     navigator.onLine!==false&&cdqObtenirJetonAppareil()){
+    cdqRepriseBloquee=null;void verifierAccesApplication();return;
+  }
+  if(!window.cdqOfflineProvisionalV3025||cdqVerificationReseau||navigator.onLine===false||
+     cdqAccessState!=='ready'||!cdqObtenirJetonAppareil())return;
+  clearTimeout(cdqAttenteReseau);
+  cdqAttenteReseau=null;
+  cdqVerificationReseau=true;
+  verifierAccesApplication().finally(()=>{cdqVerificationReseau=false;});
+}
+function cdqAttendreReseau(){
+  if(!window.cdqOfflineProvisionalV3025||navigator.onLine===false||cdqAttenteReseau!==null)return;
+  cdqAttenteReseau=setTimeout(cdqReprendreReseau,cdqDelaiReseau);
+  cdqDelaiReseau=Math.min(cdqDelaiReseau*2,30000);
+}
+window.addEventListener('online',cdqReprendreReseau);
+window.addEventListener('offline',()=>{clearTimeout(cdqAttenteReseau);cdqAttenteReseau=null;});
+window.addEventListener('cdq:access-state-v2527',e=>{if(e.detail!=='ready')cdqFinProvisoire();});
+
+// Un refus explicite annule l'accès courant, jamais les documents en attente.
+function cdqVerrouillerAcces(state){
+  ++cdqDirectAttemptV2645;
+  cdqRepriseBloquee=null;
+  cdqFinProvisoire();
+  cdqSauverSessionRpcV58('');
+  cdqGarderActivationV41(null);
+  window.cdqSessionExpiryV2686=0;
+  utilisateurCourantEmail='';utilisateurCourantRole='lecture';
+  if(state.oublierJeton)cdqSauverJetonAppareil('','refus-appareil');
+  else cdqSession24.clear();
+  if(window.cdqDurableResumeV2751?.headless){window.cdqDurableResumeV2751.blocked();return;}
+  const overlay=document.getElementById('accessOverlay');
+  if(overlay)overlay.style.display='flex';
+  cdqMasquerPanneauxAcces();
+  cdqNettoyerErreurAcces();
+  const retry=document.getElementById('accessConnectionRetryV41');
+  if(retry)retry.style.display=state.compteDesactive?'block':'none';
+  const pin=document.getElementById('accessPinInput');if(pin)pin.value='';
+  if(state.compteDesactive){
+    const status=document.getElementById('accessStatus');
+    if(status)status.textContent=state.message;
+    cdqSetAccessState('input');
+  }else afficherConnexionCodePersonnel(state.message||'Reconnectez votre compte CDQ.',state.emailSuggere||'');
+  window.cdqEmbeddedRpcV2529?.resetSession();
+}
+const cdqMotifsRefus=Object.freeze({
+  DEVICE_SECURITY_CHANGED:'La sécurité de votre compte a changé.',
+  DEVICE_REVOKED:'L’autorisation de cet appareil a été retirée.',
+  DEVICE_EXPIRED:'L’autorisation de cet appareil a expiré.',
+  DEVICE_NOT_AUTHORIZED:'Cet appareil doit être activé de nouveau.',
+  ACCESS_DISABLED:'Votre compte est désactivé. Communiquez avec l’administrateur CDQ avant de réessayer.'
+});
+function cdqRefusConfirme(code){
+  if(!Object.hasOwn(cdqMotifsRefus,code))return false;
+  const compteDesactive=code==='ACCESS_DISABLED';
+  cdqVerrouillerAcces({compteDesactive,oublierJeton:!compteDesactive,message:cdqMotifsRefus[code]});
+  return true;
+}
+let cdqRecuperationDrive=false;
+window.addEventListener('cdq:drive-ready-v2632',()=>{cdqRecuperationDrive=false;});
+function cdqRefusSessionDrive(error){
+  if(error?.httpStatus!==401||!['DEVICE_SECURITY_CHANGED','DEVICE_REVOKED','DEVICE_EXPIRED',
+    'DEVICE_NOT_AUTHORIZED','ACCESS_DISABLED','SESSION_EXPIRED','SESSION_REQUIRED'].includes(error.code)||
+    !cdqSessionRpcV58||cdqAccessState!=='ready'||!cdqObtenirJetonAppareil())return;
+  // Plusieurs réponses peuvent appartenir au même contrôle. Un seul renouvellement
+  // pour cette session, et le serveur de l'appareil décide si un code est requis.
+  const tentative=cdqDirectAttemptV2645, session=cdqSessionRpcV58;
+  Promise.resolve().then(()=>{
+    if(tentative!==cdqDirectAttemptV2645||session!==cdqSessionRpcV58||cdqAccessState!=='ready')return;
+    if(cdqRefusConfirme(error.code))return;
+    cdqSession24.clear();
+    cdqSauverSessionRpcV58('');
+    window.cdqEmbeddedRpcV2529?.resetSession();
+    if(cdqRecuperationDrive){
+      cdqDirectFailureV2645(Error('La connexion aux dossiers n’a pas pu être confirmée. Réessayez dans un instant.'));
+      return;
+    }
+    cdqRecuperationDrive=true;
+    void verifierAccesApplication();
+  });
+}
+// La consultation seule des dossiers ne contrôle pas l'époque de l'appareil.
+// Contrôler la paire en lecture seule sans renouveler la session ni réinjecter
+// un ancien jeton RPC lorsqu'une réponse arrive après une autre connexion.
+(()=>{
+  let timer=null,controle=null;
+  const actif=()=>!document.hidden&&cdqAccessState==='ready'&&!window.cdqOfflineProvisionalV3025&&
+    !window.cdqDurableResumeV2751?.headless&&navigator.onLine!==false&&!!cdqSessionRpcV58&&!!cdqObtenirJetonAppareil();
+  function programmer(){
+    clearTimeout(timer);
+    if(actif()&&!controle)timer=setTimeout(verifier,60000);
+  }
+  function suspendre(){
+    clearTimeout(timer);
+    controle?.abort();controle=null;
+  }
+  async function verifier(){
+    cdqVerifierEcheanceLocale();
+    if(!actif()||controle)return;
+    clearTimeout(timer);
+    const tentative=cdqDirectAttemptV2645,session=cdqSessionRpcV58,appareil=cdqObtenirJetonAppareil();
+    const vol=controle=new AbortController(),limite=setTimeout(()=>vol.abort(),15000);
+    try{
+      const rpc=window.cdqEmbeddedRpcV2529;
+      if(rpc?.storageSchema!==1||rpc.schema!=='cdq-cloudflare-only-v2884'||!window.CDQStorage?.accepts(rpc.endpoint))return;
+      const reponse=await window.fetch(rpc.endpoint+'/v2/auth/session-resume',{
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},
+        credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+        body:JSON.stringify({deviceToken:appareil}),signal:vol.signal});
+      if(reponse.status!==200||reponse.redirected||!/^application\/json\b/i.test(reponse.headers.get('content-type')||''))return;
+      const data=await reponse.json();
+      if(vol.signal.aborted||tentative!==cdqDirectAttemptV2645||session!==cdqSessionRpcV58||
+         appareil!==cdqObtenirJetonAppareil()||cdqAccessState!=='ready'||data?.ok!==true||data.result?.autorise!==false)return;
+      const raison=data.result.raison;
+      if(!cdqRefusConfirme(raison)&&raison==='SESSION_EXPIRED')cdqRefusSessionDrive({httpStatus:401,code:raison});
+    }catch(_){/* Une interruption du réseau ne révoque jamais un appareil. */}
+    finally{
+      clearTimeout(limite);
+      if(controle===vol){controle=null;programmer();}
+    }
+  }
+  window.addEventListener('cdq:access-state-v2527',()=>{suspendre();programmer();});
+  window.addEventListener('online',verifier);
+  window.addEventListener('pageshow',verifier);
+  window.addEventListener('pagehide',suspendre);
+  window.addEventListener('offline',suspendre);
+  document.addEventListener('visibilitychange',()=>document.hidden?suspendre():verifier());
+})();
 function cdqSessionHorsLigneV3025(){
   if(navigator.onLine!==false||window.cdqDurableResumeV2751?.headless)return false;
-  let saved=null;
-  try{saved=JSON.parse(localStorage.getItem('cdqResumeSessionV2524')||'null');}catch(_){}
-  const email=String(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
+  let saved=null,email='';
+  try{
+    saved=JSON.parse(localStorage.getItem('cdqResumeSessionV2524')||'null');
+    email=String(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
+  }catch(_){return false;}
   const now=Date.now();
+  // Un ancien rôle « lecture » pouvait précéder le verdict de Drive.
   if(!email||!cdqObtenirJetonAppareil()||!saved?.sessionId||
+     !['technicien','admin','lecture'].includes(saved.role)||
+     (saved.driveConfirmed!==true && (saved.driveConfirmed!==undefined||saved.role==='lecture'))||
+     !Number.isSafeInteger(saved.until)||!Number.isSafeInteger(saved.serverExpiresAtV2686)||
      String(saved.email||'').trim().toLowerCase()!==email||
      !(Number(saved.until)>now)||!(Number(saved.serverExpiresAtV2686)>now))return false;
   utilisateurCourantEmail=email;
@@ -9191,6 +9364,8 @@ function cdqSessionHorsLigneV3025(){
   // qu'un accès local provisoire, remplacé dès que la revalidation répond.
   const savedRoleV3042=String(saved.role||'').trim().toLowerCase();
   utilisateurCourantRole=['admin','technicien'].includes(savedRoleV3042)?savedRoleV3042:'lecture';
+  cdqSauverSessionRpcV58('');
+  cdqLimiteLocale=Math.min(saved.until,saved.serverExpiresAtV2686);
   window.cdqOfflineProvisionalV3025=true;
   const overlay=document.getElementById('accessOverlay');
   if(overlay)overlay.style.display='none';
@@ -9203,21 +9378,14 @@ function cdqSessionHorsLigneV3025(){
   cdqSetAccessState('ready');
   window.dispatchEvent(new Event('cdq:access-ready'));
   window.dispatchEvent(new Event('cdq:offline-provisional-v3025'));
-  // Phase 1.1 (E7) : la revalidation se fait SANS retirer les droits
-  // provisoires. L'écouteur reste armé : verifierAccesApplication() garde
-  // l'état « ready » tant que la session provisoire est active et ne la
-  // remplace que lorsque le serveur a réellement répondu. Un retour de
-  // signal de quelques secondes ne peut donc ni fermer, ni verrouiller
-  // un travail local en cours.
-  window.addEventListener('online',function cdqRevaliderV3025(){
-    if(!window.cdqOfflineProvisionalV3025)return;
-    verifierAccesApplication();
-  });
+  cdqVerifierEcheanceLocale();
+  // Le réseau peut déjà être revenu pendant l'ouverture des dossiers.
+  if(navigator.onLine!==false)cdqAttendreReseau();
   return true;
 }
-function cdqDirectFailureV2645(error){
+function cdqDirectFailureV2645(error,coffreIndisponible=false){
   if(window.cdqDurableResumeV2751?.headless){window.cdqDurableResumeV2751.blocked();return;}
-  if(cdqSessionHorsLigneV3025())return;
+  if(!coffreIndisponible&&cdqSessionHorsLigneV3025())return;
   const overlay=document.getElementById('accessOverlay');if(overlay)overlay.style.display='flex';
   cdqMasquerPanneauxAcces();cdqSauverSessionRpcV58('');
   const status=document.getElementById('accessStatus');if(status)status.textContent='Connexion CDQ';
@@ -9225,7 +9393,22 @@ function cdqDirectFailureV2645(error){
   const retry=document.getElementById('accessConnectionRetryV41');if(retry)retry.style.display='block';
   cdqSetAccessState('input');
 }
+async function cdqReessayerConnexion(){
+  cdqRecuperationDrive=false;
+  const coffre=window.cdqCoffreV3045;
+  if(coffre?.lectureImpossible()){
+    const tentative=++cdqDirectAttemptV2645;
+    cdqSetAccessState('pending');
+    await coffre.relire();
+    if(tentative!==cdqDirectAttemptV2645)return;
+  }
+  return verifierAccesApplication();
+}
 async function verifierAccesApplication(){
+  if(!window.cdqCoffreV3045 || window.cdqCoffreV3045.lectureImpossible()){
+    cdqDirectFailureV2645(Error('Impossible de lire votre connexion enregistrée. Réessayez dans un instant. Vos données sont conservées.'),true);
+    return;
+  }
   if(!window.cdqDurableResumeV2751.storedOwner()){window.cdqDurableResumeV2751.blocked();return;}
   const attempt=++cdqDirectAttemptV2645,token=cdqObtenirJetonAppareil();
   // Phase 1.1 (E7) : pendant une session provisoire hors ligne, la
@@ -9233,6 +9416,11 @@ async function verifierAccesApplication(){
   // « pending », ni masquer les panneaux : le technicien garde ses droits
   // locaux jusqu'à la réponse du serveur.
   const provisoireV3042=window.cdqOfflineProvisionalV3025===true;
+  cdqRepriseBloquee=null;
+  if(token&&!provisoireV3042&&navigator.onLine===false&&!window.cdqDurableResumeV2751?.headless){
+    if(!cdqSessionHorsLigneV3025())cdqDemanderConfirmationLocale();
+    return;
+  }
   if(!provisoireV3042){cdqSauverSessionRpcV58('');cdqSetAccessState('pending');cdqMasquerPanneauxAcces();}
   cdqNettoyerErreurAcces();
   const retry=document.getElementById('accessConnectionRetryV41');if(retry)retry.style.display='none';
@@ -9247,43 +9435,23 @@ async function verifierAccesApplication(){
     if(!current())return;
     // Le serveur a répondu : la session provisoire prend fin, quel que soit
     // le verdict (session confirmée ou retour à l'écran de connexion).
-    if(provisoireV3042)window.cdqOfflineProvisionalV3025=false;
+    if(provisoireV3042)cdqFinProvisoire();
     cdqPostToPwa({type:'CDQ_BACKEND_STATUS',build:String(state?.versionBackend||'inconnue')});
     if(state?.autorise===true&&String(state.email||'').trim()&&String(state.jetonSession||'').trim()){
       const expected=String(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
       if(token&&expected&&String(state.email).trim().toLowerCase()!==expected)throw Error('Le compte CDQ ne correspond pas à cet appareil.');
       appliquerAccesAutorise(state);return;
     }
-    if(state?.compteDesactive || state?.oublierJeton){
-      // Sortir aussi de la reprise provisoire sans toucher aux travaux locaux.
-      cdqSauverSessionRpcV58('');
-      cdqGarderActivationV41(null);
-      window.cdqSessionExpiryV2686=0;
-      utilisateurCourantEmail='';utilisateurCourantRole='lecture';
-      if(state.oublierJeton)cdqSauverJetonAppareil('');
-      else cdqSession24.clear();
-      if(window.cdqDurableResumeV2751?.headless){window.cdqDurableResumeV2751.blocked();return;}
-      const overlay=document.getElementById('accessOverlay');
-      if(overlay)overlay.style.display='flex';
-      cdqMasquerPanneauxAcces();
-      if(state.compteDesactive){
-        const status=document.getElementById('accessStatus');
-        if(status)status.textContent=state.message;
-        if(retry)retry.style.display='block';
-        cdqSetAccessState('input');
-        return;
-      }
-      const pin=document.getElementById('accessPinInput');if(pin)pin.value='';
-    }
+    if(state?.compteDesactive || state?.oublierJeton){cdqVerrouillerAcces(state);return;}
     if(state?.activationValidee&&state?.jetonActivation){cdqFinaliserActivationV2645(state);return;}
 
     afficherConnexionCodePersonnel(state?.message||'Connectez votre compte CDQ autorisé.',state?.emailSuggere||'');
   }catch(error){
     if(!current())return;
-    // Phase 1.1 (E7) : échec de transport pendant la revalidation d'une
-    // session provisoire = on ne touche à rien. Les droits locaux restent,
-    // le travail continue; le prochain événement « online » réessaiera.
-    if(provisoireV3042)return;
+    if(provisoireV3042 && window.cdqOfflineProvisionalV3025){
+      cdqAttendreReseau();
+      return;
+    }
     cdqDirectFailureV2645(error);
   }
 }
@@ -9300,8 +9468,123 @@ async function cdqFinaliserActivationV2645(state){
 }
 
 let cdqActivationSubmitPendingV57=false;
+// La demande de courriel ne crée ni session ni droit. Seule l’activation
+// existante vérifie le code, l’identité, le rôle et les deux jetons.
+const cdqConnexionCourriel=(()=>{
+  const get=id=>document.getElementById(id);
+  const login=get('accessLogin'),email=get('accessEmailInput'),pin=get('accessPinInput');
+  const first=get('accessEmailStep'),second=get('accessCodeStep'),target=get('accessTarget');
+  const send=get('accessRequestCode'),manual=get('accessHaveCode'),activate=get('accessLoginButton');
+  const resend=get('accessResend'),change=get('accessChangeEmail'),status=get('accessStatus'),error=get('accessError');
+  const address=()=>email.value.trim().toLowerCase();
+  const visible=()=>cdqAccessState==='input'&&login.style.display==='block'&&!email.disabled;
+  const waits=new Map();
+  let request=null,timer=0,selected='';
+  function message(text){error.textContent=text;error.style.display='block'}
+  function valid(){
+    const value=address();
+    if(value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&email.validity?.valid!==false)return true;
+    message('Entrez une adresse courriel valide.');
+    email.focus();
+    return false;
+  }
+  function redraw(){
+    clearTimeout(timer);
+    const busy=!!request||cdqActivationSubmitPendingV57||email.disabled;
+    const field=second.hidden?address():selected;
+    const seconds=Math.max(0,Math.ceil(((waits.get(field)||0)-Date.now())/1000));
+    email.readOnly=!!request;
+    send.disabled=resend.disabled=busy||seconds>0;
+    manual.disabled=change.disabled=busy;
+    activate.disabled=pin.disabled=busy||second.hidden;
+    const title=request?'Envoi en cours…':seconds?'Renvoyer dans '+seconds+' s':'';
+    const button=second.hidden?send:resend;
+    const label=title||(second.hidden?'Recevoir mon code':'Renvoyer le code');
+    if(button.textContent!==label)button.textContent=label;
+    if(seconds&&!request&&!document.hidden&&visible())timer=setTimeout(redraw,1000);
+  }
+  function reset(){
+    request?.abort();request=null;
+    clearTimeout(timer);
+    selected=target.textContent=pin.value='';
+    second.hidden=true;first.hidden=false;
+    email.readOnly=false;
+  }
+  function showCode(value,byEmail){
+    selected=target.textContent=value;
+    first.hidden=true;second.hidden=false;
+    pin.value='';
+    cdqNettoyerErreurAcces();
+    status.textContent=byEmail?
+      'Si cette adresse est autorisée, vous recevrez un code valable 5 minutes. Vérifiez aussi les courriels indésirables.':
+      'Entrez le code reçu par courriel ou fourni par le bureau.';
+    redraw();pin.focus();
+  }
+  async function ask(){
+    if(!visible()||request||cdqActivationSubmitPendingV57)return;
+    if(second.hidden&&!valid())return;
+    const value=second.hidden?address():selected;
+    if(!value||value!==address()||Date.now()<(waits.get(value)||0))return;
+    const controller=new AbortController();
+    request=controller;
+    const attempt=cdqDirectAttemptV2645;
+    const current=()=>request===controller&&attempt===cdqDirectAttemptV2645&&visible()&&value===address();
+    const limit=setTimeout(()=>controller.abort(),20000);
+    cdqNettoyerErreurAcces();
+    redraw();
+    try{
+      const rpc=window.cdqEmbeddedRpcV2529;
+      if(rpc?.schema!=='cdq-cloudflare-only-v2884'||rpc.storageSchema!==1||
+         !window.CDQStorage?.accepts(rpc.endpoint))throw Error();
+      const reply=await window.fetch(rpc.endpoint+'/v2/auth/request-code',{
+        method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',
+        cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,body:JSON.stringify({email:value})
+      });
+      if(!current())return;
+      if(reply.status===429){
+        waits.set(value,Date.now()+60000);
+        message('Trop de demandes. Patientez avant de réessayer.');
+        return;
+      }
+      if(reply.redirected||reply.status!==202||(await reply.json())?.ok!==true)throw Error();
+      if(!current())return;
+      waits.set(value,Date.now()+60000);
+      request=null;
+      showCode(value,true);
+    }catch{
+      if(current())message('Envoi indisponible. Vérifiez votre connexion et réessayez.');
+    }finally{
+      clearTimeout(limit);
+      if(request===controller){request=null;redraw()}
+    }
+  }
+  send.addEventListener('click',ask);
+  resend.addEventListener('click',ask);
+  manual.addEventListener('click',()=>{
+    if(visible()&&!request&&!cdqActivationSubmitPendingV57&&first.hidden===false&&valid())showCode(address(),false);
+  });
+  change.addEventListener('click',()=>{
+    if(!visible()||request||cdqActivationSubmitPendingV57)return;
+    reset();cdqNettoyerErreurAcces();redraw();
+    status.textContent='Entrez votre adresse courriel.';
+    email.focus();
+  });
+  email.addEventListener('input',()=>{if(!first.hidden){cdqNettoyerErreurAcces();redraw()}});
+  email.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.isComposing&&!first.hidden){event.preventDefault();ask()}
+  });
+  document.addEventListener('visibilitychange',()=>{if(visible())redraw()});
+  window.addEventListener('cdq:access-state-v2527',event=>{
+    if(event.detail==='ready'){waits.clear();email.value=''}
+    if(event.detail!=='input'||login.style.display==='none')reset();
+    else redraw();
+  });
+  return {reset,redraw,canActivate:()=>visible()&&!request&&!second.hidden&&selected===address()};
+})();
+
 
 function connecterAvecCodeDepuisInterface(){
+  if(!cdqConnexionCourriel.canActivate())return;
   if(cdqActivationSubmitPendingV57)return;
   const emailInput=document.getElementById("accessEmailInput");
   const pinInput=document.getElementById("accessPinInput");
@@ -9309,12 +9592,13 @@ function connecterAvecCodeDepuisInterface(){
   const status=document.getElementById("accessStatus");
   const error=document.getElementById("accessError");
   const email=String(emailInput&&emailInput.value||"").trim().toLowerCase();
-  const code=String(pinInput&&pinInput.value||"").replace(/\D/g,"").trim();
+  const code=String(pinInput&&pinInput.value||"").trim();
 
   if(!email){if(error){error.textContent="Entrez votre adresse courriel.";error.style.display="block";}return;}
-  if(code.length!==6){if(error){error.textContent="Entrez votre code d’activation à 6 chiffres.";error.style.display="block";}return;}
+  if(!/^[0-9]{6}$/.test(code)){if(error){error.textContent="Entrez votre code d’activation à 6 chiffres.";error.style.display="block";}return;}
 
   cdqActivationSubmitPendingV57=true;
+  cdqConnexionCourriel.redraw();
   if(btn){btn.disabled=true;btn.textContent="Vérification...";}
   if(error)error.style.display="none";
   if(status)status.textContent="Validation du code à usage unique...";
@@ -9322,7 +9606,8 @@ function connecterAvecCodeDepuisInterface(){
   cdqApiRun()
     .withSuccessHandler(function(etat){
       cdqActivationSubmitPendingV57=false;
-      if(btn){btn.disabled=false;btn.textContent="Continuer";}
+      if(btn)btn.textContent="Activer cet appareil";
+      cdqConnexionCourriel.redraw();
       if(pinInput)pinInput.value="";
       if(etat&&etat.doitCreerNip&&etat.activationValidee){
         cdqFinaliserActivationV2645(etat);
@@ -9339,8 +9624,13 @@ function connecterAvecCodeDepuisInterface(){
     })
     .withFailureHandler(function(erreur){
       cdqActivationSubmitPendingV57=false;
-      if(btn){btn.disabled=false;btn.textContent="Continuer";}
-      const msg=erreur&&erreur.message?erreur.message:String(erreur);
+      if(btn)btn.textContent="Activer cet appareil";
+      cdqConnexionCourriel.redraw();
+      const http=erreur?.httpStatus??erreur?.status;
+      const reason=String(erreur?.code||erreur?.message||'').split(/[ :]/,1)[0];
+      const msg=http===429||reason==='ACTIVATION_RATE_LIMITED'?'Trop de tentatives. Patientez avant de réessayer.':
+        http===401||http===400||['ACTIVATION_REFUSED','INVALID_ACTIVATION','ACTIVATION_TICKET_EXPIRED'].includes(reason)?'Code invalide ou expiré. Vérifiez-le ou demandez-en un autre.':
+        'Activation impossible. Vérifiez votre connexion et réessayez.';
       if(status)status.textContent="Activation requise";
       if(error){error.textContent=msg;error.style.display="block";}
       if(pinInput){pinInput.value="";try{pinInput.focus();}catch(e){}}
@@ -9543,7 +9833,7 @@ function chargerUtilisateursAdmin(){
      catch(error){afficherErreur(error);return;}
      modifierProfilTechnicienDepuisInterface(u.email,nom.value,active.checked,save,date);
    };
-   const key=el('button','','Nouveau code d’activation');key.type='button';key.disabled=createur;key.onclick=()=>genererNouveauCodeDepuisInterface(u.email,activation||securise);
+   const key=el('button','','Débloquer et créer un code');key.type='button';key.disabled=createur;key.onclick=()=>genererNouveauCodeDepuisInterface(u.email,activation||securise);
    const remove=el('button','cdq-user-remove','Retirer l’accès');remove.type='button';remove.disabled=principal;remove.onclick=()=>supprimerUtilisateurDepuisInterface(u.email);
    role.onchange=()=>{active.disabled=role.value==='lecture';if(active.disabled)active.checked=false;modifierRoleUtilisateurDepuisInterface(u.email,role.value);};
    actions.append(save,key,remove);body.append(roleLabel,nomLabel,birthday,activeLabel,actions);row.append(body);liste.append(row);
@@ -9571,7 +9861,7 @@ function modifierProfilTechnicienDepuisInterface(email,nom,actif,bouton,birthday
 function ajouterUtilisateurDepuisInterface(){const birthdayField=cdqSetupAddBirthdayV2980();let birthday;
       try{if(birthdayField&&!birthdayField.disabled&&document.getElementById('adminRoleInput').value!=='lecture')birthday=birthdayField.readDate();}
       catch(error){afficherErreur(error);return;}const input=document.getElementById("adminEmailInput"),nomInput=document.getElementById("adminNomInput"),role=document.getElementById("adminRoleInput").value,email=input.value.trim(),nom=String(nomInput&&nomInput.value||"").replace(/\s+/g," ").trim();if(!email){alert("Entrez une adresse courriel.");return;}if((role==="technicien"||role==="admin")&&!nom){alert("Entrez le nom à afficher dans les rapports.");return;}cdqAdminApiV2521().withSuccessHandler(function(rep){input.value="";if(nomInput)nomInput.value="";document.getElementById("cdqBirthdayAddV2980").replaceChildren(cdqBirthdayFieldsV2980());cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).ajouterUtilisateur(email,role,nom,...(birthday?[birthday]:[]));}
-async function genererNouveauCodeDepuisInterface(email,dejaDefini){const question=dejaDefini?("Créer un NOUVEAU code d’activation à usage unique pour "+email+" ?\n\nSon NIP actuel et ses appareils connectés seront réinitialisés."):("Créer le code d’activation à usage unique de "+email+" ?");const partiesQuestion=question.split('\n\n');if(!await cdqConfirmMaisonV3045(partiesQuestion[0],partiesQuestion.slice(1).join('\n\n'),'Créer le code'))return;cdqAdminApiV2521().withSuccessHandler(function(rep){chargerUtilisateursAdmin();if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).genererNouveauCodeUtilisateur(email);}
+async function genererNouveauCodeDepuisInterface(email,dejaDefini){const question="Créer un code de secours à usage unique pour "+email+" ?\n\nLes essais seront débloqués et les codes précédents seront remplacés. Les appareils déjà connectés conservent leur accès.";const partiesQuestion=question.split('\n\n');if(!await cdqConfirmMaisonV3045(partiesQuestion[0],partiesQuestion.slice(1).join('\n\n'),'Créer le code'))return;cdqAdminApiV2521().withSuccessHandler(function(rep){chargerUtilisateursAdmin();if(rep&&rep.codeTemporaire)afficherCodesAdmin([{email:rep.email,codeTemporaire:rep.codeTemporaire}]);}).withFailureHandler(afficherErreur).genererNouveauCodeUtilisateur(email);}
 async function supprimerUtilisateurDepuisInterface(email){if(!await cdqConfirmMaisonV3045("Retirer l’accès à "+email+" ?","","Retirer l’accès"))return;cdqAdminApiV2521().withSuccessHandler(function(){cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);}).withFailureHandler(afficherErreur).supprimerUtilisateur(email);}
 function modifierRoleUtilisateurDepuisInterface(email,role){cdqAdminApiV2521().withSuccessHandler(function(){cdqSynchroniserTechniciensEtModeles().then(chargerUtilisateursAdmin);}).withFailureHandler(function(erreur){afficherErreur(erreur);chargerUtilisateursAdmin();}).modifierRoleUtilisateur(email,role);}
 function appliquerDroitsRoleInterface(){
@@ -9636,6 +9926,13 @@ function chargerClients(forceRefresh, initialCompanies){
   }
   function server(forceServer=force){
     if(!current())return;
+    // Sans RPC, le premier rendu ne doit pas attendre une liste distante.
+    // Laisser les copies préparées dans Documents hors ligne et ne rien
+    // écrire dans le cache. Le retour confirmé en ligne recharge la liste.
+    if(window.cdqOfflineProvisionalV3025){
+      if(!shown)apply([]);
+      return;
+    }
     cdqApiRun().withSuccessHandler(companies=>{
       if(!current())return;
       apply(companies);sauvegarderCachePersistantCompagnies(toutesLesCompagnies);
@@ -13570,7 +13867,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.47-pc-production";
+  const CDQ_BUILD = "30.48-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15830,6 +16127,7 @@ function cdqRefreshUpdateCenterUI(){
     m.style.display="flex";
 
     const local={
+      coffre:window.cdqCoffreV3045?.diagnostic?.()||[],
       tempsActions:window.cdqInteractionTimingV2764?.snapshot(),
       conformite:window.cdqReportConformityV2727?.tracker.diagnostics(),
       cacheAndroid:(()=>{try{return JSON.parse(window.BalanceCDQNative?.cacheSnapshotV2766?.()||'{}')}catch(_){return {available:false}}})(),
@@ -17174,7 +17472,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.47-pc-production";
+const CDQ_V19_BUILD = "30.48-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19137,11 +19435,41 @@ function cdqLaunchSheetV2756(id,deadlineClient){
   window.CDQStorage.open('f',fromClient?cdqDocumentMeta(id)?.cdqNode||id:id);
   return true;
 }
+// Le service CDQ reçoit l'identifiant métier. L'UUID du portail reste
+// réservé à une demande explicite d'ouverture dans le navigateur.
 function cdqOpenSheetV2526(id){
- id=String(id||'');if(!/^[A-Za-z0-9_-]{10,200}$/.test(id))throw Error('Identifiant du classeur CDQ invalide.');
- return cdqLaunchSheetV2756(id);
+  const clientId=String(compagnieSelectionnee||''),epoch=cdqChoiceEpochField;
+  const current=()=>epoch===cdqChoiceEpochField&&String(compagnieSelectionnee||'')===clientId&&
+    window.cdqDeadlineSession?.()?.clients.some(c=>c.id===clientId);
+  const meta=cdqDocumentMeta(id);
+  window.cdqOffline24.consultSheet(String(id||''),{clientId,node:meta?.cdqNode,current}).catch(afficherErreur);
+  return true;
 }
-
+window.cdqConsultDriveSheet=async(item,crumbs,stillOpen)=>{
+  const email=cdqReaderOwnerV2520(),grant=window.cdqDriveEntryV2632?.offlineGrantV3025?.();
+  const session=window.cdqAppSessionV2661?.id,epoch=cdqDriveAccessEpochV2745;
+  const active=()=>grant&&stillOpen()&&epoch===cdqDriveAccessEpochV2745&&window.cdqAppSessionV2661?.id===session&&
+    grant===window.cdqDriveEntryV2632?.offlineGrantV3025?.()&&cdqStorageOwner()===email;
+  if(!active())return false;
+  if(item.inClientTree!==true)return window.CDQStorage.open('f',item.cdqNode||item.id);
+  const clients=()=>window.cdqDeadlineSession?.()?.clients||[];
+  const match=path=>clients().filter(c=>path?.some(folder=>folder.id===c.id));
+  let candidates=match(crumbs);
+  if(!candidates.length&&navigator.onLine!==false&&!window.cdqOfflineProvisionalV3025){
+    // Un favori ne porte pas le chemin des identifiants. Le retrouver via le
+    // dossier autorisé au lieu de déduire l'identité du nom de la compagnie.
+    const meta=await cdqV19Gs('obtenirEmplacementGeneralCDQV2523',[item.id]);
+    if(!active())return false;
+    if(meta?.id!==item.id||meta.kind!=='file'||!meta.parentId)throw Error('Dossier du classeur non confirmé.');
+    const parent=await cdqV19Gs('obtenirDossierGeneralCDQV2521',[meta.parentId,'']);
+    if(!active())return false;
+    if(parent?.id===meta.parentId)candidates=match(parent.crumbs);
+  }
+  if(candidates.length!==1)throw Error('Actualise la liste des clients et rouvre le classeur depuis son dossier.');
+  const clientId=candidates[0].id;
+  return window.cdqOffline24.consultSheet(item.id,{clientId,node:item.cdqNode,
+    current:()=>active()&&clients().some(c=>c.id===clientId)});
+};
 window.cdqOpenSheetV2526=cdqOpenSheetV2526;
 function cdqV19OpenOfflineSheet(id){return cdqOpenSheetV2526(id);}
 async function cdqEnsurePdf(id,refresh){
@@ -19845,7 +20173,9 @@ window.cdqDeadlineSource = async (companyId,fileId,stillOpen,sourceKind,onSheet)
     s.sessionId===before.sessionId&&s.folderId===before.folderId&&s.clients.some(c=>c.id===companyId);};
   if(navigator.onLine===false&&sourceKind==='google-sheet'){
     if(!current())return false;
-    onSheet?.();cdqLaunchSheetV2756(fileId,companyId);return 'sheet';
+    onSheet?.();
+    const opened=await window.cdqOffline24.consultSheet(fileId,{clientId:companyId,deadline:true,current});
+    return opened?'sheet':false;
   }
   const meta=await cdqV19Gs('obtenirMetaFichier',[fileId,companyId]);
   if(!current())return false;
@@ -19853,8 +20183,8 @@ window.cdqDeadlineSource = async (companyId,fileId,stillOpen,sourceKind,onSheet)
     throw Error('Ce rapport source ne peut pas être ouvert.');
   if(cdqEditableSheetV2980(meta)){
     onSheet?.();
-    cdqLaunchSheetV2756(fileId,companyId);
-    return 'sheet';
+    const opened=await window.cdqOffline24.consultSheet(fileId,{clientId:companyId,node:meta.cdqNode,deadline:true,current});
+    return opened?'sheet':false;
   }
   if(String(compagnieSelectionnee||'')!==companyId)window.choisirCompagnie(company);
   if(String(compagnieSelectionnee||'')!==companyId)throw Error('Le dossier client a changé.');
@@ -21050,6 +21380,72 @@ const cdqOffline24 = (() => {
     if(rec.tabs.some(t=>!t||typeof t.name!=='string'||!Array.isArray(t.rows)))return null;
     return rec;
   }
+  // Une consultation en ligne reste en mémoire. Seul le geste « Préparer »
+  // écrit dans l’index et les copies locales.
+  let readerSequence=0,closeSheet=null;
+  function preparedClientValid(clientId,pin){
+    const proof=toggleRecordV3042(clientId),now=Date.now();
+    if(!pin||proof?.state!=='ready'||proof.preparedAt!==pin.preparedAt||
+       !Number.isSafeInteger(proof.preparedAt)||proof.preparedAt>now||
+       !Number.isSafeInteger(proof.activatedAt)||proof.activatedAt>proof.preparedAt||
+       !Number.isSafeInteger(proof.total)||proof.total<1||proof.done!==proof.total)return false;
+    // J puis J+1 selon le calendrier local, y compris au changement d'heure.
+    const start=new Date(proof.activatedAt);
+    const day=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-'+String(start.getDate()).padStart(2,'0');
+    return proof.day===day&&now<new Date(start.getFullYear(),start.getMonth(),start.getDate()+2).getTime();
+  }
+  function startSheet(email,current,offline){
+    const grant=window.cdqDriveEntryV2632?.offlineGrantV3025?.();
+    const session=window.cdqAppSessionV2661?.id;
+    const generation=()=>typeof cdqDriveAccessEpochV2745==='number'?cdqDriveAccessEpochV2745:0;
+    const access=generation(),ticket=++readerSequence;
+    closeSheet?.(false);
+    return ()=>{
+      try{
+        valid(email);
+        return ticket===readerSequence&&access===generation()&&!!grant&&window.cdqAppSessionV2661?.id===session&&
+          window.cdqDriveEntryV2632?.offlineGrantV3025?.()===grant&&
+          (!offline?navigator.onLine!==false&&!window.cdqOfflineProvisionalV3025:
+            (!window.cdqOfflineProvisionalV3025||grant.provisionalV3042&&Date.now()<cdqLimiteLocale&&!!cdqObtenirJetonAppareil()))&&
+          current();
+      }catch{return false;}
+    };
+  }
+  function readSheetTabs(result,id,clientId){
+    if(result?.id!==id||result.clientId!==clientId||result.lectureSeule!==true||
+       !Array.isArray(result.onglets)||!result.onglets.length||result.onglets.length>20||
+       result.complete!==true||result.totalOnglets!==result.onglets.length||
+       result.onglets.some(t=>!t||t.tronque===true||!Array.isArray(t.valeurs)||
+         t.valeurs.some(row=>!Array.isArray(row)||row.some(v=>v!==null&&!['string','number','boolean'].includes(typeof v))))||
+       new Blob([JSON.stringify(result)]).size>sheetMaxBytesV2863)
+      throw Error('Le classeur complet n’a pas pu être confirmé. Vérifie le dossier ou la taille du fichier.');
+    return result.onglets.map(t=>({name:String(t.nom||'Feuille'),rows:t.valeurs.map(row=>row.map(v=>String(v??'')))}));
+  }
+  async function consultSheet(id,{clientId,node,deadline,current}){
+    if(!/^[A-Za-z0-9_-]{10,200}$/.test(id)||!/^[A-Za-z0-9_-]{10,200}$/.test(clientId))
+      throw Error('Rouvre le classeur depuis son dossier client.');
+    const email=account();
+    const offline=navigator.onLine===false||!!window.cdqOfflineProvisionalV3025;
+    const provisional=!!window.cdqOfflineProvisionalV3025;
+    const pin=provisional?toggleRecordV3042(clientId):null;
+    const live=startSheet(email,()=>current()&&(!provisional||navigator.onLine===false&&
+      preparedClientValid(clientId,pin)&&window.cdqDeadlineSession?.()?.clients.some(c=>c.id===clientId)),offline);
+    if(!live())throw Error('Le compte ou le dossier a changé.');
+    if(offline){
+      const list=await bridge('CDQ_OFFLINE_SHEET_LIST');
+      if(!live())return false;
+      if(!list?.sheets?.some(r=>r.fileId===id&&r.clientId===clientId&&!r.removed&&!r.remoteDeletedV2784))
+        throw Error('Aucune copie préparée pour ce classeur. Reconnecte-toi pour le consulter.');
+      const snapshot=await localSheetV2863(id,email,false,clientId);
+      if(!live())return false;
+      if(!snapshot)throw Error('La copie du classeur est incomplète. Prépare-la de nouveau en ligne.');
+      return showSheet(snapshot,live,deadline);
+    }
+    const result=await cdqV19Gs('obtenirSnapshotGoogleSheetHorsLigne',[id,clientId]);
+    if(!live())return false;
+    const tabs=readSheetTabs(result,id,clientId);
+    return showSheet({name:String(result.nom||'Classeur CDQ').slice(0,300),tabs},live,deadline,{id,clientId,node});
+  }
   async function prepareSheetV2863(file,j){
     checkJob(j);
     const id=String(file.id),clientId=String(j.company.id);
@@ -21090,29 +21486,74 @@ const cdqOffline24 = (() => {
     await refreshSheets();checkJob(j);
     if(!sheets.some(x=>x.fileId===id&&x.snapshotReady))throw Error('La liste locale n’a pas confirmé cette copie.');
   }
-  async function openSheetSnapshotV2863(id,deadline){
+  async function openSheetSnapshotV2863(id,deadline,controleLocal){
     const email=account();
-    const authorized=()=>!deadline||deadline.current()&&window.cdqDeadlineSession()?.clients.some(c=>c.id===deadline.clientId);
+    const selected=company()?.id;
+    const authorized=startSheet(email,()=>selected===company()?.id&&(!controleLocal||controleLocal())&&
+      (!deadline||deadline.current()&&window.cdqDeadlineSession()?.clients.some(c=>c.id===deadline.clientId)),true);
     if(!authorized())throw Error('Le dossier client a changé.');
-    const snapshot=await localSheetV2863(id,email,true,deadline?.clientId);valid(email);
+    const snapshot=await localSheetV2863(id,email,!controleLocal,deadline?.clientId);valid(email);
     if(!authorized())throw Error('Le dossier client a changé.');
     if(!snapshot)throw Error('Cette feuille n’a pas de copie CDQ complète hors ligne. Reconnectez Internet, puis Préparer hors ligne de nouveau.');
     document.getElementById('cdqOfflineSheetViewerV2863')?.remove();
+    return showSheet(snapshot,authorized,deadline);
+  }
+  function showSheet(snapshot,authorized,deadline,online){
+    if(!authorized())return false;
     const panel=el('div','','cdq-offline-sheet-overlay-v2863');panel.id='cdqOfflineSheetViewerV2863';
     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     const box=el('section','','cdq-offline-sheet-panel-v2863');panel.append(box);
     const heading=el('header','','cdq-offline-sheet-header-v2863');box.append(heading);
     const title=el('div',snapshot.name,'cdq-offline-sheet-title-v2863');heading.append(title);
     if(deadline)panel.style.zIndex='2147483191';
-    const dismiss=()=>{panel.remove();if(deadline)window.dispatchEvent(new Event('cdq:deadline-sheet-closed'));};
-    const close=button(heading,'Fermer',dismiss);close.setAttribute('aria-label','Fermer le document hors ligne');
-    box.append(el('p','Copie conservée sur ce téléphone · lecture seule · '+new Date(snapshot.savedAt).toLocaleString('fr-CA'), 'cdq-offline-sheet-notice-v2863'));
+    const events=new AbortController();
+    const dismiss=(resume=true)=>{
+      if(closeSheet!==dismiss)return;
+      closeSheet=null;
+      events.abort();
+      clearInterval(timer);
+      panel.replaceChildren();panel.remove();
+      if(deadline&&resume&&authorized())window.dispatchEvent(new Event('cdq:deadline-sheet-closed'));
+    };
+    const check=()=>{
+      if(panel.isConnected&&authorized())return true;
+      dismiss(false);return false;
+    };
+    const exit=()=>dismiss(false);
+    const timer=setInterval(check,1000);
+    closeSheet=dismiss;
+    for(const event of ['cdq:drive-cleared-v2632','pagehide'])
+      window.addEventListener(event,exit,{signal:events.signal});
+    for(const event of ['cdq:access-state-v2527','cdq:drive-ready-v2632','pageshow','focus','offline','online'])
+      window.addEventListener(event,check,{signal:events.signal});
+    document.addEventListener('visibilitychange',check,{signal:events.signal});
+    const close=button(heading,'Fermer',()=>dismiss());// Le gestionnaire Retour des échéances repère ce bouton par son libellé.
+    close.setAttribute('aria-label',deadline?'Fermer le document hors ligne':'Fermer le classeur');
+    const label=online?'Classeur CDQ · consultation en lecture seule':
+      'Copie sur cet appareil · lecture seule · '+new Date(snapshot.savedAt).toLocaleString('fr-CA');
+    box.append(el('p',label,'cdq-offline-sheet-notice-v2863'));
+    if(online){
+      const edit=window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite===true;
+      button(box,edit?'Modifier dans CDQ Drive':'Ouvrir dans CDQ Drive',async()=>{
+        if(!check())return;
+        let node=online.node;
+        if(!node){
+          const meta=await cdqV19Gs('obtenirMetaFichier',[online.id,online.clientId]);
+          if(!check())return;
+          if(meta?.id!==online.id||!cdqEditableSheetV2980(meta))throw Error('Classeur non confirmé.');
+          node=meta.cdqNode;
+        }
+        window.CDQStorage.url('f',node);
+        window.CDQStorage.open('f',node);
+      });
+      box.append(el('p','Le portail peut demander une connexion distincte.','cdq-offline-sheet-notice-v2863'));
+    }
     const tabs=el('nav','','cdq-offline-sheet-tabs-v2863');box.append(tabs);
     const area=el('div','','cdq-offline-sheet-content-v2863');box.append(area);
     const pages=el('div','','cdq-offline-sheet-pages-v2863');box.append(pages);
     let tabIndex=0,page=0;const rowsPerPage=80;
     function draw(){
-      if(!panel.isConnected)return;
+      if(!check())return;
       const t=snapshot.tabs[tabIndex],total=t.rows.length;
       const maxPage=Math.max(0,Math.ceil(total/rowsPerPage)-1);page=Math.max(0,Math.min(maxPage,page));
       area.replaceChildren();
@@ -21852,8 +22293,65 @@ const cdqOffline24 = (() => {
     if(r?.metadataOnlyV2835!==true||r.clientId!==clientId||!Array.isArray(r.documents))throw Object.assign(Error('Les copies locales du client doivent être vérifiées avant cet envoi.'),{code:'SEND_LOCAL_STATE_UNAVAILABLE'});
     return r.documents.map(d=>({id:d.fileId,clientId:d.clientId,folderId:d.folderId,revision:d.revision,editVersion:d.editVersion,pending:d.pending,uploadId:d.uploadId,syncedUploadId:d.syncedUploadId,remoteDeletedV2784:d.remoteDeletedV2784}));
   }
-  return {open,refresh,reconcile,legacySaved,load,stateV2835,clientStateV2835,save,remove,removeScope,
-    openSheetSnapshotV2863,toggle,retryRetirementV3042,get job(){return job;}};
+  // Après expiration du cache ordinaire de 12 h, ne jamais rétablir
+  // l’ancien arbre. Seules les copies encore préparées pour ce client
+  // sont présentées, sans prolonger les droits ni la durée de l’épingle.
+  async function afficherCopiesPreparees(clientId,grant){
+    const host=document.getElementById('filesContainer'),email=account(),choice=cdqChoiceEpochField;
+    const pin=toggleRecordV3042(clientId);
+    const current=()=>{
+      if(!host||navigator.onLine!==false||!grant?.provisionalV3042||!window.cdqOfflineProvisionalV3025||
+         grant!==window.cdqDriveEntryV2632?.offlineGrantV3025?.()||grant.email!==email||
+         !(Date.now()<cdqLimiteLocale)||!cdqObtenirJetonAppareil()||
+         choice!==cdqChoiceEpochField||company()?.id!==clientId||
+         document.documentElement.dataset.cdqClientsOwnerV2658!==email||
+         !toutesLesCompagnies.some(c=>String(c.id)===clientId))return false;
+      return preparedClientValid(clientId,pin);
+    };
+    if(!current()){
+      if(host&&company()?.id===clientId)host.replaceChildren();
+      throw Error('Aucune copie préparée disponible pour ce client. Reconnectez cet appareil.');
+    }
+    const box=el('section'),title=el('strong','Documents hors ligne');
+    box.style.cssText='display:grid;gap:8px;padding:10px;overflow-wrap:anywhere';
+    box.append(title);host.replaceChildren(box);
+    const active=()=>box.parentNode===host&&current();
+    const [pdfs,workbooks]=await Promise.all([
+      bridge('CDQ_OFFLINE_DOCUMENT_LIST',{clientId,metadataOnlyV2835:true}),
+      bridge('CDQ_OFFLINE_SHEET_LIST')
+    ]);
+    if(!active())return;
+    const validItem=d=>d?.clientId===clientId&&!d.removed&&!d.remoteDeletedV2784&&typeof d.fileId==='string'&&/^[a-zA-Z0-9_-]{10,200}$/.test(d.fileId);
+    const add=(d,sheet)=>button(box,d.name||(sheet?'Classeur':'PDF'),async()=>{
+      if(!active())return;
+      if(sheet){
+        const fresh=await bridge('CDQ_OFFLINE_SHEET_LIST');
+        if(active()&&fresh?.sheets?.some(s=>s.fileId===d.fileId&&validItem(s)))return openSheetSnapshotV2863(d.fileId,null,active);
+      }else{
+        const fresh=await stateV2835(d.fileId);
+        if(active()&&fresh?.id===d.fileId&&fresh.clientId===clientId&&!fresh.remoteDeletedV2784)return window.cdqOpenPdfV2520(d.fileId);
+      }
+      if(active())throw Error('Cette copie n’est plus disponible sur cet appareil.');
+    }).className='modal-button';
+    if(pdfs?.metadataOnlyV2835===true&&pdfs.clientId===clientId&&Array.isArray(pdfs.documents)){
+      for(const d of pdfs.documents)if(validItem(d))add(d,false);
+    }
+    for(const d of workbooks?.sheets||[]){
+      if(!validItem(d))continue;
+      const snapshot=await localSheetV2863(d.fileId,email,false,clientId);
+      if(!active())return;
+      if(snapshot)add(d,true);
+    }
+    const empty=box.children.length===1;
+    if(empty)title.textContent='Aucune copie préparée pour ce client sur cet appareil.';
+    const status=window.cdqActivityStatusV2745;
+    if(status?.state.active&&status.state.clientId===clientId&&/^Chargement des fichiers/i.test(status.state.label))
+      status.done(empty?'Aucune copie disponible':'Fichiers prêts');
+    window.cdqInteractionTimingV2764?.clientPaint();
+  }
+  return {open,refresh,reconcile,legacySaved,load,stateV2835,clientStateV2835,save,remove,removeScope,afficherCopiesPreparees,
+    openSheetSnapshotV2863,consultSheet,closeSheetViewer(){if(!closeSheet)return false;closeSheet();return true;},
+    toggle,retryRetirementV3042,get job(){return job;}};
 })();
 window.cdqOffline24=cdqOffline24;
 // 28.42: Only this private IIFE may read the account-scoped V19 outbox and PDF cache.
@@ -22370,7 +22868,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.47-pc-production";
+const CDQ_V20_BUILD = "30.48-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -23223,7 +23721,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.47-pc-production";
+const CDQ_V21_BUILD = "30.48-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -23489,7 +23987,7 @@ window.addEventListener("load",function(){
   const CDQ_INSTALL_URL_PUBLIC=new URL('./installer.html',location.href).href;
 
   function messageInstallation(){
-    return 'Installer Balance CDQ : '+CDQ_INSTALL_URL_PUBLIC+'\n\nAprès l’installation, ouvrez l’icône Étalonnages et entrez le code d’activation fourni par votre administrateur CDQ.';
+    return 'Installer Balance CDQ : '+CDQ_INSTALL_URL_PUBLIC+'\n\nAprès l’installation, ouvrez CDQ One et entrez votre adresse courriel autorisée. Demandez un code par courriel ou utilisez celui fourni par le bureau.';
   }
   function info(msg){
     try{ if(typeof afficherMessage==='function'){afficherMessage(msg,true);return;} }catch(e){}
@@ -27706,7 +28204,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.47-pc-production';
+const BUILD='30.48-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -27863,7 +28361,7 @@ async function open(id,highlight='',append=false){
  render(); // Lot 1.3 (A-3) : cdqDesktopV2517 n'existe que dans les archives; l'écran d'attente doit toujours s'afficher.
  try{const result=await rpc('obtenirDossierGeneralCDQV2521',[id,append?current.nextPageToken:'']);if(seq!==request)return;current={...result,items:append?[...current.items,...result.items]:result.items,loading:false,highlight};render();}catch(e){if(seq===request){current.loading=false;render();target()?.querySelector('[role="status"]')?.replaceChildren(document.createTextNode(e.message||String(e)));}throw e;}
 }
-async function openFile(item){if(item.mimeType==='application/vnd.google-apps.spreadsheet')return window.cdqOpenSheetV2526(item.cdqNode||item.id);if(item.mimeType==='application/pdf')return window.cdqOpenPdfV2520(item.id,{nom:item.nom});return window.CDQStorage.open('f',item.cdqNode||item.id);}
+async function openFile(item){if(item.mimeType==='application/vnd.google-apps.spreadsheet')return window.cdqConsultDriveSheet(item,current?.crumbs,()=>!!current?.items?.includes(item));if(item.mimeType==='application/pdf')return window.cdqOpenPdfV2520(item.id,{nom:item.nom});return window.CDQStorage.open('f',item.cdqNode||item.id);}
 async function show(item){document.getElementById('cdqDriveDialogV2521')?.close();if(item.kind==='folder')return open(item.id);const location=await rpc('obtenirEmplacementGeneralCDQV2523',[item.id]);await open(location.parentId,item.id);}
 window.cdqDriveMain23={show,open,render,active:()=>!!current};
 const afficher=window.afficherContenu;if(typeof afficher==='function')window.afficherContenu=function(...args){if(!current)return afficher.apply(this,args);};
@@ -28655,6 +29153,9 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
           resolve(true);
         } else {
           
+          // Une indisponibilité temporaire ne supprime pas la dernière reprise autorisée.
+          if(!error || cause?.httpStatus===403 || membershipMissing3025)cdqSession24.clear();
+          cdqRefusSessionDrive(cause);
           if (membershipMissing3025) deny(undefined,false);
           else deny(error ? 'Les permissions Drive n’ont pas pu être vérifiées. Vous pouvez utiliser l’application et réessayer plus tard.' : undefined, error);
           window.dispatchEvent(new Event('cdq:drive-settled-v2927')); resolve(false);
@@ -28714,7 +29215,10 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
         try{
           let runner = originalRun();
           runner = runner.withSuccessHandler((...values) => finish(onSuccess,values));
-          runner = runner.withFailureHandler((...values) => finish(onFailure,values));
+          runner = runner.withFailureHandler((...values) => {
+            if(restricted && !settled && current())cdqRefusSessionDrive(values[0]);
+            finish(onFailure,values);
+          });
           if (hasUserObject) runner = runner.withUserObject(userObject);
           return runner[name](...args);
         }catch(error){settled=true;cleanup();throw error;}
@@ -28795,8 +29299,14 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
         grantIdV3025: 'provisional-v3042'});
       applyRole();
       paint('');
-      if (typeof originalClients === 'function') originalClients.call(window, false);
-      window.dispatchEvent(new Event('cdq:drive-settled-v2927')); return true;
+      // Le chargeur lit les caches seulement après le passage à ready.
+      const courant=epoch;
+      Promise.resolve().then(()=>{
+        if(courant!==epoch||!provisionalV3042||!canRead())return;
+        if(typeof originalClients==='function')originalClients.call(window,false);
+        window.dispatchEvent(new Event('cdq:drive-settled-v2927'));
+      });
+      return true;
     }
   });
   window.cdqNativeDriveGateV2620 = () => {}; // A late native callback cannot grant client access.
@@ -28805,6 +29315,7 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
   window.addEventListener('cdq:access-state-v2527', event => {
     if (event.detail !== 'ready') {
       ++epoch; allowed = ''; assignedRole = ''; roleAccount = ''; sessionConfirmed = false; checking = false; checkPromise = null;
+      provisionalV3042=false;liveGrantV3025=null;
       accessStatus = 'pending';
       
       syncAdminSettings(false);
@@ -28873,7 +29384,7 @@ html.cdq-mobile-layout body .bottom-nav > .bottom-nav-item[data-workspace-route]
       'cdqDefaultGoogleAccountV2296','cdqDefaultGoogleAccountV2297','cdqDefaultGoogleAccountV2298','cdqDefaultGoogleAccountV2299']){
       try{localStorage.removeItem(key);}catch(_){}
     }
-    cdqSauverJetonAppareil('');cdqSauverSessionRpcV58('');cdqGarderActivationV41(null);
+    cdqSauverJetonAppareil('','deconnexion');cdqSauverSessionRpcV58('');cdqGarderActivationV41(null);
     cdqActivationToken='';cdqActivationEmail='';
     try{sessionStorage.removeItem('cdq_drive_gate_email_v2620');}catch(_){}
     cdqSetAccessState('input');
@@ -29994,9 +30505,10 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   border-color:var(--pc-controls)!important;
 }
 :root body :is(#cdqTopActionsV2204,#cdqClientActionsV2640) > :is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,[data-client-folder],[data-client-list],[data-client-report]):focus-visible{outline:2px solid #69b6ff;outline-offset:2px}
-#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968{display:grid;gap:4px;margin:8px 0 9px}
-#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968{display:flex;gap:8px;justify-content:space-between;align-items:baseline;color:var(--cdq-text,#f7f7f7)}
-#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968 > span:last-child{white-space:nowrap;color:#69b6ff;font-variant-numeric:tabular-nums}
+#cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0 9px}
+#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968{display:flex;min-width:0;gap:8px;justify-content:space-between;align-items:baseline;color:var(--cdq-text,#f7f7f7)}
+#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968 > span:first-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#cdqSendPendingOverlayV20261112 .cdq-meter-line-v2968 > span:last-child{color:#69b6ff;font-variant-numeric:tabular-nums}
 #cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress{display:block;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;accent-color:#269dff;background:#263748}
 #cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress::-webkit-progress-bar{background:#263748;border-radius:4px}
 #cdqSendPendingOverlayV20261112 .cdq-task-meter-v2968 progress::-webkit-progress-value{background:#269dff;border-radius:4px}
@@ -30028,7 +30540,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 #cdqSendPendingOverlayV20261112 .cdq-pending-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--cdq-line,#36404d);font-size:18px;font-weight:800}
 #cdqSendPendingOverlayV20261112 .cdq-pending-scroll{padding:14px;overflow-y:auto;overscroll-behavior:contain}
 #cdqSendPendingOverlayV20261112 .cdq-pending-intro{font-size:13px;color:var(--cdq-muted,#b8cad9);margin-bottom:12px}
-#cdqSendPendingOverlayV20261112 .cdq-pending-task{padding:12px;margin:0 0 10px;background:var(--cdq-raised,#20242b);border:1px solid var(--cdq-line,#444e59);border-radius:12px}
+#cdqSendPendingOverlayV20261112 .cdq-pending-task{overflow-wrap:anywhere;padding:12px;margin:0 0 10px;background:var(--cdq-raised,#20242b);border:1px solid var(--cdq-line,#444e59);border-radius:12px}
 #cdqSendPendingOverlayV20261112 .cdq-pending-task strong{display:block;font-size:15px}
 #cdqSendPendingOverlayV20261112 .cdq-pending-meta{color:var(--cdq-muted,#b3c3d0);margin:5px 0 9px;overflow-wrap:anywhere}
 #cdqSendPendingOverlayV20261112 .cdq-pending-actions{display:flex;gap:6px;flex-wrap:wrap}.cdq-pending-actions>button{flex:1 1 auto;min-width:0}
@@ -32029,7 +32541,7 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
   const art = matchMedia('screen and (forced-colors:none)');
   const mounted = new Map();
-  let season, frame = 0, elapsed = 0, last = 0, check = 0, playing;
+  let season, frame = 0, idle = 0, elapsed = 0, last = 0, check = 0, playing;
   // Landmarks in the original 302 × 270 buck artwork: hip, knee/hock and hoof.
 const limbs=[
   [[47,171],[21,208],[10,264],-1,32,0],
@@ -32192,20 +32704,28 @@ function walk(legs,distance,weight){
     playing?.el.setAttribute('data-running','');
   }
   function tick(now) {
-    frame = requestAnimationFrame(tick);
+    frame = 0;
     // N'animer que la bannière au premier plan. Économiser les recalculs en arrière-plan.
     if (now >= check) {
       check = now+250;
       select(activeScene());
     }
+    if (!playing) {
+      // Garder la sonde de visibilité sans réveiller chaque image entre deux sondes.
+      last = 0;
+      idle = setTimeout(() => { idle = 0; frame = requestAnimationFrame(tick); },250);
+      return;
+    }
+    frame = requestAnimationFrame(tick);
     if (now-last < 32) return;
-    if (last && playing) elapsed += Math.min(now-last,100);
+    if (last) elapsed += Math.min(now-last,100);
     last = now;
-    if (playing) paint(playing,elapsed);
+    paint(playing,elapsed);
   }
   function refresh() {
     cancelAnimationFrame(frame);
-    last = check = 0;
+    clearTimeout(idle);
+    idle = last = check = 0;
     if (!season || season === 'christmas' || season === 'bmw' || document.hidden || motion.matches || !mounted.size) {
       select(null);
       return;
@@ -32222,6 +32742,7 @@ function walk(legs,distance,weight){
       paint(scene,elapsed);
     }
     check = 0;
+    if (idle) refresh();
   });
   function sync() {
     const heads = new Set(season ? document.querySelectorAll(hosts) : []);

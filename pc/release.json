@@ -1,36 +1,41 @@
 {
-  "authenticatedDriveTested": true,
-  "basePublicCommit": "e0f7593697da45f5d34cdc16d8581e8ec76b3f6d",
-  "build": "30.47-pc-production",
-  "buildRunId": 51898128294,
+  "authenticatedDriveTested": false,
+  "basePublicCommit": "7c5c365bcb43ac7f060fb413aacab7a4e51727e7",
+  "build": "30.48-pc-production",
+  "buildRunId": 51933287286,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
   "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
   "externalConnections": true,
-  "files": 1329,
+  "files": 1336,
   "launcherEnabled": true,
   "pcOrigin": "https://jprodrigue86.github.io",
-  "pendingAcceptanceChecks": [],
+  "pendingAcceptanceChecks": [
+    "Reste à vérifier : android",
+    "Reste à vérifier : drive",
+    "Reste à vérifier : restauration",
+    "Reste à vérifier : windows"
+  ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "957618faf3bb59f3b48a6ee81dbb5bffb875b41f52e3c6bac13ac00f05b6f762",
-    "version": "30.45"
+    "release": "878151744c11da5e64a86e3068be50515a7d4013f5620d40572b46ef363597b9",
+    "version": "30.47"
   },
-  "publicationCommit": "1ce4d5ca2ffc06d3441fb263a17d9c58d3351ea9",
+  "publicationCommit": "97f56ec837072d03b5877c1e786a9b47e8a4d6b2",
   "published": true,
-  "release": "878151744c11da5e64a86e3068be50515a7d4013f5620d40572b46ef363597b9",
+  "release": "752abd7dcaae66bd70e4052933ab4e66dc097af4255d6e97a06bdf911429a6c6",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "a8e157302b4f6097c291ba2d435caf0cfdb5f869d2d8ac9d60b10b4642f8401f",
-    "status": "published"
+    "ownerDecisionSha256": "dd912dccd0b7ca345bdc6b5c0d38459993e9422ba4a62f08b97f2eb9361e57cd",
+    "status": "published-with-limited-validation"
   },
-  "runtimeQualificationComplete": true,
-  "sourceCommit": "80fc2059a2c37adeea6b87bf2f223de6605734ea",
+  "runtimeQualificationComplete": false,
+  "sourceCommit": "f437b77507f2948611484ab9c051570cd6c141a2",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.47",
-  "versionCode": 3047
+  "version": "30.48",
+  "versionCode": 3048
 }

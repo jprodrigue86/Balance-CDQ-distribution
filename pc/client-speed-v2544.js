@@ -171,9 +171,12 @@
     if(typeof compagnieSelectionnee==='undefined'||!compagnieSelectionnee)return;
     const id=client(),email=account(),generation=accessGeneration;
     if(!id||!email||!ready())return;
+    const provisional=window.cdqOfflineProvisionalV3025===true;
+    const grant=provisional&&window.cdqDriveEntryV2632?.offlineGrantV3025?.();
+    const choice=provisional&&cdqChoiceEpochField;
     let windowReady=!!window.cdqClientDayCacheV2746?.peek(id),serverStarted=false,serverContent=null,serverVerifiedAt=0;
     const startServer=()=>{
-      if(serverStarted||!current(id,email,generation)||(windowReady&&cacheContenuCompagnies[id]))return;
+      if(provisional||serverStarted||!current(id,email,generation)||(windowReady&&cacheContenuCompagnies[id]))return;
       serverStarted=true;
       requestServer(id,email).then(content=>{
         if(!current(id,email,generation)||!content)return;
@@ -206,6 +209,13 @@
       if(record?.contenu||cacheContenuCompagnies[id]){
         if(!serverContent||serverContent!==cacheContenuCompagnies[id])displayCached(id,email);
         return;
+      }
+      if(provisional){
+        if(choice!==cdqChoiceEpochField||!grant||grant!==window.cdqDriveEntryV2632?.offlineGrantV3025?.())return;
+        clearMessage();
+        return window.cdqOffline24.afficherCopiesPreparees(id,grant).catch(error=>{
+          if(current(id,email,generation)&&choice===cdqChoiceEpochField&&grant===window.cdqDriveEntryV2632?.offlineGrantV3025?.())afficherErreur(error);
+        });
       }
       startServer();
     }).catch(()=>{clearTimeout(timer);startServer();});

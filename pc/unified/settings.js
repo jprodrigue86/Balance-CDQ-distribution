@@ -172,7 +172,7 @@
     tab.type = 'button';
     tab.id = 'cdq-settings-tab-equipe';
     tab.dataset.settingsTab = 'equipe';
-    tab.textContent = session.role === 'bureau' ? 'Administration' : 'Équipe';
+    tab.textContent = session.role === 'bureau' || window.cdqTerrainAccounts?.available() ? 'Administration' : 'Outils';
     tab.tabIndex = -1;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', 'false');
@@ -231,6 +231,12 @@
       panel.append(section);
     }
     if (session.role === 'bureau') {
+      // Un responsable de répartition sans compte administrateur conserve
+      // ses fiches de planning, sans ouvrir le répertoire des accès.
+      if (!window.cdqTerrainAccounts?.available()) {
+        shortcut('Ressources de répartition', 'Consulter les affectations et gérer les véhicules.',
+          'Ouvrir les ressources', 'team');
+      }
       shortcut('Préférences de l’équipe', 'Modifier la consigne, le contact du bureau et le rappel hebdomadaire des heures.',
         'Modifier les préférences', 'teamSettings');
       shortcut('Journal des activités', 'Consulter les actions de l’équipe, leur auteur et leur date.', 'Voir le journal', 'audit');
@@ -293,7 +299,7 @@
   // Seules les fiches fournies par le répertoire CDQ peuvent être ciblées.
   // La liste de l'équipe sert à lire les droits, jamais à créer des fiches.
   const modes = {terrain: ['Terrain', ['terrain']], bureau: ['Bureau', ['bureau']],
-    both: ['Les deux', ['bureau', 'terrain']]};
+    both: ['Terrain et Bureau', ['bureau', 'terrain']]};
   const emailKey = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
   const epoch = () => typeof cdqDriveAccessEpochV2745 === 'number' ? cdqDriveAccessEpochV2745 : null;
   const owner = () => typeof utilisateurCourantEmail === 'string' ? utilisateurCourantEmail :
@@ -309,6 +315,48 @@
     if (!key) throw Error();
     return key;
   }
+  function officeReady() {
+    return available() && window.cdqTerrainHost?.modeState?.()?.role === 'bureau';
+  }
+  function resources(modal, actor) {
+    if (!officeReady() || !visible(modal)) return;
+    const account = owner(), generation = epoch();
+    modal.querySelector('.cdq-admin-close')?.click();
+    if (visible(modal) || !officeReady() || owner() !== account || generation !== epoch()) return;
+    window.cdqTerrainHost.openResources(actor);
+  }
+  function rosterShortcut(modal) {
+    const area = modal.querySelector('[data-admin-panel="users"]');
+    if (!area) return;
+    let bar = area.querySelector('[data-cdq-resources]');
+    const state = window.cdqTerrainHost?.modeState?.();
+    const desk = officeReady();
+    if (!desk && !state?.modes?.includes('bureau')) { bar?.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.dataset.cdqResources = '';
+      bar.className = 'cdq-user-actions';
+      bar.style.marginBottom = '14px';
+      bar.innerHTML = '<button type="button">Véhicules et affectations</button><small>Passez en mode Bureau pour gérer les véhicules et les affectations.</small>';
+      bar.querySelector('button').onclick = () => {
+        if (bar.isConnected && !area.hidden) resources(modal);
+      };
+      area.prepend(bar);
+    }
+    bar.querySelector('button').hidden = !desk;
+    bar.querySelector('small').hidden = desk;
+  }
+  function profileActor(users, email) {
+    const record = users.find(u => emailKey(u?.email) === emailKey(email));
+    // Pour un compte double, privilégier sa fiche Terrain sans inventer
+    // un lien si le serveur ne renvoie pas cet identifiant.
+    const role = record?.modes?.includes('terrain') ? 'terrain' : 'bureau';
+    const id = record?.acteurs?.[role];
+    if (!record?.modes?.includes(role) || typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id)) return;
+    if (users.filter(u => u?.acteurs?.terrain === id || u?.acteurs?.bureau === id).length !== 1 ||
+        record.acteurs.bureau === record.acteurs.terrain) return;
+    return {id,role};
+  }
   function addModes(modal, list, row) {
     const body = row.querySelector('.cdq-user-edit');
     const email = row.dataset.email?.trim();
@@ -317,47 +365,71 @@
     const name = display && emailKey(display) !== emailKey(email) ? display : undefined;
     const account = owner(), generation = epoch();
     if (!account) return;
+    const self = emailKey(account) === emailKey(email);
+    const readOnly = () => body.querySelector('select.admin-role')?.value === 'lecture';
     const box = document.createElement('section');
     box.dataset.cdqUserModes = '';
     box.style.cssText = 'grid-column:1/-1;display:grid;min-width:0;gap:8px';
-    box.innerHTML = '<strong>Modes de l’équipe</strong>' +
-      '<div class="cdq-user-actions"><button type="button">Voir les modes</button>' +
-      '<button type="button">Modifier les modes</button></div>' +
+    box.innerHTML = '<strong>Accès à CDQ One</strong>' +
+      '<div class="cdq-user-actions"><button type="button">Actualiser les accès</button>' +
+      '<button type="button">Modifier l’accès</button></div>' +
       '<span role="status" hidden></span>' +
-      '<div class="cdq-user-actions" hidden><select aria-label="Modes de l’équipe"></select>' +
-      '<button type="button" disabled>Enregistrer les modes</button><button type="button">Annuler</button></div>';
+      '<div class="cdq-user-actions" hidden><select aria-label="Mode autorisé"></select>' +
+      '<button type="button" disabled>Enregistrer l’accès</button><button type="button">Annuler</button></div>';
     const [actions, editor] = box.querySelectorAll('.cdq-user-actions');
     const [read, edit, save, cancel] = box.querySelectorAll('button');
     const status = box.querySelector('[role=status]'), choice = box.querySelector('select');
+    const truck = document.createElement('button');
+    truck.type = 'button';
+    truck.textContent = 'Véhicule et inventaire';
+    truck.hidden = true;
+    actions.append(truck);
+    edit.hidden = self || readOnly();
+    if (self) {
+      const hint = document.createElement('small');
+      hint.textContent = 'Un autre administrateur peut modifier tes accès.';
+      box.append(hint);
+    }
     choice.add(new Option('Choisir un mode…', ''));
     choice.options[0].disabled = true;
     for (const [key, [label]] of Object.entries(modes)) choice.add(new Option(label,key));
     const current = () => available() && account === owner() && generation === epoch() &&
       visible(modal) && list.contains(row) && row.contains(box) && row.dataset.email?.trim() === email;
     const active = () => current() && row.open && !row.hidden && !list.closest('[hidden]');
-    let busy = false, revision, previous;
+    let busy = false, revision, previous, actor;
+    truck.onclick = () => {
+      if (!active() || busy || !actor || truck.hidden || readOnly() || !officeReady()) return;
+      resources(modal, actor);
+    };
     function message(text) { status.hidden = false; status.textContent = text; }
     function reset() {
       busy = false;
       actions.hidden = read.disabled = edit.disabled = false;
+      edit.hidden = self || readOnly();
       editor.hidden = save.disabled = true;
       choice.disabled = cancel.disabled = false;
       choice.value = '';
       revision = undefined;
     }
     async function load(change) {
-      if (!active() || busy || !editor.hidden) return;
+      if (!active() || busy || !editor.hidden || change && (self || readOnly())) return;
+      truck.hidden = true;
+      actor = undefined;
+      if (readOnly()) { edit.hidden = true; message('Lecture seule. Aucun mode de travail à attribuer.'); return; }
       busy = read.disabled = edit.disabled = true;
       message('Lecture des accès…');
       try {
         const result = await window.cdqTerrainHost.listAccess();
         if (!current()) return;
-        if (result?.ok !== true || !Array.isArray(result.users) || typeof result.revision !== 'string') throw Error();
+        if (result?.ok !== true || !Array.isArray(result.users) || !result.revision || typeof result.revision !== 'string') throw Error();
         previous = modeOf(result.users, email);
         reset();
+        actor = profileActor(result.users,email);
+        truck.hidden = !(actor && officeReady() && !readOnly());
         message(previous ? 'Accès actuel — ' + modes[previous][0] : 'Aucun mode attribué.');
         if (!change || !active()) return;
         revision = result.revision;
+        choice.value = previous;
         actions.hidden = true;
         editor.hidden = false;
         choice.focus();
@@ -373,7 +445,7 @@
     cancel.onclick = () => { if (!busy) { reset(); edit.focus(); } };
     save.onclick = async () => {
       const key = choice.value;
-      if (!active() || busy || editor.hidden || revision === undefined || !Object.hasOwn(modes,key) ||
+      if (!active() || self || readOnly() || busy || editor.hidden || revision === undefined || !Object.hasOwn(modes,key) ||
           key === previous || save.disabled) return;
       busy = save.disabled = cancel.disabled = choice.disabled = true;
       message('Enregistrement…');
@@ -381,19 +453,33 @@
         const result = await window.cdqTerrainHost.setAccess(email, [...modes[key][1]], revision, name);
         if (!current()) return;
         if (result?.ok !== true) throw Error();
-        message('Accès enregistré — ' + modes[key][0]);
-      } catch {
+        actor = undefined;
+        truck.hidden = true;
+        reset();
+        if (active()) await load(false);
+        else message('Accès enregistré — ' + modes[key][0]);
+        return;
+      } catch (error) {
         if (!current()) return;
-        message('Modification non confirmée. Vérifiez les modes avant de réessayer.');
+        actor = undefined;
+        truck.hidden = true;
+        message(error?.status === 409 ?
+          'Accès non modifié. Actualisez les accès et vérifiez les visites à terminer dans Répartition.' :
+          'Modification non confirmée. Vérifiez les modes avant de réessayer.');
       }
       reset();
       if (active()) edit.focus();
     };
     body.append(box);
+    const onOpen = () => { if (row.open) load(false); };
+    row.addEventListener('toggle',onOpen);
+    box.removeModes = () => { row.removeEventListener('toggle',onOpen); box.remove(); };
+    onOpen();
   }
   let directory;
   function clearModes() {
-    directory?.querySelectorAll('[data-cdq-user-modes]').forEach(node => node.remove());
+    directory?.querySelectorAll('[data-cdq-user-modes]').forEach(node => node.removeModes());
+    document.querySelector('#adminModalOverlay [data-cdq-resources]')?.remove();
   }
   function updateModes() {
     const modal = document.getElementById('adminModalOverlay');
@@ -407,11 +493,20 @@
       modeObserver.observe(list, {childList:true});
     }
     if (!list || !available() || !visible(modal)) { clearModes(); return; }
+    rosterShortcut(modal);
     for (const row of list.querySelectorAll('details.cdq-user-card[data-email]')) addModes(modal, list, row);
   }
   const modeObserver = new MutationObserver(updateModes);
 
-  let extra, card, observed;
+  let extra, card, observed, nativeCard;
+  // Conserver le bouton natif et son contrôle d’autorisation, sans
+  // afficher la même commande une deuxième fois dans Avancé.
+  function nativeEntry(node) {
+    if (node === nativeCard) return;
+    if (nativeCard) nativeCard.hidden = false;
+    nativeCard = node;
+    if (node) node.hidden = true;
+  }
   // Un administrateur CDQ sans accès à l'équipe doit pouvoir gérer les comptes.
   // Si l'équipe arrive plus tard, lui rendre l'onglet sans perdre la sélection.
   function removeExtra(replacement) {
@@ -438,7 +533,7 @@
     tab.dataset.cdqAccountsOnly = '';
     tab.setAttribute('role','tab');
     tab.tabIndex = -1;
-    tab.textContent = 'Équipe';
+    tab.textContent = 'Administration';
     tab.setAttribute('aria-selected','false');
     panel.id = 'cdq-settings-panel-equipe';
     panel.dataset.cdqAccountsOnly = '';
@@ -473,6 +568,7 @@
   }
   function cleanup() {
     clearModes();
+    nativeEntry(null);
     card?.remove();
     card = null;
     removeExtra();
@@ -492,14 +588,18 @@
     }
     if (teamTab && !teamPanel) return;
     const panel = teamPanel || extra?.panel || createExtra(container, tabs, appearance);
+    if (teamTab && teamTab.textContent !== 'Administration') teamTab.textContent = 'Administration';
+    const original = modal.querySelector('#cdq-settings-panel-advanced #cdqAdminSettingsButton');
+    const parent = original?.closest('section');
+    nativeEntry(parent?.querySelectorAll('button').length === 1 ? parent : original);
     if (card?.parentNode === panel) return;
     card?.remove();
     const section = document.createElement('section');
     section.className = 'cdq-settings-card-v2294';
     section.dataset.cdqManageUsers = '';
-    section.innerHTML = '<h3>Accès à l’application</h3>' +
-      '<p>Autoriser une adresse courriel et obtenir un code d’activation à six chiffres.</p>' +
-      '<div class="cdq-settings-row-v2294"><button type="button">Gérer les utilisateurs</button></div>';
+    section.innerHTML = '<h3>Utilisateurs et véhicules</h3>' +
+      '<p>Accès Terrain et Bureau, codes d’activation, véhicules et inventaire.</p>' +
+      '<div class="cdq-settings-row-v2294"><button type="button">Gestion des utilisateurs</button></div>';
     section.querySelector('button').onclick = () => {
       if (card !== section || !section.isConnected || !visible(modal) || panel.hidden) return;
       if (!available()) { cleanup(); return; }
@@ -522,6 +622,7 @@
     reconcile();
   }
   window.cdqTerrainAccounts = Object.freeze({available,open});
+  window.addEventListener('cdq:mode-state', updateModes);
   window.addEventListener('cdq:settings-opened', watch);
   window.addEventListener('cdq:access-state-v2527', e => {
     if (e.detail !== 'ready') cleanup();

@@ -1,0 +1,516 @@
+{
+  "schema": "cdq-soumission-neuve-v1",
+  "page": {
+    "width": 612,
+    "height": 792,
+    "units": "pt",
+    "origin": "top-left"
+  },
+  "background": {
+    "name": "soumission-neuve.png",
+    "sha256": "93f6ad8aa391d5fe991c589018e035ab8b8caf267366d1eb7e12f488c9c90dfc",
+    "dpi": 288
+  },
+  "fields": {
+    "numero": {
+      "box": [
+        16.3,
+        130.3,
+        242.7,
+        148.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "date": {
+      "box": [
+        249.3,
+        130.3,
+        428.7,
+        148.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "validite": {
+      "box": [
+        435.3,
+        130.3,
+        595.7,
+        148.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "client": {
+      "box": [
+        16.3,
+        169.3,
+        242.7,
+        187.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "contact": {
+      "box": [
+        249.3,
+        169.3,
+        428.7,
+        187.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "telephone": {
+      "box": [
+        435.3,
+        169.3,
+        595.7,
+        187.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "adresse": {
+      "box": [
+        16.3,
+        208.3,
+        336.7,
+        226.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "courriel": {
+      "box": [
+        343.3,
+        208.3,
+        595.7,
+        226.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "type": {
+      "box": [
+        16.3,
+        273.3,
+        233.7,
+        291.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "marque": {
+      "box": [
+        240.3,
+        273.3,
+        397.7,
+        291.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "modele": {
+      "box": [
+        404.3,
+        273.3,
+        595.7,
+        291.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "dimensions": {
+      "box": [
+        16.3,
+        312.3,
+        203.7,
+        330.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "capacite": {
+      "box": [
+        210.3,
+        312.3,
+        335.7,
+        330.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "division": {
+      "box": [
+        342.3,
+        312.3,
+        446.7,
+        330.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "commerce": {
+      "box": [
+        453.3,
+        312.3,
+        595.7,
+        330.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "description_1": {
+      "box": [
+        16.3,
+        385.3,
+        330.7,
+        402.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_1": {
+      "box": [
+        337.3,
+        385.3,
+        387.7,
+        402.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_1": {
+      "box": [
+        394.3,
+        385.3,
+        489.7,
+        402.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_1": {
+      "box": [
+        496.3,
+        385.3,
+        595.7,
+        402.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "description_2": {
+      "box": [
+        16.3,
+        408.3,
+        330.7,
+        425.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_2": {
+      "box": [
+        337.3,
+        408.3,
+        387.7,
+        425.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_2": {
+      "box": [
+        394.3,
+        408.3,
+        489.7,
+        425.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_2": {
+      "box": [
+        496.3,
+        408.3,
+        595.7,
+        425.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "description_3": {
+      "box": [
+        16.3,
+        431.3,
+        330.7,
+        448.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_3": {
+      "box": [
+        337.3,
+        431.3,
+        387.7,
+        448.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_3": {
+      "box": [
+        394.3,
+        431.3,
+        489.7,
+        448.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_3": {
+      "box": [
+        496.3,
+        431.3,
+        595.7,
+        448.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "description_4": {
+      "box": [
+        16.3,
+        454.3,
+        330.7,
+        471.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_4": {
+      "box": [
+        337.3,
+        454.3,
+        387.7,
+        471.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_4": {
+      "box": [
+        394.3,
+        454.3,
+        489.7,
+        471.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_4": {
+      "box": [
+        496.3,
+        454.3,
+        595.7,
+        471.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "description_5": {
+      "box": [
+        16.3,
+        477.3,
+        330.7,
+        494.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_5": {
+      "box": [
+        337.3,
+        477.3,
+        387.7,
+        494.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_5": {
+      "box": [
+        394.3,
+        477.3,
+        489.7,
+        494.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_5": {
+      "box": [
+        496.3,
+        477.3,
+        595.7,
+        494.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "description_6": {
+      "box": [
+        16.3,
+        500.3,
+        330.7,
+        517.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "quantite_6": {
+      "box": [
+        337.3,
+        500.3,
+        387.7,
+        517.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "prix_6": {
+      "box": [
+        394.3,
+        500.3,
+        489.7,
+        517.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "montant_6": {
+      "box": [
+        496.3,
+        500.3,
+        595.7,
+        517.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "livraison": {
+      "box": [
+        16.3,
+        564.3,
+        196.7,
+        582.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "garantie": {
+      "box": [
+        203.3,
+        564.3,
+        373.7,
+        582.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "conditions": {
+      "box": [
+        16.3,
+        602.3,
+        373.7,
+        646.7
+      ],
+      "align": "left",
+      "multiline": true
+    },
+    "sous_total": {
+      "box": [
+        483.3,
+        551.3,
+        595.7,
+        571.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "tps": {
+      "box": [
+        483.3,
+        576.3,
+        595.7,
+        596.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "tvq": {
+      "box": [
+        483.3,
+        601.3,
+        595.7,
+        621.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "total": {
+      "box": [
+        483.3,
+        626.3,
+        595.7,
+        646.7
+      ],
+      "align": "right",
+      "multiline": false
+    },
+    "representant": {
+      "box": [
+        25.3,
+        701.3,
+        291.7,
+        726.7
+      ],
+      "align": "center",
+      "multiline": false
+    },
+    "coordonnees": {
+      "box": [
+        26.3,
+        742.3,
+        290.7,
+        755.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "signataire": {
+      "box": [
+        321.3,
+        742.3,
+        476.7,
+        755.7
+      ],
+      "align": "left",
+      "multiline": false
+    },
+    "date_acceptation": {
+      "box": [
+        487.3,
+        742.3,
+        585.7,
+        755.7
+      ],
+      "align": "left",
+      "multiline": false
+    }
+  }
+}
