@@ -1,3 +1,6 @@
+import {modeleJumele} from './modeles-jumeles.mjs';
+import {pinnedReportTemplateV2788} from './report-template-pins-v2788.mjs';
+
 // Une copie neuve et chaque révision active ont des clés distinctes.
 // Les archives, imports et documents en lecture seule n’ouvrent aucune intervention.
 function idsBris(c){
@@ -51,8 +54,18 @@ export function contexteBris3013(data,prepared,workspace,technicians){
   const copy=data.editCopyV2756,engine=data.reportEngineV2754;
   if(!engine||data.readOnly||!data.onSaveSnapshot||data.reportEngineImportV2754||
      engine.template?.modeleId==='poids'||!data.fileId)return null;
+  // Pour une paire attestée, le PDF préparé doit être le modèle local
+  // inchangé. Le bris reste associé à l'identité du rapport d'origine.
+  const pin=data.reportSnapshotV2754?pinnedReportTemplateV2788(engine.template,{family:engine.family}):null;
+  const jumele=pin&&pin.sha256!==pin.localSha256;
+  if(jumele&&(prepared?.normalized!==true||prepared.sourceSha256!==pin.localSha256||
+     prepared.normalizedSha256!==pin.localSha256))throw Error('Le modèle de cette intervention n’a pas pu être confirmé.');
+  const sourceSha256=jumele?pin.sha256:prepared?.sourceSha256;
   let baseRevision=engine.baseRevision;
-  if(!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>=Number.MAX_SAFE_INTEGER)return null;
+  if(!Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>=Number.MAX_SAFE_INTEGER){
+    if(jumele)throw Error('La révision de cette intervention n’a pas pu être confirmée.');
+    return null;
+  }
   const local=!!copy;
   if(local){
     if(copy.kind||copy.recoveredFromLocalIdV2784||copy.removed||!copy.bundled||
@@ -60,7 +73,10 @@ export function contexteBris3013(data,prepared,workspace,technicians){
        copy.destination?.clientId!==engine.clientId)return null;
   }else if(!baseRevision||engine.fileId!==data.fileId||!data.reportSnapshotV2754||
       !workspace?.ready||!engine.expectedDriveRevision||!prepared?.normalizedSha256||
-      prepared.sourceSha256!==engine.template.sha256)return null;
+      sourceSha256!==engine.template.sha256){
+    if(jumele)throw Error('Le rapport ou la séance a changé. Rouvrez le rapport.');
+    return null;
+  }
   const owner=String(local?copy.email:workspace.owner).toLowerCase();
   if(!owner||owner!==String(data.saveProgressOwnerV2758||'').toLowerCase()||
       workspace?.owner&&owner!==workspace.owner.toLowerCase())throw Error('La copie appartient à un autre compte.');
@@ -72,7 +88,10 @@ export function contexteBris3013(data,prepared,workspace,technicians){
     client:String(copy?.destination?.name||'').trim(),reportId:engine.reportId,
     model:engine.template.modeleId,templateSha256:prepared?.normalizedSha256,
     clientId:engine.clientId,readerSession:workspace?.sessionId||'',
-    sourceSha256:prepared?.sourceSha256,request:copy?.readerRequestId||''};
+    sourceSha256,request:copy?.readerRequestId||''};
+  if(pin&&prepared?.normalized===true&&prepared.sourceSha256===pin.localSha256&&
+     prepared.normalizedSha256===pin.localSha256&&c.sourceSha256===pin.sha256)
+    c.sealTwinSha256=modeleJumele(c.model,pin.localSha256);
   // Reprise après un reçu tardif. Seule la demande déjà enregistrée est admissible.
   if(typeof localStorage!=='undefined'){
     if(local)repriseIntermediaire(c,copy,engine);
@@ -92,6 +111,20 @@ export function contexteBris3013(data,prepared,workspace,technicians){
   return c;
 }
 
+// Les requêtes sortantes gardent le modèle vérifié de cet appareil.
+// Une réservation faite sur l'autre appareil conserve sa propre identité.
+function modeleRecu(ctx,action,payload,result,seal){
+  if(seal.templateSha256===ctx.templateSha256)return true;
+  if(!ctx.sealTwinSha256||seal.templateSha256!==ctx.sealTwinSha256||
+     seal.scaleId!==ctx.reportId+'-scale'||seal.indicatorId!==ctx.reportId+'-indicator'||!seal.sealId)return false;
+  if(action==='archive')return seal.sealId===payload.record?.sealId&&seal.sha256===payload.record.sha256;
+  if(action!=='read'&&action!=='begin')return false;
+  const d=result.draft,b=d?.report;
+  return d?.key===payload.key&&d.revision===seal.revision&&d.sealId===seal.sealId&&b?.date===ctx.date&&
+    b.templateSha256===seal.templateSha256&&b.model===ctx.model&&b.revision===seal.revision&&
+    b.technicianId===ctx.owner&&b.clientId===ctx.clientId&&b.sourceId===ctx.reportId&&
+    b.interventionId===seal.interventionId&&b.scaleId===seal.scaleId&&b.indicatorId===seal.indicatorId;
+}
 export async function actionBris3013(ctx,message,source,alive){
   const {action,payload}=message;
   const check=()=>{
@@ -112,7 +145,7 @@ export async function actionBris3013(ctx,message,source,alive){
   const seal=result?.draft?.record||result?.record;
   if(seal&&(!seal.saved||!seal.completed||seal.kind!=='seal'||!seal.driveId||!seal.driveRevision||
     seal.technicianId!==ctx.owner||seal.sourceId!==ctx.reportId||seal.clientId!==ctx.clientId||
-    seal.interventionId!==idsBris(ctx)[1]||seal.revision!==String(ctx.baseRevision||0)||seal.model!==ctx.model||seal.templateSha256!==ctx.templateSha256))
+    seal.interventionId!==idsBris(ctx)[1]||seal.revision!==String(ctx.baseRevision||0)||seal.model!==ctx.model||!modeleRecu(ctx,action,payload,result,seal)))
     throw Error('Le reçu ne correspond pas à la copie du bris de sceau attendue.');
   check();
   return result;
