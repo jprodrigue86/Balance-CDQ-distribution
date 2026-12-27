@@ -17,12 +17,48 @@ export function commercialIcon(key,theme='current'){
 export function createCommercialWorkspace(api,{load=()=>import('./commercial-v2721.mjs')}={}){
  let instance=null,pending=null,epoch=0;
  function ensure(){if(!pending)pending=Promise.resolve().then(load).then(module=>instance=module.createCommercialWorkspace(api)).catch(error=>{pending=null;throw error;});return pending;}
- function invoke(method,args,visible=false){const ticket=epoch,owner=api.owner();return ensure().then(target=>{
-  if(ticket!==epoch||owner!==api.owner()||!api.canRead())return;
-  if(visible&&globalThis.document?.documentElement?.dataset.cdqWorkspace!==({openCatalog:'catalog',openBoard:'opportunityBoard'}[method]))return;
-  return target[method]?.(...args);
- }).catch(error=>{if(ticket!==epoch||owner!==api.owner()||visible&&globalThis.document?.documentElement?.dataset.cdqWorkspace!==({openCatalog:'catalog',openBoard:'opportunityBoard'}[method]))return;const page=api.page(method==='openBoard'?'cdqOpportunityBoardV2721':'cdqCatalogPageV2721',method==='openBoard'?'Opportunités':'Catalogue');if(visible)page.hidden=false;let status=page.querySelector('[data-commercial-lazy-status]');if(!status){status=document.createElement('p');status.dataset.commercialLazyStatus='';status.setAttribute('role','status');page.querySelector('.cdq-workspace-body').append(status);}status.textContent=(error?.message||'Chargement impossible.')+' Touchez à nouveau l’onglet pour réessayer.';});}
- const facade={openCatalog:(...args)=>invoke('openCatalog',args,true),openBoard:(...args)=>invoke('openBoard',args,true),renderBoard:(...args)=>{if(instance)return instance.renderBoard(...args);},renderCatalog:(...args)=>{if(instance)return instance.renderCatalog(...args);},reset:()=>{epoch++;instance?.reset();}};
+ const views={
+  openCatalog:{route:'catalog',id:'cdqCatalogPageV2721',title:'Catalogue',description:'Catégories, fabricants et fiches techniques',loading:'Chargement du catalogue…'},
+  openBoard:{route:'opportunityBoard',id:'cdqOpportunityBoardV2721',title:'Opportunités',description:'Gestion des opportunités · Étapes et Gantt',loading:'Chargement des opportunités…'}
+ };
+ function showStatus(view,text){
+  const page=api.page(view.id,view.title,view.description);
+  const body=page.querySelector('.cdq-workspace-body');
+  const line=document.createElement('p');
+  line.dataset.commercialLazyStatus='';
+  line.className='cdq-workspace-status';line.setAttribute('role','status');
+  line.textContent=text;
+  body.textContent='';
+  body.append(line);
+  page.hidden=false;
+  return line;
+ }
+ let latest=0;
+ function invoke(method,args){
+  const ticket=epoch,owner=api.owner(),view=views[method],request=++latest;
+  const current=()=>ticket===epoch&&request===latest&&owner===api.owner()&&
+   globalThis.document?.documentElement?.dataset.cdqWorkspace===view.route;
+  // Afficher l’en-tête et son bouton de retour dès le clic. Le premier rendu
+  // du module remplace le statut dans le corps de cette même page.
+  const canPresent=()=>{
+   if(!current())return false;
+   if(api.canRead())return true;
+   const pending=globalThis.window?.cdqDriveEntryV2632?.status?.()==='pending';
+   const status=showStatus(view,pending?'Vérification de l’accès à CDQ Drive…':'Accès requis à CDQ Drive. Fermez cette page pour actualiser votre accès.');
+   if(pending)status.dataset.waitingDrive='';
+   return false;
+  };
+  if(!canPresent())return Promise.resolve();
+  if(!instance)showStatus(view,view.loading);
+  return ensure().then(target=>{
+   if(!canPresent())return;
+   return target[method]?.(...args);
+  }).catch(()=>{
+   if(!canPresent())return;
+   showStatus(view,'Chargement impossible. Touchez à nouveau l’onglet pour réessayer.');
+  });
+ }
+ const facade={openCatalog:(...args)=>invoke('openCatalog',args),openBoard:(...args)=>invoke('openBoard',args),renderBoard:(...args)=>{if(instance)return instance.renderBoard(...args);},renderCatalog:(...args)=>{if(instance)return instance.renderCatalog(...args);},reset:()=>{epoch++;instance?.reset();}};
  if(globalThis.window)window.cdqCatalogV2721={enrichArticle:(article,container)=>{const owner=api.owner(),ticket=epoch;return ensure().then(()=>{if(ticket===epoch&&owner===api.owner()&&api.canRead()&&container.isConnected)window.cdqCatalogV2721?.enrichArticle(article,container);}).catch(()=>{});}};
  return facade;
 }

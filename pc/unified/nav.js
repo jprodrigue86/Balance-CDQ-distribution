@@ -23,7 +23,7 @@
     ['order', 'orders'], ['newOrder', 'orders'], ['lines', 'orders'],
     ['work', 'orders'], ['report', 'orders'], ['trips', 'orders'],
     ['dayEnd', 'orders'], ['appointment', 'plan'], ['client', 'calibration'], ['clients', 'calibration'],
-    ['drive', 'orders'], ['hours', 'day'], ['time', 'day'], ['newItem', 'catalog']
+    ['drive', 'orders'], ['hours', 'day'], ['time', 'day'], ['newItem', 'catalog'], ['inventory', 'catalog']
   ]);
   let row = null, actions = null, current = null, scrollTask = 0, nativeClick = false;
   let desktop = false, bureau = false, home = null, saved = null;

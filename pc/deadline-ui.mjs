@@ -403,8 +403,17 @@ let requested=false;
 function resumeOpening(){
  if(requested&&owner()){requested=false;open();}
 }
+function calendarRoot(){
+ if(!available()||editing3011()||document.getElementById('cdqOfflineSheetViewerV2863'))return;
+ forgetSheet();
+ mode='red';
+ for(const key of ['search','follow'])field(key).value='';
+ for(const key of ['archives','management'])field(key).checked=false;
+ field('rows').replaceChildren();panel.scrollTop=0;
+ render();
+}
 button.addEventListener('click',()=>{
- if(panel.open){requested=false;close();return;}
+ if(panel.open){requested=false;calendarRoot();return;}
  requested=true;
  if(!owner())button.title='Échéance en attente de la connexion CDQ';
  resumeOpening();

@@ -285,6 +285,33 @@ function mountPages(panel,platform,authority,action,selected){
       grid-area:1 / 1;box-sizing:border-box;align-self:center;justify-self:center;
       width:44px;height:44px;margin:0;padding:0;object-fit:contain;
     }
+    /* Same square as Étalonnage, centred in the original grid cell. */
+    .cdq-unified-root #mast .page-title>.ic{
+      width:var(--cdq-heading-side,49.3px);height:var(--cdq-heading-side,49.3px);
+    }
+    /* Preserve the metal icon's visible size (338 of 352 px). The frost
+       drawings use different transparent margins on a 238 px canvas.
+       Scale the drawing only, so titles, buttons and captions stay put. */
+    @media (forced-colors:none) {
+      .cdq-unified-root[data-cdq-season=christmas] img.ic[style*="--module-ice-image"]:not(.rep-doc *,[src*="/icons-bmw/"]){
+        --ice-extent:221;
+        scale:calc(338 / 352 * 238 / var(--ice-extent));
+        &[src$="/back.webp"],&[src$="/calcul.webp"],&[src$="/essence.webp"],&[src$="/note.webp"],&[src$="/opportunities.webp"]{--ice-extent:220}
+        &[src$="/import.webp"],&[src$="/search.webp"]{--ice-extent:219}
+        &[src$="/close.webp"],&[src$="/inventory.webp"],&[src$="/portal.webp"],&[src$="/refaire-lecteur.webp"]{--ice-extent:218}
+        &[src$="/calibration.webp"],&[src$="/deadline.webp"],&[src$="/delete.webp"],&[src$="/trash.webp"]{--ice-extent:217}
+        &[src$="/cancel.webp"],&[src$="/history.webp"],&[src$="/share.webp"]{--ice-extent:216}
+        &[src$="/refresh.webp"],&[src$="/scanner.webp"],&[src$="/settings.webp"]{--ice-extent:215}
+        &[src$="/favorite.webp"],&[src$="/zoom-in.webp"]{--ice-extent:214}
+        &[src$="/add.webp"]{--ice-extent:213}
+        &[src$="/diagnostic.webp"]{--ice-extent:212}
+        &[src$="/annuler-lecteur.webp"]{--ice-extent:210}
+        &[src$="/folder.webp"],&[src$="/users.webp"]{--ice-extent:208}
+        &[src$="/rename.webp"]{--ice-extent:207}
+        &[src$="/list.webp"]{--ice-extent:203}
+        &[src$="/move.webp"],&[src$="/newfolder.webp"],&[src$="/offline.webp"],&[src$="/send.webp"],&[src$="/zoom-out.webp"]{--ice-extent:202}
+      }
+    }
     .cdq-unified-root #mast .topbar>h1{
       grid-area:1 / 2;align-self:center;justify-self:stretch;margin:0;padding:0;
       font:950 22px/1.15 Arial,Helvetica,sans-serif;letter-spacing:.01em;

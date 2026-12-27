@@ -45,9 +45,17 @@ async function waitForHomeClientsV2751({allowed,owner,promise,loadedOwner,delay=
 function createLazyPageV2751({load,current,owner=()=>'',report=()=>{}}){
   let loading=null,epoch=0;
   function ensure(){if(!loading){loading=Promise.resolve().then(load).then(()=>{const target=current();if(!target)throw Error('Section indisponible. Réessayez.');return target;}).catch(error=>{loading=null;throw error;});}return loading;}
-  function call(method,args=[],{visible=false}={}){const token=visible?++epoch:epoch,account=owner();return ensure().then(target=>{if(account!==owner()||token!==epoch)return;return target[method]?.(...args);});}
+  function call(method,args=[],{visible=false,stillCurrent}={}){
+    const token=visible?++epoch:epoch,account=owner();
+    return ensure().then(target=>{
+      if(account!==owner()||token!==epoch||(stillCurrent&&!stillCurrent()))return;
+      return target[method]?.(...args);
+    });
+  }
   const visible=method=>(...args)=>{const account=owner();return call(method,args,{visible:true}).catch(error=>{if(account===owner())report(error);});};
-  return {cdqLazyV2751:true,ensure,open:visible('open'),resume:visible('resume'),toggle:visible('toggle'),openArticle:visible('openArticle'),close:()=>{epoch++;current()?.close?.();},snapshot:()=>current()?.snapshot?.()||null,
+  // L’onglet présente lui-même l’erreur. Les autres appels conservent leur gestionnaire.
+  const resumeForNavigation=stillCurrent=>call('resume',[],{visible:true,stillCurrent});
+  return {cdqLazyV2751:true,ensure,resumeForNavigation,open:visible('open'),resume:visible('resume'),toggle:visible('toggle'),openArticle:visible('openArticle'),close:()=>{epoch++;current()?.close?.();},snapshot:()=>current()?.snapshot?.()||null,
     cachedRead:(...args)=>call('cachedRead',args),refresh:(...args)=>call('refresh',args),refreshQuiet:(...args)=>call('refreshQuiet',args),applyZohoMeta:(...args)=>call('applyZohoMeta',args)};
 }
 

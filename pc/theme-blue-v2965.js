@@ -414,9 +414,10 @@
       t[k].match(/#[0-9a-f]{6}(?:[0-9a-f]{2})?/gi)?.some(fill=>contrast(t[ink],overPage(fill))<4.5)
     ).map(([k])=>inside[k+'Fill']);
   }
-  // A border image replaces border-color. Reuse the signed nine-slice shape
-  // and keep its highlights, alpha, corner geometry and hit areas unchanged.
-  const iceArt="<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"168\" height=\"64\" viewBox=\"0 0 168 64\">\n  <defs>\n    <linearGradient id=\"acier\" x1=\"0\" x2=\"1\" y1=\"0\" y2=\".25\">\n      <stop stop-color=\"#4285ff\"/>\n      <stop offset=\".08\" stop-color=\"#bbf5ff\"/>\n      <stop offset=\".23\" stop-color=\"#1984ec\"/>\n      <stop offset=\".39\" stop-color=\"#64e4ff\"/>\n      <stop offset=\".58\" stop-color=\"#368eee\"/>\n      <stop offset=\".78\" stop-color=\"#bbf6ff\"/>\n      <stop offset=\".94\" stop-color=\"#2775ff\"/>\n      <stop offset=\"1\" stop-color=\"#b2ebff\"/>\n    </linearGradient>\n    <linearGradient id=\"glace\" x1=\"0\" x2=\".42\" y1=\"0\" y2=\".94\">\n      <stop stop-color=\"#edfbff\"/>\n      <stop offset=\".55\" stop-color=\"#9adaff\" stop-opacity=\".72\"/>\n      <stop offset=\"1\" stop-color=\"#71b5ff\" stop-opacity=\".05\"/>\n    </linearGradient>\n    <radialGradient id=\"reflet\" cx=\"0\" cy=\"0\" r=\"1\">\n      <stop stop-color=\"#4590ff\" stop-opacity=\".84\"/>\n      <stop offset=\".5\" stop-color=\"#73beff\" stop-opacity=\".26\"/>\n      <stop offset=\"1\" stop-color=\"#46a4ff\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <path id=\"branche\" d=\"M0 0L11 6M2 1l1 2.6 1.6 1M4 2l3.4-.4 2-1M5.8 3.1l.7 3.3 1.9 1.4M7.9 4.4l3.8-.8M6.8 2l1.9 1M3.4 4L3.2 5.8M6.9 6.7v1.9\"/>\n    <g id=\"coin\">\n      <path fill=\"url(#reflet)\" d=\"M.4 16Q.4.4 16.6.4H37V15.8H.4Z\"/>\n      <path d=\"M2.1 13Q4.7 1.4 19 2.6l-4 .9 4.3 1-6.2.1L7.2 7l-1.7 5.7L5.3 9Z\" fill=\"url(#glace)\" opacity=\".88\"/>\n      <path d=\"M2 13Q4 2 16 1.7L29.6 1l-9.9.8\" fill=\"none\" stroke=\"#effdff\" stroke-width=\".83\" opacity=\".95\"/>\n      <g fill=\"none\" stroke=\"url(#glace)\" stroke-width=\".95\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <use xlink:href=\"#branche\" transform=\"translate(7 6) rotate(-12)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(13 3.8) rotate(16) scale(.82)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(20 1) rotate(-4) scale(1.17 .95)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(24.5 1.2) rotate(118) scale(.7)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(5 8) rotate(28) scale(.86 .68)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(29 1) rotate(8) scale(.62)\"/>\n      </g>\n      <path fill=\"#dbf6ff\" opacity=\".76\" d=\"M8 2.5l.4 2.2 2.1.2-2.1.5L8 8l-.4-2.6L5.5 5l2.1-.3Z\"/>\n    </g>\n  </defs>\n  <!-- Les quatre feuilles se terminent dans les coins fixes du découpage 16/38. -->\n  <rect x=\"1.2\" y=\"1.2\" width=\"165.6\" height=\"61.6\" rx=\"13\" fill=\"none\" stroke=\"#266fff\" stroke-width=\"2.2\" opacity=\".38\"/>\n  <rect x=\".8\" y=\".8\" width=\"166.4\" height=\"62.4\" rx=\"13\" fill=\"none\" stroke=\"url(#acier)\" stroke-width=\"1.4\"/>\n  <use xlink:href=\"#coin\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(168 0) scale(-1 1)\" opacity=\".88\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(0 64) scale(1 -1)\" opacity=\".64\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(168 64) scale(-1 -1)\" opacity=\".78\"/>\n  <path fill=\"white\" d=\"M54 1l9-.62L73 1l-9 .54ZM90 63l7-.69 12 .69-12 .5Z\" opacity=\".87\"/>\n</svg>\n";
+  // Keep the four frosted corners, but paint both continuous strokes with
+  // the theme's line colour. The border image replaces CSS border-color.
+  // The reflection starts with the actual frame colour, before the snow highlights.
+  const iceArt="<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"168\" height=\"64\" viewBox=\"0 0 168 64\">\n  <defs>\n    <radialGradient id=\"reflet\" cx=\"0\" cy=\"0\" r=\"1\">\n      <stop stop-color=\"#4590ff\" stop-opacity=\".84\"/>\n      <stop offset=\".5\" stop-color=\"#73beff\" stop-opacity=\".26\"/>\n      <stop offset=\"1\" stop-color=\"#46a4ff\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <linearGradient id=\"glace\" x1=\"0\" x2=\".42\" y1=\"0\" y2=\".94\">\n      <stop stop-color=\"#edfbff\"/>\n      <stop offset=\".55\" stop-color=\"#9adaff\" stop-opacity=\".72\"/>\n      <stop offset=\"1\" stop-color=\"#71b5ff\" stop-opacity=\".05\"/>\n    </linearGradient>\n    <path id=\"branche\" d=\"M0 0L11 6M2 1l1 2.6 1.6 1M4 2l3.4-.4 2-1M5.8 3.1l.7 3.3 1.9 1.4M7.9 4.4l3.8-.8M6.8 2l1.9 1M3.4 4L3.2 5.8M6.9 6.7v1.9\"/>\n    <g id=\"coin\">\n      <path fill=\"url(#reflet)\" d=\"M.4 16Q.4.4 16.6.4H37V15.8H.4Z\"/>\n      <path d=\"M2.1 13Q4.7 1.4 19 2.6l-4 .9 4.3 1-6.2.1L7.2 7l-1.7 5.7L5.3 9Z\" fill=\"url(#glace)\" opacity=\".88\"/>\n      <path d=\"M2 13Q4 2 16 1.7L29.6 1l-9.9.8\" fill=\"none\" stroke=\"#effdff\" stroke-width=\".83\" opacity=\".95\"/>\n      <g fill=\"none\" stroke=\"url(#glace)\" stroke-width=\".95\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <use xlink:href=\"#branche\" transform=\"translate(7 6) rotate(-12)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(13 3.8) rotate(16) scale(.82)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(20 1) rotate(-4) scale(1.17 .95)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(24.5 1.2) rotate(118) scale(.7)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(5 8) rotate(28) scale(.86 .68)\"/>\n        <use xlink:href=\"#branche\" transform=\"translate(29 1) rotate(8) scale(.62)\"/>\n      </g>\n      <path fill=\"#dbf6ff\" opacity=\".76\" d=\"M8 2.5l.4 2.2 2.1.2-2.1.5L8 8l-.4-2.6L5.5 5l2.1-.3Z\"/>\n    </g>\n  </defs>\n  <!-- Les quatre feuilles se terminent dans les coins fixes du découpage 16/38. -->\n  <rect x=\"1.2\" y=\"1.2\" width=\"165.6\" height=\"61.6\" rx=\"13\" fill=\"none\" stroke=\"#266fff\" stroke-width=\"2.2\" opacity=\".38\"/>\n  <rect x=\".8\" y=\".8\" width=\"166.4\" height=\"62.4\" rx=\"13\" fill=\"none\" stroke=\"#266fff\" stroke-width=\"1.4\"/>\n  <use xlink:href=\"#coin\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(168 0) scale(-1 1)\" opacity=\".88\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(0 64) scale(1 -1)\" opacity=\".64\"/>\n  <use xlink:href=\"#coin\" transform=\"translate(168 64) scale(-1 -1)\" opacity=\".78\"/>\n</svg>\n";
   function frameArt(value){
     const color=hex(value);
     if(!color)return 'url("'+new URL('./assets/cdq-hiver/cadre.svg',document.baseURI).href+'") 16 38';
@@ -429,12 +430,15 @@
       .replace(/#(?:dbf6ff|edfbff|effdff)/g,highlight(.91));
     return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'") 16 38';
   }
+  function winterLine(look){
+    // Both blue presets share the legacy metal palette. Never store this
+    // fallback in a profile or replace a saved colour for an individual zone.
+    return look.colors.frame||(look.palette==='metal'&&(!look.skin||look.skin==='degrade'||look.skin==='cdq')
+      ?skinOf(look).line:null);
+  }
   function frameRules(look,rule){
     if(!look||reader)return;
-    const c={...look.colors};
-    // A nine-slice border image hides border-color. Derive the ice from the
-    // active gradient without recording it as a user override.
-    if(look.skin==='degrade')c.frame??=skinOf(look).line;
+    const c={...look.colors,frame:winterLine(look)};
     const winter='html:root:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas])';
     const sample='#cdqPersonalEditor .personal-preview';
     rule(sample+','+sample+' [data-frame]','border-color:var(--pp-line)!important');
@@ -458,7 +462,7 @@
     preview.style.setProperty('--pp-line',colorOf(draft,'frame'));
     if(root.dataset.cdqSeason!=='christmas'&&root.dataset.cdqPcScene!=='christmas')return;
     const c=draft.colors;
-    preview.style.setProperty('--givre-cdq',frameArt(c.frame||(draft.skin==='degrade'?skinOf(draft).line:null)));
+    preview.style.setProperty('--givre-cdq',frameArt(winterLine(draft)));
     for(const k of frameParts){
       const variable='--pp-ice-'+k;
       preview.style.setProperty(variable,hex(c[k])?frameArt(c[k]):'var(--givre-cdq)');
