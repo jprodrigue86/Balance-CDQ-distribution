@@ -1035,11 +1035,11 @@ html[data-cdq-palette] {
         background:var(--skin-header,var(--menu-base,#101010))!important
       }
       & .cdq-im-head {background:none!important}
-      & [data-cdq-heading-icon-v2675],& > :is([data-pc-home-art],.cdq-deadline-art,img,svg) {display:none!important}
+      & > :is(.cdq-deadline-art,img,svg) {display:none!important}
       & :is(h1,h2,[data-cdq-heading-title-v2671]) {
         color:var(--skin-header-ink,var(--menu-title,#fff))!important;-webkit-text-fill-color:currentColor!important;
-        font-size:clamp(16px,calc(18px * var(--cdq-pc-text,1)),22px)!important;
-        line-height:1.05!important;margin:0!important;
+        font-size:var(--cdq-pc-heading-font,27px)!important;
+        line-height:1.15!important;margin:0!important;
       }
       & :is([data-cdq-heading-subtitle-v2671],.cdq-pc-home-title>p,.cdq-im-title>small) {
         margin:2px 0 0!important;font-size:13px!important;line-height:1.1!important;
@@ -1193,26 +1193,6 @@ html[data-cdq-palette] {
         width:100%!important;border-radius:6px!important;font-size:14px!important;
         color:var(--skin-label,var(--cdq-ink,#fff))!important;-webkit-text-fill-color:currentColor!important;
         &:is(:hover,:focus-visible) {background:var(--cdq-selected,#133c82)!important;outline:2px solid #50acff;outline-offset:-3px}
-      }
-      /* À l’accueil, la scène occupe aussi l’ancienne rangée du titre.
-         Sa hauteur totale et celle de la zone de travail ne changent pas.
-         Le sélecteur de compagnie propose déjà la fermeture du dossier.
-         Le raccourci clavier retrouve sa rangée dès qu’il reçoit le focus. */
-      & #cdqPcHomeHeading:has(>.cdq-pc-season-scene) {
-        & > .cdq-pc-home-title {
-          position:absolute!important;inset:100% auto auto 0!important;
-          width:1px!important;height:1px!important;overflow:hidden!important;
-          clip-path:inset(50%)!important;pointer-events:none!important
-        }
-        &:not(:has(>[data-pc-clear-client]:focus-visible)) {
-          padding:0!important;
-          &::before {display:none!important}
-          & > .cdq-pc-season-scene {height:100%!important}
-          & > [data-pc-clear-client] {
-            position:absolute!important;inset:100% 0 auto auto!important;
-            clip-path:inset(50%)!important;pointer-events:none!important
-          }
-        }
       }
       & :is(.bottom-nav,.container,.cdq-workspace-body,.cdq-im-body,.cdq-invoice-shell,.cdq-cal-body,.deadline-body,.cdq-settings-panel) {
         box-shadow:inset 0 2px #d4f4ffbd,inset 0 6px 7px -4px #84cbf8aa,inset 0 -2px 3px -2px #86dfff99!important

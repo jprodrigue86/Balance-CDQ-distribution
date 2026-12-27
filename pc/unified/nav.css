@@ -106,6 +106,43 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   }
 }
 
+/* Share the dimensions across the desktop document and the embedded pages.
+   The centre column stays on the page axis, even when the badge is visible. */
+@layer cdqSeasonalArt {
+  @media screen {
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+      --cdq-pc-heading-font:calc(clamp(21px,2.2vw,27px) * var(--cdq-pc-text,1));
+      --cdq-pc-heading-icon:clamp(44px,calc(var(--nav-art12,42px) + 10px),64px);
+      --cdq-pc-heading-height:calc(var(--cdq-pc-heading-icon) + 10px);
+      --cdq-pc-heading-grid:var(--cdq-pc-heading-icon) minmax(0,1fr) var(--cdq-pc-heading-icon);
+      & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-im-head,.cdq-invoice-title,
+          .cdq-cal-head,.deadline-head,.cdq-settings-head-v2967) {
+        grid-template-columns:var(--cdq-pc-heading-grid)!important;
+        column-gap:8px!important;
+        &:not(.cdq-im-head) {padding-inline:10px!important}
+        & :is([data-cdq-heading-title-v2671],.cdq-pc-home-title h1) {
+          font:700 var(--cdq-pc-heading-font)/1.15 "Segoe UI",Roboto,Arial,sans-serif!important;
+          letter-spacing:-.025em!important;text-align:center!important;margin:0!important;
+        }
+        & :is([data-cdq-heading-icon-v2675],[data-pc-home-art]) {
+          --cdq-pc-art-v2871:var(--cdq-pc-heading-icon)!important;
+          grid-area:1/1!important;place-self:center!important;place-items:center!important;
+          &, & :is(span:not(.cdq-season-corner),img,svg) {
+            width:var(--cdq-pc-heading-icon)!important;height:var(--cdq-pc-heading-icon)!important;
+            min-width:0!important;min-height:0!important;
+            max-width:none!important;max-height:none!important;object-fit:contain!important;
+          }
+        }
+        & > #cdqNoticeBell {
+          grid-area:1/3!important;place-self:center!important;position:relative!important;
+          inset:auto!important;transform:none!important;
+          & > svg {filter:none!important;stroke-width:2.3!important}
+        }
+      }
+    }
+  }
+}
+
 /* Model 5 already owns one seasonal scene above the company selector.
    Keep that very node mounted while switching pages so the sleigh, deer
    and snow continue where they were. Only the selector controls disappear. */
@@ -135,24 +172,29 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   @media screen and (forced-colors:none) {
     html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene] {
       --cdq-shared-banner:var(--m5-header);
-      --cdq-page-strip:max(48px,var(--pc-strip));
+      --cdq-page-strip:var(--cdq-pc-heading-height);
       --cdq-legacy-top:calc(var(--cdq-shared-banner) + var(--m5-gap));
       --cdq-legacy-head:calc(var(--cdq-legacy-top) + var(--cdq-page-strip));
-      /* Christmas uses the former title strip as part of the panorama. */
+      /* Keep the full Christmas panorama above every page title. */
       &[data-cdq-pc-scene=christmas] { --cdq-shared-banner:var(--pc-scene-total) }
-      &[data-terrain-view] body > #cdqPcHomeHeading:has(> .cdq-pc-season-scene) {
+      &[data-terrain-view] body > header#cdqPcHomeHeading:has(> .cdq-pc-season-scene) {
         display:grid!important;
         min-height:var(--cdq-shared-banner)!important;
         height:var(--cdq-shared-banner)!important;
         max-height:var(--cdq-shared-banner)!important;
         padding:0!important;
         &::before, & > :not(.cdq-pc-season-scene) { display:none!important }
+        & > .cdq-pc-season-scene { height:100%!important }
         & ~ #cdq-unified-panel {
           top:calc(var(--m5-edge) + var(--cdq-shared-banner) + var(--m5-gap))!important;
         }
       }
+      &:not([data-terrain-view]) body header#cdqPcHomeHeading:has(> .cdq-pc-season-scene) ~ .container {
+        top:calc(var(--m5-edge) + var(--cdq-legacy-head) + var(--m5-gap))!important;
+      }
       /* Original pages have a separate heading in their own stacking context.
          Keep their controls below the full panorama, just as on Ma journée. */
+      &:not([data-terrain-view]) body header#cdqPcHomeHeading:has(> .cdq-pc-season-scene),
       & body :is(.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,
           .deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(> .cdq-pc-season-scene) {
         flex:0 0 var(--cdq-legacy-head)!important;

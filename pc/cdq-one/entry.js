@@ -330,6 +330,36 @@ function mountPages(panel,platform,authority,action,selected){
     .cdq-unified-root #mast .mobile-mode{align-self:stretch;margin:0;min-height:36px}
   }
   `;
+  // Le panneau PC est isolé du CSS de la page hôte. Il hérite des mêmes
+  // dimensions que les en-têtes du sélecteur, sans modifier les autres icônes.
+  if(platform==='pc')style.textContent+=`
+  @media screen {
+    .cdq-unified-root[data-platform=pc] #mast:not(:empty) {
+      grid-template-columns:var(--cdq-pc-heading-grid,52px minmax(0,1fr) 52px);
+      padding:5px 10px 4px;column-gap:8px;
+      min-height:max(var(--module-header),var(--cdq-pc-heading-height,62px));
+    }
+    .cdq-unified-root[data-platform=pc] #mast .topbar>h1{
+      grid-column:2;grid-row:1;min-width:0;margin:0;
+      font:700 var(--cdq-pc-heading-font,27px)/1.15 "Segoe UI",Roboto,Arial,sans-serif;
+      text-align:center;letter-spacing:-.025em;text-wrap:balance;
+    }
+    .cdq-unified-root[data-platform=pc] #mast:not(:has(.mobile-mode:not([hidden]))) .topbar>h1{
+      grid-row:1/3;
+    }
+    .cdq-unified-root[data-platform=pc] #mast .page-title>.ic {
+      width:var(--cdq-pc-heading-icon,52px);height:var(--cdq-pc-heading-icon,52px);
+    }
+    .cdq-unified-root[data-platform=pc] #mast .notify {
+      display:grid;place-items:center;width:44px;height:44px;place-self:center;
+      border:1px solid var(--skin-line,var(--cdq-line,#315b85));border-radius:50%;
+      background:var(--skin-panel,var(--cdq-surface,#101820));
+      color:var(--skin-ink,var(--cdq-ink,#fff));box-shadow:0 2px 4px #0004;
+    }
+    .cdq-unified-root[data-platform=pc] #mast .notify svg {width:28px;height:28px;pointer-events:none}
+    .cdq-unified-root[data-platform=pc] #mast .notify em {right:-1px;top:-2px;font:700 11px/17px Arial,sans-serif}
+  }
+  `;
   shell.append(style,element);
   function listen(target,type,fn,opts) {
     const options=typeof opts==='boolean'?{capture:opts}:opts||{};

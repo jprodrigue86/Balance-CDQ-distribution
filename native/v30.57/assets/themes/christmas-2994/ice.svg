@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="125" height="67" viewBox="0 0 125 67">
+ <defs>
+  <linearGradient id="left" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8eeff"/><stop offset=".28" stop-color="#689bcb"/><stop offset=".58" stop-color="#174777"/><stop offset="1" stop-color="#4b95c5"/></linearGradient>
+  <linearGradient id="light" x1=".15" y1="0" x2=".65" y2="1"><stop stop-color="#f8ffff"/><stop offset=".27" stop-color="#bbebff"/><stop offset=".58" stop-color="#6bc0ed"/><stop offset="1" stop-color="#26629a"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#deffff"/><stop offset=".35" stop-color="#8dc9e8"/><stop offset=".62" stop-color="#3e8ec9"/><stop offset="1" stop-color="#193f6b"/></linearGradient>
+  <linearGradient id="dark" x1=".1" y1="0" x2="1" y2="1"><stop stop-color="#285784"/><stop offset=".45" stop-color="#1f4b7b"/><stop offset="1" stop-color="#9ac9e9"/></linearGradient>
+  <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7f7ff"/><stop offset=".55" stop-color="#8fc5ed"/><stop offset="1" stop-color="#315eaa"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#c8eeff"/><stop offset=".35" stop-color="#f5fdff"/><stop offset="1" stop-color="#4c85bb" stop-opacity=".25"/></linearGradient>
+ </defs>
+ <!-- Taller, outward leaning prism. Independent front and back facets. -->
+ <path d="M6 2L23 26L30 42L36 62L17 64L8 38L5 27Z" fill="url(#left)" stroke="#78b9de" stroke-width=".55"/>
+ <path d="M6 2L13 27L9 32L5 27Z" fill="url(#dark)"/>
+ <path d="M6 2L23 26L14 31L11 19Z" fill="url(#light)"/>
+ <path d="M5 27L13 27L14 31L9 32Z" fill="#99d8f5"/>
+ <path d="M13 27L23 26L26 33L14 31Z" fill="#e1fbff" opacity=".9"/>
+ <path d="M14 31L23 26L30 42L36 62L25 60Z" fill="url(#blue)"/>
+ <path d="M9 32L14 31L25 60L17 64Z" fill="url(#dark)"/>
+ <path d="M6 3L11 19L14 31L25 60M7 3L23 26L30 42M13 27L23 26" fill="none" stroke="#d9f9ff" stroke-opacity=".8" stroke-width=".8" stroke-linejoin="round"/>
+ <!-- The front low shard leans left; the next prism rises toward the right. -->
+ <path d="M1 40L16 53L20 63L9 62L2 52Z" fill="url(#blue)" stroke="#b4ecff" stroke-width=".7"/>
+ <path d="M1 40L7 53L9 62L2 52Z" fill="url(#dark)"/>
+ <path d="M1 40L16 53L9 54Z" fill="url(#light)"/>
+ <path d="M29 60L36 43L51 26L52 46L44 62Z" fill="url(#blue)" stroke="#a3dfff" stroke-width=".65"/>
+ <path d="M51 26L43 44L36 43Z" fill="url(#light)"/>
+ <path d="M43 44L52 46L51 26Z" fill="url(#left)"/>
+ <path d="M36 43L43 44L35 63L29 60Z" fill="url(#dark)"/>
+ <path d="M43 44L52 46L44 62L35 63Z" fill="url(#blue)"/>
+ <path d="M51 26L43 44L35 63M36 43L52 46" fill="none" stroke="#ebffff" stroke-width=".9"/>
+ <path d="M44 62L54 52L57 53L58 59L64 51L65 61L73 58L75 53L79 61L87 62L93 63L123 66L15 66Z" fill="url(#blue)" stroke="#a6d7f3" stroke-width=".6" stroke-linejoin="round"/>
+ <path d="M54 52L48 61L56 57ZM64 51L58 60L65 61ZM75 53L71 61L79 61Z" fill="url(#light)"/>
+ <path d="M4 56L11 60Q14 59 18 62Q22 60 25 61L31 63L40 61L46 63L53 61L61 63L70 61L79 63Q86 62 93 64L123 66L13 66Z" fill="url(#base)"/>
+ <path d="M12 64Q19 63 24 64Q32 62 39 64Q47 62 55 64Q65 63 73 64L94 65L123 66" stroke="url(#rim)" stroke-width=".9" fill="none" stroke-linecap="round"/>
+</svg>

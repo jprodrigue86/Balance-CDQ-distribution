@@ -173,21 +173,22 @@
   function modeTogglePcV3045(account){
     let toggle=document.getElementById('cdqPcModeToggleV3045');
     const state=window.cdqTerrainHost?.modeState?.();
-    if(!state||!Array.isArray(state.modes)||state.modes.length!==2){toggle?.remove();return;}
+    const footer=account.querySelector(':scope > div');
+    if(!footer||!state||!Array.isArray(state.modes)||state.modes.length!==2){toggle?.remove();return;}
     if(!toggle){
       toggle=document.createElement('button');
       toggle.type='button';toggle.id='cdqPcModeToggleV3045';
-      toggle.innerHTML='<span class="cdq-mode-track-v3045" aria-hidden="true"><span class="cdq-mode-knob-v3045"></span></span><span class="cdq-mode-label-v3045"></span>';
+      toggle.setAttribute('role','switch');
+      toggle.setAttribute('aria-label','Mode Terrain');
+      toggle.innerHTML='<b>Bureau</b><span class="cdq-mode-track-v3045" aria-hidden="true"><span class="cdq-mode-knob-v3045"></span></span><b>Terrain</b>';
       toggle.addEventListener('click',()=>{window.cdqTerrainHost?.switchMode?.();});
     }
-    if(toggle.parentElement!==account.parentElement)account.after(toggle);
+    if(toggle.parentElement!==footer)footer.append(toggle);
     const current=state.role==='bureau'?'Bureau':'Terrain';
     const next=current==='Bureau'?'Terrain':'Bureau';
     toggle.dataset.mode=current;
-    toggle.setAttribute('aria-label','Mode '+current+'. Passer à CDQ '+next);
+    toggle.setAttribute('aria-checked',String(current==='Terrain'));
     toggle.title='Passer à CDQ '+next;
-    const label=toggle.querySelector('.cdq-mode-label-v3045');
-    if(label&&label.textContent!=='CDQ '+current)label.textContent='CDQ '+current;
   }
   const chromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqPcHomeControls,#cdqPcHomeHeading,#filesContainer,#selectionBar,#sendArea,#message';
   const pagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay,#cdqSettingsModalV2294';
