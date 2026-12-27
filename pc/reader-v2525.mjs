@@ -1079,10 +1079,14 @@ const savePreparationV20261103=createReaderSavePreparationV20261103({
     if(!doc||identity.owner!==doc||closed||opening||readOnly||!reportEngineV2754||identity.work.stats().epoch!==identity.epoch)return false;
     return identity.key===savePreparationIdentityV20261103().key;
   },
-  prepare:async(identity,check)=>{
+  prepare:async(identity,check,onQueued)=>{
+    const writing=performance.now();
     const bytes=await identity.owner.saveDocument();check();
+    const normalizing=performance.now();
+    try{cdqPerfReader3025()?.measure('pdfSave',normalizing-writing,'annotations');}catch{}
     // Use the existing approved normalization, unchanged for every family.
-    const prepared=await identity.work.request('save',{bytes,summary:false,prime:!saving},{epoch:identity.epoch,valid:()=>{try{check();return true;}catch{return false;}}});check();
+    const prepared=await identity.work.request('save',{bytes,summary:false,prime:!saving,managedSnapshotV3053:true},{epoch:identity.epoch,onQueued,valid:()=>{try{check();return true;}catch{return false;}}});check();
+    try{cdqPerfReader3025()?.measure('pdfSave',performance.now()-normalizing,'normalization');}catch{}
     const blob=new Blob([prepared.bytes],{type:'application/pdf'});
     if(blob.size<8||blob.size>16*1024*1024||(await blob.slice(0,5).text())!=='%PDF-')throw Error('Le PDF préparé est invalide ou dépasse 16 Mo.');
     check();return {preparedPdfV2759:blob,pdfSaveInfoV2753:validatedPdfSaveInfoV2753(prepared.info)};
@@ -1117,7 +1121,13 @@ async function outputPreparedSnapshotV2759(){
   // Reuse is decided afterwards, against the complete resulting snapshot.
   const snapshot=await outputSnapshotV2754();check();
   const identity=savePreparationIdentityV20261103(snapshot.reportSnapshotV2754);
-  const prepared=await savePreparationV20261103.get(identity);check();
+  const before=savePreparationV20261103.stats(),start=performance.now();
+  const prepared=await savePreparationV20261103.get(identity,{foreground:true});check();
+  try{
+    const after=savePreparationV20261103.stats();
+    const source=after.reused>before.reused?'reuse':after.joined>before.joined?'join':'prepare';
+    cdqPerfReader3025()?.measure('pdfSave',performance.now()-start,source);
+  }catch{}
   if(identity.key!==savePreparationIdentityV20261103().key)throw Error('Les réponses ont changé pendant la préparation du PDF. Réessayez l’enregistrement.');
   return {...snapshot,...prepared};
 }

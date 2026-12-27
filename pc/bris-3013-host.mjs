@@ -1,3 +1,4 @@
+import {indexedDraftV2767} from './reader-resume-v2767.mjs';
 import {modeleJumele} from './modeles-jumeles.mjs';
 import {pinnedReportTemplateV2788} from './report-template-pins-v2788.mjs';
 
@@ -31,15 +32,14 @@ function repriseIntermediaire(c,copy,engine){
     if(!name?.startsWith(prefix)||!name.endsWith(suffix))continue;
     const ref=JSON.parse(localStorage.getItem(name)||'null');
     if(!ref?.sessionId||ref.owner!==c.owner||ref.clientId!==c.clientId||ref.fileId!==copy.id||!ref.localCopy){other=true;continue}
-    const id=JSON.stringify([c.owner,ref.sessionId,copy.id]);
-    const old=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+id)||'null'),t=old?.interventionCDQ;
-    if(!t||!old.dirty||localStorage.getItem('cdq-recovered:3013:'+id)===String(old.at))continue;
+    const old=indexedDraftV2767(ref),t=old?.interventionCDQ;
+    if(!t)continue;
     const [report,base,version]=JSON.parse(ref.revision);
     const key=JSON.stringify(idsBris({...c,baseRevision:base}));
     if(t.intermediateSave!==c.request||!Number.isSafeInteger(base)||base<0||base>=r||
       ref.revision!==JSON.stringify([c.reportId,base,''])||report!==c.reportId||version!==''||
       name!==prefix+JSON.stringify(idsBris({...c,baseRevision:base}).slice(1)).slice(1)){other=true;continue}
-    if(candidate||old.identity!==id||JSON.stringify(old.context)!==JSON.stringify(ref)||
+    if(candidate||JSON.stringify(old.context)!==JSON.stringify(ref)||
       !old.fields||!Object.keys(old.fields).length||!old.at||!t.localRevision||t.key!==key||
       t.technicianId!==c.owner||t.model!==c.model||!/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(t.date)||
       t.sealId||t.archived||t.requestId||t.values||t.acknowledged||t.unsynced)conflict();
@@ -100,7 +100,7 @@ export function contexteBris3013(data,prepared,workspace,technicians){
       const ref=JSON.parse(localStorage.getItem('cdq-bris-index-3013:'+JSON.stringify([owner,...ids]))||'null');
       if(!ref||ref.owner!==owner||ref.clientId!==c.clientId||ref.fileId!==data.fileId||
           ref.localCopy!==local||!ref.sessionId)continue;
-      const old=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([owner,ref.sessionId,ref.fileId]))||'null');
+      const old=indexedDraftV2767(ref);
       const trace=old?.interventionCDQ;
       if(trace?.key===JSON.stringify(ids)&&trace.technicianId===owner&&trace.model===c.model&&old.dirty&&
         (r===baseRevision||trace.archived&&trace.requestId===c.request)&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(trace.date)){
@@ -156,15 +156,14 @@ export async function actionBris3013(ctx,message,source,alive){
 export function verifierPauseBris3013(c,p,fileId,workspace){
   const key=JSON.stringify(idsBris(c));
   const ref=JSON.parse(localStorage.getItem('cdq-bris-index-3013:'+JSON.stringify([c.owner,...JSON.parse(key)]))||'null');
-  const id=JSON.stringify([c.owner,ref?.sessionId,String(fileId)]);
-  const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+id)||'null');
+  const entry=indexedDraftV2767(ref);
   const trace=entry?.interventionCDQ;
   if(!c.fresh||!c.owner||!fileId||!ref?.localCopy||ref.owner!==c.owner||ref.clientId!==c.clientId||
     ref.fileId!==String(fileId)||!ref.sessionId||![c.readerSession,'local-'+c.reportId].includes(ref.sessionId)||
     workspace?.owner&&workspace.owner!==c.owner||
     workspace?.ready&&workspace.sessionId!==ref.sessionId||
     p?.key!==key||!p.localRevision||p.localRevision!==trace?.localRevision||
-    !entry.dirty||!entry.fields||!Object.keys(entry.fields).length||entry.identity!==id||
+    !entry.dirty||!entry.fields||!Object.keys(entry.fields).length||
     JSON.stringify(entry.context)!==JSON.stringify(ref)||
     trace.key!==key||trace.technicianId!==c.owner||trace.model!==c.model||trace.date!==c.date||
     trace.required!==true||trace.archived||trace.requestId)

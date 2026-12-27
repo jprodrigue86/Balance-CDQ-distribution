@@ -1496,8 +1496,13 @@ canvas.cdq-bmw-canvas {
      .cdq-christmas-sprite-snow-2991,[data-cdq-christmas-overlay]) {
      display:none!important
    }
-   &.cdq-desktop-v2676 :is(.bottom-nav>button,#cdqPcHomeControls button,.cdq-compact-row,
-     .deadline-head,[data-cdq-heading-layout-v2675],.cdq-workspace-page .folder-header) {
+   /* Le givre remplace le contour uniquement. Conserver les dégradés du
+      sélecteur, des raccourcis et des tâches de l’accueil CDQ. */
+   &.cdq-desktop-v2676 :is(.bottom-nav>button,.cdq-compact-row,.deadline-head,
+     [data-cdq-heading-layout-v2675],.cdq-workspace-page .folder-header),
+   &.cdq-desktop-v2676 #cdqPcHomeControls button:not(:where(
+     [data-cdq-skin=degrade] :is(#companyButton,#cdqCreateClientV2640,#cdqSendPendingOpenV20261112,
+       #cdqTaskStatus3011,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button))) {
      background-image:none!important
    }
    & body :is(.bottom-nav,#cdqTopActionsV2204,#cdqClientActionsV2640)>button:not([hidden])

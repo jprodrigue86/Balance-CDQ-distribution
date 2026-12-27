@@ -1,11 +1,30 @@
 // A navigation checkpoint is not a save receipt. Never enqueue or publish it.
 import {journalDraftEventV3045} from './reader-draft-journal-v3045.mjs';
+const prefix='cdq-reader-draft-v2767:';
+const identity=c=>c?.owner&&c?.sessionId&&c?.fileId?JSON.stringify([c.owner.toLowerCase(),c.sessionId,c.fileId]):'';
+const stable=c=>c?.owner&&c?.fileId?JSON.stringify([c.owner.toLowerCase(),c.fileId]):'';
+const sameDocument=(v,c)=>v?.owner===c.owner&&v.fileId===c.fileId&&
+ !!v.localCopy===!!c.localCopy&&String(v.clientId)===String(c.clientId);
+
+// La clé stable est commune à l’hôte et au lecteur. L’index garde la session
+// d’écriture et la révision, même quand le lecteur suivant a changé de session.
+// Une copie plus récente ne peut pas être contournée par une ancienne clé.
+export function indexedDraftV2767(ref,storage=globalThis.localStorage){
+ const legacy=identity(ref);
+ if(!legacy||!ref.revision)return null;
+ for(const key of [stable(ref),legacy]){
+   const raw=storage.getItem(prefix+key);
+   if(raw===null)continue;
+   const value=JSON.parse(raw);
+   if(value?.identity!==key||!value.dirty||!sameDocument(value.context,ref)||
+      value.context.sessionId!==ref.sessionId||value.context.revision!==ref.revision||
+      storage.getItem('cdq-recovered:3013:'+key)===String(value.at))return null;
+   return value;
+ }
+ return null;
+}
 export function createReaderResumeV2767({storage=globalThis.localStorage,now=Date.now}={}){
- const prefix='cdq-reader-draft-v2767:',imported=new Map();
- const identity=context=>context?.owner&&context?.sessionId&&context?.fileId?JSON.stringify([context.owner.toLowerCase(),context.sessionId,context.fileId]):'';
- // Le brouillon appartient au document, pas à la session : sa clé reste
- // stable d’un lancement à l’autre, pour survivre à une fermeture forcée.
- const stable=context=>context?.owner&&context?.fileId?JSON.stringify([context.owner.toLowerCase(),context.fileId]):'';
+ const imported=new Map();
  const pointer=context=>'cdq-reader-pointer-v2767:'+JSON.stringify([context.owner.toLowerCase(),context.sessionId]);
  function migrate(context){
    const skey=stable(context);if(!skey)return;
@@ -17,10 +36,19 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
        let parts;try{parts=JSON.parse(k.slice(prefix.length));}catch{continue;}
        if(!Array.isArray(parts)||parts.length!==3||parts[0]!==context.owner.toLowerCase()||parts[2]!==context.fileId)continue;
        let v;try{v=JSON.parse(storage.getItem(k)||'null');}catch{continue;}
-       if(v?.identity!==k.slice(prefix.length))continue;
-       if(!best||(v.at||0)>(best.at||0)){best=v;bestKey=k;}
+       if(v?.identity!==k.slice(prefix.length)||!sameDocument(v.context,context)||
+          v.context.sessionId!==parts[1]||!v.context.revision)continue;
+       const compatible=v.context.revision===context.revision;
+       const priorCompatible=best?.context.revision===context.revision;
+       if(!best||(compatible&&!priorCompatible)||(compatible===priorCompatible&&(v.at||0)>(best.at||0))){
+         best=v;bestKey=k;
+       }
      }
-     if(best){storage.setItem(prefix+skey,JSON.stringify({...best,identity:skey}));storage.removeItem(bestKey);
+     // Garder une révision incompatible sous sa clé d’origine. Le lecteur
+     // signale le conflit sans déplacer la copie ni rétablir ses champs.
+     if(best&&best.context.revision!==context.revision)return best;
+     if(best&&storage.getItem(prefix+skey)===null){
+       storage.setItem(prefix+skey,JSON.stringify({...best,identity:skey}));
        // Lot G-2 : le marqueur de récupération suit le brouillon sous sa
        // nouvelle identité, sinon un brouillon déjà transféré réapparaît
        // dans les Tâches après la migration.
@@ -30,10 +58,24 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
          journalDraftEventV3045(storage,{owner:context.owner,cause:'migration-marqueur',identity:skey,
            fileId:context.fileId,clientId:best.context?.clientId,draftAt:best.at});
        }
+       if(storage.getItem(bestKey)===JSON.stringify(best))storage.removeItem(bestKey);
      }
    }catch{}
  }
- function read(context){try{migrate(context);const key=identity(context);let v=key&&JSON.parse(storage.getItem(prefix+key)||'null');if(v?.identity===key)return v;const skey=stable(context);v=skey&&JSON.parse(storage.getItem(prefix+skey)||'null');return v?.identity===skey?v:null;}catch{return null;}}
+ function read(context){
+   try{
+     const incompatible=migrate(context);
+     if(incompatible)return incompatible;
+     const key=stable(context);
+     if(!key)return null;
+     const raw=storage.getItem(prefix+key);
+     const id=raw===null?identity(context):key;
+     const value=JSON.parse(raw??storage.getItem(prefix+id)??'null');
+     if(value?.identity!==id||!sameDocument(value.context,context))return null;
+     if(id!==key&&value.context.sessionId!==context.sessionId)return null;
+     return value;
+   }catch{return null;}
+ }
  // Deux vues peuvent partager la même clé. Chaque vue conserve seulement
  // l'identité de la dernière saisie qu'elle a lue ou écrite elle-même.
  let observed=null;
@@ -41,13 +83,13 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
    const trace=value?.interventionCDQ;
    if(!trace)return null;
    const transferred=storage.getItem('cdq-recovered:3013:'+value.identity)===String(value.at);
-   return JSON.stringify([value.identity,trace.key,trace.localRevision,value.at,transferred]);
+   return JSON.stringify([stable(value.context),trace.key,trace.localRevision,value.at,transferred]);
  }
  function currentStored(context){
    const key=stable(context);
    const raw=storage.getItem(prefix+key);
    const existing=raw===null?null:JSON.parse(raw);
-   return (!existing||existing.identity===key)&&revision(existing)===(observed?.key===key?observed.token:null);
+   return (!existing||existing.identity===key&&sameDocument(existing.context,context))&&revision(existing)===(observed?.key===key?observed.token:null);
  }
  function current(context){
    migrate(context);
@@ -96,9 +138,6 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
    remember(context,saved);
    if(saved?.interventionCDQ&&storage.getItem('cdq-recovered:3013:'+saved.identity)===String(saved.at))return null;
 
-   const sameFile=v=>v?.owner===context.owner&&v.fileId===context.fileId&&
-    !!v.localCopy===!!context.localCopy&&String(v.clientId)===String(context.clientId);
-   if(saved&&!sameFile(saved.context))return null;
    const conflict=()=>({conflict:true,fields:null});
    if(saved?.dirty)return saved.context.revision===context.revision?saved:conflict();
    // Reprise à la demande. On ne réécrit ni l'original ni la file d'envoi.
@@ -111,8 +150,11 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
       globalThis.sessionStorage.removeItem(key);
       if(request.expires>now()&&request.expires<=now()+120000&&request.previous&&
          request.previous!==context.sessionId&&String(request.clientId)===String(context.clientId)){
-       const origin=read({...context,sessionId:request.previous});
-       if(!origin?.dirty||!origin.fields||origin.at!==request.at||!sameFile(origin.context)||
+       // La demande explicite vise une copie historique précise. Une
+       // copie stable en attente aurait été reprise avant cette branche.
+       const previousId=identity({...context,sessionId:request.previous});
+       const origin=JSON.parse(storage.getItem(prefix+previousId)||'null');
+       if(!origin?.dirty||origin.identity!==previousId||!origin.fields||origin.at!==request.at||!sameDocument(origin.context,context)||
           origin.context.sessionId!==request.previous||origin.context.revision!==context.revision||
           context.revision==='["",null,""]')return conflict();
        if(storage.getItem('cdq-recovered:3013:'+origin.identity)===String(origin.at))return saved||null;

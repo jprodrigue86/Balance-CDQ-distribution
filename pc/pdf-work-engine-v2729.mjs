@@ -52,7 +52,15 @@ export function createPdfWorkEngineV2729({limit=96*1024*1024,worker=false}={}){
   }
   const bytes=new Uint8Array(payload.bytes);
   if(bytes.length<8||bytes.length>32*1024*1024||String.fromCharCode(...bytes.subarray(0,5))!=='%PDF-')throw Error('PDF invalide.');
-  const hash=await digest(bytes);current();const foreground=payload.summary===false&&['open','save'].includes(type),baseKey=type+'|'+hash,key=baseKey+(foreground?'|foreground':'')+(type==='prefill'?'|'+JSON.stringify([payload.values,payload.strict,payload.onlyEmpty]):''),found=get(key)||(foreground?get(baseKey):null);if(found)return {...copy(found),cacheHit:true};
+  const hash=await digest(bytes);current();
+  const foreground=payload.summary===false&&['open','save'].includes(type);
+  // Managed snapshots send only the PDF and the field snapshot. A standalone
+  // save or opening must never hit an entry that lacks its inspection data.
+  const managed=type==='save'&&foreground&&payload.managedSnapshotV3053===true;
+  const baseKey=type+'|'+hash,ordinaryKey=baseKey+(foreground?'|foreground':'');
+  const key=ordinaryKey+(managed?'|snapshot':'')+(type==='prefill'?'|'+JSON.stringify([payload.values,payload.strict,payload.onlyEmpty]):'');
+  const found=get(key)||(managed?get(ordinaryKey):null)||(foreground?get(baseKey):null);
+  if(found)return {...copy(found),cacheHit:true};
   executed++;
   if(type==='inspect'){const info=await summary(bytes,L);current();put(key,{info});return {info};}
   if(!['open','save','prefill'].includes(type))throw Error('Traitement PDF inconnu.');
@@ -60,6 +68,9 @@ export function createPdfWorkEngineV2729({limit=96*1024*1024,worker=false}={}){
   const observePrepared=async pdf=>{
    const palettePreparationV2755=restoreNativeWidgetPaletteV2755(pdf,L,{checkCurrent:current});
    const paletteRestoredV2755=palettePreparationV2755===null?null:await palettePreparationV2755;
+   // Palette authentication/repair above is still mandatory. The optional
+   // artwork hint and metadata are only consumed by the other paths.
+   if(managed)return paletteRestoredV2755;
    if(type==='save'||!foreground)preparedInfo=loadedSummary(pdf,L);
    // Unsupported graphs are ordinary native-renderer misses. A cache hint
    // must never make a valid PDF fail to open or save.
@@ -75,7 +86,11 @@ export function createPdfWorkEngineV2729({limit=96*1024*1024,worker=false}={}){
   // Opening and saving already have their own PDF.js fields. Extracting the
   // equipment/name/conformity here reparsed the entire PDF before its first
   // editable paint. Explicit inspections still use the audited summary path.
-  current();const resultHash=await digest(result);current();
+  current();
+  // The sender hashes the immutable Blob together with its exact answers.
+  // A later inspect still hashes the requested bytes and fills its own cache.
+  if(managed){put(key,{bytes:result});return {bytes:result.slice()};}
+  const resultHash=await digest(result);current();
   const staticArtworkV2753=preparedArtwork?{algorithmVersion:preparedArtwork.algorithmVersion,fingerprint:preparedArtwork.fingerprint,pageIndex:preparedArtwork.pageIndex,pageCount:preparedArtwork.pageCount,bytesSha256:resultHash,bytesLength:result.byteLength}:undefined;
   if(foreground&&!preparedInfo){const value={bytes:result,...(staticArtworkV2753?{info:{staticArtworkV2753}}:{})};put(key,value);return copy(value);}
   const info={...(preparedInfo||await summary(result,L)),...(staticArtworkV2753?{staticArtworkV2753}:{})};current();

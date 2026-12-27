@@ -431,7 +431,10 @@
   }
   function frameRules(look,rule){
     if(!look||reader)return;
-    const c=look.colors||{};
+    const c={...look.colors};
+    // A nine-slice border image hides border-color. Derive the ice from the
+    // active gradient without recording it as a user override.
+    if(look.skin==='degrade')c.frame??=skinOf(look).line;
     const winter='html:root:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas])';
     const sample='#cdqPersonalEditor .personal-preview';
     rule(sample+','+sample+' [data-frame]','border-color:var(--pp-line)!important');
@@ -455,7 +458,7 @@
     preview.style.setProperty('--pp-line',colorOf(draft,'frame'));
     if(root.dataset.cdqSeason!=='christmas'&&root.dataset.cdqPcScene!=='christmas')return;
     const c=draft.colors;
-    preview.style.setProperty('--givre-cdq',frameArt(c.frame));
+    preview.style.setProperty('--givre-cdq',frameArt(c.frame||(draft.skin==='degrade'?skinOf(draft).line:null)));
     for(const k of frameParts){
       const variable='--pp-ice-'+k;
       preview.style.setProperty(variable,hex(c[k])?frameArt(c[k]):'var(--givre-cdq)');
@@ -502,7 +505,7 @@
       const s=skins[key]||skinOf(old);
       for(const color of s.chips){const chip=el('i');chip.style.setProperty('--chip',color);dots.append(chip);}
       if(key==='bmw')dots.replaceChildren(el('img',{alt:'',src:'./assets/themes/cdq-bmw.webp'}));
-      b.append(dots,el('span',{text:name+(key==='light'?' · par défaut':'')}),el('b',{'aria-hidden':'true',text:isActive?'✓':''}));
+      b.append(dots,el('span',{text:name+(key==='degrade'?' · par défaut':'')}),el('b',{'aria-hidden':'true',text:isActive?'✓':''}));
       list.append(b);
       if(key===focused)b.focus({preventScroll:true});
     }
@@ -531,16 +534,22 @@
   const hex = value => /^#[0-9a-f]{6}$/i.test(value||'')?value.toLowerCase():null;
   const copy = value=>JSON.parse(JSON.stringify(value));
   const read = (key,fallback='')=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
-  const defaults = ()=>({...preset('light'),icons:'current'});
+  const defaults = ()=>preset('degrade');
   function initialLook(user){
     const live=layers();
     if(!reader&&user===identity()&&window.cdqBackgroundV2793?.get)
       live.decor=window.cdqBackgroundV2793.get();
     const saved=read('cdqPersonalPalette:'+user);
-    if(saved&&Object.hasOwn(palettes,saved))live.palette=saved;
+    const explicit=Object.hasOwn(palettes,saved);
+    // The generic 'metal' base is shared by several skins. It is not a
+    // personal skin selection. Never copy another account's palette.
+    const owner=read('cdqSettingsActive:3013')||read('cdqLastUnlockEmailV2511').trim().toLowerCase();
+    const effective=owner===user?read('cdqTheme',live.palette):owner?'metal':live.palette;
+    if(explicit)live.palette=saved;
+    else if(Object.hasOwn(palettes,effective))live.palette=effective;
     if(live.palette==='light')return {...live,skin:'light'};
     if(live.palette!=='metal')return live;
-    return {...defaults(),...live,skin:'cdq',icons:live.icons||'metal-music'};
+    return {...live,skin:explicit?'cdq':'degrade'};
   }
   const checked = (value,list,fallback)=>Object.hasOwn(list,value)?value:fallback;
   function clean(value) {
@@ -560,7 +569,7 @@
     return result;
   }
   function layers() {
-    return clean({icons:window.cdqIconThemesV2514?.getStyle?.()||root.dataset.cdqIconStyle,
+    return clean({icons:window.cdqIconThemesV2514?.getStyle?.()||root.dataset.cdqIconStyle||'metal-music',
       palette:root.dataset.cdqPalette||read('cdqTheme','metal'),
       decor:root.dataset.cdqBackgroundV2793||'current'});
   }
@@ -694,20 +703,22 @@
     if(!reader&&user&&changed){
       if(!state&&previousUser&&previousUser!==user){
         const separate=read('cdqPersonalPalette:'+user,defaults().palette);
-        if(layers().palette!==separate)window.cdqAppearanceSetPalette?.(separate,true);window.cdqBackgroundV2793?.refresh();
+        if(read('cdqSettingsActive:3013')!==user&&layers().palette!==separate)window.cdqAppearanceSetPalette?.(separate,true);
+        window.cdqBackgroundV2793?.refresh();
       }
-      if(!state&&!read('cdqPersonalPalette:'+user))try{localStorage.setItem('cdqPersonalPalette:'+user,layers().palette);}catch{}
+      // Only an explicit choice creates an account preference. In particular,
+      // a second startup or a background edit must keep the same default.
       previousUser=user;
     }
     applyLook(state?.look||(user?initialLook(user):defaults()),state?'restore':false);
     if(!reader)mount();
   }
-  function rememberLegacy(){
+  function rememberLegacy(paletteChoice=false){
     if(applying||reader)return;
     const user=identity();if(!user||user!==mountedUser)return;
     if(!read(storageKey(user))){
       const live=layers();
-      try{localStorage.setItem('cdqPersonalPalette:'+user,live.palette);}catch{}
+      if(paletteChoice===true)try{localStorage.setItem('cdqPersonalPalette:'+user,live.palette);}catch{}
       applyLook(initialLook(user));mount();return;
     }
     const s=retrieve(user),v=layers();
@@ -816,7 +827,7 @@
     card.append(main,status);
     const save=btn('Enregistrer',()=>commit(false),{'data-save-appearance':'',class:'personal-primary'});
     dialog.append(el('header',{},el('h2',{id:'cdqPersonalTitle',text:'Personnaliser le thème'}),btn('Fermer',()=>dialog.close(),{'aria-label':'Fermer la personnalisation'})),card,
-      el('footer',{},btn('Réinitialiser',()=>{draft=defaults();slot=null;loadPreset('Apparence Clair par défaut en aperçu.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
+      el('footer',{},btn('Réinitialiser',()=>{draft=defaults();slot=null;loadPreset('Aperçu du thème par défaut Dégradé CDQ.');},{'data-reset-appearance':''}),btn('Annuler',()=>dialog.close()),save));
     editing={dialog,user};
     function baseline(){
       const now=retrieve(user);if(now.revision!==baseRevision)throw Error('Vos préférences ont changé dans une autre fenêtre. Fermez puis rouvrez la personnalisation.');
@@ -1034,7 +1045,7 @@
       const storeButton=btn('Enregistrer dans cet emplacement',()=>commit(true),{'data-store-profile':''});storeButton.disabled=slot===null;
       const use=btn('Utiliser ce profil',()=>{if(slot===null||!store.slots[slot])return;draft=copy(store.slots[slot].look);commit(false);},{'data-use-profile':''});use.disabled=slot===null||!store.slots[slot];
       profiles.append(label,el('div',{class:'personal-profile-actions'},storeButton,use),
-        btn('Aperçu de l’apparence Clair par défaut',()=>{slot=null;draft=defaults();name.value='';loadPreset('Apparence Clair par défaut en aperçu.');}));
+        btn('Aperçu du thème par défaut Dégradé CDQ',()=>{slot=null;draft=defaults();name.value='';loadPreset('Aperçu du thème par défaut Dégradé CDQ.');}));
     }
     function render(){
       for(const [key,b]of Object.entries(tabs))b.setAttribute('aria-pressed',String(section===key));
@@ -1125,11 +1136,20 @@
     document.addEventListener('click',e=>{
       if(e.target.closest?.('#cdq-settings-tab-appearance'))queueMicrotask(mount);
       if(e.target.closest?.('#cdq-settings-panel-appearance [data-theme],#cdq-settings-panel-appearance [data-icon-style],#cdq-settings-panel-appearance [data-cdq-background-option-v2793],#cdq-settings-panel-appearance [data-personal-images] button')){
-        const owner=identity();
-        requestAnimationFrame(()=>{if(owner&&owner===identity()&&owner===mountedUser)rememberLegacy();});
+        const owner=identity(),paletteChoice=!!e.target.closest('[data-theme]');
+        requestAnimationFrame(()=>{if(owner&&owner===identity()&&owner===mountedUser)rememberLegacy(paletteChoice);});
       }
     });
     window.addEventListener('cdq:personal-layer',rememberLegacy);
+    // The account icon choice can arrive after the palette. Keep the
+    // isolated workspace in sync without writing an implicit profile.
+    document.addEventListener('cdq:icons-changed',()=>{
+      const user=identity(),style=window.cdqIconThemesV2514?.getStyle?.();
+      if(applying||!user||user!==mountedUser||!lastRendered||style===lastRendered.icons||
+         !Object.hasOwn(icons,style)||read(storageKey(user)))return;
+      lastRendered={...lastRendered,icons:style};
+      window.dispatchEvent(new Event('cdq:appearance-rendered'));
+    });
     window.addEventListener('cdq:personal-image',({detail})=>{
       const user=identity();if(!user||detail?.owner!==user||!read(storageKey(user)))return;
       const state=retrieve(user);if(!['background','startup'].includes(detail.slot))return;

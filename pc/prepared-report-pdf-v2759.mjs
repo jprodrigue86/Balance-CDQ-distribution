@@ -16,8 +16,24 @@ export function canonicalReportFieldsV2759(value){
 }
 function encodePreparedPdf(bytes){
   if(typeof bytes.toBase64==='function')return bytes.toBase64();
-  const parts=[];
-  for(let i=0;i<bytes.length;i+=12288)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+12288))));
+  // Older WebViews lack toBase64. Avoid spreading a large typed array into
+  // JS arguments. Each intermediate block is bounded and divisible by three.
+  const chars=new TextEncoder().encode('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/');
+  const ascii=new TextDecoder(),block=new Uint8Array(65536),parts=[];
+  let at=0;
+  for(;at+2<bytes.length;){
+    const end=at+Math.min(49152,bytes.length-at-(bytes.length-at)%3);
+    let n=0;
+    while(at<end){
+      const triple=(bytes[at++]<<16)|(bytes[at++]<<8)|bytes[at++];
+      block[n++]=chars[triple>>>18];
+      block[n++]=chars[(triple>>>12)&63];
+      block[n++]=chars[(triple>>>6)&63];
+      block[n++]=chars[triple&63];
+    }
+    parts.push(ascii.decode(block.subarray(0,n)));
+  }
+  if(at<bytes.length)parts.push(btoa(String.fromCharCode(...bytes.subarray(at))));
   return parts.join('');
 }
 export async function prepareReportPdfV2759(payload,source){
@@ -33,9 +49,17 @@ export async function prepareReportPdfV2759(payload,source){
   else if(source instanceof ArrayBuffer)bytes=new Uint8Array(source.slice(0));
   else throw Error('Le contenu du PDF préparé est invalide.');
   if(bytes.length<8||bytes.length>MAX_BYTES||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw Error('La taille ou la signature du PDF préparé est invalide.');
+  const started=performance.now();
   const [sha256,fieldsSha256]=await Promise.all([digest(bytes),digest(new TextEncoder().encode(fieldText))]);
   if(bound!==identity()||fieldText!==fields())throw Object.assign(Error('Les réponses ont changé pendant la préparation du PDF.'),{code:'STALE_SAVE_PREPARATION'});
-  return {base64:encodePreparedPdf(bytes),size:bytes.length,sha256,requestId:payload.requestId,reportId:payload.reportId,templateSha256:payload.template.sha256,fieldsSha256};
+  const encoding=performance.now(),base64=encodePreparedPdf(bytes),finished=performance.now();
+  const prepared={base64,size:bytes.length,sha256,requestId:payload.requestId,reportId:payload.reportId,templateSha256:payload.template.sha256,fieldsSha256};
+  try{
+    const perf=window.cdqPerf||document.getElementById('app')?.contentWindow?.cdqPerf;
+    perf?.measure('pdfSave',encoding-started,'binding');
+    perf?.measure('pdfSave',finished-encoding,'encoding');
+  }catch{}
+  return prepared;
 }
 
 // Recovery downloads must use the exact saved artifact, never a template Blob

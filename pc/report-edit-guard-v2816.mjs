@@ -20,7 +20,20 @@ export function editBasisV2816(record){
 export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-report-edits-v2816',now=Date.now}={}){
  const open=()=>new Promise((resolve,reject)=>{const req=factory.open(name,1);let abandoned=false;req.onupgradeneeded=()=>{for(const key of ['drafts','requests','leases'])if(!req.result.objectStoreNames.contains(key))req.result.createObjectStore(key,{keyPath:'key'});};req.onblocked=()=>{abandoned=true;reject(Error('Le stockage des modifications est occupé. Le rapport reste ouvert.'));};req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();if(abandoned)db.close();else resolve(db);};});
  async function tx(stores,mode,run){const db=await open();return new Promise((resolve,reject)=>{let value,t;try{t=db.transaction(stores,mode);run(t,result=>value=result);}catch(error){try{t?.abort();}catch{}db.close();reject(error);return;}t.oncomplete=()=>{db.close();resolve(value);};t.onerror=t.onabort=()=>{db.close();reject(t.error||Error('Conservation locale impossible. Le rapport reste ouvert.'));};});}
- async function preserve(record,editorId){return withRetirementWrite(record.account,()=>preserveLockedV186(record,editorId));}
+ // Keep both durable operations and re-hash the exact payload on every
+ // read. A duration is local and bounded, never a request or file identifier.
+ async function timed(phase,action){
+  const start=performance.now();
+  let status='error';
+  try{const value=await action();status=value===false?'error':'ok';return value;}
+  finally{
+   try{
+    const perf=window.cdqPerf||document.getElementById('app')?.contentWindow?.cdqPerf;
+    perf?.measure('pdfSave',performance.now()-start,phase,status);
+   }catch{}
+  }
+ }
+ async function preserve(record,editorId){return timed('journal',()=>withRetirementWrite(record.account,()=>preserveLockedV186(record,editorId)));}
  async function preserveLockedV186(record,editorId){
   if(!record?.account||record.key!==record.account+'|'+record.context?.reportId||!record.payload?.requestId||record.name!==record.payload.name||canonicalV2816(record.fields)!==canonicalV2816(record.payload.fields))throw Error('Copie de récupération invalide.');
   const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalV2816(record.payload))))].map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -61,7 +74,10 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
   if(mode==='conflict')throw Object.assign(Error('Identifiant déjà lié à une autre sauvegarde.'),{code:'IDEMPOTENCY_LOCAL_CONFLICT'});
   return mode;
  }
- return {preserve,mark,markRequest,list,get,claim,release,bindWire,preparedModeV378};
+ return {preserve,mark,markRequest,list,get,claim,release,
+  bindWire:record=>timed('verification',()=>bindWire(record)),
+  preparedModeV378:(record,select)=>timed('verification',()=>preparedModeV378(record,select))
+ };
 }
 
 // Rebase only a captured ancestor which has not yet been sent. Once a request

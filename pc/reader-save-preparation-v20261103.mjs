@@ -36,31 +36,46 @@ export function createReaderSavePreparationV20261103({isCurrent,prepare}={}){
   let active=null,ready=null,generation=0;
   const stats={prepared:0,reused:0,joined:0,discarded:0};
   const current=(identity,stamp)=>stamp===generation&&isCurrent(identity);
-  async function get(identity){
+  async function get(identity,{foreground=false}={}){
     const stamp=generation;
     if(!current(identity,stamp))throw stale();
     if(same(ready?.identity,identity)){stats.reused++;return ready.value;}
     ready=null; // Do not retain a previous PDF while preparing its replacement.
     if(active){
-      if(active.stamp===stamp&&same(active.identity,identity)){stats.joined++;return active.promise;}
+      if(active.stamp===stamp&&same(active.identity,identity)){
+        if(foreground&&!active.foreground){
+          active.foreground=true;
+          active.queue?.promote();
+        }
+        stats.joined++;
+        return active.promise;
+      }
+      if(!current(active.identity,active.stamp))active.queue?.cancelWaiting();
       // PDF.js serializes a document and resets its modification notification.
       // Never overlap two serializations, even when a stale job is being drained.
       await active.promise.catch(()=>{});
       if(!current(identity,stamp))throw stale();
-      return get(identity);
+      return get(identity,{foreground});
     }
     const check=()=>{if(!current(identity,stamp))throw stale();};
-    const job={identity,stamp,promise:null};
+    const job={identity,stamp,promise:null,foreground,queue:null};
+    // The PDF.js writer is never interrupted. Only queued, speculative
+    // normalization can be withdrawn, once its owner/revision is obsolete.
+    const onQueued=queue=>{
+      job.queue=queue;
+      if(stamp!==generation)queue.cancelWaiting();
+      else if(job.foreground)queue.promote();
+    };
     active=job;
     job.promise=Promise.resolve().then(async()=>{
-      check();const value=await prepare(identity,check);check();
+      check();const value=await prepare(identity,check,onQueued);check();
       if(identity.reusable!==false)ready={identity,value};stats.prepared++;return value;
     }).catch(error=>{if(error?.code==='STALE_SAVE_PREPARATION')stats.discarded++;throw error;}).finally(()=>{if(active===job)active=null;});
     return job.promise;
   }
   return {
     get,
-    clear(){generation++;ready=null;},
+    clear(){generation++;ready=null;active?.queue?.cancelWaiting();},
     stats:()=>({...stats,pending:!!active,ready:!!ready})
   };
 }

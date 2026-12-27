@@ -64,8 +64,8 @@ export function createPdfWorkV2729({workerFactory=()=>new Worker(new URL('./pdf-
   }}finally{if(fallbackPump===token)fallbackPump=null;}
  }
  function enqueueFallback(job){fallbackQueue.push(job);queueMicrotask(()=>void pumpFallback());}
- function failed(instance){if(instance&&worker!==instance)return;terminate();unavailable=true;for(const job of jobs.values())if(job.mode==='worker'){job.mode='fallback';job.started=false;clearTimeout(job.timer);job.timer=deadline(job);enqueueFallback(job);}}
- function start(){if(worker||unavailable)return;let instance;try{instance=workerFactory();worker=instance;instance.onmessage=event=>{if(worker!==instance)return;const {id,ok,result,error}=event.data||{},job=jobs.get(id);if(!job)return;if(event.data.started===true){started(job);return;}finish(job,result,ok?null:Error(error||'Traitement PDF impossible.'));};instance.onerror=event=>{event.preventDefault?.();failed(instance);};instance.onmessageerror=()=>failed(instance);}catch{failed(instance);}}
+ function failed(instance){if(instance&&worker!==instance)return;terminate();unavailable=true;for(const job of jobs.values())if(job.mode==='worker'){if(job.withdrawal){withdrawn(job);continue;}job.mode='fallback';job.started=false;clearTimeout(job.timer);job.timer=deadline(job);enqueueFallback(job);}}
+ function start(){if(worker||unavailable)return;let instance;try{instance=workerFactory();worker=instance;instance.onmessage=event=>{if(worker!==instance)return;const {id,ok,result,error}=event.data||{},job=jobs.get(id);if(!job)return;if(event.data.started===true){started(job);return;}if(event.data.withdrawn===true&&job.withdrawal){withdrawn(job);return;}finish(job,result,ok?null:Error(error||'Traitement PDF impossible.'));};instance.onerror=event=>{event.preventDefault?.();failed(instance);};instance.onmessageerror=()=>failed(instance);}catch{failed(instance);}}
  function dispatch(job){job.mode=unavailable?'fallback':'worker';if(unavailable)enqueueFallback(job);else try{worker.postMessage({id:job.id,type:job.type,payload:job.payload});}catch{failed(worker);}}
  async function prepareOpen(job){
   try{
@@ -81,11 +81,40 @@ export function createPdfWorkV2729({workerFactory=()=>new Worker(new URL('./pdf-
    const group={leader:job,followers:new Set()};job.group=group;openInflight.set(key,group);dispatch(job);
   }catch(error){finish(job,null,error);}finally{queueMicrotask(()=>void pumpFallback());}
  }
+ function withdrawn(job){
+  finish(job,null,Object.assign(Error('La préparation du PDF a été remplacée.'),{code:'STALE_SAVE_PREPARATION'}));
+ }
+ // No references to document data or the worker itself escape to the reader.
+ function queuedSave(job){
+  const waiting=()=>job.generation===epoch&&jobs.get(job.id)===job&&!job.started;
+  return {
+   promote(){
+    if(!waiting()||job.withdrawal||!job.payload.prime)return;
+    job.payload={...job.payload,prime:false};
+    clearTimeout(job.timer);job.timer=deadline(job);
+    if(job.mode==='worker')try{worker.postMessage({id:job.id,type:'promote',priority:0});}catch{failed(worker);}
+   },
+   cancelWaiting(){
+    if(!waiting()||job.withdrawal)return;
+    job.withdrawal=true;
+    if(job.mode==='worker'){
+     try{worker.postMessage({id:job.id,type:'cancelWaiting'});}catch{failed(worker);}
+    }else{
+     fallbackQueue=fallbackQueue.filter(other=>other!==job);
+     withdrawn(job);
+    }
+   }
+  };
+ }
  function request(type,payload={},options={}){
   const generation=options.epoch??epoch,valid=options.valid||(()=>true);
   try{if(generation!==epoch)throw Error('Le compte a changé.');if(!valid())throw Error('Le contexte a changé.');}catch(error){return Promise.reject(error);}
   start();
-  return new Promise((resolve,reject)=>{const id=String(++serial),job={id,order:serial,generation,type,payload,resolve,reject,valid,started:false,mode:type==='open'?'hash':unavailable?'fallback':'worker'};jobs.set(id,job);job.timer=deadline(job);if(type==='open')void prepareOpen(job);else dispatch(job);});
+  return new Promise((resolve,reject)=>{const id=String(++serial),job={id,order:serial,generation,type,payload,resolve,reject,valid,started:false,mode:type==='open'?'hash':unavailable?'fallback':'worker'};jobs.set(id,job);job.timer=deadline(job);if(type==='open')void prepareOpen(job);else dispatch(job);
+   if(type==='save'&&payload.managedSnapshotV3053===true&&payload.prime&&typeof options.onQueued==='function'){
+    try{options.onQueued(queuedSave(job));}catch{/* Scheduling is optional. */}
+   }
+  });
  }
  async function requestBlob(type,blob,payload={},options={}){
   const generation=options.epoch??epoch,valid=options.valid||(()=>true);

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.52" data-cdq-pc-release="0b457a5e942d973e58daa119e9c64ce680ccafbcea748683f77553562f378071">
+<html data-cdq-pc-version="30.54" data-cdq-pc-release="c21f44098f19702dc3953329811c65f3366bba8bc2475bbd46f3bf64c4e8ff49">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -401,7 +401,24 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
 })();
 </script>
 <link rel="stylesheet" href="./theme-blue-v2965.css">
-<script id="cdqStyleBootV3021">(function(){try{var email=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase(),saved=email?JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+email)||'null'):null,styles=['current','minimal','dark-pro','metal-music','isometric','bmw'],style=Number.isSafeInteger(saved?.revision)&&saved.revision>0&&styles.includes(saved.style)?saved.style:'current';document.documentElement.dataset.cdqIconStyle=style;window.cdqStyleBootV3021={style:style,force:localStorage.getItem('cdqStyleBootV3021')!=='candidate8-1'};}catch(_){document.documentElement.dataset.cdqIconStyle='current';window.cdqStyleBootV3021={style:'current',force:true};}})();</script>
+<script id="cdqStyleBootV3021">
+(function(){
+  let style='metal-music',force=true;
+  try{
+    const email=(localStorage.getItem('cdqLastUnlockEmailV2511')||'').trim().toLowerCase();
+    const styles=['current','minimal','dark-pro','metal-music','isometric','bmw'];
+    let saved=email?JSON.parse(localStorage.getItem('cdqIconThemeV2514:'+email)||'null'):null;
+    if(email&&!styles.includes(saved?.style)){
+      const profile=JSON.parse(localStorage.getItem('cdqPersonalAppearance:v1:'+email)||'null');
+      saved={style:profile?.look?.icons,revision:profile?.revision};
+    }
+    if(Number.isSafeInteger(saved?.revision)&&saved.revision>0&&styles.includes(saved.style))style=saved.style;
+    force=localStorage.getItem('cdqStyleBootV3021')!=='candidate8-1';
+  }catch{}
+  document.documentElement.dataset.cdqIconStyle=style;
+  window.cdqStyleBootV3021={style,force};
+})();
+</script>
 <script src="./theme-blue-v2965.js"></script>
 <script id="cdqFileActionsV2655">(function(){
   'use strict';
@@ -1226,7 +1243,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.52-pc-production">
+<meta name="cdq-package-build" content="30.54-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1281,7 +1298,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.52-pc-production'
+    build:'30.54-pc-production'
   });
 }
 
@@ -1294,7 +1311,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.52-pc-production'
+        build:'30.54-pc-production'
       });
     }
   } catch(e) {}
@@ -6928,7 +6945,8 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
  #filesContainer .cdq-opening-spinner-v2781 {display:none!important}
  /* The undo action and the open-tasks button are siblings with separate hits. */
  #cdqUndoToast,#cdqUndoText {display:none!important}
- #cdqSendPendingRowV2892 {position:relative!important;--undo-width:78px}
+ #cdqSendPendingRowV2892 #cdqUndoToast.show button:focus-visible{outline:2px solid #a5d7ff;outline-offset:2px}
+ #cdqSendPendingRowV2892 {position:relative!important;--undo-width:116px}
  html:root body #cdqSendPendingRowV2892>#cdqUndoToast.show {
    display:flex!important;position:absolute!important;inset:4px 6px 4px auto!important;
    width:var(--undo-width)!important;height:auto!important;min-height:0!important;max-width:none!important;
@@ -6942,7 +6960,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
    padding:0 4px!important;margin:0!important;box-sizing:border-box!important;
    height:100%!important;min-height:0!important;max-height:44px!important;width:100%!important;
    min-width:0!important;color:var(--cdq-ink,#fff)!important;font:700 13px/1.15 system-ui!important;
-   white-space:nowrap!important;cursor:pointer
+   white-space:normal!important;overflow-wrap:anywhere!important;cursor:pointer
  }
  html:root body #cdqSendPendingRowV2892:has(>#cdqUndoToast.show)>#cdqSendPendingOpenV20261112{
    padding-inline-end:calc(var(--undo-width) + 12px)!important;
@@ -7014,7 +7032,7 @@ html:is(.android,.ios,.mobile-device).cdq-mobile-layout:not(.cdq-desktop-v2676) 
 @layer cdqPersonalColors {
  html.cdq-desktop-v2676 body {
   --art09:clamp(30px,4.55dvh,46px);--head-art09:clamp(34px,5.1dvh,49px);
-  --nav-art12:clamp(30px,calc(clamp(34px,5.15dvh,52px) * var(--cdq-pc-icon,1)),54px);
+  --nav-art12:clamp(30px,calc(clamp(35px,5.45dvh,53px) * var(--cdq-pc-icon,1)),54px);
   --title-art12:min(calc(var(--m5-header) - 6px),calc(var(--nav-art12) + 9px));
   --control-height12:43px;
   & .bottom-nav{row-gap:clamp(2px,.45dvh,6px)!important;justify-content:flex-start!important;overflow-y:auto!important}
@@ -13191,7 +13209,8 @@ function createSelectionLedgerV20261208({document:doc,context,folders}){
     }
     const selected=new Set([...folders()].map(String));
     for(const id of new Set([...directory.keys(),...selected]))update(directory,id,selected.has(id));
-    return {files:[...files].filter(([,v])=>v.selected).map(([id])=>id),folders:[...selected]};
+    const unavailable=id=>typeof window!=='undefined'&&window.cdqFileDeletionV2746?.excludeSelection3053?.(id);
+    return {files:[...files].filter(([id,v])=>v.selected&&!unavailable(id)).map(([id])=>id),folders:[...selected]};
   }
   function capture(){sync();return {key,epoch,files:[...files].filter(([,v])=>v.selected).map(([id,v])=>[id,v.version]),folders:[...directory].filter(([,v])=>v.selected).map(([id,v])=>[id,v.version])};}
   function reconcile(receipt){
@@ -13867,7 +13886,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.52-pc-production";
+  const CDQ_BUILD = "30.54-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -13919,7 +13938,7 @@ function changerMode(){
       const t=document.createElement("div");
       t.id="cdqUndoToast";
       t.className="cdq-undo-toast";
-      t.innerHTML='<span id="cdqUndoText">Élément supprimé.</span><button type="button" aria-label="Annuler la dernière suppression">Annuler</button>';
+      t.innerHTML='<span id="cdqUndoText">Élément supprimé.</span><button type="button" aria-label="Restaurer la dernière suppression">Restaurer</button>';
       t.querySelector("button").onclick=cdqUndoDelete;
       (document.getElementById("cdqSendPendingRowV2892")||document.body).appendChild(t);
     }
@@ -16792,7 +16811,7 @@ function restoreDisplay3013(s,p){
   }
   cdqApplySharedPreferencesV72(p);
   // Le profil personnalisé enregistré par le technicien prime sur la palette générique.
-  if(localStorage.getItem('cdqPersonalAppearance:v1:'+s.user))window.cdqPersonalAppearance?.refresh?.();
+  if(p.theme||localStorage.getItem('cdqPersonalAppearance:v1:'+s.user))window.cdqPersonalAppearance?.refresh?.();
 }
 function saveDisplay3013(s){
   if(!currentDisplay3013(s)||!s.local?.pending||s.saving||navigator.onLine===false||
@@ -17472,7 +17491,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.52-pc-production";
+const CDQ_V19_BUILD = "30.54-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19992,8 +20011,16 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
       }
       phase('snapshot-start');const remembered=await engine.remember({context,fields,name:report.name||legacyRecord?.nom,pdf:report.pdf,serverRevision:report.revision});phase('snapshot-ready');return remembered;
     }
-    if(record){
-      if(record.deleted)deleted();
+    if(record?.deleted){
+      // Une restauration peut provenir d’un autre appareil. Seule la lecture
+      // autorisée de ce fichier, plus récente que sa suppression confirmée,
+      // peut remplacer le marqueur local. Aucune reprise hors connexion.
+      if(!freshRead||!record.deleteAck||record.pending||record.blocked||record.context.clientId!==expectedClient||
+         record.context.fileId!==String(fileId)||!engine.acceptRestoredReadV3053)deleted();
+      const read=await freshRead;checkTemplateCurrent();if(read.deleted)deleted();
+      record=await engine.acceptRestoredReadV3053(read,{owner:email,reportId:record.context.reportId,clientId:expectedClient,fileId:String(fileId)});
+      checkTemplateCurrent();phase('read-ready');
+    }else if(record){
       const movedClient=expectedClient&&record.context.clientId!==expectedClient;
       if(movedClient&&(record.pending||record.blocked||record.dataSaved===false))throw Object.assign(Error('Ce rapport a changé de dossier alors que des réponses locales sont en attente. Elles restent conservées; terminez leur vérification avant de rouvrir le fichier.'),{code:'REPORT_LOCATION_CONFLICT'});
       if(movedClient&&localOnly)return null;
@@ -20255,6 +20282,86 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
     }));
     if(error)throw error;return output;
   }
+  // Lecture neuve de la sélection, sous les mêmes verrous que la suppression.
+  // L'arbre guide le regroupement. Seul le moteur peut autoriser chaque cible.
+  async function classifySelection3053(files,clientId,cachedRecords,capability,email){
+    const local=new Map(),requested=new Set(files);
+    for(const record of cachedRecords||[])for(const file of [record.context?.fileId,record.pdf?.fileId]){
+      if(!requested.has(file))continue;
+      if(record.account&&record.account!==email||record.context?.clientId!==clientId||
+         local.has(file)&&local.get(file).context.reportId!==record.context.reportId)
+        throw failure('Le rapport sélectionné doit être vérifié.','SCOPE_MISMATCH');
+      local.set(file,record);
+    }
+    const hints=new Map(),groups=new Map(),batches=new Map();
+    if(cachedRecords&&files.length-local.size>1&&capability.readManyProtocol===1&&capability.googleReadManyProtocol===1){
+      const driveId=value=>typeof value==='string'&&/^[\w-]{8,200}$/.test(value);
+      const visited=new Set();
+      const visit=node=>{
+        if(!node||visited.has(node))return;visited.add(node);
+        for(const item of node.fichiers||[]){
+          const fileId=item.id,reportId=item.reportIdV2754;
+          if(local.has(fileId)||!requested.has(fileId))continue;
+          if(hints.has(fileId)||!driveId(fileId)||!driveId(node.id)||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(reportId||'')||
+             item._cdqLocalReportV2713||item._cdqPendingSaveV2660||item.trashed||item.deleted||item.clientId&&item.clientId!==clientId){
+            hints.set(fileId,null);continue;
+          }
+          hints.set(fileId,{reportId,fileId,destinationId:node.id,revision:item.reportRevisionV2754});
+        }
+        for(const child of node.dossiers||[])visit(child);
+      };
+      const tree=getTree(clientId);
+      if(tree?.id===clientId&&driveId(clientId))visit(tree);
+      const seen=new Set();
+      for(const fileId of files){
+        const hint=hints.get(fileId);if(!hint)continue;
+        if(seen.has(hint.reportId))throw failure('Le même rapport est associé à plusieurs fichiers.','SCOPE_MISMATCH');
+        seen.add(hint.reportId);
+        const group=groups.get(hint.destinationId)||[];
+        groups.set(hint.destinationId,group);group.push(hint);
+      }
+      for(const [destinationId,group] of groups)for(let i=0;i+1<group.length;i+=6){
+        const reports=group.slice(i,i+6).map(({fileId,reportId})=>({fileId,reportId}));
+        const batch={destinationId,reports};
+        for(const {fileId} of reports)batches.set(fileId,batch);
+      }
+    }
+    const stop=()=>{throw failure('La sélection a changé. Actualisez le dossier avant de supprimer.','SCOPE_MISMATCH');};
+    const readBatch=async({destinationId,reports})=>{
+      const value=await engine.call('readMany',{clientId,destinationId,reports});check(email,clientId);
+      if(value?.ok!==true||value.engine!==2754||value.protocol!==2835||value.clientId!==clientId||
+         value.destinationId!==destinationId||!Array.isArray(value.reports)||value.reports.length!==reports.length)stop();
+      const accepted=new Map();
+      for(const [i,{fileId,reportId}] of reports.entries()){
+        const item=value.reports[i],r=item?.report,hint=hints.get(fileId);
+        if(item?.reportId!==reportId)stop();
+        if(item.ok===false&&item.code==='FRESH_READ_REQUIRED')continue;
+        if(item.ok!==true||r?.ok!==true||r.engine!==2754||r.found!==true||r.reportId!==reportId||r.kind==='list'||r.deleted||
+           r.snapshot?.reportId!==reportId||r.snapshot.clientId!==clientId||r.snapshot.destinationId!==destinationId||
+           r.pdf?.fileId!==fileId||r.snapshot.fileId&&r.snapshot.fileId!==fileId||!Number.isSafeInteger(r.revision)||r.revision<1||
+           r.currentRevision!==r.revision||hint.revision&&Number(hint.revision)!==r.revision)stop();
+        if(r.pdf.status!=='confirmed'||r.pdf.revision!==r.revision||!r.pdf.driveRevision||!r.snapshot.template)continue;
+        accepted.set(fileId,{context:contextOf(r),pdf:r.pdf,serverRevision:r.revision});
+      }
+      return accepted;
+    };
+    return parallelV2789(files,async fileId=>{
+      const batch=batches.get(fileId);
+      let record=local.get(fileId);
+      if(batch){
+        batch.promise??=readBatch(batch);
+        record=(await batch.promise).get(fileId);check(email,clientId);
+      }
+      if(!record){
+        record=await find(fileId,clientId,cachedRecords?[]:null);check(email,clientId);
+        const hint=hints.get(fileId);
+        if(batch&&(!record||record.kind||record.context.reportId!==hint.reportId||record.context.fileId!==fileId||
+           record.context.clientId!==clientId||record.context.destinationId!==hint.destinationId||
+           hint.revision&&Number(hint.revision)!==record.context.baseRevision))stop();
+      }
+      return {fileId,record};
+    });
+  }
   async function find(fileId,clientId,cachedRecords){
     const email=owner(),client=await engine.client();check(email,clientId);const cached=cachedRecords?cachedRecords.find(record=>record.context.fileId===fileId||record.pdf?.fileId===fileId):await client.get({fileId});check(email,clientId);if(cached){if(cached.context.clientId!==clientId)throw failure('Ce rapport appartient à un autre client.','SCOPE_MISMATCH');return cached;}
     const result=await engine.call('read',{fileId,clientId});check(email,clientId);
@@ -20301,8 +20408,13 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
     if(!capability?.ready){if(capability?.configured===false)return legacy(selection);throw failure('Le moteur de rapports doit être joignable pour vérifier la suppression.','CDQ_DELETE_UNCONFIRMED');}
     const targets=new Map(),lists=new Map(),managedFiles=new Set(),files=[...new Set([...selection.fileIds,...descendantIds].map(String))];
     const localClient=await engine.client(),cachedRecords=localClient.metadata?await localClient.metadata({clientId}):typeof localClient.all==='function'?await localClient.all():null;check(email,clientId);
-    const classified=await parallelV2789(files.filter(fileId=>!confirmedOrdinary3027(fileId)),async fileId=>{const record=await find(fileId,clientId,cachedRecords);check(email,clientId);return {fileId,record};});
-    for(const {fileId,record} of classified){if(record?.kind==='list')lists.set(fileId,record.context);else if(record&&record.kind!=='legacy-list'){targets.set(record.context.reportId,record);managedFiles.add(fileId);}}
+    const classified=await classifySelection3053(files.filter(fileId=>!confirmedOrdinary3027(fileId)),clientId,cachedRecords,selection.folderIds.length?{}:capability,email);
+    check(email,clientId);
+    for(const {fileId,record} of classified){if(record?.kind==='list')lists.set(fileId,record.context);else if(record&&record.kind!=='legacy-list'){
+      if(targets.has(record.context.reportId)||record.context.fileId&&record.context.fileId!==fileId||
+         record.pdf?.fileId&&record.pdf.fileId!==fileId)throw failure('Le fichier ne correspond pas au rapport sélectionné.','SCOPE_MISMATCH');
+      targets.set(record.context.reportId,record);managedFiles.add(fileId);
+    }}
     if(selection.folderIds.length){
       const folders=folderScope(clientId,selection),listing=await engine.call('list',{clientId});check(email,clientId);
       for(const record of await (localClient.metadata?localClient.metadata({clientId}):localClient.all()))if(record.context.clientId===clientId&&folders.has(record.context.destinationId))targets.set(record.context.reportId,record);
@@ -20312,11 +20424,17 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
       }
       for(const record of targets.values()){const restoredFolderId=folders.get(record.context.destinationId);if(restoredFolderId)record.context={...record.context,restoredFolderId};}
     }
-    await parallelV2789([...targets.values()],async record=>{
+    // Le dernier départ normal libère la liste. Le serveur borne lui-même
+    // l'attente si le lot s'interrompt ou si les réponses arrivent en désordre.
+    const records=[...targets.values()];
+    const last=selection.folderIds.length?null:records.filter(record=>!record.deleted&&record.context.template).pop();
+    await parallelV2789(records,async record=>{
       check(email,clientId);
       const notifyFile=()=>{const file=record.context.fileId||record.pdf?.fileId;if(file&&!selection.folderIds.length&&selection.fileIds.includes(file))onFileConfirmed(file);};
       if(record.deleted&&record.deleteAck&&!record.pending){notifyFile();return;}
-      if(record.context.template){const result=await remove(record.context);record.context={...result.context,...(record.context.restoredFolderId?{restoredFolderId:record.context.restoredFolderId}:{})};}
+      if(record.context.template){
+        const target=capability.waitListProtocol3053===1&&last&&record!==last&&!record.deleted?{...record.context,waitList3053:true}:record.context;
+        const result=await remove(target);record.context={...result.context,...(record.context.restoredFolderId?{restoredFolderId:record.context.restoredFolderId}:{})};}
       else {const result=await engine.call('status',{reportId:record.context.reportId,clientId});check(email,clientId);if(!result.deleted||result.drivePending!==false)throw failure('La suppression du rapport reste à confirmer.','CDQ_DELETE_UNCONFIRMED');}
       check(email,clientId);notifyFile();
     });
@@ -20332,17 +20450,34 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
     // list identity before any legacy parent/file mutation, then recheck under
     // the server restore lock after the original destination is available.
     for(const list of lists){if(list.clientId!==clientId)throw failure('Cette liste appartient à un autre client.','SCOPE_MISMATCH');const checked=await engine.call('status',{kind:'list',reportId:list.reportId,fileId:list.fileId,clientId,restore:true});check(email,clientId);if(checked?.kind!=='list'||checked.reportId!==list.reportId||checked.clientId!==clientId||checked.pdf?.fileId!==list.fileId)throw failure('La restauration de cette liste ne peut pas être confirmée.','CONFLICT_LIST_FILE');}
+    if(reports.some(context=>context.clientId!==clientId))throw failure('Le rapport appartient à un autre client.','SCOPE_MISMATCH');
     const remainder={...receipt,ids:receipt.ids.filter(id=>!managedIds.has(id))};
     // Restore folders first, so their exact original destinations exist before
     // an unpublished report is authorized to resume its PDF publication.
     const result=remainder.ids.length||remainder.folderIds.length?await legacy(remainder):{ok:true,fichiers:[],dossiers:[]};check(email,clientId);
     if(result?.ok===false)return result;
     const confirmedFolders=new Set(result.dossiers||[]);if(remainder.folderIds.some(id=>!confirmedFolders.has(id)))return result;
-    const restored=[];for(const context of reports){
-      const record=await (await engine.client()).restore({...context,...(receipt.folderIds.length?{restoredFolderId:context.restoredFolderId||receipt.folderIds[0]}:{})});check(email,clientId);if(record.deleted||record.context.reportId!==context.reportId&&record.restoredFromReportId!==context.reportId)throw failure('La restauration du rapport n’a pas été confirmée.','RESTORE_UNCONFIRMED');if(context.fileId)restored.push(context.fileId);saves.delete(context.reportId);
+    const restored=[];let listPending=false,pdfPending=false;
+    for(const context of reports){
+      const client=await engine.client();check(email,clientId);
+      const record=await client.restore({...context,...(receipt.folderIds.length?{restoredFolderId:context.restoredFolderId||receipt.folderIds[0]}:{})});
+      check(email,clientId);
+      if(record.deleted||record.context.clientId!==clientId||record.context.reportId!==context.reportId&&record.restoredFromReportId!==context.reportId)
+        throw failure('La restauration du rapport n’a pas été confirmée.','RESTORE_UNCONFIRMED');
+      if(context.fileId){
+        const proof=record.restoreReceipt;
+        if(!proof||proof.reportId!==context.reportId||proof.fileId!==context.fileId||proof.clientId!==clientId||
+           proof.revision!==record.serverRevision||proof.active!==true||proof.rowConfirmed!==true||proof.fileConfirmed!==true)
+          throw failure('Restauration à terminer. Actualisez la corbeille.','CDQ_RESTORE_INCOMPLETE');
+        restored.push(context.fileId);
+      }
+      listPending||=record.restoreReceipt?.listPending===true;
+      pdfPending||=record.pending||record.restoreReceipt?.pdfPending===true;
+      saves.delete(context.reportId);
     }
     for(const list of lists){const result=await engine.call('restore',{kind:'list',reportId:list.reportId,fileId:list.fileId,clientId});check(email,clientId);if(!result?.ok||!result.restored||result.kind!=='list'||result.reportId!==list.reportId||result.clientId!==clientId||result.pdf?.fileId!==list.fileId)throw failure('La restauration de la liste n’a pas été confirmée.','RESTORE_UNCONFIRMED');restored.push(list.fileId);}
-    return {...result,fichiers:[...new Set([...(result.fichiers||[]),...receipt.ids.filter(id=>restored.includes(id))])],dossiers:result.dossiers||[]};
+    const message=pdfPending&&listPending?'PDF et liste en mise à jour.':pdfPending?'PDF en mise à jour.':listPending?'Liste en mise à jour.':'';
+    return {...result,...(message?{message}:{}),fichiers:[...new Set([...(result.fichiers||[]),...receipt.ids.filter(id=>restored.includes(id))])],dossiers:result.dossiers||[]};
   }
   async function snapshotList(fileId,list,verify){
     const payload={kind:'list',reportId:list.reportId,fileId,clientId:list.clientId},client=await engine.client();verify();
@@ -20490,7 +20625,13 @@ window.addEventListener('cdq:drive-cleared-v2632',()=>{cdqReportEngineArchiveV27
 
 window.addEventListener('message',event=>{if(!cdqFromPwa(event))return;const data=event.data||{};cdqReportEngineActionsV2754.track(data);cdqReportEngineActionsV2754.handle(data).catch(afficherErreur);});
 window.addEventListener('cdq:drive-cleared-v2632',()=>cdqReportEngineActionsV2754.reset());
-window.addEventListener('cdq:report-deleted-v2754',event=>{const d=event.detail||{},email=String(utilisateurCourantEmail||'');if(cdqAccessState!=='ready'||d.owner!==email||!d.confirmed||d.pending||!d.clientId||!d.fileId)return;const detail={owner:email,clientId:d.clientId,ids:[d.fileId],folderIds:[],descendantIds:[],pending:false,engineDeletionV2754:true};supprimerFichiersDuCache(d.clientId,detail.ids);cdqPostToPwa({type:'CDQ_OFFLINE_REPORT_DELETED_V2714',email,ids:detail.ids,clientId:d.clientId,reportIds:d.reportId?[d.reportId]:[]});Promise.resolve(window.cdqSaveRetirementV2707?.deleted(detail.ids)).catch(afficherErreur);window.dispatchEvent(new CustomEvent('cdq:deleted',{detail}));});
+window.addEventListener('cdq:report-deleted-v2754',event=>{const d=event.detail||{},email=String(utilisateurCourantEmail||'');if(cdqAccessState!=='ready'||d.owner!==email||!d.confirmed||d.pending||!d.clientId||!d.fileId)return;
+ const publish=()=>{
+ if(cdqAccessState!=='ready'||String(utilisateurCourantEmail||'')!==email)return;
+ const detail={owner:email,clientId:d.clientId,ids:[d.fileId],folderIds:[],descendantIds:[],pending:false,engineDeletionV2754:true};supprimerFichiersDuCache(d.clientId,detail.ids);cdqPostToPwa({type:'CDQ_OFFLINE_REPORT_DELETED_V2714',email,ids:detail.ids,clientId:d.clientId,reportIds:d.reportId?[d.reportId]:[]});Promise.resolve(window.cdqSaveRetirementV2707?.deleted(detail.ids)).catch(afficherErreur);window.dispatchEvent(new CustomEvent('cdq:deleted',{detail}));
+ };
+ if(!window.cdqFileDeletionV2746?.collectReport3053?.(d,publish))publish();
+});
 
 function cdqResumeReportEngineV2755(){
   if(cdqAccessState!=='ready'||!window.cdqDriveEntryV2632?.canRead?.())return;
@@ -22868,7 +23009,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.52-pc-production";
+const CDQ_V20_BUILD = "30.54-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -23721,7 +23862,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.52-pc-production";
+const CDQ_V21_BUILD = "30.54-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -28204,7 +28345,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.52-pc-production';
+const BUILD='30.54-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -29633,16 +29774,17 @@ function cdqMountRecovery3013(panel,logout){
           const value=JSON.parse(raw),v=value?.context;
           if(v?.owner!==user||!v.sessionId||!v.clientId||!v.fileId||!v.revision||
              !Number.isSafeInteger(value.at)||!value.dirty||!value.fields||
-             value.identity!==JSON.stringify([user,v.sessionId,v.fileId])||key!==prefix+value.identity)continue;
+             ![JSON.stringify([user,v.fileId]),JSON.stringify([user,v.sessionId,v.fileId])].includes(value.identity)||
+             key!==prefix+value.identity)continue;
           if(localStorage.getItem('cdq-recovered:3013:'+value.identity)===String(value.at))continue;
           const group=JSON.stringify([v.clientId,v.fileId,!!v.localCopy]);
-          if(!latest.has(group)||latest.get(group).at<value.at)latest.set(group,{v,at:value.at});
+          if(!latest.has(group)||latest.get(group).at<value.at)latest.set(group,{v,at:value.at,identity:value.identity});
         }catch{}
       }
     }catch{note('Lecture du stockage des brouillons indisponible.');return;}
     if(!latest.size){note('Aucun brouillon PDF non enregistré sur ce poste pour ce compte.');return;}
     note('Sélectionnez d’abord le client du rapport. À la réouverture, CDQ vérifie la version du fichier avant de reprendre le brouillon.');
-    for(const {v,at} of [...latest.values()].sort((a,b)=>b.at-a.at)){
+    for(const {v,at,identity} of [...latest.values()].sort((a,b)=>b.at-a.at)){
       const client=toutesLesCompagnies.find(x=>String(x.id)===String(v.clientId));
       if(!client)continue;
       const date=new Date(at).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
@@ -29652,7 +29794,8 @@ function cdqMountRecovery3013(panel,logout){
         const k='cdq-recover-draft:3013:'+JSON.stringify([user,now.sessionId,v.fileId]);
         try{
           // Le marqueur ne contient aucun champ du rapport ni jeton de connexion.
-          if(v.sessionId!==now.sessionId)sessionStorage.setItem(k,JSON.stringify({
+          if(identity===JSON.stringify([user,v.fileId]))sessionStorage.removeItem(k);
+          else if(v.sessionId!==now.sessionId)sessionStorage.setItem(k,JSON.stringify({
             previous:v.sessionId,clientId:v.clientId,at,expires:Date.now()+120000
           }));
           closeSettings();
@@ -29963,8 +30106,8 @@ function activityMessageV2745(text,success=false){
  if(/CONFLICT_EXTERNAL_DRIVE/.test(text))return {text:cdqTaskText3026(text),kind:'error'};
  const value=String(text||'').trim(),fold=value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(!value)return {text:'',kind:'idle'};
- if(/erreur|non confirm|impossible|echec|refuse|invalide|interromp|ne repond pas/.test(fold))return {text:value,kind:'error'};
- if(/en attente|conserve sur cet appareil|conserve.*local|hors ligne/.test(fold))return {text:value,kind:'pending'};
+ if(/erreur|impossible|echec|refuse|invalide|conflit|introuvable|bloqu[eé]/.test(fold))return {text:value,kind:'error'};
+ if(/en attente|conserve sur cet appareil|conserve.*local|hors ligne|non confirm|interromp|ne repond pas|a confirmer/.test(fold))return {text:value,kind:'pending'};
  if(success)return {text:value,kind:'success'};
  if(fold==='donnees synchronisees. mise a jour du pdf dans drive…')return {text:value,kind:'working'};
  if(/^(?:chargement|ouverture|preparation|creation|copie|duplication|synchronisation|telechargement|import|envoi|conversion|transfert|enregistrement|actualisation|verification|lecture|suppression|restauration|ajustement|ajout|retrait)\b/.test(fold)&&!/(?:termine[es]*|cree[es]*|enregistre[es]*|supprime[es]*|renomme[es]*|pret[es]*|avec succes)\b/.test(fold))return {text:value,kind:'working'};
@@ -30018,11 +30161,13 @@ function installActivityStatusV2745({host=window,doc=document,clock=host,confirm
    }
  }
  function label09(text,kind){
-   if(kind==='error')return text;
-   if(kind==='working'&&/^Liste (?:·|de balances? )/.test(text))return 'Mise à jour de la liste…';
+   if(kind==='error')return /^[A-Z][A-Z0-9_]{2,}$/.test(text)?'Opération bloquée':text;
+   if(kind==='success'&&text==='Rapport enregistré dans Drive')return 'Rapport enregistré';
+   if(kind==='success'&&text==='Liste de balances à jour')return 'Liste à jour';
+   if(kind==='working'&&/^Liste (?:·|de balances? )/.test(text))return 'Liste en mise à jour';
    if(/^(?:Vérification de la suppression|Préparation de la suppression|Suppression en cours|Envoi à la corbeille)/i.test(text))return 'Suppression en cours…';
-   if(/^(?:Sauvegarde locale non encore confirmée|Conservé sur cet appareil|Rapport conservé sur cet appareil|Rapport enregistré sur cet appareil)/i.test(text))return 'Confirmation Drive en attente';
-   if(/^(?:Publication dans Drive|Enregistrement du rapport dans Drive|Enregistrement dans Drive)/i.test(text))return 'Enregistrement dans Drive…';
+   if(/^(?:Sauvegarde locale non encore confirmée|Conservé sur cet appareil|Rapport conservé sur cet appareil|Rapport enregistré sur cet appareil)/i.test(text))return 'Copie locale · PDF à confirmer';
+   if(/^(?:Publication dans Drive|Enregistrement du rapport dans Drive|Enregistrement dans Drive)/i.test(text))return 'Enregistrement…';
    return text;
  }
 
@@ -30107,8 +30252,19 @@ function createFileDeletionFenceV2746({owner,allowed,scope=()=>'',getTree=()=>nu
   for(const el of doc.querySelectorAll('.file-checkbox,[data-file-id],[data-folder-id],[data-folder-select-id]')){
    const t=rowTarget(el);if(!t)continue;const e=entries.get(key(client,t.kind,t.id))||entries.get(key('',t.kind,t.id));if(!e||e.at<=now()-ttl)continue;
    if(e.status==='confirmed'){t.row.remove();continue;}
-   if(!e.rows.has(t.row)){const box=t.row.querySelector('.file-checkbox,.folder-checkbox');e.rows.set(t.row,{display:t.row.style.getPropertyValue('display'),priority:t.row.style.getPropertyPriority('display'),aria:t.row.getAttribute('aria-hidden'),box,checked:box?.checked,token:e.token});}
+   if(e.revealed3053)continue;
+   if(!e.rows.has(t.row)){
+    const box=t.row.querySelector('.file-checkbox,.folder-checkbox');
+    const previous=t.row.dataset.cdqPendingDeleteV2746===e.token&&e.rows.values().next().value;
+    const visible=previous?{display:previous.display,priority:previous.priority,aria:previous.aria}:
+      {display:t.row.style.getPropertyValue('display'),priority:t.row.style.getPropertyPriority('display'),aria:t.row.getAttribute('aria-hidden')};
+    e.rows.set(t.row,{...visible,box,checked:box?.checked,token:e.token});
+   }
    t.row.dataset.cdqPendingDeleteV2746=e.token;
+   if(e.hide3053){
+    t.row.style.setProperty('display','none','important');
+    t.row.setAttribute('aria-hidden','true');
+   }
   }
  }
  function filterTree(client,node,retainIdentity=false){
@@ -30143,7 +30299,8 @@ function createFileDeletionFenceV2746({owner,allowed,scope=()=>'',getTree=()=>nu
   durableBegin(detail,selection,metadata);
   const acknowledgedBefore=new Set();
   for(const [k,t]of targets){const old=entries.get(k);if(old?.token===token&&old.status==='confirmed'&&t.kind==='file'&&!t.sourceId){acknowledgedBefore.add(t.id);if(old.ordinary3027===true)t.ordinary3027=true;}}
-  for(const [k,t]of targets){versions.set(k,(versions.get(k)||0)+1);t.version=versions.get(k);entries.set(k,{...t,client,owner:email,status:acknowledgedBefore.has(t.id)?'confirmed':'pending',token,at:now(),rows:new Map()});}
+  for(const [k,t]of targets){versions.set(k,(versions.get(k)||0)+1);t.version=versions.get(k);entries.set(k,{...t,client,owner:email,status:acknowledgedBefore.has(t.id)?'confirmed':'pending',token,at:now(),rows:new Map(),
+    hide3053:metadata.hide3053===true&&selection.folderIds.length===0});}
   scan();notify('cdq:delete-pending-v2746',detail);notify('cdq:delete-local-v2746',detail);
   let settled=false;
   const individual=acknowledgedBefore;
@@ -30168,7 +30325,14 @@ function createFileDeletionFenceV2746({owner,allowed,scope=()=>'',getTree=()=>nu
    if(missingFiles.length||missingFolders.length)notify('cdq:delete-rollback-v2746',{...result,ids:missingFiles,folderIds:missingFolders,descendantIds:omitted.filter(t=>t.kind==='file'&&t.sourceId).map(t=>t.id)});
    notify('cdq:delete-settled-v2746',result);return result;
   }
-  return {detail,current,finish,acknowledgeFile,confirmedOrdinary3027:id=>{
+  function revealPending3053(){
+   if(settled||!current())return;
+   for(const [k]of targets){
+    const e=entries.get(k);if(e?.token!==token||e.status!=='pending'||!e.hide3053)continue;
+    e.revealed3053=true;for(const [row,s]of e.rows)reveal(row,s);e.rows.clear();
+   }
+  }
+  return {detail,current,finish,acknowledgeFile,revealPending3053,confirmedOrdinary3027:id=>{
     const e=entries.get(key(client,'file',id));
     return current()&&individual.has(id)&&e?.owner===email&&e?.token===token&&e.status==='confirmed'&&e.ordinary3027===true;
   },confirmedCount:()=>individual.size,finished:()=>settled,rollback:()=>finish(),selection};
@@ -30227,6 +30391,14 @@ function installFileDeletionV2746(){
  const readable=()=>cdqAccessState==='ready'&&!!owner();
  const fence=createFileDeletionFenceV2746({owner,allowed:readable,scope:company,getTree:tree,restore,notify,selectionState:cdqSelectionStateV20261208(),durableBegin:(detail,selection,metadata)=>{const saved=queued(detail.owner);if(!saved.some(j=>j.requestId===detail.requestId))saved.push({owner:detail.owner,requestId:detail.requestId,clientId:detail.clientId,selection,method:metadata.method||'supprimerSelectionMultiple',...(['team-drive-v2921','selected-drive-v2752','created-report-v2753'].includes(metadata.transport)?{transport:metadata.transport,googleAccount:metadata.googleAccount,...(metadata.perFile?{perFile:true}:{}),...(metadata.transport==='created-report-v2753'?{creationUploadIds:metadata.creationUploadIds||{}}:{})}:{}),createdAt:Date.now()});commitQueue(detail.owner,saved);}});
  window.cdqFileDeletionV2746=fence;fence.activeForClient=id=>hasQueuedDeletion(id);
+ fence.tasks=()=>authorized()?queued(owner()).map(j=>{
+  const confirmed3027=pendingTransactions.get(j.requestId)?.confirmedCount()||0;
+  const count=j.selection.fileIds.length+j.selection.folderIds.length;
+  return {source:'deletion',jobId:j.requestId,owner:j.owner,clientId:j.clientId,fileName:'Suppression de fichiers',
+   count,createdAt:j.createdAt,confirmed3027,status:j.hold3027?'bloque':'en_cours',keep3008:false,canRetry:false,
+   phaseLabel:j.hold3027?'Suppression à vérifier':confirmed3027===count?'Confirmation de la suppression…':'Suppression '+confirmed3027+'/'+count};
+ }):[];
+ window.cdqFileDeletionV2746.excludeSelection3053=id=>!!fence.stateFor(company(),id);
  const render=window.afficherContenu;if(typeof render==='function')window.afficherContenu=function(root,...args){const result=render.call(this,fence.filterTree(company(),root,true),...args);fence.scan();return result;};
  const rpc=(method,args)=>typeof window.cdqAppelServeur==='function'?window.cdqAppelServeur(method,args):new Promise((resolve,reject)=>{const run=cdqApiRun().withSuccessHandler(resolve).withFailureHandler(reject);run[method](...args);});
 
@@ -30293,8 +30465,47 @@ function installFileDeletionV2746(){
  function confirmed(result,selection){if(!result||result.ok===false)return {fileIds:(result?.engineDeletionV2754&&Array.isArray(result.verifiedReportFiles)?result.verifiedReportFiles:[]).filter(id=>selection.fileIds.includes(id)),folderIds:[]};const files=Array.isArray(result.fichiers)?result.fichiers:Array.isArray(result.ids)?result.ids:[],folders=Array.isArray(result.dossiers)?result.dossiers:typeof result.id==='string'?[result.id]:[];return {fileIds:files.filter(id=>selection.fileIds.includes(String(id))),folderIds:folders.filter(id=>selection.folderIds.includes(String(id)))};}
  async function locked(email,ids,task){const ordered=[...new Set(ids)].sort();const next=i=>i===ordered.length?task():typeof cdqRunDocumentV2660==='function'?cdqRunDocumentV2660(email,ordered[i],()=>next(i+1)):next(i+1);return next(0);}
  let undoTimer;
- function undo(receipt){const toast=document.getElementById('cdqUndoToast'),button=toast?.querySelector('button');if(!button)return;clearTimeout(undoTimer);const total=receipt.ids.length+receipt.folderIds.length;document.getElementById('cdqUndoText').textContent=total+(total===1?' élément à la corbeille':' éléments à la corbeille');toast.classList.add('show');button.onclick=async()=>{toast.classList.remove('show');clearTimeout(undoTimer);if(owner()!==receipt.owner||!authorized())return;try{const result=await window.cdqReportEngineActionsV2754.restoreSelection(receipt,async receipt=>receipt.transport==='team-drive-v2921'?await teamWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):receipt.transport==='created-report-v2753'?await createdWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):receipt.transport==='selected-drive-v2752'?await selectedWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):await rpc('restaurerSelectionMultiple',[receipt.ids,receipt.folderIds,receipt.clientId]));if(owner()!==receipt.owner||!authorized())return;if(!restorationReceiptMatchesV2752(result,receipt))throw Error('La restauration complète n’a pas été confirmée par les identifiants des fichiers et dossiers. Actualisez avant de réessayer.');fence.restored({fileIds:receipt.ids,folderIds:receipt.folderIds},receipt.clientId);notify('cdq:deleted',{...receipt,restored:true});window.actualiserCompagnieEnArrierePlan?.(receipt.clientId);window.afficherMessage?.(result.message||'Restauration terminée.',true);}catch(error){if(owner()===receipt.owner)window.afficherErreur?.(error);}};undoTimer=setTimeout(()=>toast.classList.remove('show'),9000);}
+ function undo(receipt,retry=false){
+  const toast=document.getElementById('cdqUndoToast'),button=toast?.querySelector('button');
+  if(!button)return;
+  clearTimeout(undoTimer);
+  const total=receipt.ids.length+receipt.folderIds.length;
+  document.getElementById('cdqUndoText').textContent=retry?'Restauration à terminer':total+(total===1?' élément à la corbeille':' éléments à la corbeille');
+  button.textContent=retry?'Reprendre':'Restaurer'+(total>1?' ('+total+')':'');
+  button.setAttribute('aria-label',retry?'Reprendre la restauration':'Restaurer '+total+(total===1?' élément':' éléments')+' de la dernière suppression');
+  toast.classList.add('show');
+  button.onclick=async function restore(){
+    toast.classList.remove('show');clearTimeout(undoTimer);
+    if(owner()!==receipt.owner||!authorized())return;
+    try{
+      const result=await window.cdqReportEngineActionsV2754.restoreSelection(receipt,async receipt=>receipt.transport==='team-drive-v2921'?await teamWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):receipt.transport==='created-report-v2753'?await createdWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):receipt.transport==='selected-drive-v2752'?await selectedWrite({fileIds:receipt.ids,folderIds:receipt.folderIds},{...receipt,explicit:true},false):await rpc('restaurerSelectionMultiple',[receipt.ids,receipt.folderIds,receipt.clientId]));
+      if(owner()!==receipt.owner||!authorized())return;
+      if(!restorationReceiptMatchesV2752(result,receipt))throw Error('La restauration complète n’a pas été confirmée par les identifiants des fichiers et dossiers. Actualisez avant de réessayer.');
+      fence.restored({fileIds:receipt.ids,folderIds:receipt.folderIds},receipt.clientId);
+      notify('cdq:deleted',{...receipt,restored:true});
+      window.actualiserCompagnieEnArrierePlan?.(receipt.clientId);
+      window.afficherMessage?.(result.message||'Restauration terminée.',true);
+    }catch(error){
+      if(owner()!==receipt.owner||!authorized())return;
+      // Proposer le même reçu, sans relancer des dossiers ou une sélection mixte.
+      if(button.onclick===restore&&error?.code==='CDQ_RESTORE_INCOMPLETE'&&total===1&&receipt.ids.length===1&&
+         receipt.engineReportsV2754?.length===1&&receipt.engineReportsV2754[0].fileId===receipt.ids[0])undo(receipt,true);
+      window.afficherErreur?.(error);
+    }
+  };
+  undoTimer=setTimeout(()=>toast.classList.remove('show'),retry?30000:9000);
+ }
  const activeDeletes=new Map(),pendingTransactions=new Map(),queueKey=email=>'cdq-delete-outbox-v2746:'+email;
+ window.cdqFileDeletionV2746.collectReport3053=(d,publish)=>{
+  if(!d.reportId||!d.fileId||!d.confirmed||d.pending||!authorized()||owner()!==d.owner)return false;
+  for(const {transaction,signals} of activeDeletes.values()){
+   const detail=transaction.detail;
+   if(!transaction.current()||transaction.finished()||detail.owner!==d.owner||detail.clientId!==d.clientId||
+      detail.folderIds.length||!detail.ids.includes(d.fileId))continue;
+   signals.set(JSON.stringify([d.fileId,d.reportId]),publish);return true;
+  }
+  return false;
+ };
  function queued(email){try{return JSON.parse(localStorage.getItem(queueKey(email))||'[]').filter(j=>j?.owner===email&&/^delete-[\w-]{8,100}$/.test(j.requestId)&&typeof j.clientId==='string'&&['supprimerSelectionMultiple','supprimerDossier','supprimerFichiers'].includes(j.method)&&Array.isArray(j.selection?.fileIds)&&Array.isArray(j.selection?.folderIds)&&j.selection.fileIds.length+j.selection.folderIds.length>0&&[...j.selection.fileIds,...j.selection.folderIds].every(id=>typeof id==='string'&&/^[\w-]{1,200}$/.test(id)));}catch{return [];}}
  const pendingClients=new Map();
  function hasQueuedDeletion(id){
@@ -30370,16 +30581,34 @@ function installFileDeletionV2746(){
   if(!['rpc','team-drive-v2921','selected-drive-v2752','created-report-v2753'].includes(transport)||transport!=='rpc'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(googleAccount)){
 window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas confirmé.'));return;}
   const perFile=prior?prior.perFile===true:transport==='team-drive-v2921'&&!selection.folderIds.length&&selection.fileIds.length>1;
-  let transaction;try{transaction=pendingTransactions.get(requestId);if(!transaction?.current())transaction=fence.begin(selection,clientId,requestId,{method,transport,googleAccount,creationUploadIds,perFile,selectionSnapshotV20261208});pendingTransactions.set(transaction.detail.requestId,transaction);}catch(error){transaction?.rollback();window.afficherErreur?.(error);return;}close?.();window.mettreAJourInterface?.();
-  const id=transaction.detail.requestId,activityScopeV2760='deletion:'+id;
+  let transaction;try{transaction=pendingTransactions.get(requestId);if(!transaction?.current())transaction=fence.begin(selection,clientId,requestId,{method,transport,googleAccount,creationUploadIds,perFile,selectionSnapshotV20261208,hide3053:!prior});pendingTransactions.set(transaction.detail.requestId,transaction);}catch(error){transaction?.rollback();window.afficherErreur?.(error);return;}close?.();window.mettreAJourInterface?.();
+  const id=transaction.detail.requestId,activityScopeV2760='deletion:'+id,signals=new Map();
+  function releaseReports3053(){
+   if(!transaction.current()||!authorized())return;
+   for(const publish of signals.values()){
+    try{publish();}catch(error){window.afficherErreur?.(error);}
+   }
+   signals.clear();
+  }
   if(window.cdqActivityStatusV2745)window.cdqActivityStatusV2745.start('Vérification de la suppression…',activityScopeV2760);else window.afficherMessage?.('Vérification de la suppression…',false);
   async function settle(result){
    if(!transaction.current())return;
    if(Array.isArray(result?.erreurs)&&result.erreurs.some(error=>uncertainCodes.has(error?.code)&&(error.kind==='folder'?selection.folderIds:selection.fileIds).includes(String(error.id||'')))){const uncertain=Error('Drive n’a pas confirmé la suppression de tous les éléments. La demande reste conservée; les identifiants seront vérifiés à la prochaine tentative.');uncertain.code='CDQ_DELETE_UNCONFIRMED';throw uncertain;}
    const receipt=transaction.finish(confirmed(result,selection));if(!receipt)return;if(result.engineDeletionV2754){receipt.engineDeletionV2754=true;receipt.engineReportsV2754=result.engineReportsV2754;receipt.engineListsV2754=result.engineListsV2754;}if(transport!=='rpc')Object.assign(receipt,{transport,googleAccount,...(transport==='created-report-v2753'?{creationUploadIds}:{})});finishQueue(receipt.owner,id);
-   if(receipt.ids.length)window.supprimerFichiersDuCache?.(clientId,receipt.ids);for(const folderId of receipt.folderIds)window.supprimerDossierDuCache?.(clientId,folderId);
+   const cacheUpdated3053=receipt.ids.length&&window.supprimerFichiersDuCache?.(clientId,receipt.ids)===true;
+   for(const folderId of receipt.folderIds)window.supprimerDossierDuCache?.(clientId,folderId);
    const effective=[...new Set([...receipt.ids,...receipt.descendantIds])];if(effective.length){try{cdqPostToPwa({type:'CDQ_OFFLINE_REPORT_DELETED_V2714',email:receipt.owner,ids:effective,clientId:receipt.clientId,reportIds:(receipt.engineReportsV2754||[]).map(context=>context.reportId)});}catch{}try{Promise.resolve(window.cdqSaveRetirementV2707?.deleted(effective)).catch(error=>window.afficherErreur?.(error));}catch(error){window.afficherErreur?.(error);}}
-   if(receipt.ids.length||receipt.folderIds.length){notify('cdq:deleted',receipt);undo(receipt);window.actualiserCompagnieEnArrierePlan?.(clientId);}
+   if(receipt.ids.length||receipt.folderIds.length){
+    notify('cdq:deleted',receipt);
+    const removed=new Set(receipt.ids);
+    for(const item of receipt.engineReportsV2754||[])if(removed.has(item.fileId))signals.delete(JSON.stringify([item.fileId,item.reportId]));
+    undo(receipt);
+    // Les lignes et la liste priment sur une relecture générale du dossier.
+    // La purge complète du cache local a déjà actualisé la vue des fichiers.
+    const reports=new Set((receipt.engineReportsV2754||[]).map(item=>item.fileId));
+    if(!receipt.ok||receipt.folderIds.length||!receipt.engineDeletionV2754||!cacheUpdated3053||
+       receipt.ids.some(file=>!reports.has(file)))window.actualiserCompagnieEnArrierePlan?.(clientId);
+   }
    cdqApplyDeletionSelectionV20261208(receipt);if(!receipt.ok){const error=Error(deletionFailureMessageV2752(result,selection,selectionNames(clientId,selection)));error.code='CDQ_DELETE_PARTIAL';throw error;}window.afficherMessage?.(result.message||'Éléments envoyés à la corbeille.',true,activityScopeV2760);return receipt;
   }
   const fail=error=>{if(!transaction.current()||transaction.finished()&&error?.code!=='CDQ_DELETE_PARTIAL')return;
@@ -30415,8 +30644,11 @@ window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas conf
     // Online/retry requests reuse activeDeletes until the actual reply arrives.
     return request.finally(()=>clearTimeout(timeout));
    }).finally(()=>{try{done();}catch(error){console.warn('CDQ suivi suppression différé',error);}});return await settle(result);
-  }catch(error){fail(error);}finally{if(activeDeletes.get(id)?.transaction===transaction)activeDeletes.delete(id);backgroundPending(transaction.detail.owner,queued(transaction.detail.owner).length);if(transaction.current()){notify('cdq:delete-batch-finished',{owner:transaction.detail.owner,clientId:String(clientId)});window.mettreAJourInterface?.();}}
-  })();activeDeletes.set(id,{promise:execution,transaction});backgroundPending(transaction.detail.owner,queued(transaction.detail.owner).length);return execution;
+  }catch(error){fail(error);}finally{
+   if(activeDeletes.get(id)?.transaction===transaction)activeDeletes.delete(id);
+   transaction.revealPending3053();releaseReports3053();
+   backgroundPending(transaction.detail.owner,queued(transaction.detail.owner).length);if(transaction.current()){notify('cdq:delete-batch-finished',{owner:transaction.detail.owner,clientId:String(clientId)});window.mettreAJourInterface?.();}}
+  })();activeDeletes.set(id,{promise:execution,transaction,signals});backgroundPending(transaction.detail.owner,queued(transaction.detail.owner).length);return execution;
  }
  async function resume({interactive=false,jobId}={}){if(!authorized())return;const email=owner(),jobs=queued(email);backgroundPending(email,jobs.length);for(const j of jobs)if(owner()===email&&(!jobId||jobId===j.requestId)&&(interactive||!j.hold3027&&!retries.get(j.requestId)?.timer))await remove(j.selection,{clientId:j.clientId,method:j.method,requestId:j.requestId,transport:j.transport||'rpc',googleAccount:j.googleAccount||'',creationUploadIds:j.creationUploadIds||{},interactive});}
  fence.remove=remove;fence.retryPending=resume;
@@ -30555,6 +30787,20 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 #cdqSendPendingOverlayV20261112 .cdq-task-spin-v3042{flex:none;width:14px;height:14px;margin-left:10px;border-radius:50%;border:2px solid var(--cdq-line,#727b86);border-top-color:var(--cdq-accent,#60cfff);animation:cdq-spin-v3042 .8s linear infinite}
 @keyframes cdq-spin-v3042{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#cdqSendPendingOverlayV20261112 .cdq-task-spin-v3042{animation-duration:2.4s}}
+/* V3053. L'état de la tâche reste distinct des commandes de la corbeille. */
+#cdqSendPendingOverlayV20261112 :is(.cdq-pending-main,.cdq-pending-scroll){overflow-anchor:none;min-width:0}
+#cdqSendPendingOverlayV20261112 :is(.cdq-pending-meta,.cdq-pending-tech,.cdq-pending-note,.cdq-meter-line-v2968){
+ font-size:max(14px,.95em);line-height:1.45;white-space:normal;overflow-wrap:anywhere;max-width:100%
+}
+#cdqSendPendingOverlayV20261112 :is(.cdq-pending-tech[hidden],.cdq-pending-actions:empty){display:none!important}
+#cdqSendPendingOverlayV20261112 .cdq-pending-tech{user-select:text;-webkit-user-select:text;margin-top:9px;padding:9px 0 0;border-top:1px solid var(--cdq-line,#536074)}
+#cdqSendPendingOverlayV20261112 .cdq-pending-tech details>div{white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+#cdqSendPendingOverlayV20261112 .cdq-pending-tech summary{font-weight:650;cursor:pointer;line-height:44px}
+#cdqSendPendingOverlayV20261112 .cdq-pending-card button{font-size:14px;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#cdqSendPendingOverlayV20261112 [data-task-details3053]{color:#a2d7ff}
+#cdqSendPendingOverlayV20261112 [data-local-pending-v2892]>div+div{border-top:1px solid var(--cdq-line,#536074);padding-top:10px;margin-top:12px}
+#cdqSendPendingOverlayV20261112 .cdq-pending-actions{margin-top:8px}
+#cdqSendPendingOverlayV20261112 h3{margin:0 0 8px;font-size:15px}
 </style>
 <script id="cdqSendPendingScriptV20261112">
 (function(){
@@ -30569,14 +30815,14 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     return text;
   }
   function reconcileBlockWhyV3042(wait){
-    if(navigator.onLine===false)return 'Réconcilier est désactivé : vous êtes hors ligne. Il redeviendra disponible au retour du réseau.';
+    if(navigator.onLine===false)return 'Vérification indisponible : vous êtes hors ligne. Il redeviendra disponible au retour du réseau.';
     const m=cdqTaskText3026(wait?.message);
-    if(m==='Une autre fenêtre gère la file de ce compte.')return 'Réconcilier est désactivé : une autre fenêtre gère la file. Fermez l’autre fenêtre, puis réessayez ici.';
-    if(m==='Vérification en cours.')return 'Réconcilier est désactivé : une vérification est déjà en cours.';
-    if(m==='Le compte actif est en lecture seule.')return 'Réconcilier est désactivé : le compte actif est en lecture seule.';
-    if(m==='Le suivi de cette liste est en pause.')return 'Réconcilier est désactivé : le suivi de cette liste est en pause.';
-    if(m==='Le service des rapports est indisponible.')return 'Réconcilier est désactivé : le service des rapports est indisponible.';
-    return m?'Réconcilier est désactivé : '+m:'Réconcilier est désactivé pour le moment.';
+    if(m==='Une autre fenêtre gère la file de ce compte.')return 'Vérification indisponible : une autre fenêtre gère la file. Fermez l’autre fenêtre, puis réessayez ici.';
+    if(m==='Vérification en cours.')return 'Vérification indisponible : une vérification est déjà en cours.';
+    if(m==='Le compte actif est en lecture seule.')return 'Vérification indisponible : le compte actif est en lecture seule.';
+    if(m==='Le suivi de cette liste est en pause.')return 'Vérification indisponible : le suivi de cette liste est en pause.';
+    if(m==='Le service des rapports est indisponible.')return 'Vérification indisponible : le service des rapports est indisponible.';
+    return m?'Vérification indisponible : '+m:'Vérification indisponible pour le moment.';
   }
   function taskDocLabelV3042(t){
     if(t.source==='balance-list')return 'Liste de balance';
@@ -30590,8 +30836,9 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     return String(t.type||'').trim();
   }
   function taskTitleV3042(t,clientLabel){
-    const parts=[String(clientLabel||'').trim(),taskDocLabelV3042(t)].filter(Boolean);
-    return parts.join(' — ')||'Opération sur cet appareil';
+    const doc=taskDocLabelV3042(t),date=taskDate3053(t.createdAt);
+    if(!clientLabel&&date&&t.source==='reader-draft'&&doc==='Brouillon de rapport')return 'Rapport du '+date;
+    return [String(clientLabel||'').trim(),doc].filter(Boolean).join(' — ')||'Opération sur cet appareil';
   }
   function taskFolderIdV3042(t){
     const name=String(t.folderName||'').trim();
@@ -30606,76 +30853,268 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     add('Source',t.source);add('État',t.status);add('Tâche',t.jobId);
     add('Client (identifiant)',t.clientId);add('Dossier (identifiant)',t.folderId||taskFolderIdV3042(t));
     add('Fichier (identifiant)',t.fileId);
-    add('Code d’erreur',t.errorCode||t.errorDetailsV2979?.code||t.blockedCodeV378||t.code);
+    add('Code d’erreur',t.errorCode||t.errorDetailsV2979?.code||t.blockedCodeV378||t.listState3053?.errorCode||t.progressV2968?.errorCode||t.code||
+      (/^[A-Z][A-Z0-9_]{2,}$/.test(t.error||'')?t.error:'')||(t.source==='invoice'&&t.status==='a_verifier'?'F01':''));
     return lines;
   }
-  function taskView2968(t){
-    const conflict=[t.error,t.errorCode,t.errorDetailsV2979?.code,t.phaseLabel,t.phase,t.description]
-      .find(value=>/\bCONFLICT_EXTERNAL_DRIVE\b/i.test(String(value||'')));
-    if(conflict)return {text:cdqTaskText3026(conflict),count:'',percent:null,running:false,failed:true};
-    if(t.source==='balance-list'){
-      const wait=window.cdqBalanceListV2638?.waitState?.(t.clientId);
-      if(wait?.waiting&&wait.message)return {text:taskWaitTextV3042(wait.message),count:'',percent:null,
-        running:wait.message==='Vérification en cours.',failed:t.status==='bloque'};
-    }
-    if(t.source==='sync-detail')return {text:cdqTaskText3026(t.phase)||'Synchronisation en attente',count:'',percent:null,
-      running:false,failed:t.status==='sauvegarde_a_verifier'};
-    const saving=['report-save','native-save','offline','outbox'].includes(t.source);
-    const trouble=t.error||t.blocked||['bloque','a_verifier','sauvegarde_a_verifier','error'].includes(t.status);
-    if(saving&&trouble){
-      const code=String(t.errorCode||t.errorDetailsV2979?.code||t.blockedCodeV378||t.code||'');
-      const rawReason=String(t.error||t.description||t.phaseLabel||'');
-      const knownReason={ENGINE_UNAVAILABLE:'Moteur indisponible pour le moment.'};
-      let reason=knownReason[code]||knownReason[rawReason]||rawReason;
-      if(!reason||reason===code||/^[A-Z][A-Z0-9_]{2,63}$/.test(reason))reason='Sauvegarde à vérifier';
-      return {text:reason,count:'',percent:null,running:false,failed:true};
-    }
-    if(saving&&['en_cours','en_attente'].includes(t.status)){
-      const offline=navigator.onLine===false;
-      return {text:offline?'Hors ligne · en attente de Drive':t.dataSaved?'Confirmation Drive en attente':'Enregistrement dans Drive…',count:'',percent:null,running:!offline&&t.status==='en_cours'};
-    }
-    const raw=t.progressV2968;
-    const progress=raw&&window.cdqSendProgressV2893?.snapshot(raw);
-    if(progress){
-      const counted=Number.isSafeInteger(raw.termine)&&raw.termine>=0&&progress.total>0;
-      return {text:progress.detail, count:counted?progress.prepared+'/'+progress.total+' PDF préparés':'',
-        percent:progress.globalPercent, running:progress.outcome==='running'};
-    }
-    const phases={initializing:'Vérification des rapports',prepare:'Conversion des PDF',
-      preparation:'Conversion des PDF',conversion:'Conversion des PDF',package:'Assemblage et archivage des PDF',assemblage:'Assemblage et archivage des PDF',
-      activate:'Publication sur la page client',publication:'Publication sur la page client',mail:'Envoi du courriel',envoi:'Envoi du courriel',
-      verification:'Vérification du résultat du courriel'};
-    const defaults={outbox:'Sauvegarde du rapport dans Drive',offline:'Synchronisation de la copie locale',
-      'balance-list':'Mise à jour de la liste de balances',deletion:'Suppression des fichiers',
-      'send-request':'Préparation de la demande d’envoi',runtime:'Récupération de la progression',
-      legacy:'Vérification de l’envoi précédent',native:'Sauvegarde des rapports'};
-    const attention=['bloque','a_verifier','sauvegarde_a_verifier'].includes(t.status);
-    const text=t.phaseLabel||(attention?(t.description||labels[t.status]):'')||phases[t.phase]||t.phase||t.description||defaults[t.source]||t.fileName||'En attente de confirmation';
-    const counted=Number.isSafeInteger(t.prepared)&&t.prepared>=0&&Number.isSafeInteger(t.count)&&t.count>0&&t.prepared<=t.count;
-    return {text,count:counted?t.prepared+'/'+t.count+' PDF préparés':'',percent:null,running:!attention};
+  // V3053. Une seule présentation pour la tuile, les cartes et la notification.
+  // Aucun résultat positif n'est déduit d'une étiquette ou d'un pourcentage.
+  const taskColors3053={working:'#74c2ff',pending:'var(--cdq-muted,#c6d0df)',warning:'#ffcd75',error:'#ff666b',success:'#71dea4'};
+  function taskTone3053(node,kind){
+    if(node.dataset.activityKind!==kind)node.dataset.activityKind=kind;
+    node.style?.setProperty('color',taskColors3053[kind]||'var(--cdq-muted,#bac3cc)','important');
   }
-  function taskSummary2968(t){
-    if(t.source==='offline'&&!t.error&&!t.errorCode&&!['bloque','arret_demande','error'].includes(t.status))
-      return navigator.onLine===false?'Copie locale · hors ligne':t.status==='en_cours'?'Enregistrement dans Drive…':'Confirmation Drive en attente';
-    if(t.source==='deletion'&&t.status==='en_cours')return 'Suppression en cours…';
-    const p=taskView2968(t);return [p.text,p.count].filter(Boolean).join(' · ');}
+  function taskDate3053(value){
+    const stamp=Number(value);
+    if(!Number.isFinite(stamp)||stamp<=0||!Number.isFinite(new Date(stamp).getTime()))return '';
+    return new Date(stamp).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'});
+  }
+  function draftLabels3053(value){
+    const field=name=>{
+      const field=value.fields?.[name],v=field?.value??field;
+      return ['string','number'].includes(typeof v)?String(v).trim():'';
+    };
+    const equipment=field('identification_balance'),type=field('type_balance');
+    const name=String(value.context?.fileName||'').trim();
+    return {equipment,type,fileName:[equipment,type].filter(Boolean).join(' · ')||
+      (name&&name!==value.context?.fileId?name:'Brouillon de rapport')};
+  }
+  function cleanTask3053(value){
+    const text=typeof cdqTaskText3026==='function'?cdqTaskText3026(value):String(value||'').trim();
+    if(!text||/^[A-Z][A-Z0-9_]{2,}$/.test(text)||/^[a-z]+_[a-z_]+$/.test(text))return '';
+    return text;
+  }
+  function listWait3053(t){
+    return t.source==='balance-list'?window.cdqBalanceListV2638?.waitState?.(t.clientId):null;
+  }
+  function taskView2968(t,wait=listWait3053(t)){
+    const raw=t.progressV2968,step=String(t.phaseLabel||t.phase||'');
+    const code=String(t.errorCode||t.errorDetailsV2979?.code||t.blockedCodeV378||t.code||raw?.errorCode||t.error||raw?.error||'');
+    const blocked=!!t.blocked||['bloque','blocked','error'].includes(t.status);
+    const review=['a_verifier','sauvegarde_a_verifier'].includes(t.status);
+    const active=t.status==='en_cours',network=navigator.onLine!==false;
+    const state=(text,kind='pending',next='',count='',detail='')=>({
+      text,kind,next,count,detail,running:kind==='working',failed:kind==='error'
+    });
+    const running=(text,count='',detail='')=>state(text,'working','',count,detail);
+    const warn=(text,next='')=>state(text,'warning',next);
+    const stop=(text,next='')=>state(text,'error',next);
+    const reason=cleanTask3053(t.error)||cleanTask3053(t.description)||cleanTask3053(step);
+    if(t.source==='deletion'){
+      const n=Number.isSafeInteger(t.confirmed3027)&&t.confirmed3027>=0&&t.confirmed3027<=t.count?t.confirmed3027:null;
+      const known=n!==null&&Number.isSafeInteger(t.count)&&t.count>0;
+      const count=known?n+' sur '+t.count+' en corbeille':'';
+      if(t.keep3008||blocked||review)return state('Suppression suspendue','warning',
+        t.keep3008?'Vérifiez la version du rapport avant de décider.':'Vérifiez les éléments restants.',count);
+      if(t.canRetry||!network||!active)return state('Suppression en attente','pending','',count);
+      return running(known&&n===t.count?'Confirmation en attente':'Corbeille',count);
+    }
+    if(code==='denied'||/^(ACCESS_DENIED|EDIT_NOT_AUTHORIZED|FORBIDDEN|PERMISSION_DENIED)$/.test(code))return stop('Accès refusé','Vérifiez vos droits avant de reprendre.');
+    if(code==='conflict'||/^(CONFLICT_REVISION|REVISION_CONFLICT|CONFLICT_SOURCE_CHANGED)$/.test(code)||
+       [code,t.error,step,t.description].some(v=>/\bCONFLICT_EXTERNAL_DRIVE\b/.test(String(v||''))))
+      return stop('Version modifiée','Comparez les versions avant de reprendre.');
+    if(t.source==='balance-list'){
+      const s=t.listState3053||{},message=String(wait?.message||'');
+      if(s.errorCode==='DRIVE_NOT_FOUND')return stop('Liste introuvable','Vérifiez le dossier et le fichier de la liste.');
+      if(['EDIT_NOT_AUTHORIZED','CONFLICT_REPORT_SCOPE'].includes(s.errorCode))return stop('Publication bloquée','Vérifiez les droits et le dossier de publication.');
+      if(s.conflict||t.unresolvedDrive)return stop('Version à comparer','Vérifiez la liste et les rapports.');
+      if(s.issue||blocked)return stop('Liste bloquée',cleanTask3053(step)||'Vérifiez le dossier et les autorisations.');
+      if(s.overdue)return warn('Reçu à vérifier','Vérifiez la publication dans CDQ Drive.');
+      if(!network||message.startsWith('Hors ligne'))return state('Hors ligne','pending','Le suivi reprendra à la reconnexion.');
+      if(message==='Une autre fenêtre gère la file de ce compte.')return state('Autre fenêtre active');
+      if(message==='Le compte actif est en lecture seule.')return state('Lecture seule');
+      if(message==='Le suivi de cette liste est en pause.')return state('Suivi en pause');
+      if(message==='Le service des rapports est indisponible.')return warn('Service indisponible');
+      if(s.publishing)return running('Liste en mise à jour');
+      if(!s.running&&(s.saving||wait?.kind==='rapport'))return state('Attente du rapport');
+      if(!s.running&&(s.publication||wait?.kind==='publication'||review))return state('Liste en attente');
+      const scan=step.match(/Analyse des rapports\s+(\d+)\s*\/\s*(\d+)/i);
+      if(scan&&+scan[1]<=+scan[2]&&+scan[2]>0)return running('Analyse',scan[1]+'/'+scan[2]);
+      return s.running||active||message==='Vérification en cours.'?running('Liste en mise à jour'):state('Liste en attente');
+    }
+    if(t.status==='arret_demande')return state('Arrêt demandé','pending','La demande déjà transmise peut encore aboutir.');
+    if(t.source==='reader-draft')return state('Brouillon local non enregistré','pending',t.phase?'':'Rouvrez ce rapport pour l’enregistrer.');
+    if(t.source==='retirement-held')return warn('Copie à vérifier','La copie reste sur cet appareil. Vérifiez son enregistrement avant de la retirer.');
+    if(t.source==='daily-reset-held')return warn('Date à vérifier','Le dossier hors ligne est conservé.');
+    if(t.source==='offline-toggle'){
+      const count=Number.isSafeInteger(t.done)&&Number.isSafeInteger(t.total)&&t.done>=0&&t.total>0&&t.done<=t.total?t.done+'/'+t.total:'';
+      return active?running('Hors ligne',count):warn('Préparation à reprendre','Dans le dossier, touchez Hors ligne pour reprendre les fichiers manquants.');
+    }
+    if(t.source==='invoice')return review?warn('Classement à vérifier',reason):blocked?stop('Reçu bloqué',reason):active?running('Envoi du reçu'):state('Reçu en attente');
+    if(t.source==='send-request')return review||/^Ouvrez le dossier/.test(step)?warn('Ouvrir le dossier',reason):state('Envoi en attente');
+    if(t.source==='opening')return running('Ouverture du fichier');
+    if(t.source==='outbox-summary'||t.source==='offline-summary')return state('Lecture de la file');
+    if(['report-save','native-save','offline','outbox','native','sync-detail'].includes(t.source)){
+      if(['authorization','AUTH_REQUIRED','SESSION_EXPIRED'].includes(code))return warn('Reconnexion requise','Reconnectez-vous pour reprendre.');
+      if(code==='local_read')return warn('File à vérifier','La lecture des copies locales reste à confirmer.');
+      if(code==='interrupted')return state('Reprise automatique','pending','Le transfert reprendra à la prochaine ouverture.');
+      if(['network','ENGINE_UNAVAILABLE'].includes(code))return state('Service indisponible',blocked?'warning':'pending','Vérifiez la connexion et la file des tâches.');
+      if(blocked)return stop('Sauvegarde bloquée',reason);
+      if(review||t.error)return warn('Copie à vérifier',reason||'Vérifiez la synchronisation.');
+      if(!network)return state('Copie locale','pending','En attente du réseau.');
+      if(t.source==='sync-detail')return state('Synchronisation');
+      if(t.dataSaved)return state('PDF à confirmer',active?'working':'pending','Données enregistrées. La publication du PDF reste à confirmer.');
+      if(t.uncertain3053)return state('Vérification locale');
+      if(!active)return state(t.source==='native'&&t.count?t.count+' en attente':'Envoi en attente');
+      if(t.activity==='preparing'||/^Préparation/.test(step))return running('Préparation du PDF');
+      if(t.activity==='verification'||/^Vérification/.test(step))return running('Vérification du reçu');
+      return running('Envoi en cours');
+    }
+    const progress=raw&&window.cdqSendProgressV2893?.snapshot(raw);
+    const phase=progress?.phase||t.phase;
+    const count=progress?Number.isSafeInteger(raw.termine)&&raw.termine>=0&&raw.termine<=progress.total&&progress.total>0?progress.prepared+'/'+progress.total+' PDF préparés':''
+      :Number.isSafeInteger(t.prepared)&&t.prepared>=0&&Number.isSafeInteger(t.count)&&t.prepared<=t.count&&t.count>0?t.prepared+'/'+t.count+' PDF préparés':'';
+    const detail=progress?.detail||'';
+    if(raw?.deliveryStatus==='rejected'||code==='MAIL_DELIVERY_REJECTED')return stop('Envoi refusé',detail);
+    if(progress?.outcome==='closed'||['closed','closed_unconfirmed','clos_apres_verification'].includes(t.status))return state('Suivi clos','pending','Aucun renvoi automatique.');
+    if(progress?.outcome==='cancelled'||['annule','cancelled','cancelled_before_send'].includes(t.status))return state('Envoi arrêté','pending','Les documents sont conservés.');
+    if(review||t.needsConfirmation||phase==='verification'||code==='MAIL_UNCONFIRMED')return warn('Envoi à vérifier','Vérifiez les éléments envoyés avant toute reprise.');
+    if(blocked||progress?.outcome==='blocked')return stop('Envoi bloqué',detail||reason);
+    if(progress?.outcome==='completed')return state(raw.actionsV2866?.email===false?'Publié':'Envoi accepté','success','',count,detail);
+    if(['envoye_confirme','termine','complete'].includes(t.status))return state(t.status==='envoye_confirme'?'Envoi accepté':'Terminé','pending',t.status==='envoye_confirme'?'La livraison reste à confirmer.':'');
+    const phases={initializing:'Vérification des rapports',preparation:'Conversion des PDF',prepare:'Conversion des PDF',conversion:'Conversion des PDF',package:'Archivage',assemblage:'Archivage',activate:'Publication',publication:'Publication',mail:'Envoi du courriel',envoi:'Envoi du courriel'};
+    const label=Object.hasOwn(phases,phase)?phases[phase]:cleanTask3053(t.phaseLabel)||'Traitement en cours';
+    return active||progress?.outcome==='running'?running(label,count,detail):state('En attente', 'pending','',count,detail);
+  }
+  function taskSummary2968(t,p=taskView2968(t)){
+    if(p.count&&t.source==='deletion')return p.text+' '+t.confirmed3027+'/'+t.count;
+    if(p.count&&p.count.endsWith(' PDF préparés')&&p.running)return p.text+' · '+p.count.split(' ')[0];
+    return [p.text,p.count].filter(Boolean).join(' · ');
+  }
+  function priority3053(items){
+    let first=null,best=-1,working=false;
+    const rank={error:4,warning:3,working:2,pending:1,success:0};
+    for(const item of items){
+      const t=item.task||item,view=taskView2968(t);
+      if(view.running)working=true;
+      if(rank[view.kind]>best){first={t,view};best=rank[view.kind];}
+    }
+    return {first,working,attention:best>=3};
+  }
   function taskMeter2968(t,p=taskView2968(t)){
     const wrap=document.createElement('div');
     wrap.className='cdq-task-meter-v2968';wrap.dataset.taskMeter=t.jobId||'';
     const line=document.createElement('div');line.className='cdq-meter-line-v2968';
-    const phase=document.createElement('span');phase.textContent=p.text;
-    if(p.failed){phase.style.setProperty('color','#ff666b','important');phase.style.overflowWrap='anywhere';phase.setAttribute('role','alert');}
+    const phase=document.createElement('span');
+    // La carte peut montrer une consigne ou un refus explicite au complet.
+    const message=t.source==='reader-draft'?cleanTask3053(t.phase):
+      t.status==='a_verifier'&&t.source==='runtime'&&!t.progressV2968?cleanTask3053(t.phaseLabel):
+      p.failed&&p.text==='Sauvegarde bloquée'?cleanTask3053(t.error):'';
+    phase.textContent=message||p.text;
+    taskTone3053(phase,p.kind);
+    if(p.failed)phase.setAttribute('role','alert');
     line.append(phase);wrap.append(line);
-    if(p.failed)return wrap;
     if(p.running){const spin=document.createElement('span');spin.className='cdq-task-spin-v3042';spin.setAttribute('aria-hidden','true');line.append(spin);}
     if(p.count){const count=document.createElement('small');count.textContent=p.count;wrap.append(count);}
     return wrap;
+  }
+  // État visuel éphémère. Ne jamais écrire le contexte de session dans le DOM.
+  // Une carte réutilisée garde ses écouteurs seulement si les entrées de ses
+  // actions et son état d'autorisation sont toujours identiques.
+  const taskPanels3053=new WeakMap();
+  function taskFrame3053(body,scope){
+    const panel=taskPanels3053.get(body),old=panel?.scope===scope?panel.rows:new Map();
+    const rows=new Map(),scroll=body.closest('.cdq-pending-main,.cdq-pending-scroll');
+    const active=document.activeElement;
+    let changed=false;
+    function row(t,label='',snapshot=null){
+      const key=JSON.stringify([t.owner,t.source||t.scope||'server',t.clientId,t.jobId||t.fileId,
+        t.source==='retirement-held'?t.phase||t.text:'',t.requestId||t.saveRequestId||'']);
+      const wait=listWait3053(t),view=taskView2968(t,wait);
+      const stamp=JSON.stringify([t,label,wait,view,navigator.onLine,snapshot]);
+      const previous=old.get(key);
+      // Aucune identité ambiguë ne peut hériter d'un bouton d'une autre ligne.
+      const unique=!rows.has(key),saved=unique?previous:null;
+      const hit=!!saved&&saved.stamp===stamp&&saved.binding===t.waitBinding;
+      const entry=hit?saved:{stamp,binding:t.waitBinding,card:document.createElement('div'),
+        expanded:!!saved?.expanded,diagnostic:!!saved?.diagnostic};
+      rows.set(unique?key:Symbol(),entry);
+      if(!hit)changed=true;
+      return {entry,card:entry.card,hit,view,wait};
+    }
+    function commit(){
+      if(!changed&&old.size===rows.size&&[...rows.keys()].every((key,i)=>body.children[i]===old.get(key)?.card))return;
+      const y=scroll?.scrollTop||0;
+      const focused=[...old].find(([,entry])=>entry.card.contains(active));
+      const next=focused&&rows.get(focused[0])?.card;
+      const focusLabel=next&&active.textContent;
+      const top=scroll?.getBoundingClientRect?.().top||0;
+      const anchor=y>0&&[...old].find(([key,entry])=>rows.has(key)&&entry.card.getBoundingClientRect().bottom>top);
+      const offset=anchor&&anchor[1].card.getBoundingClientRect().top;
+      // L'ordre du serveur peut changer. Ne pas détacher les autres cartes.
+      for(const [key,entry] of old){
+        const replacement=rows.get(key)?.card;
+        if(!replacement)entry.card.remove();
+        else if(entry.card!==replacement)entry.card.replaceWith(replacement);
+      }
+      if(panel?.scope!==scope)body.replaceChildren();
+      let cursor=body.firstElementChild;
+      for(const entry of rows.values()){
+        if(cursor!==entry.card)body.insertBefore(entry.card,cursor);
+        cursor=entry.card.nextElementSibling;
+      }
+      taskPanels3053.set(body,{scope,rows});
+      if(next&&document.activeElement!==active){
+        const focus=[...next.querySelectorAll('button,summary')].find(b=>!b.disabled&&b.textContent===focusLabel);
+        focus?.focus({preventScroll:true});
+      }
+      if(scroll){
+        scroll.scrollTop=y;
+        if(anchor)scroll.scrollTop+=rows.get(anchor[0]).card.getBoundingClientRect().top-offset;
+      }
+    }
+    return {row,commit};
+  }
+  function addDetails3053(actions,t,frame){
+    const {entry,view,wait}=frame;
+    const panel=document.createElement('div');panel.className='cdq-pending-tech';
+    const button=document.createElement('button');button.type='button';
+    button.dataset.taskDetails3053='';
+    function expand(open){
+      entry.expanded=open;panel.hidden=!open;
+      button.textContent=open?'Masquer':'Détails';
+      button.setAttribute('aria-expanded',String(open));
+    }
+    button.onclick=()=>expand(!entry.expanded);expand(entry.expanded);
+    const displayed=new Set([view.text,view.count]);
+    const add=text=>{
+      text=cleanTask3053(text);
+      if(!text||displayed.has(text))return;
+      displayed.add(text);
+      const line=document.createElement('div');line.textContent=text;panel.append(line);
+    };
+    add(view.detail);
+    if(wait?.waiting)add(taskWaitTextV3042(wait.message));
+    add(t.phaseLabel);if(!t.phaseLabel&&!/^[a-z]+$/.test(t.phase||''))add(t.phase);
+    add(t.description);
+    if(t.equipment)add('Balance · '+t.equipment);
+    if(t.type&&t.source==='reader-draft')add('Type · '+t.type);
+    if(t.dataSaved&&!view.next.includes('Données enregistrées'))add('Les données du rapport sont enregistrées. Le PDF reste à confirmer.');
+    add(view.next);
+    if(!view.next&&view.running&&t.source!=='opening')add('Le traitement continue en arrière-plan.');
+    if(!t.canCancel&&!['termine','closed','complete','annule','envoye_confirme','cancelled'].includes(t.status))add(cancelReason2968(t));
+    const lines=taskTechLinesV3042(t);
+    if(lines.length){
+      const section=document.createElement('details'),title=document.createElement('summary');
+      title.textContent='Diagnostic';
+      const values=document.createElement('div');values.textContent=lines.join('\n');
+      section.append(title,values);section.open=entry.diagnostic;
+      section.ontoggle=()=>{entry.diagnostic=section.open;};
+      panel.append(section);
+    }
+    actions.append(button);
+    return panel;
+  }
+  function cancelLabel3053(t){
+    if(t.source==='balance-list')return 'Suspendre le suivi';
+    if(t.source==='send-request')return 'Arrêter la préparation';
+    return (t.progressV2968?.actionsV2866?.email??t.emailRequested)===false?'Arrêter la publication':'Arrêter l’envoi';
   }
   function cancelReason2968(t){
     if(t.canCancel||!['runtime','legacy'].includes(t.source)&&!t.protocol)return '';
     if(t.mailAttempted||t.mailSent||t.progressV2968?.phase==='verification'&&t.progressV2968?.actionsV2866?.email===true)return 'L’envoi au service de courriel est déjà engagé.';
     if(t.publishRequested&&!t.emailRequested&&['activate','mail'].includes(t.phase)||t.progressV2968?.actionsV2866?.email===false&&['activate','mail','publication','envoi'].includes(t.phase))return 'La publication est déjà engagée.';
-    return 'Disponibilité de l’annulation en attente de confirmation du serveur.';
+    return 'Le serveur doit confirmer si un arrêt reste possible.';
   }
   function cancelPrompt2968(t){
     const email=t.progressV2968?.actionsV2866?.email??t.emailRequested;
@@ -30711,7 +31150,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     return epoch?new Date(epoch).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'}):'Date inconnue';
   }
   function stateName(v){return labels[v]||v||'État inconnu';}
-  let busy=false,clientId='',presenceKey='',presenceTimer=null,presenceFailures=0,presenceFlight=null;
+  let busy=false,clientId='',presenceKey='',presenceTimer=null,presenceFailures=0,presenceFlight=null,discoveryError3053='';
   let panelPollV3042=null;
   function stopPanelPollV3042(){if(panelPollV3042!==null){clearInterval(panelPollV3042);panelPollV3042=null;}}
   const listed=new Map(),reads=new Map();
@@ -30754,7 +31193,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
      const local=(copyTasksV2933||[]).filter(t=>t.owner===owner&&!terminal(t));
      const lists=(window.cdqBalanceListV2638?.listTasks?.()||[]).filter(t=>
        t.owner===owner&&String(t.clientId)===active&&!terminal(t));
-     return [...lists,...local];
+     const deletions=(window.cdqFileDeletionV2746?.tasks?.()||[]).filter(t=>t.owner===owner&&String(t.clientId)===active);
+     return [...lists,...local,...deletions];
   }
   async function retryRetirementHeldV3042(item){
     if(localCancelBusyV2933)return;
@@ -30789,9 +31229,9 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(localCancelBusyV2933||!task.canCancel)return;
     let context;try{context=current();guardOwner(context);if(task.owner!==normalized(context.owner)||task.clientId!==context.clientId)throw Error('Le client ou le compte a changé.');}
     catch(error){note(error.message);return;}
-    if(!await cdqConfirmMaisonV3045(task.source==='offline'?'Annuler l’envoi automatique de ce rapport ?':'Annuler cette tâche de liste de balances ?',task.source==='offline'?'Le PDF et les réponses resteront sur cet appareil. Un envoi déjà commencé peut encore se terminer dans Drive.':'Les rapports et la liste existante seront conservés.','Annuler'))return;
+    if(!await cdqConfirmMaisonV3045(task.source==='offline'?'Annuler l’envoi automatique de ce rapport ?':'Suspendre le suivi de cette liste de balances ?',task.source==='offline'?'Le PDF et les réponses resteront sur cet appareil. Un envoi déjà commencé peut encore se terminer dans Drive.':'Les rapports et la liste existante seront conservés.',cancelLabel3053(task)))return;
     if(task.source==='balance-list'){
-      localCancelBusyV2933=true;try{guardOwner(context);window.cdqBalanceListV2638.cancelCheck(task);note('Tâche de liste annulée. Les rapports et la liste existante sont conservés.');}
+      localCancelBusyV2933=true;try{guardOwner(context);window.cdqBalanceListV2638.cancelCheck(task);note('Suivi de la liste suspendu. Les rapports et la liste existante sont conservés.');}
       catch(error){note(error.message);}finally{localCancelBusyV2933=false;refreshPresence();}return;
     }
     if(task.source!=='offline'||typeof task.jobId!=='string'||!task.jobId||task.jobId.length>500||/[\u0000-\u001f]/.test(task.jobId))return;
@@ -30870,7 +31310,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       const name=label(known?.nom)||label(known?.name);
       if(name)return name;
       if(!ordinals.has(id))ordinals.set(id,ordinals.size+1);
-      return 'Compagnie à identifier ('+ordinals.get(id)+')';
+      return !task.createdAt?'Compagnie à identifier ('+ordinals.get(id)+')':'';
     };
   })();
   // Phase 1.1 (E2) : un brouillon du lecteur jamais enregistré (fermeture
@@ -30893,13 +31333,19 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         if(normalized(value.context.owner||identity[0])!==owner)continue;
         if(String(value.context.clientId||'')!==String(context.clientId))continue;
         if(localStorage.getItem('cdq-recovered:3013:'+key.slice('cdq-reader-draft-v2767:'.length))===String(value.at))continue;
-        const fileId=String(value.context.fileId||identity[1]);
+        const fileId=String(value.context.fileId||identity[identity.length-1]);
         if(!latest.has(fileId)||Number(latest.get(fileId).at||0)<Number(value.at||0))latest.set(fileId,value);
       }
     }catch{return [];}
-    return [...latest.values()].map(()=>({scope:'reader-draft',source:'reader-draft',count:1,
-      text:(pendingCompanyLabel3011({clientId:context.clientId,owner},context)||'Compagnie non identifiée')+
-        ' · Brouillon local non enregistré — rouvrez le rapport pour l’enregistrer.'}));
+    return [...latest.entries()].map(([fileId,value])=>{
+      const task={owner,source:'reader-draft',clientId:context.clientId,jobId:'reader-draft:'+fileId,
+        fileId,status:'en_attente',...draftLabels3053(value),createdAt:Number(value.at)||undefined};
+      const company=pendingCompanyLabel3011(task,context);
+      const text=task.fileName==='Brouillon de rapport'&&company
+        ?company+' · Brouillon local non enregistré — rouvrez le rapport pour l’enregistrer.'
+        :taskTitleV3042(task,company);
+      return {scope:'reader-draft',source:'reader-draft',count:1,task,text};
+    });
   }
   // Phase 1.1c : l'état de l'interrupteur hors ligne du client courant —
   // une préparation qui roule, qui a coupé ou qui est incomplète se voit
@@ -30917,7 +31363,10 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       ?(running?'Préparation hors ligne · '+(job.finished||0)+' sur '+(job.total||rec.total||0)
                :'Préparation hors ligne interrompue — touchez l’icône Hors ligne du dossier pour la reprendre.')
       :'Préparation hors ligne incomplète · '+(rec.done||0)+' sur '+(rec.total||0)+' fichiers prêts — touchez l’icône Hors ligne du dossier pour reprendre les fichiers manquants.';
-    return [{scope:'offline-toggle',source:'offline-toggle',count:1,text:name+' · '+text}];
+    return [{scope:'offline-toggle',source:'offline-toggle',count:1,text:name+' · Préparation hors ligne',
+      task:{owner:context.owner,source:'offline-toggle',jobId:'offline-toggle:'+clientId,clientId,
+        status:running&&rec.state==='preparing'?'en_cours':'a_verifier',phase:text,
+        done:job?.finished??rec.done??0,total:job?.total||rec.total}}];
   }
   // Phase 1.1d + exigence du 2026-12-23 21 h 07 : les copies hors ligne
   // CONSERVÉES faute de confirmation forment des entrées de PROBLÈME
@@ -30936,7 +31385,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     // fichier et sa raison.
     return lines.filter(l=>l&&typeof l.text==='string').map(l=>{
       const name=pendingCompanyLabel3011({clientId:String(l.clientId||''),owner:context.owner},context)||'Compagnie non identifiée';
-      return {scope:'retirement-held',source:'retirement-held',clientId:String(l.clientId||''),count:1,text:name+' · '+l.text};
+      return {scope:'retirement-held',source:'retirement-held',clientId:String(l.clientId||''),count:1,text:name+' · Copies hors ligne conservées',
+        task:{owner:context.owner,source:'retirement-held',clientId:l.clientId,phase:l.text,status:'a_verifier'}};
     });
   }
 
@@ -30954,7 +31404,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const known=id=>typeof toutesLesCompagnies!=='undefined'&&Array.isArray(toutesLesCompagnies)&&toutesLesCompagnies.some(c=>String(c?.id)===id);
     return keys.map(k=>String(k)).filter(known).map(id=>{
       const name=pendingCompanyLabel3011({clientId:id,owner:context.owner},context);
-      return {scope:'daily-reset-held',source:'daily-reset-held',clientId:id,count:1,text:name+' · Dossier hors ligne conservé — sa date de préparation n’a pas pu être vérifiée.'};
+      return {scope:'daily-reset-held',source:'daily-reset-held',clientId:id,count:1,text:name+' · Dossier hors ligne conservé',
+        task:{owner:context.owner,source:'daily-reset-held',clientId:id,phase:'Date de préparation non vérifiée.',status:'a_verifier'}};
     });
   }
 
@@ -30975,35 +31426,51 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     items.push(...retirementHeldTasksV3042());
     items.push(...dailyResetHeldTasksV3042());
     const labels={'balance-list':'Liste de balance','deletion':'Suppressions demandées','copies':'Copies demandées','outbox':'Sauvegardes demandées'};
-    for(const [scope,label]of Object.entries(labels)){const count=Number(background.pendingFor?.(scope)||0)-(scope==='outbox'?details.filter(t=>t.source==='sync-detail').length:0);if(count>0&&!details.some(task=>scope==='balance-list'&&task.source==='balance-list'||scope==='copies'&&task.source==='offline'))items.push({scope,count,aggregate:true,text:label+' — '+count+' traitement(s) en attente. La file ne fournit pas encore les compagnies ou fichiers individuels; aucune tâche n’a été annulée.'});}
-    if(state.nativeQueuedCount>0){const detail={authorization:'Connexion Drive à reprendre.',conflict:'La version Drive a changé; une vérification est nécessaire.',denied:'Drive a refusé cet envoi.',network:'Drive est momentanément indisponible.',interrupted:'Reprise automatique à la prochaine ouverture.',local_read:'La file locale doit être vérifiée.'};items.push({scope:'native',count:state.nativeQueuedCount,text:state.nativeQueuedCount+' sauvegarde(s) PDF en attente sur cet appareil. '+(detail[state.nativeError]||(state.nativeActiveCount?'Envoi Drive en cours.':'Confirmation Drive en attente.'))});}
+    for(const [scope,label]of Object.entries(labels)){const count=Number(background.pendingFor?.(scope)||0)-(scope==='outbox'?details.filter(t=>t.source==='sync-detail').length:0);if(count>0&&!details.some(task=>scope==='balance-list'&&task.source==='balance-list'||scope==='copies'&&task.source==='offline'||scope==='deletion'&&task.source==='deletion'))items.push({scope,count,aggregate:true,text:label+' · '+count+' en attente',
+      task:{source:scope==='copies'?'offline-summary':'outbox-summary',jobId:scope,owner:state.owner,count,status:'en_attente',description:'Les noms ne sont pas encore disponibles.'}});}
+    if(state.nativeQueuedCount>0){const detail={authorization:'Connexion Drive à reprendre.',conflict:'La version Drive a changé; une vérification est nécessaire.',denied:'Drive a refusé cet envoi.',network:'Drive est momentanément indisponible.',interrupted:'Reprise automatique à la prochaine ouverture.',local_read:'La file locale doit être vérifiée.'};items.push({scope:'native',count:state.nativeQueuedCount,text:state.nativeQueuedCount+' PDF sur cet appareil',
+      task:{owner:state.owner,source:'native',jobId:'native',count:state.nativeQueuedCount,error:state.nativeError,status:state.nativeError?'sauvegarde_a_verifier':state.nativeActiveCount?'en_cours':'en_attente',phase:detail[state.nativeError]||'Confirmation Drive en attente.'}});}
     return items;
   }
-  function renderLocalTasks(){
+  function renderLocalTasks(items=localTasks()){
     const body=document.querySelector('#'+overlayId+' .cdq-pending-tasks');if(!body)return;
-    const items=localTasks();let section=body.querySelector('[data-local-pending-v2892]');
+    let context;try{context=current();guardOwner(context);}catch{close();return;}
+    if(context.clientId!==clientId){close();return;}
+    let section=body.querySelector('[data-local-pending-v2892]');
     if(!items.length){section?.remove();return;}
     body.querySelector('[data-pending-empty-v2892]')?.remove();
-    const stamp=JSON.stringify(items);if(section?.dataset.localPendingV2892===stamp)return;
-    if(!section){section=document.createElement('div');section.className='cdq-pending-task';body.prepend(section);}section.dataset.localPendingV2892=stamp;section.replaceChildren();
-    const title=document.createElement('strong');title.textContent='Opérations déjà demandées sur cet appareil';section.append(title);
-    for(const item of items){const group=document.createElement('div'),line=document.createElement('div');line.className='cdq-pending-meta';line.textContent=item.text;group.append(line);
-      if(item.task){
-        const view=taskView2968(item.task);
-        if(item.stage&&cdqTaskText3026(item.stage)!==view.text)line.textContent+=' · '+cdqTaskText3026(item.stage);
-        group.append(taskMeter2968(item.task,view));
-      }
-      if(item.task){const actions=document.createElement('div');actions.className='cdq-pending-actions';if(item.task.source==='sync-detail')actions.append(button('Synchronisation',()=>window.cdqSyncDetailsV2679.open()));const listWaitV3021=item.task.source==='balance-list'?window.cdqBalanceListV2638?.waitState?.(item.task.clientId):null;if(listWaitV3021?.waiting){const waitLine=document.createElement('div');waitLine.className='cdq-pending-meta';waitLine.textContent=taskWaitTextV3042(listWaitV3021.message);if(waitLine.textContent!==taskView2968(item.task).text)group.append(waitLine);const recV3021=button('Réconcilier',()=>reconcileListWaitV3021(item.task));recV3021.disabled=!listWaitV3021.canReconcile;recV3021.dataset.cdqReconcileV3021='';actions.append(recV3021);if(recV3021.disabled){const whyV3042=reconcileBlockWhyV3042(listWaitV3021);recV3021.title=whyV3042;const whyElV3042=document.createElement('span');whyElV3042.className='cdq-pending-meta';whyElV3042.textContent=whyV3042;actions.append(whyElV3042);}if(listWaitV3021.canDropWaits)actions.append(button('Retirer le suivi',()=>dropListWaitV3021(item.task),'caution'));}if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.canCancel&&String(item.task.clientId)===String(clientId))actions.append(button('Annuler la tâche',
+    if(!section){
+      section=document.createElement('div');section.className='cdq-pending-task';section.dataset.localPendingV2892='';
+      const title=document.createElement('strong');title.textContent='Sur cet appareil';
+      section.append(title,document.createElement('div'));body.prepend(section);
+    }
+    const frame=taskFrame3053(section.lastElementChild,discoveryKey(context));
+    for(const item of items){
+      const slot=frame.row(item.task,item.text);
+      if(slot.hit)continue;
+      const group=slot.card,line=document.createElement('div');
+      line.className='cdq-pending-meta';line.textContent=item.text;group.append(line);
+      const date=taskDate3053(item.task.createdAt);
+      if(date){const stamp=document.createElement('div');stamp.className='cdq-pending-meta';stamp.textContent=date;group.append(stamp);}
+      if(item.task.source!=='reader-draft'||!item.text.endsWith('rouvrez le rapport pour l’enregistrer.'))group.append(taskMeter2968(item.task,slot.view));
+      const actions=document.createElement('div');actions.className='cdq-pending-actions';
+      if(item.task.source==='sync-detail')actions.append(button('Synchronisation',()=>window.cdqSyncDetailsV2679.open()));
+      const listWaitV3021=slot.wait;
+      if(listWaitV3021?.waiting){const recV3021=button('Vérifier la liste',()=>reconcileListWaitV3021(item.task));recV3021.disabled=!listWaitV3021.canReconcile;recV3021.dataset.cdqReconcileV3021='';actions.append(recV3021);if(recV3021.disabled){const whyV3042=reconcileBlockWhyV3042(listWaitV3021);recV3021.title=whyV3042;const whyElV3042=document.createElement('span');whyElV3042.className='cdq-pending-meta';whyElV3042.textContent=whyV3042;actions.append(whyElV3042);}if(listWaitV3021.canDropWaits)actions.append(button('Retirer ce suivi',()=>dropListWaitV3021(item.task),'caution'));}if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.canCancel&&String(item.task.clientId)===String(clientId))actions.append(button(cancelLabel3053(item.task),
          ()=>item.task.source==='send-request'?window.cdqCancelPendingSend2968(item.task):
          cancelDetailV2933(item.task),'caution'));
-        const techLinesV3042=taskTechLinesV3042(item.task);
-        if(techLinesV3042.length){const techV3042=document.createElement('div');techV3042.className='cdq-pending-tech';techV3042.hidden=true;techV3042.textContent=techLinesV3042.join('\n');
-          const detV3042=button('Détails',()=>{techV3042.hidden=!techV3042.hidden;detV3042.textContent=techV3042.hidden?'Détails':'Masquer les détails';});
-          actions.append(detV3042);group.append(actions);group.append(techV3042);}
-        else group.append(actions);}
-      if(item.source==='reader-draft'){const actions=document.createElement('div');actions.className='cdq-pending-actions';actions.append(button('Ouvrir le dossier',()=>close()));group.append(actions);}
-      if(item.source==='retirement-held'){const actions=document.createElement('div');actions.className='cdq-pending-actions';actions.append(button('Réessayer',()=>retryRetirementHeldV3042(item)));actions.append(button('Ouvrir le dossier',()=>{const comp=(typeof toutesLesCompagnies!=='undefined'&&Array.isArray(toutesLesCompagnies))?toutesLesCompagnies.find(c=>String(c?.id)===String(item.clientId)):null;if(comp&&typeof window.choisirCompagnie==='function')window.choisirCompagnie(comp);close();}));group.append(actions);}
-      section.append(group);}
+      if(item.source==='reader-draft')actions.append(button('Retour au dossier',()=>close()));
+      if(item.source==='retirement-held'){
+        actions.append(button('Réessayer',()=>retryRetirementHeldV3042(item)));
+        actions.append(button('Ouvrir le dossier',()=>{
+          const comp=(typeof toutesLesCompagnies!=='undefined'&&Array.isArray(toutesLesCompagnies))?toutesLesCompagnies.find(c=>String(c?.id)===String(item.clientId)):null;
+          if(comp&&typeof window.choisirCompagnie==='function')window.choisirCompagnie(comp);
+          close();
+        }));
+      }
+      group.append(actions,addDetails3053(actions,item.task,slot));
+    }
+    frame.commit();
   }
   function pendingCount(){
     let context;try{context=current();}catch(_){return 0;}
@@ -31027,7 +31494,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     }
     ensureTaskStripV2967(trigger);
     const caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
-    const detail='Aucune tâche en cours';
+    const detail='Choisir un client';
     if(caption.textContent!=='Tâches en cours')caption.textContent='Tâches en cours';
     if(idle.textContent!==detail)idle.textContent=detail;
     idle.title=detail;idle.setAttribute('aria-label',detail);idle.dataset.activityKind='idle';idle.hidden=false;
@@ -31041,25 +31508,25 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   }
   function refreshPresence(){
     const row=document.getElementById('cdqSendPendingRowV2892'),trigger=document.getElementById(buttonId);if(!row||!trigger)return;
-    let context;try{context=current();guardOwner(context);}catch{idleTaskStrip3011(row,trigger);return;}
+    let context;try{context=current();guardOwner(context);}catch{close();idleTaskStrip3011(row,trigger);return;}
     trigger.disabled=false;
     ensureTaskStripV2967(trigger);
     const count=pendingCount(),local=localTasks(),total=count+local.reduce((sum,item)=>sum+(item.count||1),0);
     const tasks=(listed.get(contextKey(context))||[]).filter(task=>!terminal(task));
-    const attention=local.find(item=>item.task?.error||['sauvegarde_a_verifier','a_verifier','bloque','error'].includes(item.task?.status))||tasks.find(task=>['a_verifier','bloque'].includes(task.status));
-    const next=attention||tasks[0]||local[0];
-   trigger.dataset.working=String(tasks.some(t=>t.status==='en_cours'&&!t.error)||local.some(item=>item.task?.status==='en_cours'&&!item.task.error));
-
-    const detail=next?String(next.task?taskSummary2968(next.task):next.text||taskSummary2968(next)):total?'Consulter le détail des tâches':'Aucune tâche en cours';
+    const {first,working,attention}=priority3053([...tasks,...local]);
+    trigger.dataset.working=String(working);
+    const failed=discoveryError3053===discoveryKey(context);
+    const detail=first?taskSummary2968(first.t,first.view):total?'Consulter les tâches':failed?'Liste indisponible':
+      listed.has(contextKey(context))?'Aucune tâche':'Vérification des tâches…';
     const label='Tâches en cours'+(total?' ('+total+')':''),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
     if(caption.textContent!==label)caption.textContent=label;
     const short=cdqTaskText3026(detail)||'Traitement en cours…';if(idle.textContent!==short)idle.textContent=short;
-    idle.title=short;idle.setAttribute('aria-label',short);idle.setAttribute('aria-live','polite');idle.dataset.activityKind=attention?'error':'idle';
+    idle.title=short;idle.setAttribute('aria-label',short);idle.setAttribute('aria-live','polite');taskTone3053(idle,first?.view.kind||(failed?'warning':'pending'));
     const node=document.getElementById('cdqGlobalProgressV2293');
-    const visible=!!node&&(!attention&&!next?.progressV2968||node.dataset.activityKind==='error')&&!!node.querySelector('.cdq-progress-label')?.textContent?.trim()&&node.classList.contains('show')&&node.dataset.taskActivity==='true'&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
+    const visible=!!node&&(!attention&&!first?.view.running&&!first?.t.progressV2968||node.dataset.activityKind==='error')&&!!node.querySelector('.cdq-progress-label')?.textContent?.trim()&&node.classList.contains('show')&&node.dataset.taskActivity==='true'&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
     if(node){if(node.parentElement!==trigger)trigger.append(node);node.hidden=!visible;}
     idle.hidden=visible;row.dataset.authorized='true';row.hidden=false;
-    renderLocalTasks();
+    renderLocalTasks(local);
   }
   function observe(result,owner){
    if(window.cdqSendCancellation2969?.known(owner,result?.clientId,result?.jobId)&&
@@ -31111,7 +31578,11 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         else if(index<0)tasks.push(live);
         else tasks[index]={...tasks[index],...live};
       }
+      if(discoveryError3053===requestKey)discoveryError3053='';
       rememberTasks(k,tasks);reconcile(tasks,context);refreshPresence();return {...result,tasks};
+    }).catch(error=>{
+      if(reads.get(requestKey)===pending){discoveryError3053=requestKey;refreshPresence();}
+      throw error;
     }).finally(()=>{if(reads.get(requestKey)===pending)reads.delete(requestKey);finish();});
     pending.taskScope=k;pending.changedTasks=new Set();
     reads.set(requestKey,pending);return pending;
@@ -31135,16 +31606,26 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
 
   function paintServerCards2968(context,tasks){
       const body=document.querySelector('#'+overlayId+' .cdq-pending-tasks');
-      if(!body)return;body.replaceChildren();
-      renderLocalTasks();
-      if(!tasks.length&&!localTasks().length){const p=document.createElement('p');p.dataset.pendingEmptyV2892='';p.textContent='Aucune tâche enregistrée pour ce client.';body.append(p);}
-      for(const task of tasks){
+      if(!body)return;
+      const local=localTasks();renderLocalTasks(local);
+      let server=body.querySelector('[data-server-tasks3053]');
+      if(!server){server=document.createElement('div');server.dataset.serverTasks3053='';body.append(server);}
+      body.querySelector('[data-pending-empty-v2892]')?.remove();
+      if(!tasks.length&&!local.length){
+        const p=document.createElement('p');p.dataset.pendingEmptyV2892='';p.textContent='Aucune tâche pour ce client.';body.append(p);
+      }
+      const frame=taskFrame3053(server,discoveryKey(context));
+      let history=false;
+      for(const task of [...tasks.filter(t=>!terminal(t)),...tasks.filter(terminal)]){
         if(!task?.jobId||task.clientId!==clientId)continue;
-        const item=document.createElement('div');item.className='cdq-pending-task';
-        const name=document.createElement('strong');const companyLabelV3042=pendingCompanyLabel3011(task,context);name.textContent=companyLabelV3042?taskTitleV3042(task,companyLabelV3042):stateName(task.status);
+        const companyLabelV3042=pendingCompanyLabel3011(task,context),heading=!history&&terminal(task);
+        if(heading)history=true;
+        const slot=frame.row(task,companyLabelV3042,heading);if(slot.hit)continue;
+        const item=slot.card;item.className='cdq-pending-task';
+        if(heading){const title=document.createElement('h3');title.textContent='Historique';item.append(title);}
+        const name=document.createElement('strong');name.textContent=taskTitleV3042(task,companyLabelV3042)||stateName(task.status);
         const meta=document.createElement('div');meta.className='cdq-pending-meta';
-        meta.textContent=dateOf(task.createdAt)+' · '+(task.count||0)+' document(s) · Destinataire : '+(task.recipient||'non identifiable')+
-          ' · '+(task.protocol===20261103?'Nouvelle tâche':'Tâche historique');
+        meta.textContent=[dateOf(task.createdAt),task.count?task.count+(task.count===1?' document':' documents'):'',task.recipient?'Vers '+task.recipient:''].filter(Boolean).join(' · ');
         const acts=document.createElement('div');acts.className='cdq-pending-actions';
         if(!terminal(task)&&normalized(task.owner)===normalized(context.owner)){
           acts.append(button('Voir la progression',async()=>{try{await window.cdqOpenPendingSendTrackingV2892(task);close();}catch(error){note(String(error?.message||error));}},'refresh'));
@@ -31153,19 +31634,19 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
           acts.append(button('Vérifier',()=>manage(task,'verifier'),'refresh'));
         }
         if(task.canResume)acts.append(button('Reprendre',()=>manage(task,'reprendre')));
-        if(task.canCancel)acts.append(button('Annuler la tâche',()=>manage(task,'annuler'),'caution'));
-        if(!task.canCancel&&!terminal(task)&&cancelReason2968(task)){const why=document.createElement('span');why.className='cdq-pending-meta';why.textContent=cancelReason2968(task);acts.append(why);}
+        if(task.canCancel)acts.append(button(cancelLabel3053(task),()=>manage(task,'annuler'),'caution'));
+
         const email=task.progressV2968?.actionsV2866?.email??task.emailRequested;
         if(!terminal(task)&&email!==false&&!task.mailSent&&(task.needsConfirmation||task.status==='a_verifier')){
           const warning=document.createElement('div');
           warning.textContent='Vérifiez les éléments envoyés avant de relancer ce courriel.';
           meta.append(warning);
         }
-        if(task.needsConfirmation)acts.append(button('Clore après vérification',()=>manage(task,'clore_apres_verification'),'caution'));
-        const techLinesV3042=taskTechLinesV3042(task);let techV3042=null;
-        if(techLinesV3042.length){techV3042=document.createElement('div');techV3042.className='cdq-pending-tech';techV3042.hidden=true;techV3042.textContent=techLinesV3042.join('\n');const detV3042=button('Détails',()=>{techV3042.hidden=!techV3042.hidden;detV3042.textContent=techV3042.hidden?'Détails':'Masquer les détails';});acts.append(detV3042);}
-        item.dataset.jobId=task.jobId;item.append(name,meta);if(!terminal(task))item.append(taskMeter2968(task));item.append(acts);if(techV3042)item.append(techV3042);body.append(item);
+        if(task.needsConfirmation)acts.append(button('Clore le suivi',()=>manage(task,'clore_apres_verification'),'caution'));
+        item.dataset.jobId=task.jobId;
+        item.append(name,meta,taskMeter2968(task,slot.view),acts,addDetails3053(acts,task,slot));
       }
+      frame.commit();
   }
   async function load(silent=false){
     try{requestOfflineV2933(current());}catch{}
@@ -31178,7 +31659,10 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         throw Error('Liste des tâches non confirmée par le serveur.');
       paintServerCards2968(context,result.tasks);
       note('');
-    }catch(e){note('Impossible de récupérer les tâches : '+String(e?.message||e));}
+    }catch(e){
+      document.querySelector('#'+overlayId+' [data-pending-empty-v2892]')?.remove();
+      note('Liste indisponible. Les dernières tâches connues restent affichées.');
+    }
     finally{busy=false;}
   }
   async function clearHistory(){
@@ -31235,7 +31719,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     header.append(button('Fermer',close,'close'));
     const scroll=document.createElement('div');scroll.className='cdq-pending-scroll';
     const intro=document.createElement('div');intro.className='cdq-pending-intro';
-    intro.textContent='Les tâches déjà demandées se poursuivent automatiquement en arrière-plan.';
+    intro.textContent='Les tâches actives continuent en arrière-plan. Ouvrez Détails pour voir la prochaine étape.';
     const message=document.createElement('div');message.className='cdq-pending-message';
     const actions=document.createElement('div');actions.className='cdq-pending-actions';
     if(typeof cdqPostToPwa==='function'&&typeof cdqPwaAvailable==='function'&&cdqPwaAvailable()){
@@ -31288,7 +31772,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   function resetTaskPanel(){
     if(refresh3009!==null)clearTimeout(refresh3009);
     refresh3009=null;offlineQueryV2933=queryKey3009='';
-    close();reads.clear();listed.clear();copyTasksV2933=[];pendingCancelV2933=null;localCancelBusyV2933=false;busy=false;clearPresenceRetry();presenceKey='';presenceFailures=0;presenceFlight=null;clientId='';
+    close();discoveryError3053='';reads.clear();listed.clear();copyTasksV2933=[];pendingCancelV2933=null;localCancelBusyV2933=false;busy=false;clearPresenceRetry();presenceKey='';presenceFailures=0;presenceFlight=null;clientId='';
     const row=document.getElementById('cdqSendPendingRowV2892'),trigger=document.getElementById(buttonId);
     if(row&&trigger)idleTaskStrip3011(row,trigger);
   }

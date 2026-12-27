@@ -1,3 +1,4 @@
+import {indexedDraftV2767} from './reader-resume-v2767.mjs';
 // Le brouillon de reprise conserve la provenance dans la même écriture que
 // les mesures. Le pointeur de navigation ne contient jamais de réponses.
 import modeles from './bris-3013-modeles.mjs';
@@ -185,21 +186,16 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
           'Le brouillon du bris a été repris dans un autre lecteur.');
         return;
       }
-      if(previous){
-        const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([c.owner,previous.sessionId,previous.fileId]))||'null');
-        verifier(entry?.interventionCDQ?.key===key&&
-          (entry.interventionCDQ.localRevision===expectedRevision||
-            entry.interventionCDQ.localRevision===journal.localRevision),
+      if(previous||expectedRevision){
+        // Au redémarrage, la session de l’index est celle du rédacteur
+        // précédent. La première écriture transférera le pointeur.
+        const ref=previous||saved?.prior||
+          (saved?.interventionCDQ?.localRevision===expectedRevision&&saved.context)||context;
+        const entry=indexedDraftV2767(ref),trace=entry?.interventionCDQ;
+        verifier(ref.owner===c.owner&&ref.clientId===c.clientId&&ref.fileId===context.fileId&&
+          ref.localCopy===context.localCopy&&trace?.key===key&&trace.technicianId===c.owner&&
+          trace.localRevision&&[expectedRevision,journal.localRevision].includes(trace.localRevision),
           'Le brouillon du bris a changé dans un autre lecteur. Rouvrez la copie avant de continuer.');
-      }else if(expectedRevision){
-        // Un autre lecteur a pu terminer le rapport. Une interruption entre
-        // l'écriture de la copie et celle de l'index reste récupérable.
-        const id=JSON.stringify([c.owner,context.sessionId,context.fileId]);
-        const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+id)||'null');
-        verifier(entry?.interventionCDQ?.key===key&&
-          [expectedRevision,journal.localRevision].includes(entry.interventionCDQ.localRevision)&&
-          localStorage.getItem('cdq-recovered:3013:'+id)!==String(entry.at),
-          'Le brouillon du bris a été terminé ou repris ailleurs. Rouvrez le rapport.');
       }
     }
   }
@@ -226,7 +222,9 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
           fileId:context.fileId,clientId:c.clientId,draftAt:at});
       }
       if(localStorage.getItem(prior)===JSON.stringify(ref)&&
-        (ref.sessionId===context.sessionId||localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(at)))
+        (ref.sessionId===context.sessionId||localStorage.getItem('cdq-recovered:3013:'+saved.identity)===String(at)||
+          old?.interventionCDQ?.key===key&&old.interventionCDQ.localRevision===expectedRevision&&
+          JSON.stringify(old.context)===JSON.stringify(context)))
         localStorage.removeItem(prior);
     }
     for(const link of journal.transfers||[]){
@@ -246,7 +244,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   function clearPointer(){
     const ref=JSON.parse(localStorage.getItem(indexKey(c))||'null');
     if(!ref||!context||ref.sessionId!==context.sessionId||ref.fileId!==context.fileId)return;
-    const entry=JSON.parse(localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([c.owner,ref.sessionId,ref.fileId]))||'null');
+    const entry=indexedDraftV2767(ref);
     if(entry?.interventionCDQ?.key===key&&entry.interventionCDQ.localRevision===expectedRevision)
       localStorage.removeItem(indexKey(c));
   }
@@ -320,18 +318,22 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     if(journal.required)return true;
     if(!mesures.size&&!intentions.size)return false;
     const values=projection(m,fields),entries=[];
-    for(const [n,p] of intentions)verifier(!p.event.defaultPrevented||normaliser(values[n])===normaliser(p.avant),
+    // Les mesures restent dans le journal si le statut passe ensuite à Oui.
+    // Comparer les frappes au texte reformatté n'est utile que pour un bris.
+    // Un bris déjà engagé est protégé par le contrôle journal.required ci-dessus.
+    const appliquerSceau=legal(values);
+    if(appliquerSceau)for(const [n,p] of intentions)verifier(!p.event.defaultPrevented||normaliser(values[n])===normaliser(p.avant),
       'Confirmez la dernière mesure après correction en la saisissant de nouveau.');
     intentions.clear();
     for(const {field,value} of mesures.values()){
-      verifier(autorises.has(field)&&normaliser(values[field])===normaliser(value),
+      verifier(autorises.has(field)&&(!appliquerSceau||normaliser(values[field])===normaliser(value)),
         'Une mesure après correction a changé. Confirmez sa valeur en la saisissant de nouveau.');
       if(absente(values[field]))continue;
       const erreur=measurementErrorV2736(values[field],values[m.prefix+'echelon']);
       verifier(!erreur,erreur);
       entries.push({origin:'technician',field,value:values[field],key});
     }
-    if(!observation(report(values),values,entries).eligible)return false;
+    if(!appliquerSceau||!observation(report(values),values,entries).eligible)return false;
     journal.required=true;persist();return true;
   }
   // Une saisie Après suffit pour le formulaire. La question de contrôle

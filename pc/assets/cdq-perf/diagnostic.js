@@ -6,7 +6,13 @@
     startup:'Démarrage',list:'Liste client',pdfOpen:'Ouverture PDF',
     pdfSave:'Enregistrement PDF',sync:'Synchronisation'
   });
-  const phases = {total:'total',local:'local',network:'transfert PUT'};
+  const phases = {
+    total:'total',local:'local',network:'transfert PUT',
+    annotations:'écriture PDF.js',normalization:'attente et rendu PDF',
+    reuse:'PDF déjà prêt',join:'préparation en cours',prepare:'nouvelle préparation',
+    binding:'empreintes PDF et réponses',encoding:'encodage',journal:'journal local',
+    verification:'vérification avant envoi'
+  };
   const outcomes = {ok:'réussi',error:'échec',cancel:'annulé'};
   const valid = (obj,k) => typeof k === 'string' && Object.hasOwn(obj,k);
   const events = [], views = [], frames = [], pending = new Map();

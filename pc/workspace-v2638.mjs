@@ -323,7 +323,7 @@ function openTrash() {
   const p=page(pageByRoute.trash,'Corbeille'),body=$('.cdq-workspace-body',p);
   p.hidden=false;
   body.replaceChildren();
-  const owner=calibrationIdentity().email,key=ownerKey();
+  const owner=calibrationIdentity().email,key=ownerKey(),session=window.cdqAppSessionV2661?.id;
   if(!owner||!canRead()){status(p,'Votre compte n’a pas accès à la corbeille.',true);return}
   const make=(tag,cls,text)=>{
     const el=document.createElement(tag);
@@ -345,7 +345,7 @@ function openTrash() {
   body.append(bar,msg,list,more);
   p.scrollTop=body.scrollTop=0;
   // A request from an earlier opening, session or account cannot refill the page.
-  const same=()=>key===ownerKey()&&canRead();
+  const same=()=>key===ownerKey()&&session===window.cdqAppSessionV2661?.id&&canRead();
   const current=()=>same()&&active==='trash'&&list.isConnected&&!p.hidden;
   let busy=false,next=null;
   const lock=value=>{
@@ -359,6 +359,10 @@ function openTrash() {
     let message='La corbeille est indisponible. Appuyez sur ↻ pour réessayer.';
     if(writing)message='Restauration à vérifier. Actualisez la corbeille avant de réessayer.';
     if(navigator.onLine===false)message='Connexion Internet requise pour consulter la corbeille.';
+    else if(code==='CDQ_RESTORE_UPDATE_REQUIRED')message='La restauration complète des rapports exige la mise à jour du serveur.';
+    else if(code==='CDQ_RESTORE_INCOMPLETE')message='Restauration à terminer. Actualisez la corbeille pour reprendre le rapport.';
+    else if(code==='CDQ_RESTORE_RECHECK')message='Restauration à terminer. Vérifiez le rapport avec une connexion active.';
+    else if(code==='LOCAL_EDIT_CONFLICT')message='Une copie plus récente ou en attente est conservée sur cet appareil. Vérifiez-la avant de rouvrir ce rapport.';
     else if(code==='CDQ_NAME_CONFLICT')message='Ce nom existe déjà dans le dossier d’origine. Aucun fichier n’a été remplacé.';
     else if(/CHANGED|CONFLICT/.test(code)&&!/^SESSION_/.test(code))message='Cet élément a changé. Actualisez la corbeille.';
     else if(e?.httpStatus===403||e?.httpStatus===401||/SESSION_|ROLE_FORBIDDEN|CDQ_ACCESS_DENIED|CDQ_MEMBER_REQUIRED/.test(code))
@@ -367,20 +371,43 @@ function openTrash() {
     list.replaceChildren();next=null;more.hidden=true;status(p,message,true);
     if(writing)window.cdqActivityStatusV2745?.announce?.(message,false);
   }
-  async function restore(item){
+  async function restore(item,committed=null){
     if(!current()||busy||!item.restore||calibrationIdentity().role!=='admin')return;
     lock(true);
     try{
-      const result=await rpc('cdqTrashV3026',{action:'restore',owner,id:item.id,stamp:item.restore});
+      // Un ancien moteur ne distingue pas les PDF gérés des fichiers ordinaires.
+      if(!item.folder&&/\.pdf$/i.test(item.name)&&typeof item.report!=='boolean')throw Error('CDQ_RESTORE_UPDATE_REQUIRED');
+      status(p,committed?'Vérification du rapport…':'Restauration en cours…');
+      const result=committed||await rpc('cdqTrashV3026',{action:'restore',owner,id:item.id,stamp:item.restore});
       if(result?.ok!==true||result.owner!==owner||result.restored!==item.id)throw Error('CDQ_TRASH_UNAVAILABLE');
       if(!same())return;
-      window.cdqActivityStatusV2745?.announce?.(item.folder?'Dossier restauré.':'Fichier restauré.',true);
+      const proof=result.restoreReceipt;
+      let message=item.folder?'Dossier restauré.':'Fichier restauré.';
+      if(item.report||proof){
+        const hint=result.invalidate3039,engine=window.cdqReportEngineSelectorV2754;
+        if(!item.report||item.folder||!proof||!hint?.clientId||!hint.restoredRef||
+           proof.clientId!==hint.clientId||proof.fileId!==hint.restoredRef||proof.active!==true||
+           proof.rowConfirmed!==true||proof.fileConfirmed!==true)throw Error('CDQ_RESTORE_INCOMPLETE');
+        // Le serveur a répondu. Une reprise ne doit plus soumettre la mutation.
+        committed=result;
+        const service=await engine.client();
+        if(!same())return;
+        engine.invalidateOpen?.({reportId:proof.reportId});
+        const record=await service.refreshRestoredV3053(proof,{owner,clientId:hint.clientId,fileId:hint.restoredRef});
+        if(!same())return;
+        if(record?.account!==owner||record.deleted||record.serverRevision!==proof.revision||
+           record.context?.reportId!==proof.reportId||record.context?.fileId!==proof.fileId||record.context?.clientId!==proof.clientId)
+          throw Error('CDQ_RESTORE_INCOMPLETE');
+        message=record.pending&&proof.listPending?'Rapport réactivé. PDF et liste en mise à jour.':
+          record.pending?'Rapport réactivé. PDF en mise à jour.':proof.listPending?'Rapport réactivé. Liste en mise à jour.':'Rapport restauré.';
+      }
+      window.cdqActivityStatusV2745?.announce?.(message,true);
       // The restore already committed. A refresh failure must not invite a second restore.
       try{
         const hint=result.invalidate3039;
         const client=typeof hint?.clientId==='string'&&/^[A-Za-z0-9_-]{8,256}$/.test(hint.clientId)?hint.clientId:companyId();
         for(const id of new Set([item.id,hint?.restoredRef])){
-          if(typeof id==='string'&&id)window.dispatchEvent(new CustomEvent('cdq:file-restored-v2746',{detail:{owner,id}}));
+          if(typeof id==='string'&&id)window.dispatchEvent(new CustomEvent('cdq:file-restored-v2746',{detail:{owner,id,...(proof?{confirmed:true,clientId:proof.clientId}:{})}}));
         }
         driveCache.invalidate();
         if(client&&same()){
@@ -394,7 +421,17 @@ function openTrash() {
         }
         if(item.folder&&same())window.chargerClients?.(true);
       }catch{console.warn('CDQ_RESTORE_REFRESH_UNAVAILABLE');}
-    }catch(e){failure(e,true);return}
+    }catch(e){
+      const code=e?.code||e?.message||'';
+      const retry=item.report===true&&current()&&navigator.onLine!==false&&
+        ![401,403].includes(e?.httpStatus)&&!/(SESSION_|ROLE_|ACCESS|MEMBER_REQUIRED|FORBIDDEN|CONFLICT|CHANGED|MISMATCH|AUTHORIZED)/.test(code)&&
+        (committed||/CDQ_RESTORE_INCOMPLETE|CDQ_TRASH_UNAVAILABLE|timeout|délai|réseau/i.test(code));
+      failure(retry&&committed?Error('CDQ_RESTORE_RECHECK'):e,true);
+      // Si le fichier est déjà revenu, la nouvelle ligne de reprise porte
+      // une autre empreinte. Relire la corbeille avant toute nouvelle écriture.
+      if(retry)list.append(committed?action('Vérifier le rapport',()=>restore(item,committed)):action('Actualiser la corbeille',()=>load(null)));
+      return;
+    }
     finally{if(current())lock(false)}
     if(current())await load(null);
   }
@@ -408,15 +445,17 @@ function openTrash() {
     const date=new Date(item.deleted).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
     const text=make('span');text.style.minWidth='0';
     text.append(make('strong','',item.name),make('small','',item.location),make('small','','Suppression le '+date));
+    if(item.incomplete===true&&item.report===true)text.append(make('strong','','Restauration à terminer'));
     label.append(text);row.append(label);
     if(item.restore&&calibrationIdentity().role==='admin'){
       const controls=make('div');
       controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto';
-      const button=action('Restaurer',()=>{
+      const verb=item.incomplete===true&&item.report===true?'Reprendre':'Restaurer';
+      const button=action(verb,()=>{
         if(!busy&&current())controls.replaceChildren(
           action('Confirmer',()=>restore(item)),action('Annuler',()=>controls.replaceChildren(button)));
       });
-      button.setAttribute('aria-label','Restaurer '+item.name);
+      button.setAttribute('aria-label',verb+' '+item.name);
       controls.append(button);row.append(controls);
     }
     list.append(row);
