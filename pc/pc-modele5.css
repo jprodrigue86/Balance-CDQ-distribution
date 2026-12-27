@@ -100,6 +100,12 @@ html.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
   & #filesContainer :is([data-cdq-column],.file-date,.cdq-pc-file-type){text-align:left!important}
   /* Les réglages se lisent pendant le geste, sans zoom global sur le lecteur ou le menu. */
   & #cdqSettingsModalV2294 {
+    & .cdq-settings-tabs {
+      box-sizing:border-box!important;min-width:0;
+      border:var(--m5-line)!important;border-radius:12px!important;
+      padding:6px!important;scroll-padding-inline:6px;
+      justify-content:safe center;
+    }
     & .cdq-settings-tabs>button {
       min-height:var(--m5-control)!important;padding-block:calc(10px * var(--cdq-pc-density,1))!important;
       font-size:calc(14px * var(--cdq-pc-text,1))!important

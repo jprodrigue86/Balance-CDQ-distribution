@@ -1,0 +1,382 @@
+/* Selector controls the grid on Android, the vertical rail on PC, the
+   user's text / artwork sizes, drag, safe insets and scrolling. */
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link {
+  display:flex;
+  position:relative;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  height:auto;
+  min-height:44px;
+  margin:0;
+  gap:var(--cdq-nav-gap,2px);
+  padding:var(--cdq-nav-gap,2px) 0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  touch-action:pan-x;
+  color:var(--cdq-nav-label,var(--skin-nav-ink,var(--cdq-ink,#eef6ff)));
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span {
+  display:block;
+  width:var(--cdq-icon-bottom-v2213,30px)!important;
+  height:var(--cdq-icon-bottom-v2213,30px)!important;
+  margin:0;
+}
+html body .bottom-nav[data-cdq-platform=android] > :is(.cdq-terrain-link,[data-cdq-etal]) > span > :is(img,svg) {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  margin:0;
+  object-fit:contain;
+}
+html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link > small {
+  font:600 var(--cdq-nav-caption,9px)/1.15 Arial,Helvetica,sans-serif;
+  white-space:nowrap;
+  color:var(--menu-user-caption,inherit);
+}
+html body .bottom-nav > .cdq-terrain-link {user-select:none;cursor:pointer}
+html body .bottom-nav > .cdq-terrain-link > :is(span,small) {pointer-events:none}
+html body .bottom-nav > :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {filter:var(--cdq-ice-art,none)}
+@layer cdqWinter {
+  @media screen and (forced-colors:none) {
+    html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas]) body .bottom-nav >
+       :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {
+      content:var(--module-ice-image,normal)!important;
+      filter:none!important;
+    }
+    /* Étalonnage still owns the native 'home' route. Remove the house
+       overlay applied to that route by the original Christmas stylesheet. */
+    html[data-cdq-season=christmas][data-cdq-icon-style=metal-music] body .bottom-nav >
+       button[data-workspace-route=home][data-cdq-etal] > span.cdq-etal-art:first-child {
+      &::after {content:none!important;display:none!important}
+      & > * {visibility:visible!important}
+    }
+  }
+}
+html body .bottom-nav > .cdq-terrain-link:focus-visible {
+  outline:2px solid var(--skin-accent,var(--cdq-accent,#52baff));
+  outline-offset:-3px;
+}
+/* Keep the native sidebar’s button geometry. The existing PC styles target
+   every button's span, caption, hover and active state. */
+@layer pcModele5 {
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+    display:flex!important;position:relative!important;align-items:center!important;
+    justify-content:flex-start!important;flex-flow:row nowrap!important;
+    gap:calc(13 * var(--m5-unit))!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    padding:3px calc(11 * var(--m5-unit))!important;margin:0!important;
+    border-style:solid!important;border-width:1px!important;border-radius:13px!important;box-sizing:border-box!important;
+    color:var(--menu-fg,#f5f5f5)!important;filter:none!important;text-shadow:none!important;
+    touch-action:pan-y;
+  }
+  html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link:not([data-cdq-current=true],:hover) {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  @media(max-width:979px) {
+    html.cdq-desktop-v2676 .bottom-nav[data-cdq-platform=pc] > .cdq-terrain-link {
+      justify-content:center!important;padding-inline:2px!important;
+    }
+  }
+}
+/* Also suppress the native Édition underline while a team page is active. */
+@layer cdqSeasonalArt {
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true] {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  html.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-season] body
+    .bottom-nav[data-terrain-active] > button.bottom-nav-item[data-cdq-current=true] {
+    border-image:none!important;
+  }
+  html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true]::after {
+    display:none!important;
+  }
+  html body.selection-active .bottom-nav[data-cdq-platform] > .cdq-terrain-link {
+    display:none!important;
+  }
+}
+
+/* Model 5 already owns one seasonal scene above the company selector.
+   Keep that very node mounted while switching pages so the sleigh, deer
+   and snow continue where they were. Only the selector controls disappear. */
+@layer cdqSeasonalArt {
+  @media screen {
+    html.cdq-desktop-v2676[data-cdq-desktop-model="5"] body {
+      /* The rail is a size container. Its 2.5:1 logo used to shrink to
+         44px when additional destinations were added to the flex list. */
+      & .bottom-nav > #appHeader {
+        flex:0 0 clamp(44px,41cqi,108px)!important;
+      }
+      & .bottom-nav > #appHeader img.header-metal-banner {
+        display:block!important;
+        width:96%!important;
+        height:100%!important;
+        object-fit:contain!important;
+        visibility:visible!important;
+        opacity:1!important;
+      }
+    }
+    html.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-terrain-view] body {
+      & > #cdq-unified-panel {
+        inset:var(--m5-edge) var(--m5-edge) var(--m5-edge) var(--cdq-pc-left)!important;
+      }
+    }
+  }
+  @media screen and (forced-colors:none) {
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene] {
+      --cdq-shared-banner:var(--m5-header);
+      --cdq-page-strip:max(48px,var(--pc-strip));
+      --cdq-legacy-top:calc(var(--cdq-shared-banner) + var(--m5-gap));
+      --cdq-legacy-head:calc(var(--cdq-legacy-top) + var(--cdq-page-strip));
+      /* Christmas uses the former title strip as part of the panorama. */
+      &[data-cdq-pc-scene=christmas] { --cdq-shared-banner:var(--pc-scene-total) }
+      &[data-terrain-view] body > #cdqPcHomeHeading:has(> .cdq-pc-season-scene) {
+        display:grid!important;
+        min-height:var(--cdq-shared-banner)!important;
+        height:var(--cdq-shared-banner)!important;
+        max-height:var(--cdq-shared-banner)!important;
+        padding:0!important;
+        &::before, & > :not(.cdq-pc-season-scene) { display:none!important }
+        & ~ #cdq-unified-panel {
+          top:calc(var(--m5-edge) + var(--cdq-shared-banner) + var(--m5-gap))!important;
+        }
+      }
+      /* Original pages have a separate heading in their own stacking context.
+         Keep their controls below the full panorama, just as on Ma journée. */
+      & body :is(.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,
+          .deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(> .cdq-pc-season-scene) {
+        flex:0 0 var(--cdq-legacy-head)!important;
+        min-height:var(--cdq-legacy-head)!important;
+        height:var(--cdq-legacy-head)!important;
+        max-height:var(--cdq-legacy-head)!important;
+        padding-top:var(--cdq-legacy-top)!important;
+        &::before {height:var(--cdq-page-strip)!important}
+        & > .cdq-pc-season-scene {
+          /* Échéance's old .deadline-head > div also matches the scenery.
+             Do not anchor the absolute layer to the middle title cell. */
+          grid-area:auto!important;
+          inset:0 0 auto!important;
+          height:var(--cdq-shared-banner)!important;
+        }
+      }
+      /* Factures places its header inside the padded, scrolling body. Keep
+         the preview mode untouched and reserve space before the scroll area. */
+      & body #cdqInvoicePageV2590:not([data-cdq-preview-v2632]):has(.cdq-invoice-title > .cdq-pc-season-scene) {
+        padding-top:calc(var(--cdq-legacy-head) + var(--m5-gap))!important;
+        & .cdq-invoice-title {
+          position:fixed!important;
+          inset:var(--m5-edge) var(--m5-edge) auto var(--cdq-pc-left)!important;
+          width:auto!important;
+        }
+      }
+    }
+  }
+}
+
+/* Keep native scrolling and a generous hit area. The thumb alone is painted.
+   The workspace shadow tree inherits these colours and dimensions. */
+@layer pcModele5 {
+  @media screen and (forced-colors: none) {
+    html.cdq-desktop-v2676 {
+      --cdq-scroll-accent:var(--skin-accent,var(--cdq-accent,#438de1));
+      --cdq-scroll-ink:var(--skin-ink,var(--cdq-ink,#eef7ff));
+      --cdq-scroll-thumb:color-mix(in srgb,var(--cdq-scroll-accent) 70%,var(--cdq-scroll-ink));
+      --cdq-scroll-hover:color-mix(in srgb,var(--cdq-scroll-accent) 45%,var(--cdq-scroll-ink));
+      --cdq-scroll-size:clamp(12px,.8rem,16px);
+    }
+    @media (pointer: coarse) {
+      html.cdq-desktop-v2676 { --cdq-scroll-size:18px }
+    }
+    /* Model 5 forces scrollbar-width:thin on the rail. In Chromium any
+       non-auto standard property suppresses the arrowless pseudo-elements. */
+    html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+      &, & :not(.cdq-im-tabs) {
+        scrollbar-width:thin!important;
+        scrollbar-color:var(--cdq-scroll-thumb) transparent!important;
+        @supports selector(::-webkit-scrollbar) {
+          scrollbar-width:auto!important;
+          scrollbar-color:auto!important;
+          &::-webkit-scrollbar {
+            width:var(--cdq-scroll-size);
+            height:var(--cdq-scroll-size);
+            background:transparent;
+          }
+          &::-webkit-scrollbar-button { display:none;width:0;height:0 }
+          &::-webkit-scrollbar-corner { background:transparent }
+          &::-webkit-scrollbar-track { background:transparent;margin:7px }
+          &::-webkit-scrollbar-thumb {
+            background:var(--cdq-scroll-thumb) padding-box;
+            border:3px solid transparent;
+            border-radius:99px;
+            min-height:32px;
+            min-width:32px;
+          }
+          &::-webkit-scrollbar-thumb:hover,
+          &::-webkit-scrollbar-thumb:active { background-color:var(--cdq-scroll-hover);border-width:2px }
+        }
+      }
+    }
+  }
+}
+/* The mobile dock always slides by touch. Avoid a second system track
+   pushing the labels into the Android gesture area. */
+@media screen and (forced-colors:none) {
+  html:not(.cdq-desktop-v2676) .bottom-nav[data-cdq-platform=android] {
+    scrollbar-width:none!important;
+    &::-webkit-scrollbar { display:none;width:0;height:0 }
+  }
+}
+
+/* Le contour et le masque partagent les coordonnées 1000 × 210 du SVG.
+   Le tracé habituel revient dès le retrait du décor de fête. */
+@media screen {
+  html[data-cdq-season] #appHeader > .cdq-material-header-frame
+    :is(#cdqMaterialHeaderClipV2799 > path, .cdq-material-header-frame > path) {
+    d:path("M 35 2 H 965 Q 998 2 998 35 V 175 Q 998 208 965 208 H 35 Q 2 208 2 175 V 35 Q 2 2 35 2 Z");
+  }
+}
+
+/* Un seul sélecteur dans Réglages, pour les comptes ayant les deux modes. */
+@layer pcModele5 {
+  html body #cdqSettingsModalV2294 #cdqModeToggle {
+    display:flex!important;align-items:center;flex:0 0 auto;flex-wrap:wrap;
+    box-sizing:border-box;width:100%;min-height:44px;gap:4px 8px;
+    margin:0;padding:6px 10px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--skin-nav-line,var(--cdq-line,#315b85));
+    color:var(--skin-nav-ink,var(--menu-fg,var(--cdq-ink,#f5f9ff)));
+    background:var(--skin-nav,var(--menu-base,#0b1220));
+    font:600 15px/1.25 Arial,sans-serif;
+    & > svg {display:block;flex:none;width:28px;height:28px}
+    & > b {font:inherit}
+    & > small {font-size:14px;margin-inline-start:auto;color:inherit}
+    &:hover {background:var(--skin-hover,var(--menu-active,#15345f))}
+    &:focus-visible {outline:2px solid var(--skin-accent,#58b9ff)!important;outline-offset:-4px}
+  }
+  @media print {html body #cdqSettingsModalV2294 #cdqModeToggle{display:none!important}}
+}
+
+/* PC does not run the Android seasonal control observer. Give the real
+   profile editor the same nine-slice edge on both platforms. */
+@media screen and (forced-colors:none) {
+  html:is([data-cdq-season=christmas],[data-cdq-pc-scene=christmas]) #cdqPersonalEditor {
+    & .personal-preview,
+    & .personal-preview :is(.pp-banner,.pp-chooser button,.pp-actions button,.pp-task,.pp-nav,.pp-files) {
+      border-image:var(--givre-cdq, url('../assets/cdq-hiver/cadre.svg') 16 38) / 9px min(20px,34%) stretch!important;
+    }
+  }
+}
+
+@media screen {
+  html body #deadline-panel .cdq-schedule-filter:not([hidden]) {
+    display:flex!important;align-items:center;gap:.55em;min-height:40px;cursor:pointer;
+    margin:0 0 6px;line-height:1.24;font-size:.94em;
+  }
+  html body #deadline-panel .cdq-schedule-filter > input[data-cdq-hide-planned] {
+    flex:none!important;display:inline-block!important;appearance:auto!important;
+    width:18px!important;min-width:18px!important;max-width:18px!important;
+    height:18px!important;min-height:18px!important;max-height:18px!important;
+    margin:0!important;padding:0!important;accent-color:var(--skin-accent,#419aff);
+  }
+  #deadline-panel .cdq-schedule-filter > span:last-child {margin-inline-start:auto;font-size:.88em}
+  html body #deadline-panel [data-field=rows] > details[data-client][hidden],
+  html body #deadline-panel .cdq-schedule-filter[hidden]{display:none!important}
+  html body #deadline-panel [data-field=rows] > details[data-client] > summary {
+    height:auto!important;max-height:none!important;column-gap:.5em!important;
+  }
+  html body #deadline-panel details[data-client] > summary strong {
+    min-width:0;overflow-wrap:anywhere;white-space:normal!important;line-height:1.3;
+  }
+  html body #deadline-panel [data-cdq-appointment] {
+    display:block;font-size:.88em;line-height:1.37;margin:.18em 0;font-weight:500;
+    white-space:normal;overflow-wrap:anywhere;color:inherit;
+    border-inline-start:3px solid var(--skin-accent,#419aff);padding-inline-start:.55em;
+  }
+  #deadline-panel [data-cdq-appointment][data-state=open]{opacity:.83;border-inline-start-color:currentColor}
+  #deadline-panel [data-cdq-appointment][data-state=partial],
+  #deadline-panel [data-cdq-appointment][data-state=review]{border-inline-start-color:#f6b756}
+}
+
+/* Garder la commande de fermeture ou de retour accessible à sa droite. */
+@layer pcModele5 {
+  html body #cdqNoticeBell {
+    position:absolute!important;inset:50% max(60px,calc(55px + var(--m5-pad,10px))) auto auto!important;
+    transform:translateY(-50%)!important;display:grid!important;place-items:center;
+    width:44px!important;height:44px!important;padding:0!important;margin:0!important;
+    color:var(--skin-ink,var(--cdq-ink,#fff))!important;cursor:pointer;pointer-events:auto;
+    background:var(--skin-panel,var(--cdq-surface,#101820))!important;
+    border-radius:50%!important;border:1px solid var(--skin-line,var(--cdq-line,#315b85))!important;
+    z-index:8;box-sizing:border-box;box-shadow:0 2px 4px #0004;
+    & svg {width:28px!important;height:28px!important;pointer-events:none}
+    & em {
+      position:absolute;right:-1px;top:-2px;padding:0 4px;border:1px solid white;
+      color:white!important;background:#be1630!important;border-radius:12px;box-sizing:border-box;
+      font:700 11px/17px Arial,sans-serif;min-width:19px;text-align:center;pointer-events:none
+    }
+    & em:empty {display:none}
+    &:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+  }
+  html body #appHeader > #cdqNoticeBell {right:3%!important}
+  html[data-cdq-skin="light"] body #cdqNoticeBell {background:#dbe5f4!important;color:#102646!important;border-color:#8299b6!important}
+  html[data-cdq-pc-scene] body #cdqNoticeBell {
+    top:auto!important;bottom:calc((var(--cdq-page-strip,48px) - 44px) / 2)!important;
+    transform:none!important
+  }
+  /* Lot visuel post-30.45 : dans un en-tête à grille (icône | titre | cloche),
+     la cloche redevient la case de droite de la grille, en miroir de l'icône
+     de gauche, au lieu du recul absolu pensé pour la bannière (#appHeader). */
+  html body [data-cdq-heading-layout-v2675] > #cdqNoticeBell {
+    grid-column:3!important;grid-row:1!important;position:relative!important;
+    inset:auto!important;transform:none!important;justify-self:end!important;
+  }
+  html[data-terrain-view] body #cdqNoticeBell,
+  html.cdq-workspace-reader-open body #cdqNoticeBell,
+  html body.selection-active #cdqNoticeBell {display:none!important}
+  @media print {html body #cdqNoticeBell {display:none!important}}
+}
+/* Déclarée avant les thèmes dans Selector.html. Seules les déclarations
+   importantes de la barre Android priment sur les fonds et ombres de pression.
+   Le cadre de la barre, les badges et l'art interne restent au thème. */
+@layer cdqAndroidDock {
+  @media screen {
+    html.android:not(.cdq-desktop-v2676) body:not(.selection-active) .bottom-nav[data-cdq-platform=android] {
+      & > :is(.cdq-terrain-link,.bottom-nav-item) {
+        position:relative!important;
+        background:transparent!important;
+        border:0!important;
+        border-image:none!important;
+        box-shadow:none!important;
+        -webkit-tap-highlight-color:transparent!important;
+        &:not(:focus-visible) {outline:none!important}
+        &:focus-visible {outline:2px solid currentColor!important;outline-offset:-3px!important}
+        &::after {content:none!important;display:none!important}
+        & > span:first-child {
+          translate:none!important;
+          transform:none!important;
+          scale:1!important;
+        }
+        & > span:first-child > :is(svg,img):not([data-cdq-christmas-overlay]) {
+          width:100%!important;height:100%!important;
+          min-width:0!important;min-height:0!important;
+          max-width:100%!important;max-height:100%!important;
+          margin:0!important;object-fit:contain!important;
+        }
+        & > small {translate:none!important;text-align:center!important}
+      }
+      /* Le workspace peut garder Accueil courant derrière une page d’équipe. */
+      &:not([data-terrain-active]) > .bottom-nav-item[data-cdq-current=true]::after,
+      &[data-terrain-active] > .cdq-terrain-link[aria-current=page]::after {
+        content:""!important;display:block!important;position:absolute!important;
+        inset:auto 20% 1px!important;height:3px!important;border-radius:3px!important;
+        background:var(--cdq-nav-user-mark,#123a75)!important;
+        box-shadow:none!important;transform:none!important;translate:none!important;
+        pointer-events:none!important;
+        @media (forced-colors:active) {background:Highlight!important;forced-color-adjust:none}
+      }
+    }
+  }
+}

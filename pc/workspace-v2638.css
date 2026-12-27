@@ -181,6 +181,21 @@ body #cdqInvoicePageV2590 .cdq-invoice-tech{margin-top:12px!important}
 
 #cdqTrashPageV2713{--cdq-accent:var(--cdq-section-accent,#ff3544)}
 #cdqTrashPageV2713 .cdq-workspace-head{border-bottom-color:var(--cdq-section-accent,#ff3544)!important}
+#cdqTrashPageV2713 .cdq-trash-tools {
+  align-items:center;gap:8px 16px;margin:0 0 12px;
+}
+#cdqTrashPageV2713 .cdq-trash-tools > .cdq-workspace-status {
+  flex:1 1 11em;min-width:0;margin:0;
+}
+#cdqTrashPageV2713 .cdq-trash-tools > button {
+  --m5-btn-art:clamp(34px,calc(40px * var(--cdq-pc-icon,1)),54px);
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  margin-inline-start:auto;gap:10px;padding:6px 16px;max-width:100%;
+  font-size:calc(16px * var(--cdq-pc-text,1));font-weight:700;overflow-wrap:anywhere;
+}
+#cdqTrashPageV2713 .cdq-trash-tools .cdq-secondary-icon-v2710 {
+  width:var(--m5-btn-art);height:var(--m5-btn-art);font-size:var(--m5-btn-art);
+}
 .cdq-trash-row-v2713 .open{min-width:0;flex:1;display:flex;align-items:center;gap:12px}
 .cdq-trash-row-v2713 .open span{min-width:0;overflow-wrap:anywhere}
 .cdq-trash-row-v2713 [data-trash-restore]{flex:0 0 auto}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.58" data-cdq-pc-release="8b3fa845843385e52ed3c9bac019815942e67f2c8dd3454644f65375d0edbc45">
+<html data-cdq-pc-version="30.61" data-cdq-pc-release="1c226a690c12c68d190bc40dd6d9dbacce5b6ed103a99ba82161b3ac238cf5cd">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -1239,11 +1239,12 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 })();</script>
 
 <script src="./app-session-v2661.js"></script>
-<link rel="icon" href="./icons/icon-heavy-v3-192.png?v=c5f3e55b344730c8">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/cdq-bureau-192.png?v=df7d8cfdcec5b6e4">
+<link rel="icon" type="image/x-icon" sizes="16x16 20x20 24x24 32x32 40x40 48x48 64x64" href="./icons/cdq-bureau.ico?v=925a5fe13884d537">
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.58-pc-production">
+<meta name="cdq-package-build" content="30.61-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1298,7 +1299,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.58-pc-production'
+    build:'30.61-pc-production'
   });
 }
 
@@ -1311,7 +1312,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.58-pc-production'
+        build:'30.61-pc-production'
       });
     }
   } catch(e) {}
@@ -7776,7 +7777,7 @@ html #accessOverlay[data-state="input"] #accessLogin button.cdq-access-alt:not(:
 </div>
 
 <nav class="bottom-nav" data-cdq-sliding-nav="true" data-cdq-platform="pc" aria-label="Navigation principale">
-<button type="button" class="bottom-nav-item" data-open-deadlines aria-haspopup="dialog" aria-expanded="false" aria-controls="deadline-panel" aria-label="Échéance"><span><img src="./assets/theme-blue-2965/deadline.webp" alt=""></span><small>Échéance</small></button>
+<button type="button" class="bottom-nav-item" data-open-deadlines hidden disabled style="display:none!important" aria-haspopup="dialog" aria-expanded="false" aria-controls="deadline-panel" aria-label="Échéance"><span><img src="./assets/theme-blue-2965/deadline.webp" alt=""></span><small>Échéance</small></button>
 
   <button type="button" class="bottom-nav-item active home-nav-button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><span class="home-nav-icon">⌂</span><small>Accueil</small></button>
   <button id="favoriteNavButton" type="button" class="bottom-nav-item" onclick="actionFavoris()" title="Ajouter aux favoris ou afficher les favoris"><span>★</span><small>Favoris</small></button>
@@ -13438,14 +13439,17 @@ function quitterModeSelection(){
   cdqFlushDeferredClientRenderV2605();
 }
 
-function cdqApplyDeletionSelectionV20261208(receipt){
+function cdqApplyDeletionSelectionV20261208(receipt,conflicts=[]){
   const owner=String(utilisateurCourantEmail||'').trim().toLowerCase(),client=String(compagnieSelectionnee||'');
   if(!receipt||receipt.pending!==false||receipt.owner!==owner||String(receipt.clientId)!==client)return;
   const selection=cdqSelectionStateV20261208();
   if(!selection.reconcile(receipt))return;
+  // Un refus définitif libère la case du geste initial, jamais une case
+  // recochée entre-temps. Il ne constitue pas un reçu de suppression.
+  if(conflicts.length)selection.release(receipt.selectionSnapshotV20261208,conflicts,[]);
   // Une seconde suppression en attente peut masquer ses cases sans les libérer.
   const remaining=selection.capture();
-  if(receipt.ok===true&&!remaining.files.length&&!remaining.folders.length)quitterModeSelection();
+  if((receipt.ok===true||conflicts.length)&&!remaining.files.length&&!remaining.folders.length)quitterModeSelection();
   else mettreAJourInterface();
 }
 
@@ -13916,7 +13920,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.58-pc-production";
+  const CDQ_BUILD = "30.61-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -15713,7 +15717,7 @@ window.cdqOpenPendingSend2967=async function(task){
     if(cdqAccessState!=='ready'||owner.trim().toLowerCase()!==task.owner||cdqSendCheckingV2708||cdqSendProgressV2759.active)return;
     const row=sendOutbox2967.entries(owner).find(item=>item.intentId===task.jobId && item.command.clientId===task.clientId);
     if(!row)return;
-    const session=window.cdqDeadlineSession?.(),company=session?.clients.find(c=>c.id===row.command.clientId);
+    const session=window.cdqDirectorySession3059?.(),company=session?.clients.find(c=>c.id===row.command.clientId);
     if(!company||session.owner!==owner.trim().toLowerCase())throw Error('Le dossier de cet envoi n’est pas disponible pour le compte actuel.');
     if(String(compagnieSelectionnee||'')!==company.id)window.choisirCompagnie(company);
     cdqSendContextV2750(company.id);
@@ -17533,7 +17537,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.58-pc-production";
+const CDQ_V19_BUILD = "30.61-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19501,7 +19505,7 @@ function cdqLaunchSheetV2756(id,deadlineClient){
 function cdqOpenSheetV2526(id){
   const clientId=String(compagnieSelectionnee||''),epoch=cdqChoiceEpochField;
   const current=()=>epoch===cdqChoiceEpochField&&String(compagnieSelectionnee||'')===clientId&&
-    window.cdqDeadlineSession?.()?.clients.some(c=>c.id===clientId);
+    window.cdqDirectorySession3059?.()?.clients.some(c=>c.id===clientId);
   const meta=cdqDocumentMeta(id);
   window.cdqOffline24.consultSheet(String(id||''),{clientId,node:meta?.cdqNode,current}).catch(afficherErreur);
   return true;
@@ -19513,7 +19517,7 @@ window.cdqConsultDriveSheet=async(item,crumbs,stillOpen)=>{
     grant===window.cdqDriveEntryV2632?.offlineGrantV3025?.()&&cdqStorageOwner()===email;
   if(!active())return false;
   if(item.inClientTree!==true)return window.CDQStorage.open('f',item.cdqNode||item.id);
-  const clients=()=>window.cdqDeadlineSession?.()?.clients||[];
+  const clients=()=>window.cdqDirectorySession3059?.()?.clients||[];
   const match=path=>clients().filter(c=>path?.some(folder=>folder.id===c.id));
   let candidates=match(crumbs);
   if(!candidates.length&&navigator.onLine!==false&&!window.cdqOfflineProvisionalV3025){
@@ -20229,7 +20233,7 @@ function cdqReadManyRpcV20261103(payload,{signal}={}){
 const cdqReportEngineSelectorV2754=createReportEngineSelectorV2754({rpc:(action,payload,options)=>action==='readMany'?cdqReadManyRpcV20261103(payload,options):cdqV19Gs('cdqReportEngineV2754',[action,payload]),promoteOpenRead:payload=>window.cdqRpcBudgetV2751?.promote?.(cdqReadManyKeyV20261103(payload)),owner:()=>String(utilisateurCourantEmail||''),canRead:()=>cdqAccessState==='ready',canWrite:()=>cdqAccessState==='ready'&&['admin','technicien'].includes(utilisateurCourantRole),epoch:()=>cdqDriveAccessEpochV2745,currentClient:()=>String(compagnieSelectionnee||''),post:cdqPostToPwa,instant:window.cdqInstantFiles2530,background:window.cdqDriveBackgroundV2746,readLocal:async id=>{const email=cdqReaderOwnerV2520(),announced=cdqDriveDocumentVersionsV2741.get(email+'|'+id)?.record;const stored=announced||await cdqV19GetRecord('document-pdf',id);cdqReaderGuardV2520(email);return cdqLocalRecordV2757(stored,email,id,String(compagnieSelectionnee||''));},loadClient:()=>import('./report-engine-client-v2754.mjs'),loadTemplate:async(expected,options)=>{const {loadPinnedReportTemplateV2788}=await import('./report-template-pins-v2788.mjs');return loadPinnedReportTemplateV2788(expected,options);},publish:(type,detail)=>window.dispatchEvent(new CustomEvent(type,{detail}))});
 window.cdqReportEngineSelectorV2754=cdqReportEngineSelectorV2754;
 // Installed in the same Selector as the authenticated directory.
-window.cdqDeadlineSession = () => {
+window.cdqDirectorySession3059 = () => {
   const owner = String(utilisateurCourantEmail || '');
   if (!owner || cdqAccessState !== 'ready' || !window.cdqDriveEntryV2632?.canRead()) return null;
   const clients = document.documentElement.dataset.cdqClientsOwnerV2658 === owner ? toutesLesCompagnies : [];
@@ -20427,7 +20431,14 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
         if(fresh?.priorDeletion){
           if(fromBatch&&fresh.revision!==fromBatch.revision||
              hint?.revision&&fresh.revision!==Number(hint.revision))stop();
-          return {fileId,priorDeletion:fresh.priorDeletion};
+          // Ne jamais rejouer une ancienne demande sur un PDF qui a pu être
+          // restauré depuis. La remise à la corbeille exige un choix actuel.
+          const retry=capability.reconcileTrashProtocol===1&&visibleFiles?.has(fileId)&&
+            hint?.reportId===fresh.priorDeletion&&fresh.revision>0&&
+            (!prior||verifyCache&&prior.baseRevision===fresh.revision);
+          return {fileId,priorDeletion:fresh.priorDeletion,retry:retry?{
+            clientId,fileId,destinationId:hint.destinationId,reportId:fresh.priorDeletion,baseRevision:fresh.revision
+          }:null};
         }
         if(fromBatch||verifyCache&&cached.deleted)stop();
         // Un rapport indiqué au dossier ne devient jamais un fichier ordinaire
@@ -20492,12 +20503,13 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
     const classified=await classifySelection3053(files.filter(fileId=>!confirmedOrdinary3027(fileId)),clientId,cachedRecords,
       selection.folderIds.length?{}:capability,email,selection.folderIds.length?null:(visibleFiles??new Set(files)));
     check(email,clientId);
-    const conflicts=new Map(),priorReports=new Set();
-    for(const {fileId,priorDeletion} of classified)if(priorDeletion){
+    const conflicts=new Map(),priorReports=new Set(),reconcile=[];
+    for(const {fileId,priorDeletion,retry} of classified)if(priorDeletion){
       if(priorReports.has(priorDeletion))throw failure('Le même rapport est associé à plusieurs fichiers.','SCOPE_MISMATCH');
       priorReports.add(priorDeletion);
+      if(retry)reconcile.push(retry);
       conflicts.set(fileId,{kind:'file',id:fileId,code:'CDQ_REPORT_ALREADY_DELETED',
-        message:'CDQ indique que ce rapport est supprimé, mais le PDF est encore visible dans Drive.'});
+        message:'Mise à la corbeille non confirmée. Actualisez le dossier avant de réessayer.'});
     }
     for(const {fileId,record} of classified){if(record?.kind==='list')lists.set(fileId,record.context);else if(record&&record.kind!=='legacy-list'){
       if(priorReports.has(record.context.reportId)||targets.has(record.context.reportId)||record.context.fileId&&record.context.fileId!==fileId||
@@ -20513,6 +20525,30 @@ function createReportEngineActionsV2754({engine,owner,canWrite,guard=()=>{},send
       }
       for(const record of targets.values()){const restoredFolderId=folders.get(record.context.destinationId);if(restoredFolderId)record.context={...record.context,restoredFolderId};}
     }
+    // Le moteur doit vérifier la publication originale et le fichier dans
+    // Drive. Un ancien reçu, même positif, ne confirme pas cette nouvelle action.
+    // Ne jamais transmettre un rapport en conflit à la suppression ordinaire.
+    await parallelV2789(reconcile,async context=>{
+      check(email,clientId);
+      const {fileId,reportId,destinationId,baseRevision}=context;
+      let proof;
+      try{
+        proof=await engine.call('delete',{...context,reconcileTrash:true});
+      }catch(error){
+        check(email,clientId);
+        if(/^(?:CONFLICT_|CDQ_TRASH_CHANGED$|CDQ_RESTORE_INCOMPLETE$)/.test(error?.code||error?.message||''))return;
+        throw error;
+      }
+      check(email,clientId);
+      if(proof?.ok!==true||proof.engine!==2754||proof.reconciledTrash!==true||
+         proof.deleted!==true||proof.drivePending!==false||proof.revision!==baseRevision||
+         proof.clientId!==clientId||proof.destinationId!==destinationId||
+         proof.fileId!==fileId||proof.reportId!==reportId)return;
+      conflicts.delete(fileId);
+      managedFiles.add(fileId);
+      targets.set(reportId,{context,deleted:true,deleteAck:true,pending:false});
+      engine.invalidateOpen?.({reportId});
+    });
     // Le dernier départ normal libère la liste. Le serveur borne lui-même
     // l'attente si le lot s'interrompt ou si les réponses arrivent en désordre.
     const records=[...targets.values()];
@@ -21660,7 +21696,7 @@ const cdqOffline24 = (() => {
     const provisional=!!window.cdqOfflineProvisionalV3025;
     const pin=provisional?toggleRecordV3042(clientId):null;
     const live=startSheet(email,()=>current()&&(!provisional||navigator.onLine===false&&
-      preparedClientValid(clientId,pin)&&window.cdqDeadlineSession?.()?.clients.some(c=>c.id===clientId)),offline);
+      preparedClientValid(clientId,pin)&&window.cdqDirectorySession3059?.()?.clients.some(c=>c.id===clientId)),offline);
     if(!live())throw Error('Le compte ou le dossier a changé.');
     if(offline){
       const list=await bridge('CDQ_OFFLINE_SHEET_LIST');
@@ -23099,7 +23135,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.58-pc-production";
+const CDQ_V20_BUILD = "30.61-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -23952,7 +23988,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.58-pc-production";
+const CDQ_V21_BUILD = "30.61-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -26823,6 +26859,7 @@ function refreshSettings(){
     ? 'Accès CDQ Drive autorisé' : 'Accès CDQ Drive à vérifier';
 }
 function openSettings(){
+  if(window.cdqTerrainHost?.beforeNative?.()===false)return;
   const inline=document.getElementById('cdqInlineDisplayPanelV2204');
   if(inline)inline.classList.remove('open');
   refreshSettings();
@@ -28435,7 +28472,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.58-pc-production';
+const BUILD='30.61-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -29290,6 +29327,7 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
     try { if (typeof appliquerDroitsRoleInterface === 'function') appliquerDroitsRoleInterface(); } catch (_) {}
     const admin = isSessionAdmin();
     syncAdminSettings(admin);
+    window.dispatchEvent(new Event('cdq:deadline-role'));
     for (const id of ['adminButton','headerAdminButton']) {
       const el = document.getElementById(id); if (el) el.style.display = admin ? (id === 'headerAdminButton' ? 'grid' : 'block') : 'none';
     }
@@ -29559,6 +29597,45 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
 <script type="module" src="./cursor-v2721.mjs"></script>
 <link rel="stylesheet" href="./workspace-v2638.css">
 <script type="module" src="./workspace-v2638.mjs"></script>
+<script id="cdqDeadlineAccess3059">
+(() => {
+  // Le mode Bureau est une préférence d'affichage, pas un rôle de sécurité.
+  window.cdqCanOpenDeadlinesV3059 = () => cdqAccessState === 'ready'
+    && !!String(utilisateurCourantEmail || '').trim() && utilisateurCourantRole === 'admin'
+    && window.cdqDriveEntryV2632?.canRead?.() === true
+    && window.cdqDriveEntryV2632?.isSessionAdmin?.() === true;
+  window.cdqDeadlineSession = () => window.cdqCanOpenDeadlinesV3059()
+    ? window.cdqDirectorySession3059() : null;
+
+  let identity = '';
+  function sync() {
+    const allowed = window.cdqCanOpenDeadlinesV3059();
+    const next = cdqAccessState === 'ready' && window.cdqDriveEntryV2632?.canRead?.() === true
+      ? JSON.stringify([utilisateurCourantEmail, window.cdqAppSessionV2661?.id || '', allowed]) : '';
+    const button = document.querySelector('.bottom-nav [data-open-deadlines]');
+    if (button) {
+      button.disabled = button.hidden = !allowed;
+      if (allowed) button.style.removeProperty('display');
+      else button.style.setProperty('display', 'none', 'important');
+    }
+    if (identity === next) return;
+    // Ne pas effacer le retour du classeur lors de la première autorisation admin.
+    const reset = !!identity || !allowed;
+    identity = next;
+    if (reset) window.dispatchEvent(new Event('cdq:deadline-access'));
+  }
+  for (const name of ['cdq:deadline-role', 'cdq:access-state-v2527', 'cdq:drive-ready-v2632',
+    'cdq:drive-cleared-v2632', 'pageshow']) window.addEventListener(name, sync);
+  window.addEventListener('click', e => {
+    if (e.target?.closest?.('[data-open-deadlines]') && !window.cdqCanOpenDeadlinesV3059()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sync();
+    }
+  }, true);
+  sync();
+})();
+</script>
 <dialog id="deadline-panel" class="cdq-workspace-page" aria-labelledby="deadline-title">
  <header class="deadline-head">
   <span class="cdq-deadline-art" aria-hidden="true"><img src="./assets/theme-blue-2965/deadline.webp" alt="" width="44" height="44"></span>
@@ -30012,9 +30089,9 @@ function cdqMountRecovery3013(panel,logout){
  const navKey=b=>b.dataset.terrainPage?'team:'+b.dataset.terrainPage:b.hasAttribute('data-open-deadlines')?'deadlines':b.id==='cdqPcSettingsNavV2871'?'settings':b.dataset.workspaceRoute;
  const touchGuards=new WeakSet();
  function applyOrder(){if(dragging)return;const order=savedOrder();for(const nav of all('.bottom-nav'))if(!touchGuards.has(nav)){touchGuards.add(nav);nav.addEventListener('touchmove',e=>{if(dragging?.nav===nav&&dragging.active)e.preventDefault()},{passive:false})}for(const b of all('.bottom-nav>.bottom-nav-item,.bottom-nav>.cdq-terrain-link,.bottom-nav>#cdqPcSettingsNavV2871')){const i=order.indexOf(navKey(b));if(i>=0&&b.style.order!==String(i))b.style.setProperty('order',String(i),'important')}}
- function finish(cancel=false){if(!dragging)return;clearTimeout(dragging.timer);cancelAnimationFrame(dragging.scrollFrame);const {nav,button:b,original,active,pointer,scrolling}=dragging;if(active){if(cancel)put(dragging.key,JSON.stringify(original));else put(dragging.key,JSON.stringify(all(navButtons,nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(navKey)));nav.classList.remove('cdq-nav-dragging-v2708');b.classList.remove('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','false');try{nav.releasePointerCapture(pointer)}catch{};announce(cancel?'Déplacement annulé.':'Ordre des icônes enregistré.')}if(active||scrolling)nav.dataset.suppressClickUntilV2708=String(Date.now()+800);dragging=null;if(active)applyOrder();}
+ function finish(cancel=false){if(!dragging)return;clearTimeout(dragging.timer);cancelAnimationFrame(dragging.scrollFrame);const {nav,button:b,original,active,pointer,scrolling}=dragging;if(active){if(cancel)put(dragging.key,JSON.stringify(original));else put(dragging.key,JSON.stringify(all(navButtons,nav).filter(b=>!b.hidden).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(navKey)));nav.classList.remove('cdq-nav-dragging-v2708');b.classList.remove('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','false');try{nav.releasePointerCapture(pointer)}catch{};announce(cancel?'Déplacement annulé.':'Ordre des icônes enregistré.')}if(active||scrolling)nav.dataset.suppressClickUntilV2708=String(Date.now()+800);dragging=null;if(active)applyOrder();}
  document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('.bottom-nav>.bottom-nav-item,.bottom-nav>.cdq-terrain-link,.bottom-nav>#cdqPcSettingsNavV2871');if(!b||e.button>0)return;const nav=b.parentElement;delete nav.dataset.suppressClickUntilV2708;dragging={button:b,nav,pointer:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,active:false,scroll:nav.scrollTop,key:orderKey(),original:savedOrder()};if(b.dataset.terrainPage==='day')return;const current=dragging;current.timer=setTimeout(()=>{if(dragging!==current)return;current.active=true;nav.classList.add('cdq-nav-dragging-v2708');b.classList.add('cdq-nav-held-v2708');b.setAttribute('aria-grabbed','true');try{nav.setPointerCapture(e.pointerId)}catch{};const scroll=()=>{if(dragging!==current||!current.active)return;const rect=nav.getBoundingClientRect();if(current.lastY<rect.top+24)nav.scrollTop-=4;else if(current.lastY>rect.bottom-24)nav.scrollTop+=4;current.scrollFrame=requestAnimationFrame(scroll)};current.scrollFrame=requestAnimationFrame(scroll);navigator.vibrate?.(30);announce('Glissez l’icône à la place voulue.');},Number(get('cdqNavHoldMsV2708','700')))},true);
- document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastY=e.clientY;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollTop=d.scroll-(e.clientY-d.y);e.preventDefault()}}return}e.preventDefault();const buttons=all(navButtons,d.nav).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2-e.clientY)<Math.abs(a.getBoundingClientRect().top+a.getBoundingClientRect().height/2-e.clientY)?b:a);if(nearest===d.button||nearest.dataset.terrainPage==='day')return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
+ document.addEventListener('pointermove',e=>{const d=dragging;if(!d||e.pointerId!==d.pointer)return;d.lastY=e.clientY;if(!d.active){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){clearTimeout(d.timer);d.scrolling=true;if(e.pointerType==='mouse'){d.nav.scrollTop=d.scroll-(e.clientY-d.y);e.preventDefault()}}return}e.preventDefault();const buttons=all(navButtons,d.nav).filter(b=>!b.hidden).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),nearest=buttons.reduce((a,b)=>Math.abs(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2-e.clientY)<Math.abs(a.getBoundingClientRect().top+a.getBoundingClientRect().height/2-e.clientY)?b:a);if(nearest===d.button||nearest.dataset.terrainPage==='day')return;const from=buttons.indexOf(d.button),to=buttons.indexOf(nearest);buttons.splice(from,1);buttons.splice(to,0,d.button);buttons.forEach((b,i)=>b.style.setProperty('order',String(i),'important'));},{capture:true,passive:false});
  document.addEventListener('pointerup',e=>{if(dragging?.pointer===e.pointerId){if(dragging.active||dragging.scrolling){e.preventDefault();e.stopImmediatePropagation();dragging.nav.dataset.suppressClickUntilV2708=String(Date.now()+800)}finish()}},true);
  document.addEventListener('pointercancel',e=>{if(dragging?.pointer===e.pointerId)finish(true)},true);addEventListener('blur',()=>finish(true));
  window.addEventListener('click',e=>{const nav=e.target.closest?.('.bottom-nav');if(nav&&Date.now()<Number(nav.dataset.suppressClickUntilV2708)){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -30327,10 +30404,12 @@ function createFileDeletionFenceV2746({owner,allowed,scope=()=>'',getTree=()=>nu
   return null;
  }
  function rowTarget(el){
-  const file=el.dataset?.fileId||el.querySelector?.('.file-checkbox')?.dataset.fileId;
+  // Un dossier ouvert contient les cases de ses PDF. Seul l'identifiant
+  // porté par la ligne elle-même en fait une cible de la suppression.
   const folder=el.dataset?.folderId||el.dataset?.folderSelectId;
-  if(file)return {kind:'file',id:String(file),row:el.closest('.file-row,.cdq-drive-row,.cdq-workspace-row')||el};
   if(folder)return {kind:'folder',id:String(folder),row:el.closest('.folder,.cdq-drive-row,.cdq-workspace-row')||el};
+  const file=el.dataset?.fileId;
+  if(file)return {kind:'file',id:String(file),row:el.closest('.file-row,.cdq-drive-row,.cdq-workspace-row')||el};
  }
  function reveal(row,s){if(row.dataset.cdqPendingDeleteV2746!==s.token)return;delete row.dataset.cdqPendingDeleteV2746;if(s.display)row.style.setProperty('display',s.display,s.priority);else row.style.removeProperty('display');if(s.aria===null)row.removeAttribute('aria-hidden');else row.setAttribute('aria-hidden',s.aria);}
  function scan(){
@@ -30452,8 +30531,7 @@ function deletionFailureMessageV2752(result,selection,names={}){
  const missing=[...files].filter(id=>!acknowledgedFiles.has(id));
  if(!folders.size&&missing.length&&missing.every(id=>failures.some(e=>e.id===id&&e.code==='CDQ_REPORT_ALREADY_DELETED'))){
    const n=files.size-missing.length;
-   return (n?n+(n===1?' fichier mis à la corbeille. ':' fichiers mis à la corbeille. '):'')+reasons.join(' ')+
-     ' Demandez à un administrateur de terminer la restauration dans Corbeille → Reprendre avant de réessayer.';
+   return (n?n+(n===1?' fichier mis à la corbeille. ':' fichiers mis à la corbeille. '):'')+reasons.join(' ');
  }
  const repairOnly=folders.size===0&&missing.length>0&&missing.every(id=>{
    const failure=failures.find(e=>e.kind!=='folder'&&String(e.id)===id);
@@ -30590,33 +30668,6 @@ function installFileDeletionV2746(){
   };
   undoTimer=setTimeout(()=>toast.classList.remove('show'),retry?30000:9000);
  }
- // La ligne de progression du menu ne peut pas afficher toute la consigne.
- function explainDeletion3058(receipt,message){
-  if(!receipt.selectionSnapshotV20261208||receipt.owner!==owner()||receipt.clientId!==company()||!authorized())return;
-  const notice=document.createElement('dialog');
-  if(typeof notice.showModal!=='function')return;
-  notice.setAttribute('aria-label','Suppression à vérifier');
-  notice.style.cssText='box-sizing:border-box;width:min(92vw,460px);max-height:75vh;overflow:auto;padding:18px;border:1px solid var(--cdq-line,#3979ad);border-radius:14px;color:var(--cdq-ink,#fff);background:var(--cdq-surface,#101821);font:16px/1.45 system-ui;overflow-wrap:anywhere';
-  const text=document.createElement('p'),button=document.createElement('button');
-  text.textContent=message;button.type='button';button.textContent='OK';
-  button.style.cssText='display:block;min-width:110px;min-height:44px;margin:12px auto 0;background:#1259ac;color:white;border:1px solid #77bbff;border-radius:9px;font:600 16px system-ui';
-  notice.append(text,button);document.body.append(notice);
-  try{notice.showModal();}catch{notice.remove();return;}
-  // Le délai pour restaurer les fichiers réellement supprimés commence une fois l’avis fermé.
-  const expiry=undoTimer;
-  if(receipt.ids.length)clearTimeout(expiry);
-  const dismiss=()=>notice.close();
-  button.onclick=dismiss;
-  window.addEventListener('cdq:drive-cleared-v2632',dismiss);
-  window.addEventListener('cdq:access-state-v2527',dismiss);
-  notice.onclose=()=>{
-   notice.remove();
-   window.removeEventListener('cdq:drive-cleared-v2632',dismiss);
-   window.removeEventListener('cdq:access-state-v2527',dismiss);
-   if(receipt.ids.length&&expiry===undoTimer)
-    undoTimer=setTimeout(()=>document.getElementById('cdqUndoToast')?.classList.remove('show'),9000);
-  };
- }
  const activeDeletes=new Map(),pendingTransactions=new Map(),queueKey=email=>'cdq-delete-outbox-v2746:'+email;
  window.cdqFileDeletionV2746.collectReport3053=(d,publish)=>{
   if(!d.reportId||!d.fileId||!d.confirmed||d.pending||!authorized()||owner()!==d.owner)return false;
@@ -30717,8 +30768,9 @@ window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas conf
    if(!transaction.current())return;
    if(Array.isArray(result?.erreurs)&&result.erreurs.some(error=>uncertainCodes.has(error?.code)&&(error.kind==='folder'?selection.folderIds:selection.fileIds).includes(String(error.id||'')))){const uncertain=Error('Drive n’a pas confirmé la suppression de tous les éléments. La demande reste conservée; les identifiants seront vérifiés à la prochaine tentative.');uncertain.code='CDQ_DELETE_UNCONFIRMED';throw uncertain;}
    const receipt=transaction.finish(confirmed(result,selection));if(!receipt)return;if(result.engineDeletionV2754){receipt.engineDeletionV2754=true;receipt.engineReportsV2754=result.engineReportsV2754;receipt.engineListsV2754=result.engineListsV2754;}if(transport!=='rpc')Object.assign(receipt,{transport,googleAccount,...(transport==='created-report-v2753'?{creationUploadIds}:{})});finishQueue(receipt.owner,id);
-   const conflict3058=!receipt.ok&&result.erreurs?.some(e=>e?.code==='CDQ_REPORT_ALREADY_DELETED');
-   const names3058=conflict3058?selectionNames(clientId,selection):null;
+   const conflicts=receipt.ok?[]:(result.erreurs||[]).filter(e=>e?.code==='CDQ_REPORT_ALREADY_DELETED'&&
+     e.kind==='file'&&selection.fileIds.includes(e.id)).map(e=>e.id);
+   const names3058=conflicts.length?selectionNames(clientId,selection):null;
    const cacheUpdated3053=receipt.ids.length&&window.supprimerFichiersDuCache?.(clientId,receipt.ids)===true;
    for(const folderId of receipt.folderIds)window.supprimerDossierDuCache?.(clientId,folderId);
    const effective=[...new Set([...receipt.ids,...receipt.descendantIds])];if(effective.length){try{cdqPostToPwa({type:'CDQ_OFFLINE_REPORT_DELETED_V2714',email:receipt.owner,ids:effective,clientId:receipt.clientId,reportIds:(receipt.engineReportsV2754||[]).map(context=>context.reportId)});}catch{}try{Promise.resolve(window.cdqSaveRetirementV2707?.deleted(effective)).catch(error=>window.afficherErreur?.(error));}catch(error){window.afficherErreur?.(error);}}
@@ -30733,13 +30785,12 @@ window.afficherErreur?.(Error('Le compte de cette demande Drive n’est pas conf
     if(!receipt.ok||receipt.folderIds.length||!receipt.engineDeletionV2754||!cacheUpdated3053||
        receipt.ids.some(file=>!reports.has(file)))window.actualiserCompagnieEnArrierePlan?.(clientId);
    }
-   cdqApplyDeletionSelectionV20261208(receipt);
+   cdqApplyDeletionSelectionV20261208(receipt,conflicts);
    if(!receipt.ok){
     const error=Error(deletionFailureMessageV2752(result,selection,names3058||selectionNames(clientId,selection)));
     error.code='CDQ_DELETE_PARTIAL';
-    if(!conflict3058)throw error;
+    if(!conflicts.length)throw error;
     window.afficherErreur?.(error,activityScopeV2760);
-    explainDeletion3058(receipt,error.message);
     return receipt;
    }
    window.afficherMessage?.(result.message||'Éléments envoyés à la corbeille.',true,activityScopeV2760);return receipt;
@@ -30982,6 +31033,103 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const name=String(t.folderName||'').trim();
     return name&&name!==taskFolderIdV3042(t)?name:'';
   }
+  // Le titre court peut désigner la balance. Le diagnostic doit nommer le
+  // vrai fichier et ne jamais rapprocher deux rapports par titre ou par date.
+  function diagnosticNames3059(t,owner,draft,copy,pdf){
+    const id=String(t.clientId||''),file=String(t.fileId||''),reader=t.source==='reader-draft';
+    const text=v=>typeof v==='string'?v.trim():'';
+    const clientName=v=>{
+      const s=text(v);
+      return s===id||s==='Compagnie — dossier '+id||s==='Dossier client'?'':s;
+    };
+    const fileName=v=>{
+      const s=text(v);
+      return s===file||s===t.jobId||s===id||s==='cdq-local-'+file||s==='Brouillon de rapport'?'':s;
+    };
+    const active=id&&typeof compagnieSelectionnee!=='undefined'&&String(compagnieSelectionnee)===id;
+    const company=id&&typeof toutesLesCompagnies!=='undefined'&&Array.isArray(toutesLesCompagnies)
+      ?toutesLesCompagnies.find(c=>String(c?.id)===id):null;
+    let client=clientName(company?.nom)||clientName(company?.name)||
+      (active&&typeof nomCompagnieSelectionnee!=='undefined'&&clientName(nomCompagnieSelectionnee))||
+      clientName(t.clientName)||clientName(t.companyName);
+    let name=reader?'':fileName(t.fileName)||fileName(t.name);
+    const c=draft?.context;
+    let report='';
+    if(reader&&c&&active){
+      const field=k=>clientName(draft.fields?.[k]?.value??draft.fields?.[k]);
+      client=client||clientName(c.clientName)||field('client_nom')||field('essai_cdq_client_nom');
+      name=fileName(c.fileName);
+      try{const rev=JSON.parse(c.revision);if(Array.isArray(rev))report=rev[0];}catch{}
+      if(c.localCopy&&copy?.id===file&&!copy.removed&&copy.kind!=='sheet'&&
+         text(copy.email).toLowerCase()===c.owner&&String(copy.destination?.clientId)===id&&
+         (!report||!copy.reportEngineV2754?.reportId||copy.reportEngineV2754.reportId===report)&&
+         (!copy.reportEngineV2754?.clientId||String(copy.reportEngineV2754.clientId)===id)){
+        name=fileName(copy.name)||name||fileName(copy.creationName);
+        client=client||clientName(copy.initialValues?.client_nom);
+      }
+    }
+    if(!name&&active&&file){
+      const key=c?.localCopy?'cdq-local-'+file:file;
+      const tree=typeof cacheContenuCompagnies!=='undefined'&&typeof trouverFichierDansArbre==='function';
+      const row=pdf||(tree&&trouverFichierDansArbre(cacheContenuCompagnies?.[id],key)?.fichier);
+      if(row&&String(row.id)===key&&(!row.clientId&&!pdf||String(row.clientId)===id)&&
+         (!row._cdqReportClientV2757||String(row._cdqReportClientV2757)===id)&&
+         (!row._cdqReportOwnerV2757||row._cdqReportOwnerV2757===owner)&&
+         (!row.owner||row.owner===owner)&&(!row.cacheOwnerV2746||row.cacheOwnerV2746===owner)&&
+         (!report||!row.reportIdV2754||row.reportIdV2754===report)&&
+         (!c?.localCopy||row._cdqLocalReportV2713===file&&!row._cdqDriveUploadErrorV2740)){
+        name=fileName(row.nom)||fileName(row.name);
+        client=client||clientName(row.clientName);
+      }
+    }
+    return {client,name};
+  }
+  // Les anciennes copies du lecteur n'ont pas de nom dans leur point de
+  // reprise. Lecture d'une clé seulement, sans créer ni mettre à jour la base.
+  function diagnosticCopy3059(fileId){
+    return new Promise(resolve=>{
+      if(typeof indexedDB==='undefined')return resolve(null);
+      const req=indexedDB.open('cdq-offline-templates-v1');
+      req.onupgradeneeded=()=>req.transaction.abort();
+      req.onerror=req.onblocked=()=>resolve(null);
+      req.onsuccess=()=>{
+        const db=req.result;
+        try{
+          const read=db.transaction('copies','readonly').objectStore('copies').get(fileId);
+          read.onsuccess=()=>resolve(read.result);
+          read.onerror=()=>resolve(null);
+        }catch{resolve(null);}
+        finally{db.close();}
+      };
+    });
+  }
+  async function diagnosticTask3059(t,snapshot,ctx,show){
+    const owner=String(ctx.owner||'').trim().toLowerCase();
+    if(!owner||t.owner&&String(t.owner).trim().toLowerCase()!==owner)return;
+    const reader=t.source==='reader-draft';
+    const valid=()=>{
+      guardOwner(ctx);if(String(compagnieSelectionnee)!==ctx.clientId)return false;
+      return !reader||String(compagnieSelectionnee)===String(t.clientId)&&
+        snapshot?.key&&localStorage.getItem(snapshot.key)===snapshot.raw;
+    };
+    if(!valid())return;
+    const draft=reader?JSON.parse(snapshot.raw):null,c=draft?.context;
+    if(reader&&(!c||c.owner!==owner||!c.fileId||c.fileId!==t.fileId||String(c.clientId)!==String(t.clientId)||
+       snapshot.key!=='cdq-reader-draft-v2767:'+draft.identity||
+       ![JSON.stringify([owner,c.fileId]),JSON.stringify([owner,c.sessionId,c.fileId])].includes(draft.identity)))return;
+    const names=diagnosticNames3059(t,owner,draft);
+    show(names);
+    if(names.name||!t.fileId||!t.clientId)return;
+    if(c?.localCopy){
+      const copy=await diagnosticCopy3059(c.fileId).catch(()=>null);
+      if(!valid())return show({});
+      if(copy)show(diagnosticNames3059(t,owner,draft,copy));
+    }else if(String(compagnieSelectionnee)===String(t.clientId)&&typeof cdqV19GetRecord==='function'){
+      const row=await cdqV19GetRecord('document-pdf',t.fileId).catch(()=>null);
+      if(!valid()||String(compagnieSelectionnee)!==String(t.clientId))return show({});
+      if(row)show(diagnosticNames3059(t,owner,draft,null,row));
+    }
+  }
   function taskTechLinesV3042(t){
     const lines=[],add=(label,value)=>{const v=String(value||'').trim();if(v)lines.push(label+' : '+v);};
     add('Source',t.source);add('État',t.status);add('Tâche',t.jobId);
@@ -31146,6 +31294,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   // Une carte réutilisée garde ses écouteurs seulement si les entrées de ses
   // actions et son état d'autorisation sont toujours identiques.
   const taskPanels3053=new WeakMap();
+  const draftSnapshots=new WeakMap();
   function taskFrame3053(body,scope){
     const panel=taskPanels3053.get(body),old=panel?.scope===scope?panel.rows:new Map();
     const rows=new Map(),scroll=body.closest('.cdq-pending-main,.cdq-pending-scroll');
@@ -31159,9 +31308,11 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       const previous=old.get(key);
       // Aucune identité ambiguë ne peut hériter d'un bouton d'une autre ligne.
       const unique=!rows.has(key),saved=unique?previous:null;
-      const hit=!!saved&&saved.stamp===stamp&&saved.binding===t.waitBinding;
-      const entry=hit?saved:{stamp,binding:t.waitBinding,card:document.createElement('div'),
-        expanded:!!saved?.expanded,diagnostic:!!saved?.diagnostic};
+      const draft=draftSnapshots.get(t);
+      const hit=!!saved&&saved.stamp===stamp&&saved.binding===t.waitBinding&&
+        saved.draft?.key===draft?.key&&saved.draft?.raw===draft?.raw;
+      const entry=hit?saved:{stamp,draft,binding:t.waitBinding,card:document.createElement('div'),
+        expanded:!!saved?.expanded,diagnostic:!!saved?.diagnostic,references:!!saved?.references};
       rows.set(unique?key:Symbol(),entry);
       if(!hit)changed=true;
       return {entry,card:entry.card,hit,view,wait};
@@ -31199,7 +31350,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     }
     return {row,commit};
   }
-  function addDetails3053(actions,t,frame){
+  function addDetails3053(actions,t,frame,ctx){
     const {entry,view,wait}=frame;
     const panel=document.createElement('div');panel.className='cdq-pending-tech';
     const button=document.createElement('button');button.type='button';
@@ -31231,9 +31382,27 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(lines.length){
       const section=document.createElement('details'),title=document.createElement('summary');
       title.textContent='Diagnostic';
+      const names=document.createElement('div'),refs=document.createElement('details');
+      const summary=document.createElement('summary');summary.textContent='Références techniques';
       const values=document.createElement('div');values.textContent=lines.join('\n');
-      section.append(title,values);section.open=entry.diagnostic;
-      section.ontoggle=()=>{entry.diagnostic=section.open;};
+      refs.append(summary,values);refs.open=!!entry.references;
+      refs.ontoggle=()=>{entry.references=refs.open;};
+      section.append(title,names,refs);section.open=entry.diagnostic;
+      let request=0;
+      section.ontoggle=()=>{
+        entry.diagnostic=section.open;
+        const ticket=++request;
+        names.textContent='';
+        if(!section.open)return;
+        const show=({client,name})=>{
+          if(ticket!==request||!section.open||!section.isConnected)return;
+          names.textContent=[client||t.clientId?'Client · '+(client||'Nom non disponible'):'',
+            name||t.fileId?'Fichier · '+(name||'Nom non disponible'):'',
+            'État · '+view.text].filter(Boolean).join('\n');
+        };
+        show({});
+        diagnosticTask3059(t,entry.draft,ctx,show).catch(()=>show({}));
+      };
       panel.append(section);
     }
     actions.append(button);
@@ -31452,7 +31621,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   // On le surface ici, pour le client courant, à partir des points de
   // reprise durables du lecteur. Les brouillons « imported » sont exclus :
   // ils reflètent un enregistrement du moteur déjà suivi comme tâche de
-  // synchronisation. Rien n'est envoyé ni modifié : lecture seule.
+  // synchronisation. La lecture garde une référence privée au brouillon affiché.
   function readerDraftTasksV3042(){
     let context;try{context=current();}catch{return [];}
     const owner=normalized(context.owner),latest=new Map();
@@ -31462,24 +31631,51 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         if(!key||!key.startsWith('cdq-reader-draft-v2767:'))continue;
         let identity;try{identity=JSON.parse(key.slice('cdq-reader-draft-v2767:'.length));}catch{continue;}
         if(!Array.isArray(identity)||normalized(identity[0])!==owner||typeof identity[1]!=='string')continue;
-        let value;try{value=JSON.parse(localStorage.getItem(key)||'null');}catch{continue;}
+        let raw,value;try{raw=localStorage.getItem(key);value=JSON.parse(raw);}catch{continue;}
         if(!value||value.dirty!==true||value.imported===true||!value.context)continue;
         if(normalized(value.context.owner||identity[0])!==owner)continue;
         if(String(value.context.clientId||'')!==String(context.clientId))continue;
         if(localStorage.getItem('cdq-recovered:3013:'+key.slice('cdq-reader-draft-v2767:'.length))===String(value.at))continue;
         const fileId=String(value.context.fileId||identity[identity.length-1]);
-        if(!latest.has(fileId)||Number(latest.get(fileId).at||0)<Number(value.at||0))latest.set(fileId,value);
+        if(!latest.has(fileId)||Number(latest.get(fileId).value.at||0)<Number(value.at||0))
+          latest.set(fileId,{value,key,raw});
       }
     }catch{return [];}
-    return [...latest.entries()].map(([fileId,value])=>{
+    return [...latest.entries()].map(([fileId,{value,key,raw}])=>{
       const task={owner,source:'reader-draft',clientId:context.clientId,jobId:'reader-draft:'+fileId,
         fileId,status:'en_attente',...draftLabels3053(value),createdAt:Number(value.at)||undefined};
+      draftSnapshots.set(task,{key,raw,protected:!!value.interventionCDQ});
       const company=pendingCompanyLabel3011(task,context);
       const text=task.fileName==='Brouillon de rapport'&&company
         ?company+' · Brouillon local non enregistré — rouvrez le rapport pour l’enregistrer.'
         :taskTitleV3042(task,company);
       return {scope:'reader-draft',source:'reader-draft',count:1,task,text};
     });
+  }
+  function addDraftAction(actions,task,context,title){
+    const snapshot=draftSnapshots.get(task);
+    if(!snapshot)return;
+    if(snapshot.protected){
+      const info=document.createElement('span');info.className='cdq-pending-meta';
+      info.textContent='Brouillon lié au suivi de bris de sceau. Rouvrez le rapport pour le terminer.';
+      actions.append(info);return;
+    }
+    const guard=()=>{
+      guardOwner(context);
+      if(!remove.isConnected||String(compagnieSelectionnee)!==String(task.clientId))
+        throw Error('La liste des tâches a changé. Vérifiez le brouillon.');
+    };
+    const remove=button('Supprimer le brouillon',async()=>{
+      if(remove.disabled)return;
+      remove.disabled=true;
+      try{
+        const {discardReaderDraft}=await import('./reader-draft-journal-v3045.mjs');
+        if(await discardReaderDraft({storage:localStorage,task,snapshot,guard,confirm:cdqConfirmMaisonV3045,
+          label:title+' · '+taskDate3053(task.createdAt)}))note('Brouillon local supprimé.');
+      }catch(error){note(error.message||'Suppression du brouillon non confirmée.');}
+      finally{remove.disabled=false;refreshPresence();}
+    },'caution');
+    actions.append(remove);
   }
   // Phase 1.1c : l'état de l'interrupteur hors ligne du client courant —
   // une préparation qui roule, qui a coupé ou qui est incomplète se voit
@@ -31593,7 +31789,10 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       if(listWaitV3021?.waiting){const recV3021=button('Vérifier la liste',()=>reconcileListWaitV3021(item.task));recV3021.disabled=!listWaitV3021.canReconcile;recV3021.dataset.cdqReconcileV3021='';actions.append(recV3021);if(recV3021.disabled){const whyV3042=reconcileBlockWhyV3042(listWaitV3021);recV3021.title=whyV3042;const whyElV3042=document.createElement('span');whyElV3042.className='cdq-pending-meta';whyElV3042.textContent=whyV3042;actions.append(whyElV3042);}if(listWaitV3021.canDropWaits)actions.append(button('Retirer ce suivi',()=>dropListWaitV3021(item.task),'caution'));}if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.canCancel&&String(item.task.clientId)===String(clientId))actions.append(button(cancelLabel3053(item.task),
          ()=>item.task.source==='send-request'?window.cdqCancelPendingSend2968(item.task):
          cancelDetailV2933(item.task),'caution'));
-      if(item.source==='reader-draft')actions.append(button('Retour au dossier',()=>close()));
+      if(item.source==='reader-draft'){
+        actions.append(button('Retour au dossier',()=>close()));
+        addDraftAction(actions,item.task,context,taskTitleV3042(item.task,pendingCompanyLabel3011(item.task,context)));
+      }
       if(item.source==='retirement-held'){
         actions.append(button('Réessayer',()=>retryRetirementHeldV3042(item)));
         actions.append(button('Ouvrir le dossier',()=>{
@@ -31602,7 +31801,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
           close();
         }));
       }
-      group.append(actions,addDetails3053(actions,item.task,slot));
+      group.append(actions,addDetails3053(actions,item.task,slot,context));
     }
     frame.commit();
   }
@@ -31778,7 +31977,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         }
         if(task.needsConfirmation)acts.append(button('Clore le suivi',()=>manage(task,'clore_apres_verification'),'caution'));
         item.dataset.jobId=task.jobId;
-        item.append(name,meta,taskMeter2968(task,slot.view),acts,addDetails3053(acts,task,slot));
+        item.append(name,meta,taskMeter2968(task,slot.view),acts,addDetails3053(acts,task,slot,context));
       }
       frame.commit();
   }
@@ -32577,6 +32776,9 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
       (back || $('#cdqSettingsCloseV2294'))?.click();
       return true;
     }
+    // Le panneau d'équipe tient son propre historique dans le document hôte.
+    // Ne jamais replier les dossiers du client masqué derrière ce panneau.
+    if (window.cdqTerrainHost?.backIfVisible?.()) return true;
     const trail = visibleLast('.cdq-pc-trail');
     if (trail?.getAttribute('aria-busy') === 'true') return true;
     const parent = $('[data-pc-parent]', trail);
@@ -32624,12 +32826,12 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
     const app = window.cdqWorkspaceV2638;
     if (!app || readerActive() || (typeof cdqAccessState !== 'undefined' && cdqAccessState !== 'ready')) return;
     const files = typeof compagnieSelectionnee !== 'undefined' && compagnieSelectionnee;
-    if (!app.active() && !files && !visible($('#cdqPcFileMenu')) && !$('#deadline-panel[open]')) return;
+    if (!app.active() && !root.hasAttribute('data-terrain-view') && !files && !visible($('#cdqPcFileMenu')) && !$('#deadline-panel[open]')) return;
     if (history.state?.cdqPcTrail) { armed = true; return; }
     if (history.state != null) return;
     try { history.pushState({cdqPcTrail:true}, ''); armed = true; } catch { /* embedded without history */ }
   }
-  new MutationObserver(arm).observe(root, {attributes:true, attributeFilter:['data-cdq-workspace']});
+  new MutationObserver(arm).observe(root, {attributes:true, attributeFilter:['data-cdq-workspace','data-terrain-view']});
   const deadline = $('#deadline-panel');
   if (deadline) new MutationObserver(arm).observe(deadline, {attributes:true, attributeFilter:['open']});
   addEventListener('cdq:client-content-ready-v2745', arm);
@@ -32648,6 +32850,22 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
 </script>
 
 <script>
+// Le décor laisse passer les clics. Le centre peut donc viser le titre
+// de son en-tête ou celui du panneau intégré, même lorsque le décor est visible.
+const cdqPcSceneVisible = host => {
+  const r=host.getBoundingClientRect();
+  const x=r.left+r.width/2, y=r.top+r.height/2;
+  const hit=document.elementFromPoint(x,y);
+  if(!hit)return false;
+  if(host.contains(hit))return true;
+  if(!host.classList.contains('cdq-pc-season-scene'))return false;
+  const heading=host.parentElement;
+  if(heading?.contains(hit))return true;
+  return heading?.id==='cdqPcHomeHeading' && hit.id==='cdq-unified-panel' &&
+    document.documentElement.hasAttribute('data-terrain-view') &&
+    !!hit.shadowRoot?.elementFromPoint(x,y)?.closest('#mast');
+};
+
 /* Balance CDQ • BMW. Ressources des maquettes 01, 02 et 03 de décembre 2026.
  * L'application décide du thème et de la visibilité du conteneur.
  * Un canvas décoratif par bannière, sans requête distante ni modification du compte.
@@ -32920,11 +33138,7 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
       if(!canvas.isConnected){unmount(host);return;}
       if(now>=probe && (host.id==='appHeader'||host.classList?.contains('cdq-pc-season-scene'))){
         probe=now+250;
-        const r=host.getBoundingClientRect();
-        const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-        // Un en-tête partiellement sorti de l'écran reste animé. Une fenêtre
-        // devant le centre de la bannière suspend son horloge, y compris sur Android.
-        covered=!!top&&!host.contains(top);
+        covered=!cdqPcSceneVisible(host);
       }
       if(covered){
         stamp=null;
@@ -33311,8 +33525,7 @@ function walk(legs,distance,weight){
   function activeScene() {
     for (const scene of mounted.values()) {
       if (!scene.width || !scene.height) continue;
-      const r = scene.el.getBoundingClientRect();
-      if (document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest(layer) === scene.el) return scene;
+      if (cdqPcSceneVisible(scene.el)) return scene;
     }
   }
   function select(next) {

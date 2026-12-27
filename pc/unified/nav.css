@@ -116,6 +116,18 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
       --cdq-pc-heading-height:var(--m5-header);
       --cdq-pc-heading-icon:clamp(40px,calc(52px * var(--cdq-pc-icon,1)),min(64px,var(--cdq-pc-heading-height) - 6px));
       --cdq-pc-heading-grid:var(--cdq-pc-heading-icon) minmax(0,1fr) var(--cdq-pc-heading-icon);
+      /* Le menu latéral permet de quitter ces pages dès leur ouverture.
+         La cloche arrive ensuite. Les boutons restent disponibles pour Échap
+         et les changements de page déclenchés par le contrôleur. */
+      & body:has(.bottom-nav[data-cdq-platform=pc]) :is(
+        section.cdq-workspace-page:not([aria-modal=true],[data-cdq-preview-v2632])
+          > .cdq-workspace-head > button[data-workspace-close],
+        #cdqSettingsModalV2294 > .modal > .cdq-settings-head-v2967 > button.cdq-settings-close-v2708,
+        #deadline-panel:not(:modal) > .deadline-head > button[data-field=close],
+        #cdqInvoicePageV2590:not([data-cdq-preview-v2632]) .cdq-invoice-title > button[data-inv-close],
+        #cdqInventoryModernV2592 .cdq-im-head > button#cdqImClose,
+        #cdqCalibrationDialogV2565:not(:modal) .cdq-cal-head > button[data-cal-close]
+      ) {display:none!important}
       & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-im-head,.cdq-invoice-title,
           .cdq-cal-head,.deadline-head,.cdq-settings-head-v2967) {
         grid-template-columns:var(--cdq-pc-heading-grid)!important;

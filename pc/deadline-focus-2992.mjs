@@ -5,7 +5,7 @@ import {calibrationRpc} from './calibration-feedback-v2566.mjs';
 const TTL=2*60*60*1000,MAX=12;
 const validId=v=>typeof v==='string'&&/^[-\w]{10,200}$/.test(v);
 const key=(owner)=>'cdq.deadline.focus.2992.'+owner;
-const sess=()=>window.cdqDeadlineSession?.();
+const sess=()=>window.cdqDirectorySession3059?.();
 const account=()=>String(sess()?.owner||'').trim().toLowerCase();
 function read(owner){
   try{const v=JSON.parse(localStorage.getItem(key(owner))||'[]');return Array.isArray(v)?v.filter(x=>validId(x.clientId)&&validId(x.fileId)&&Number.isFinite(x.at)&&Date.now()-x.at<TTL&&x.at<=Date.now()+1000&&['sheet','confirmed'].includes(x.kind)).slice(-MAX):[];}catch{return [];}

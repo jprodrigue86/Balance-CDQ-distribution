@@ -368,6 +368,46 @@ function mountPages(panel,platform,authority,action,selected){
     }
     .cdq-unified-root[data-platform=pc] #mast .notify svg {width:28px;height:28px;pointer-events:none}
     .cdq-unified-root[data-platform=pc] #mast .notify em {right:-1px;top:-2px;font:700 11px/17px Arial,sans-serif}
+    /* Horaire Bureau. Garder les quatre vues ensemble et les deux actions côte à côte.
+       Les autres barres pl-split et le mode Terrain gardent leur disposition. */
+    #plPlan > .pl-split:has(> .pl-actions > :nth-child(2)) {
+      align-items:stretch;
+      justify-content:flex-start;
+      & > .pl-actions {
+        display:grid;
+        grid-template-columns:repeat(4,minmax(max-content,1fr));
+        align-items:stretch;
+        flex:1 1 0;
+        max-width:39rem;
+        margin-inline-end:auto;
+      }
+      & .btn { min-height:46px; padding:6px 10px; gap:6px }
+      & > .btn { flex:0 0 clamp(10.75rem,17cqi,11.5rem) }
+      & > .pl-actions + .btn:last-child { flex-basis:auto }
+      @container (width < 52rem) {
+        & .btn { padding-inline:6px }
+      }
+      @container (width < 45rem) {
+        & > .pl-actions { flex-basis:100%; max-width:none }
+        & > .btn { flex:1 1 0 }
+      }
+      @container (width < 27rem) {
+        & .btn { padding-inline:4px; gap:4px }
+        & .ic { width:1.5rem; height:1.5rem }
+        & > .pl-actions { gap:4px }
+      }
+      @container (width < 18rem) {
+        & > .pl-actions { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr }
+      }
+    }
+    /* Le survol et le focus gardent les styles du thème. L'appui se termine
+       au relâchement, même si le bouton conserve le focus après le clic. */
+    .cdq-unified-root[data-platform=pc] #content :is(.btn,.task,.metrics>a,a.slot):active:not(
+      :disabled,.primary,.danger,.notice,.featured,[aria-pressed=true],[aria-selected=true],[aria-current]) {
+      background:var(--skin-active,var(--cdq-active,var(--blue)));
+      border-color:var(--accent);
+      box-shadow:inset 0 -2px var(--accent);
+    }
   }
   `;
   shell.append(style,element);
@@ -3337,6 +3377,9 @@ globalThis.CDQPrices = Object.freeze([]);
 
   // Une demande vit sans bon. Un prospect reste attaché à sa demande et ne
   // devient jamais automatiquement un client, un dossier ou une balance.
+  // Sur PC, « primary » indique un choix courant. Les actions prennent la
+  // couleur normale du bouton jusqu'au survol ou à l'appui.
+  const quoteAction = typeof platform !== 'undefined' && platform==='pc' ? '' : 'primary'
   const kinds={scale:'Balance neuve',installation:'Installation',repair:'Réparation',calibration:'Étalonnage',parts:'Pièces',service:'Service',other:'Autre projet'}
   const category=r=>kinds[r.kind||'scale']
   const identity=r=>r.prospect||O.effectiveContact(O.client(r.clientId))
@@ -3361,7 +3404,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function requestList(){
     const list=requestRows().reverse().sort((a,b)=>Number(!!finished(a))-Number(!!finished(b)))
-    return box(split(h(office()?'Demandes du terrain':'Mes demandes'),link('Nouvelle demande','quotes',{equipment:'new'},'primary','add'))+
+    return box(split(h(office()?'Demandes du terrain':'Mes demandes'),link('Nouvelle demande','quotes',{equipment:'new'},quoteAction,'add'))+
       (list.length?list.map(requestLink).join(''):sub('Une soumission peut être demandée sans numéro de bon.')))
   }
   const teamConfirmed=()=>{
@@ -3479,7 +3522,7 @@ globalThis.CDQPrices = Object.freeze([]);
         input('rq-wanted',specFields.wanted,'','type="date"')+memo('rq-notes',specFields.notes)+
         '<label class="field">Photo facultative<input type="file" accept="image/jpeg,image/png" id="cat-photo"></label>'+
         sub('Le Bureau reçoit la demande après synchronisation. Les prix sont préparés au Bureau.')+
-        button('Transmettre au Bureau','equipAsk',{},'primary','send'))+'</div>')
+        button('Transmettre au Bureau','equipAsk',{},quoteAction,'send'))+'</div>')
   }
   act('equipAsk',async el=>{
     const form=field('request'),actor=who().id
@@ -3579,7 +3622,7 @@ globalThis.CDQPrices = Object.freeze([]);
       return box(h('Soumission '+final.fields[0])+sub('Finalisée le '+fmtDate(final.issuedOn)+' · '+final.document.representant)+
         sub(final.document.name+' · '+(final.recipient||'Adresse non indiquée'))+
         sub(totalsText(calculateOffer(final)))+
-        '<button type="button" id="cat-clientPDF" class="btn primary" disabled data-act="offerPreview" data-id="'+e(r.id)+'">Télécharger le PDF client</button>'+
+        '<button type="button" id="cat-clientPDF" class="btn '+quoteAction+'" disabled data-act="offerPreview" data-id="'+e(r.id)+'">Télécharger le PDF client</button>'+
         '<div id="cat-share"></div>'+sub('Le fichier est disponible après confirmation de l’équipe. Aucun courriel automatique.'))
     }
     const specs=draft?.fields||['S-'+today().replace(/-/g,'')+'-'+r.id.slice(-7).toUpperCase(),'','','',r.spec.dimensions,r.spec.capacity,r.spec.division]
@@ -3662,7 +3705,7 @@ globalThis.CDQPrices = Object.freeze([]);
       grid(input('tps','TPS (%)',draft?.tps||'','inputmode="decimal" maxlength="12"')+input('tvq','TVQ (%)',draft?.tvq||'','inputmode="decimal" maxlength="12"'))+
       '<strong id="cat-totals" role="status"></strong>'+row(button('Enregistrer le brouillon','offerSave',{id:r.id},'small','save')+
         button('Aperçu PDF','offerPreview',{id:r.id},'small','pdf'))+
-      button('Finaliser la soumission','offerSave',{id:r.id,final:'1'},'primary','save')+
+      button('Finaliser la soumission','offerSave',{id:r.id,final:'1'},quoteAction,'save')+
       '<div id="cat-saved" role="status">'+(draft?'Brouillon enregistré · version '+draft.revision:'')+'</div></div>'
   }
   function offerContext(el){
@@ -5179,6 +5222,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!o && p.sourceOrderId && !validSource(source)) return backTo('Étalonnage inaccessible.','orders');
     const linked = source || o?.sourceOrderId;
     const id = o?.clientId || source?.clientId || p.client || '';
+    const dueCount=!o&&!linked&&office()&&client(id)&&/^[1-9]\d{0,5}$/.test(p.dueCount||'')?Number(p.dueCount):null;
     const previous = source && assigned(source).find(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)));
     const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
     bind('#plOrder',form => {
@@ -5196,7 +5240,12 @@ globalThis.CDQPrices = Object.freeze([]);
           tip('Vérifie les bons ouverts avant de créer une autre intervention.') +
           group(flatten(others.map(a => link(a.number + ' · ' + a.title,'order',{order:a.id},'small','bon')))) : '';
       };
-      form.elements.client.addEventListener('change',update);
+      form.elements.client.addEventListener('change',()=>{
+        // Une quantité suggérée pour un autre client ne doit pas suivre le changement de dossier.
+        if(dueCount&&form.elements.client.value!==id&&form.elements.scaleCount.value===String(dueCount))
+          form.elements.scaleCount.value='';
+        update();
+      });
       update();
       scheduleEvents(form);
       const skip = form.elements.skip;
@@ -5214,9 +5263,9 @@ globalThis.CDQPrices = Object.freeze([]);
         input('equipment','Équipement',o?.equipment)) +
       card(heading(2,'Travail demandé') +
         (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
-        select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || '') +
-        input('scaleCount','Nombre de balances annoncées',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
-        input('title','Intervention',o?.title || (source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
+        select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || (dueCount?'calibration':'')) +
+        input('scaleCount','Nombre de balances annoncées',o?.scaleCount??dueCount??'','number','required min="1" step="1" inputmode="numeric"') +
+        input('title','Intervention',o?.title || (dueCount?'Étalonnage':source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
         input('description','Détails',o?.description,'textarea') + select('priority','Priorité',options(['Normale','Urgente']),o?.priority || 'Normale')) +
       (o ? '' : card(heading(3,'Planification') +
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
@@ -7827,7 +7876,8 @@ globalThis.CDQPrices = Object.freeze([]);
       ['Catalogue et tarifs','catalog','price'], ['Nouvelle pièce ou service','newItem','add'],
       ['Inventaire','inventory','inventory'],
       ['Opportunités','opportunities','opportunities'], ['Soumissions','quotes','price'],
-      ['Facturation','invoices','invoices'], ['Échéance','due','deadline']
+      ['Facturation','invoices','invoices'],
+      ...(O.canOpenDeadlines?.()===true ? [['Échéance','due','deadline']] : [])
     ]
     return '<section class="columns" style="margin-bottom:18px">' +
       '<div class="card stack" id="team-settings" data-author="'+esc(who().id)+'">' +
@@ -8574,9 +8624,28 @@ globalThis.CDQPrices = Object.freeze([]);
         ref.visits.push({date:v.date,start:v.start,tech:v.userIds.map(id=>names.get(id)||'Équipe').join(', ')});
       }catch{ref.missed=true}
     }
-    const projection={clients,confirmed,role:active.role};
+    // Seules les coordonnées utiles des compagnies autorisées sont proposées au Bureau.
+    const contacts=new Map();
+    if(scope.role==='bureau'&&one.office())for(const item of db.clients){
+      if(!authorized.has(item.id))continue;
+      const c=one.effectiveContact(item);
+      contacts.set(c.id,{contact:c.contact||'',phone:c.phone||'',site:c.site||''});
+    }
+    const projection={clients,contacts,confirmed,role:active.role};
     deadlineMemo={key,data:db,active,projection};
     return projection;
+  }
+  // Le bouton Planifier prépare un formulaire. Seule sa validation crée le bon ou la visite.
+  function planDeadline(clientId,count,orderId,leaveList){
+    const session=window.cdqDeadlineSession?.();
+    const agenda=deadlineSchedule(),one=workspace?.window.One;
+    if(!session?.canWrite||!agenda?.confirmed||agenda.role!=='bureau'||!one?.office()||
+       !session.clients.some(c=>c.id===clientId)||!one.client(clientId)||
+       !Number.isSafeInteger(count)||count<1||typeof leaveList!=='function')return false;
+    if(orderId&&!agenda.clients.get(clientId)?.some(o=>o.id===orderId))return false;
+    if(workspace.busy()||workspace.document.querySelector('#plOrder [data-team-edit],#plAppointment [data-team-edit]'))return false;
+    if(!leaveList())return false;
+    return go('plan',clientId,{deadline:session.sessionId,count,orderId});
   }
   let deadlineMemo=null;
   function releaseSchedule(){
@@ -8601,7 +8670,8 @@ globalThis.CDQPrices = Object.freeze([]);
     return go(id?'client':'clients',id);
   }
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
-    canOpenDirectory:()=>valid()&&!switchingMode,companyProfile,showProfile,firstView,cancelInitial,deadlineSchedule,navMode:()=>valid()&&active.modes.length===2?active.role:'',
+    ...(platform==='pc'?{beforeNative,backIfVisible:()=>visible&&back()}:{}),
+    canOpenDirectory:()=>valid()&&!switchingMode,companyProfile,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
     /* Lot 9 (30.45) : l'interrupteur Bureau/Terrain vit dans la coquille, a
        cote du compte (PC : bloc compte de la barre laterale). Le montage
        expose l'etat et la bascule; la coquille rend le bouton et ecoute
@@ -8891,13 +8961,30 @@ globalThis.CDQPrices = Object.freeze([]);
     window.cdqWorkspaceV2638?.measure?.();
     finish();
   }
+  function dismissSettings(){
+    if(platform!=='pc')return true;
+    // Réglages peut s'ouvrir par un raccourci avant que le sélecteur adopte la page.
+    const modal=document.getElementById('cdqSettingsModalV2294');
+    const open=()=>modal?.isConnected&&!modal.hidden&&getComputedStyle(modal).display!=='none';
+    if(!open())return true;
+    modal.querySelector('#cdqSettingsCloseV2294')?.click();
+    return !open();
+  }
   function clearPage(){
     const ws=window.cdqWorkspaceV2638;
     if(ws?.active())ws.navigate('',{userInitiated:true});
     window.scrollTo({top:0,behavior:'instant'});
   }
+  function beforeNative(){
+    if(visible)return calibration();
+    // Empêcher une ouverture lente de recouvrir le dernier choix. Laisser
+    // au sélecteur ses retours dans une même catégorie et ses propres gardes.
+    ++attempt;finish();
+    return true;
+  }
   function calibration(){
     if(!valid()||blocked()||visible&&guardPanel())return false;
+    if(!dismissSettings())return false;
     leave();clearPage();
     document.getElementById('companyButton')?.focus({preventScroll:true});
     return true;
@@ -8910,6 +8997,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(visible&&workspace?.ready)window.cdqTerrainNav.update(workspace.window.One.current().name);
   }
   function action(type){
+    if(type==='due'&&window.cdqCanOpenDeadlinesV3059?.()!==true)return;
     if(type==='due'||type==='calc'){
       // Saved links, notifications and the office shortcut must use the same
       // command as the original rail, including its access and draft checks.
@@ -8942,6 +9030,7 @@ globalThis.CDQPrices = Object.freeze([]);
       dispatch:async(...args)=>{live();return authority.dispatch(...args)}});
     const w=workspace=mountPages(panel,platform,apiForSession,t=>{if(initial===panel)action(t)},selected);
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
+    w.window.One.canOpenDeadlines=()=>w===workspace&&valid()&&window.cdqCanOpenDeadlinesV3059?.()===true;
     // Le WebView exige le pont de téléchargement des PDF. Le navigateur
     // confirme seulement la demande et Android retourne son propre reçu.
     w.window.One.exportQuote=async(name,blob,current)=>{
@@ -8970,6 +9059,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const busy=()=>window.cdqDriveWritesPendingV2746?.()||
       window.cdqFileDeletionV2746?.activeForClient?.(String(typeof compagnieSelectionnee==='undefined'?'':compagnieSelectionnee||''));
     if(blocked(leaving)||visible&&guardPanel()||leaving&&busy()){finish();return}
+    if(fromRail&&platform==='pc')finish();
     const chosen=leaving&&selection();
     const ticket=++attempt;
     try{
@@ -8983,18 +9073,29 @@ globalThis.CDQPrices = Object.freeze([]);
       const edit=w.document.querySelector('#plOrder [data-team-edit],#plAppointment [data-team-edit]');
       const resume=edit&&((route==='orders'&&current==='newOrder')||(route==='plan'&&current==='appointment'));
       if(edit&&!resume&&current!==route&&!window.confirm('Quitter sans enregistrer la saisie en cours ?'))return;
+      if(leaving){
+        if(!chosen||blocked(true)||busy()||selection()!==chosen){finish();return}
+        window.quitterModeSelection?.();
+      }
+      if(!visible&&blocked()){finish();return}
+      if(!dismissSettings())return;
       if(!visible){
-        if(leaving){
-          if(!chosen||blocked(true)||busy()||selection()!==chosen){finish();return}
-          window.quitterModeSelection?.();
-        }
-        if(blocked()){finish();return}
         clearPage();
         previousBack=parent.cdqHandleAndroidBackV2602;parent.cdqHandleAndroidBackV2602=back;
         visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
         size();
       }
-      if(route==='client'){
+      if(route==='plan'&&request?.deadline!==undefined){
+        const s=window.cdqDeadlineSession?.(),order=request.orderId&&one.db().orders.find(o=>o.id===request.orderId);
+        if(!s?.canWrite||s.sessionId!==request.deadline||!one.office()||!one.client(clientKey)||
+           !s.clients.some(c=>c.id===clientKey)||request.orderId&&
+           (!order||order.clientId!==clientKey||order.kind!=='calibration'||order.status!=='open'||!one.canSee(order.id))){
+          leave();return false;
+        }
+        if(order)one.go('appointment',{order:order.id});
+        else one.go('newOrder',{client:clientKey,dueCount:String(request.count)});
+        selected();finish();return true;
+      }else if(route==='client'){
         if(!one.client(clientKey)){leave();return}
         one.go('client',{client:clientKey});
       }else if(route==='team'&&clientKey){

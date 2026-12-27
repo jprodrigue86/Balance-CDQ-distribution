@@ -1,21 +1,18 @@
 import './deadline-focus-2992.mjs';
-import {indexedRows,localDay} from './deadline-model.mjs';
-import {deadlineGroup} from './dates-echeance.mjs';
+import {indexedRows,localDay,periodGroups,pageOfClients,contactNumber} from './deadline-model.mjs';
+import {selectedSite} from './creation-contact.mjs';
 import {calibrationRpc} from './calibration-feedback-v2566.mjs';
 
 const nav=document.querySelector('.bottom-nav');
 const button=nav?.querySelector('[data-open-deadlines]');
 const panel=document.querySelector('#deadline-panel');
 const field=name=>panel.querySelector('[data-field="'+name+'"]');
-// Keep scan status visible above long client lists on both platforms.
-panel.querySelector('.deadline-body').prepend(field('coverage'));
 // Relevé 2026-12-24 (E) : le slogan « La qualité, un souci partagé » ferme
 // aussi le panneau Échéances, au bout du défilement — clone du pied de
 // l'accueil du sélecteur (même œuvre, styles du document hôte).
 {const src=document.querySelector('.brand-footer');if(src){const f=src.cloneNode(true);f.removeAttribute('id');panel.querySelector('.deadline-body').append(f);}}
 const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
 const command=(label,run)=>{const b=text('button',label);b.type='button';b.addEventListener('click',run);return b;};
-const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const owner=()=>window.cdqDeadlineSession?.()?.owner||'';
 const records=new Map();
 let identity='',generation=0,mode='red',companies=[],loading=false,timer,paint;
@@ -56,7 +53,7 @@ async function saveCache(account,changed,removed){
    tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error);
  });
 }
-const planStates=['À contacter','Contacté / à planifier','Rendez-vous fixé'];
+const planStates=['À contacter','Contacté / à planifier','Rendez-vous fixé','Message laissé','À rappeler','En attente','Refusé'];
 // Keep a return point for the Sheet activity in this tab and app session.
 const sheetReturnKey='cdq.deadline.sheet-return.2970';
 let sheetReturn=null,restorePosition=false,sourceIntent=0;
@@ -70,7 +67,7 @@ function rememberSheet(clientId,fileId){
   sheetReturn={owner:s.owner,sessionId:s.sessionId,folderId:s.folderId,clientId,fileId,
     band:mode,search:field('search').value,follow:field('follow').value,
     archives:field('archives').checked,management:field('management').checked,
-    groups:[...field('rows').querySelectorAll(':scope > details[open]')].map(d=>d.dataset.client),top:panel.scrollTop};
+    groups:[...field('rows').querySelectorAll(':scope > details[open]')].map(d=>d.dataset.client),top:scrollView().scrollTop,sector:sector.value,hidePlanned:hidePlanned.checked};
   restorePosition=true;
   if(s.sessionId)try{sessionStorage.setItem(sheetReturnKey,JSON.stringify(sheetReturn));}catch{}
 }
@@ -86,7 +83,7 @@ function positionSheet(){
   if(!row)return;
   group.open=true;
   row.focus({preventScroll:true});
-  panel.scrollTop=sheetReturn.top;
+  scrollView().scrollTop=sheetReturn.top;
   restorePosition=false;
 }
 function resumeSheet(){
@@ -105,8 +102,21 @@ function resumeSheet(){
 function close(preserve=false){stopSchedule();if(preserve!==true)forgetSheet();generation++;syncToken++;loading=false;
  clearTimeout(refreshTimer3011);refreshTimer3011=0;dirty3011=false;deferredPaint3011=false;
  clearTimeout(timer);cancelAnimationFrame(paint);paint=0;if(panel.open)panel.close();button.setAttribute('aria-expanded','false');}
-function reset(preserve=false){close(preserve===true);scan=null;syncFailed=false;records.clear();companies=[];identity='';hydrated='';field('rows').replaceChildren();field('notice').textContent='';}
-function available(){return !!identity && owner()===identity && panel.open;}
+function reset(preserve=false){
+ close(preserve===true);scan=null;syncFailed=false;records.clear();companies=[];identity='';activeSession='';hydrated='';
+ for(const key of ['rows','bands','notice','coverage'])field(key).replaceChildren();
+ for(const key of ['search','follow'])field(key).value='';
+ for(const key of ['archives','management'])field(key).checked=false;
+ field('unknown').textContent='';field('unknown').hidden=true;
+ pager.replaceChildren();headCount.textContent='';hiddenSummary.textContent='';resetControls();
+}
+function available(){
+ const session=window.cdqDeadlineSession?.();
+ return !!identity&&session?.owner===identity&&session.sessionId===activeSession&&panel.open;
+}
+window.addEventListener('cdq:deadline-access',()=>{
+ if(!owner()||identity&&!available())reset(typeof cdqAccessState!=='undefined'&&['pending','checking'].includes(cdqAccessState));
+});
 function hasClient(id){return window.cdqDeadlineSession?.()?.clients.some(c=>String(c.id)===id);}
 function planning(row,parent){
  const details=text('details','');details.append(text('summary','Suivi du rendez-vous'));
@@ -134,12 +144,12 @@ function planning(row,parent){
  });
  if(window.cdqDeadlineSession?.()?.canWrite)details.append(save);
  else for(const input of [status,contact,rdv])input.disabled=true;
- parent.append(details);
+ parent.append(details);return details;
 }
 const bands = [
-  ['red','Dépassé','Échéances dépassées'],
+  ['red','En retard','Échéances dépassées'],
   ['orange','1 mois ou moins','Échéances d’ici un mois'],
-  ['yellow','Plus de 1 à moins de 6 mois','Échéances entre un et six mois'],
+  ['yellow','Entre 1 et 6 mois','Échéances entre un et six mois'],
   ['green','6 mois et plus','Échéances dans six mois et plus']
 ];
 const shortDate=new Intl.DateTimeFormat('fr-CA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -149,7 +159,7 @@ function dueText(due){
  return due.partial?monthDate.format(new Date(due.date+'-01T12:00:00Z')):shortDate.format(new Date(due.date+'T12:00:00Z'));
 }
 function showBand(next){
- if(mode!==next){mode=next;field('rows').replaceChildren();}
+ if(mode!==next){mode=next;currentPage=0;field('rows').replaceChildren();}
  render();
 }
 // A visit is associated with an order, never with the due date in a report.
@@ -161,8 +171,203 @@ hidePlanned.type='checkbox';
 hidePlanned.dataset.cdqHidePlanned='';
 const hiddenSummary=text('span','');
 hiddenSummary.setAttribute('aria-live','polite');
-visibilityControl.append(hidePlanned,text('span','Masquer les interventions planifiées'),hiddenSummary);
-field('rows').before(visibilityControl);
+visibilityControl.append(hidePlanned,text('span','Masquer les visites planifiées'),hiddenSummary);
+const body=panel.querySelector('.deadline-body');
+const scrollView=()=>body.scrollHeight>body.clientHeight+1?body:panel;
+const sector=document.createElement('select'),follow=field('follow'),search=field('search');
+const filters=text('div',''),advanced=text('div',''),controls=text('div','');
+let currentPage=0,restoreSector='',activeSession='';
+const filterToggle=command('Filtres',()=>expandFilters(!controls.classList.contains('expanded')));
+function expandFilters(show){
+ controls.classList.toggle('expanded',show);
+ filterToggle.setAttribute('aria-expanded',String(show));
+}
+function symbol(path){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const line=document.createElementNS(svg.namespaceURI,'path');
+ line.setAttribute('d',path);svg.append(line);return svg;
+}
+filterToggle.className='due-filter-toggle';
+filterToggle.prepend(symbol('M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M8 4v4m8 2v4m-6 2v4'));
+expandFilters(false);
+controls.className='due-tools';filters.className='due-filters';advanced.className='due-extra';
+sector.dataset.field='sector';sector.setAttribute('aria-label','Ville ou secteur');
+follow.setAttribute('aria-label','Suivi');follow.options[0].textContent='Tous les suivis';
+for(const state of planStates.slice(3))follow.add(new Option(state,state));
+search.placeholder='Client, ville ou balance…';search.setAttribute('aria-label','Rechercher un client, une ville ou une balance');
+filters.append(sector,follow,visibilityControl);
+advanced.append(field('archives').parentElement,field('management').parentElement);
+controls.append(search,filters,filterToggle,advanced);
+panel.querySelector('.deadline-tools').replaceWith(controls);
+field('bands').after(controls);
+const columns=text('div',''),pager=text('div',''),caption=text('div',''),headCount=text('span','');
+columns.className='due-columns';pager.className='due-pager';caption.className='due-caption';
+for(const name of ['Compagnie','Balances','Échéance ↑','Suivi','Contact','Actions'])columns.append(text('span',name));
+columns.setAttribute('aria-hidden','true');
+field('rows').before(field('notice'),caption,columns);
+caption.append(field('heading'),headCount,field('unknown'));
+field('rows').after(pager);
+caption.insertBefore(field('coverage'),field('unknown'));
+function resetControls(){
+ currentPage=0;restoreSector='';sector.replaceChildren();hidePlanned.checked=false;
+ expandFilters(false);scrollView().scrollTop=0;body.scrollTop=0;
+}
+panel.addEventListener('cdq:deadline-root',resetControls);
+function filterChange(){currentPage=0;render();}
+function updateSectors(scoped){
+ const active=restoreSector||sector.value;
+ const choices=[...new Set(scoped.map(c=>(c.ville||c.region||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ if(choices.length!==sector.options.length-1||choices.some((name,i)=>sector.options[i+1].value!==name)){
+   sector.replaceChildren(new Option('Tous les secteurs',''));
+   for(const name of choices)sector.add(new Option(name,name));
+ }
+ sector.value=choices.includes(active)?active:'';
+ if(hydrated===identity)restoreSector='';
+ const extra=field('archives').checked||field('management').checked;
+ const narrowed=!!(sector.value||follow.value||hidePlanned.checked||extra);
+ filterToggle.lastChild.textContent=narrowed?'Filtres •':'Filtres';
+}
+function pagination(total,{page,pages,start,items}){
+ currentPage=page;pager.replaceChildren();
+ headCount.textContent=total+' compagnie'+(total>1?'s':'');
+ if(!total)return;
+ pager.append(text('span',(start+1)+' à '+(start+items.length)+' sur '+headCount.textContent));
+ if(pages<2)return;
+ function add(label,index,name){
+   const jump=command(label,()=>{
+     currentPage=index;render();scrollView().scrollTop=0;
+     pager.querySelector('[aria-current]')?.focus({preventScroll:true});
+   });
+   jump.setAttribute('aria-label',name);jump.disabled=index<0||index>=pages;
+   if(index===page)jump.setAttribute('aria-current','page');
+   pager.append(jump);
+ }
+ add('‹',page-1,'Page précédente');
+ const first=Math.max(0,Math.min(page-1,pages-3));
+ for(let i=first;i<Math.min(first+3,pages);i++)add(String(i+1),i,'Page '+(i+1)+' sur '+pages);
+ add('›',page+1,'Page suivante');
+}
+function balanceLabel(count){
+ if(mode==='verify')return count+' date'+(count>1?'s':'')+' à vérifier';
+ return count+(count>1?' balances dues':' balance due');
+}
+async function phoneFor(target,id,contact){
+ const stamp=generation;
+ target.textContent='Lecture des coordonnées…';
+ let phone=contact?.phone,site=contact?.site;
+ if(!contactNumber(phone)){
+   try{
+     const card=selectedSite(await calibrationRpc('cdqLireCoordonneesClientV2866',id),id);
+     phone=card.values.client_telephone;site=card.values.client_ville;
+   }catch{phone='';}
+ }
+ if(!target.isConnected||stamp!==generation||!available()||!hasClient(id))return;
+ const digits=contactNumber(phone);
+ target.textContent=[contact?.contact,site].filter(Boolean).join(' · ');
+ if(!digits){target.append(text('span','Aucun numéro confirmé pour ce dossier.'));return;}
+ const link=text('a',phone);link.href='tel:'+digits;target.append(link);
+}
+function planFor(target,id,count,agenda){
+ if(!agenda?.confirmed||agenda.role!=='bureau'||!window.cdqDeadlineSession?.()?.canWrite||!window.cdqTerrainHost?.planDeadline){
+   target.textContent='Ouvrez une session Bureau synchronisée pour planifier une visite.';return;
+ }
+ const orders=agenda.clients.get(id)||[];
+ const message=text('span','');message.setAttribute('role','status');
+ function choice(name,orderId){
+   const action=command(name,async()=>{
+     if(!available()||!hasClient(id)||!action.isConnected||action.disabled)return;
+     if(editing3011()){message.textContent='Terminez le suivi en cours avant de planifier.';return;}
+     action.disabled=true;
+     let opened=false;
+     try{
+       opened=await window.cdqTerrainHost.planDeadline(id,count,orderId,()=>{
+         if(!available()||!action.isConnected||!hasClient(id))return false;
+         close();return true;
+       });
+     }catch{/* La navigation peut être refusée si un autre formulaire est actif. */}
+     if(!opened)message.textContent='Horaire indisponible. Vérifiez la connexion Bureau et les formulaires en cours.';
+     action.disabled=false;
+   });
+   target.append(action);
+ }
+ for(const order of orders)choice('Rendez-vous · '+order.number,order.id);
+ choice('Nouveau bon · '+count+' balance'+(count>1?'s':''),'');
+ target.append(message);
+}
+function clientHeading(box,id,rows,agenda,healthy,visit){
+ const initiallyOpen=box.open;
+ // Garder la ligne du client à l'écran quand on déplie le bas de la page.
+ function revealList(){
+   const view=scrollView(),frame=view.getBoundingClientRect(),bounds=box.getBoundingClientRect();
+   const head=view===panel?panel.querySelector('.deadline-head').getBoundingClientRect().height:0;
+   const space=bounds.top-frame.top-head-6;
+   if(space>0&&bounds.bottom>frame.bottom)view.scrollTop+=Math.min(space,bounds.bottom-frame.bottom+8);
+ }
+ const row=rows[0],count=rows.length,entry=records.get(id);
+ const summary=text('summary',''),name=text('strong',row.client);
+ const city=text('small',row.city||row.region||''),contact=agenda?.contacts?.get(id);
+ name.className='due-company';city.className='due-city';
+ const quantity=command(String(count),event=>{
+   event.preventDefault();event.stopPropagation();box.open=!box.open;
+ });
+ quantity.dataset.dueCount=String(count);
+ quantity.setAttribute('aria-label',balanceLabel(count)+' · '+row.client);
+ quantity.append(text('span',balanceLabel(count).slice(String(count).length)));
+ quantity.append(symbol('m6 9 6 6 6-6'));
+ const date=text('time',dueText(row.due));date.title='Première échéance de cette période';
+ const states=new Set(rows.map(r=>r.plan.state||planStates[0]));
+ const state=states.size===1?[...states][0]:'Suivis variés';
+ const badge=text('span',state);badge.className='due-status';badge.dataset.follow=String(planStates.indexOf(state));
+ const person=text('span',contact?.contact||contact?.phone||'—');person.className='due-contact';
+ const actions=text('span',''),drawer=text('div','');
+ actions.className='due-actions';drawer.className='due-drawer';drawer.setAttribute('aria-live','polite');
+ function reveal(kind,run){
+   if(!available()||!hasClient(id))return;
+   const same=box.open&&drawer.dataset.kind===kind;
+   drawer.replaceChildren();drawer.dataset.kind=same?'':kind;box.open=true;
+   if(!same){const target=text('div','');drawer.append(target);run(target);}
+ }
+ const call=command('Appeler',e=>{e.preventDefault();reveal('call',target=>phoneFor(target,id,contact));});
+ call.dataset.call='';call.prepend(symbol('M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6q0-3 1-3Z'));
+ const plan=command('Planifier',e=>{e.preventDefault();reveal('plan',target=>planFor(target,id,count,agenda));});
+ plan.dataset.planClient='';plan.prepend(symbol('M20 11V5H3v15h9M7 3v4m9-4v4M3 10h17m-2 4v8m-4-4h8'));
+ actions.append(call,plan);summary.append(name,city,quantity,date,badge,person,actions);
+ // Une réparation seule ne réserve aucune visite d’étalonnage.
+ if(visit&&(agenda.clients.get(id)?.length||state===planStates[0])){
+   const info=text('small',visit.message+(agenda.confirmed?'':' · Horaire à confirmer'));
+   info.dataset.cdqAppointment='';info.dataset.state=visit.kind;
+   if(agenda.clients.get(id)?.length)summary.append(info);
+   else city.append(info);
+ }
+ const note=text('div','');
+ note.append(text('strong',balanceLabel(count)+(healthy&&entry.complete?' sur '+entry.rows.length:' · Index partiel')));
+ if(!field('management').checked){
+   const manage=command('Suivi par balance',()=>{
+     if(!available()||!hasClient(id))return;
+     manage.remove();
+     const list=box.querySelector('.equipment-list');
+     for(const [i,item] of [...list.querySelectorAll('.equipment-row')].entries()){
+       const plan=planning(rows[i],list);
+       item.after(plan);
+     }
+   });
+   note.append(manage);
+ }
+ note.className='due-note';
+ const update=()=>{
+   quantity.setAttribute('aria-expanded',String(box.open));
+   if(!box.open){drawer.replaceChildren();drawer.dataset.kind='';}
+ };
+ let restoring=initiallyOpen;
+ box.addEventListener('toggle',()=>{
+   update();
+   if(!restoring&&box.open&&box.isConnected)revealList();
+   restoring=false;
+ });
+ update();box.append(summary,drawer,note);
+}
+
 const visitDate=new Intl.DateTimeFormat('fr-CA',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 function appointmentState(agenda,id,entry,healthy){
   const jobs=agenda.clients.get(id)||[];
@@ -197,28 +402,8 @@ let lastAgenda,agendaTimer;
 function readSchedule(){
   try{return window.cdqTerrainHost?.deadlineSchedule?.()??null}catch{return null}
 }
-function paintSchedule(){
-  if(!available())return;
-  const agenda=lastAgenda=readSchedule(),healthy=!syncFailed&&hydrated===identity&&!scan?.initial&&!scan?.paused;
-  const certified=!!agenda?.confirmed&&healthy;
-  hidePlanned.disabled=!certified;
-  let hidden=0;
-  for(const row of field('rows').querySelectorAll(':scope > details[data-client]')){
-    const id=row.dataset.client,heading=row.querySelector('summary strong');
-    const badge=heading.querySelector('[data-cdq-appointment]')||text('small','');
-    badge.dataset.cdqAppointment='';
-    if(!badge.parentNode)heading.append(badge);
-    const state=agenda?appointmentState(agenda,id,records.get(id),healthy):null;
-    const pending=agenda&&!agenda.confirmed;
-    badge.textContent=state?state.message+(pending?' · Horaire à confirmer':''):'Horaire indisponible';
-    badge.dataset.state=state&&!pending?state.kind:'open';
-    row.hidden=!!(state?.complete&&hidePlanned.checked&&!row.querySelector('details[data-plan][open]'));
-    if(row.hidden)hidden++;
-  }
-  visibilityControl.hidden=!field('rows').querySelector('details[data-client]');
-  hiddenSummary.textContent=hidden?hidden+' masquée'+(hidden>1?'s':''):'';
-}
-hidePlanned.addEventListener('change',paintSchedule);
+function paintSchedule(){if(available())scheduleRender();}
+hidePlanned.addEventListener('change',filterChange);
 function stopSchedule(){
   clearInterval(agendaTimer);agendaTimer=null;lastAgenda=null;hidePlanned.checked=false;
 }
@@ -226,7 +411,7 @@ function watchSchedule(){
   stopSchedule();
   // One's existing authenticated sync remains the only remote reader.
   agendaTimer=setInterval(()=>{
-    if(!available()){stopSchedule();return}
+    if(!available()){if(panel.open)reset();else stopSchedule();return}
     if(!document.hidden&&readSchedule()!==lastAgenda)paintSchedule();
   },2000);
 }
@@ -241,16 +426,12 @@ function render(){
  if(!available())return;
  const today=localDay();
  const scoped=companies.filter(c=>field('archives').checked||!(c.archived===true||c.archive===true));
- const term=norm(field('search').value),follow=field('follow').value;
- const sorted=scoped.flatMap(c=>records.get(c.id)?.rows||[]).map(r=>({...r,due:deadlineGroup(r.prochaineDate,today),plan:r.plan||{}}))
-  .filter(r=>(!follow||(r.plan.state||planStates[0])===follow)&&norm([r.client,r.city,r.region,r.site,r.lot,r.identification].join(' ')).includes(term))
-  .sort((a,b)=>(a.due.date||'9999').localeCompare(b.due.date||'9999')||a.client.localeCompare(b.client,'fr')||String(a.identification||'').localeCompare(String(b.identification||''),'fr',{numeric:true}));
- const groups=new Map([...bands.map(([key])=>[key,new Map()]),['verify',new Map()]]);
- for(const row of sorted){
-   const group=groups.get(row.due.group);
-   if(!group.has(row.clientId))group.set(row.clientId,[]);
-   group.get(row.clientId).push(row);
- }
+ updateSectors(scoped);
+ const groups=periodGroups(scoped,records,today,{term:search.value,follow:follow.value,sector:sector.value});
+ const agenda=lastAgenda=readSchedule();
+ const healthy=!syncFailed&&hydrated===identity&&!scan?.initial&&!scan?.paused;
+ hidePlanned.disabled=!agenda?.confirmed||!healthy;
+ visibilityControl.title=hidePlanned.disabled?'Horaire ou index non confirmé':'';
  const toolbar=field('bands');
  if(!toolbar.childElementCount){
   for(const [key,label] of bands){
@@ -264,15 +445,29 @@ function render(){
    b.querySelector('strong').textContent=hydrated===identity ? String(n) : '—';b.querySelector('small').textContent=n>1?'compagnies':'compagnie';
  }
  field('heading').textContent=bands.find(([key])=>key===mode)?.[2]||'Dates à vérifier';
+ panel.dataset.period=mode;
  const unknown=field('unknown'),verifyCount=groups.get('verify').size;
- unknown.hidden=!verifyCount;
+ unknown.hidden=!verifyCount&&mode!=='verify';
+ unknown.setAttribute('aria-pressed',String(mode==='verify'));
  unknown.textContent='Dates à vérifier ('+verifyCount+')';
  const area=field('rows'),focus=area.contains(document.activeElement)?document.activeElement.dataset.deadlineFile:'';
- const top=panel.scrollTop,open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
+ const view=scrollView(),top=view.scrollTop,open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
  if(restorePosition&&sheetReturn)for(const id of sheetReturn.groups)open.add(id);
- for(const [id,rows] of groups.get(mode)){
+ const visits=new Map();
+ const entries=[...groups.get(mode)].filter(([id])=>{
+   const visit=agenda&&appointmentState(agenda,id,records.get(id),healthy);
+   visits.set(id,visit);
+   return !(hidePlanned.checked&&visit?.complete);
+ });
+ const hidden=groups.get(mode).size-entries.length;
+ hiddenSummary.textContent=hidden?hidden+' masquée'+(hidden>1?'s':''):'';
+ const page=pageOfClients(entries,currentPage,restorePosition&&sheetReturn?.clientId);
+ pagination(entries.length,page);
+ columns.hidden=!page.items.length;
+ for(const [id,rows] of page.items){
    const box=document.createElement('details');box.dataset.client=id;box.open=open.has(id);
-   const summary=document.createElement('summary');summary.append(text('strong',rows[0].client),text('span',dueText(rows[0].due)));box.append(summary);
+   clientHeading(box,id,rows,agenda,healthy,visits.get(id));
+   const mixed=rows.some(r=>(r.plan.state||planStates[0])!==(rows[0].plan.state||planStates[0]));
    const items=text('div','');items.className='equipment-list';
    for(const r of rows){
      const clean = value => typeof value === 'string' ? value.trim() : '';
@@ -292,7 +487,11 @@ function render(){
        finally{item.disabled=false;}
      }):text('div','');
      if(linkable)item.dataset.deadlineFile=r.fileId;
-     item.className='equipment-row';item.append(text('span',title),text('time',dueText(r.due)));items.append(item);
+     item.className='equipment-row';const description=text('span',title);
+     const location=[r.site,r.lot].filter(Boolean).join(' · ');
+     const status=mixed?r.plan.state||planStates[0]:'';
+     if(location||status)description.append(text('small',[location,status].filter(Boolean).join(' · ')));
+     item.append(description,text('time',dueText(r.due)));items.append(item);
      if(field('management').checked)planning(r,items);
    }
    box.append(items);area.append(box);
@@ -305,7 +504,7 @@ function render(){
  field('coverage').textContent = hydrated===identity ? [coverage,progress].filter(Boolean).join(' · ') :
    syncFailed ? 'Compteurs indisponibles' : 'Chargement de l’index…';
  if(focus){const item=[...area.querySelectorAll('[data-deadline-file]')].find(b=>b.dataset.deadlineFile===focus);item?.focus({preventScroll:true});}
- paintSchedule();panel.scrollTop=top;positionSheet();
+ view.scrollTop=top;positionSheet();
 }
 
 function scheduleRender(){
@@ -378,14 +577,14 @@ async function refresh(){
 async function open(saved=null){if(panel.open)return;const next=owner();if(next!==identity)reset();if(!next){button.title='Ouvrez une session CDQ pour voir les échéances';return;}
  // Leave the active workspace (including Opportunités) before showing the calendar.
  window.cdqWorkspaceV2638?.navigate('');
- const openedAt=generation;identity=next;mode=saved?.band||'red';
+ const openedAt=generation;identity=next;activeSession=window.cdqDeadlineSession().sessionId;currentPage=0;mode=saved?.band||'red';
  if(saved){
-   sheetReturn=saved;restorePosition=true;
+   sheetReturn=saved;restorePosition=true;restoreSector=saved.sector||'';
    try{sessionStorage.setItem(sheetReturnKey,JSON.stringify(saved));}catch{}
    for(const k of ['search','follow'])field(k).value=saved[k]||'';
    for(const k of ['archives','management'])field(k).checked=saved[k]===true;
  }
- field('rows').replaceChildren();fitPage();panel.show();watchSchedule();button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
+ field('rows').replaceChildren();fitPage();panel.show();watchSchedule();hidePlanned.checked=saved?.hidePlanned===true;button.setAttribute('aria-expanded','true');field('notice').textContent='';render();await window.cdqClientsReadyV2658;if(openedAt!==generation||!available())return;refresh();
  let day=localDay();function tick(){if(!available())return;const now=localDay();if(now!==day){day=now;scheduleRender();}if(!document.hidden&&!loading&&!panel.querySelector('details[data-plan][open]'))refresh();timer=setTimeout(tick,60000);}timer=setTimeout(tick,60000);
 }
 function fitPage(){
@@ -407,6 +606,7 @@ function calendarRoot(){
  if(!available()||editing3011()||document.getElementById('cdqOfflineSheetViewerV2863'))return;
  forgetSheet();
  mode='red';
+ panel.dispatchEvent?.(new Event('cdq:deadline-root'));
  for(const key of ['search','follow'])field(key).value='';
  for(const key of ['archives','management'])field(key).checked=false;
  field('rows').replaceChildren();panel.scrollTop=0;
@@ -414,8 +614,8 @@ function calendarRoot(){
 }
 button.addEventListener('click',()=>{
  if(panel.open){requested=false;calendarRoot();return;}
+ if(!owner()){requested=false;return;}
  requested=true;
- if(!owner())button.title='Échéance en attente de la connexion CDQ';
  resumeOpening();
 });
 for(const event of ['cdq:access-ready','cdq:drive-ready-v2632'])window.addEventListener(event,resumeOpening);
@@ -434,7 +634,7 @@ document.addEventListener('click',e=>{
  if(tab&&tab!==button){requested=false;if(panel.open)close();else forgetSheet();}
 },true);
 field('close').onclick=close;panel.addEventListener('cancel',close);
-for(const key of ['search','follow','archives','management'])field(key).addEventListener('input',render);
+for(const key of ['search','follow','sector','archives','management'])field(key).addEventListener('input',filterChange);
 for(const type of ['cdq:pdf-save-retired-v2707','cdq:report-data-saved-v2754','cdq:report-pdf-confirmed-v2754','cdq:report-deleted-v2754','cdq:deleted','cdq:moved','cdq:copied','cdq:renamed','cdq:deadline-focus-confirmed']){
  window.addEventListener(type,event=>{if(event.detail?.clientId&&(!event.detail.owner||event.detail.owner===identity))queueRefresh3011();});
 }

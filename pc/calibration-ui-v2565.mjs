@@ -1,10 +1,11 @@
+import {mountPanes} from './calibration-volets.mjs';
 import {catalogueManufacturers,catalogueDevices} from './calibration-catalogue-v2784.mjs';
 import {calibrationMediaHtml,calibrationSourceUrl,installCalibrationMediaFallback} from './calibration-media-v2784.mjs';
 import {createCalibrationDiscovery} from './calibration-discovery-v2784.mjs';
 import {createCalibrationScan,scanCalibrationPdf} from './calibration-scan-v2668.mjs';
 import {calibrationIcon} from './calibration-icon-v2566.mjs';
 import {calibrationIdentity,calibrationRpc,revisionOf,queueFeedback,flushFeedback,pendingFeedback} from './calibration-feedback-v2566.mjs';
-import {devices,forFile,categories,manufacturers,calibrationManufacturerGroup,findCalibration,findVerifiedCalibration,pendingCalibration,addClientDevices,resetClientDevices} from './calibration-db-v2565.mjs';
+import {devices,forFile,categories,calibrationManufacturerGroup,findCalibration,findVerifiedCalibration,pendingCalibration,addClientDevices,resetClientDevices} from './calibration-db-v2565.mjs';
 import {calibrationNotes,calibrationNotesSource} from './calibration-notes-v2658.mjs';
 import {calibrationDataState,ensureCalibrationData} from './calibration-data-v3023.mjs';
 
@@ -80,44 +81,79 @@ function shell(title,body,back){const d=ensureDialog();d.innerHTML='<div class="
   if(b && window.cdqPcTrail){
     b.hidden=true;
     const {category,manufacturer,view,device,returnView}=state;
-    const steps=[['Calibration',showRoot]];
+    const steps=[['Calibration',()=>showRoot(returnView?.selection)]];
     if(view==='alerts'||returnView?.view==='alerts'){
-      steps.push(['Signalements de calibration',showAlerts]);
+      steps.push(['Signalements de calibration',()=>showAlerts(returnView?.selection)]);
     }else if(category){
-      const label=category==='indicator'?'Indicateurs':categories().find(x=>x.id===category)?.label||category;
-      steps.push([label,()=>showCategory(category)]);
-      if(view==='manufacturer'||view==='device'&&manufacturer&&!returnView){
-        const brand=calibrationManufacturerGroup(manufacturer);
-        steps.push([brand,()=>showManufacturer(category,brand)]);
-      }
+      const label=categories().find(c=>c.id===category)?.label||category;
+      steps.push([label,()=>showRoot({category})]);
+      const brand=calibrationManufacturerGroup(manufacturer);
+      if(brand)steps.push([brand,()=>showRoot(returnView?.selection||{category,brand})]);
     }else if(!device)steps.push([title]);
-    if(device)steps.push([returnView?title:device.model]);
+    if(device)steps.push([device.model]);
     window.cdqPcTrail.render($('.cdq-cal-body',d),steps);
   }
 if(!d.open)d.show();window.cdqWorkspaceV2638?.navigate('calibration',{adopt:true});}
-function goBack(){if(state.view==='loading'){dialog.close();return;}
-  if(state.view==='device'){if(state.returnView){const r=state.returnView;state.returnView=null;return setView(r);}if(state.manufacturer)return showManufacturer(state.category,state.manufacturer);if(state.category)return showCategory(state.category);return showRoot();}
-  if(state.view==='manufacturer')return showCategory(state.category);if(state.view==='category')return showRoot();showRoot();
+function goBack(){
+  if(state.view==='loading'){dialog.close();return;}
+  const back=state.returnView;
+  if(back?.view==='alerts')return showAlerts(back.selection);
+  showRoot(back?.selection||{category:state.category||'indicator',brand:calibrationManufacturerGroup(state.manufacturer)});
 }
-function setView(r){if(r.view==='alerts')return showAlerts();if(r.view==='manufacturer')return showManufacturer(r.category,r.manufacturer);if(r.view==='category')return showCategory(r.category);return showRoot();}
-function rootCards(){return categories().map(c=>'<button class="cdq-cal-card" data-cat="'+esc(c.id)+'"><strong>'+esc(c.label)+'</strong><small>'+c.count+' modèle'+(c.count>1?'s':'')+' inventorié'+(c.count>1?'s':'')+'</small></button>').join('')+'<button type="button" class="cdq-cal-card" data-cal-passwords><strong>Mots de passe et notes CDQ</strong><small>'+calibrationNotes.length+' fiches du classeur de calibration</small></button>';}
-function showRoot(){
-  state={view:'root',category:'',manufacturer:'',device:null,returnView:null};shell('Calibration','<input class="cdq-cal-search" type="search" placeholder="Rechercher un fabricant ou un modèle…" aria-label="Rechercher une calibration"><div class="cdq-cal-grid" data-cal-results>'+rootCards()+'</div>',false);
-  bindRoot();addAdminButton();$('.cdq-cal-search',dialog).oninput=e=>renderSearch(e.target.value);
-  const scan=document.createElement('section');scan.className='cdq-cal-scan-v2668';scan.innerHTML='<button type="button" class="cdq-cal-card" data-cal-scan><strong>Actualiser les appareils des clients</strong><small>Lire les indicateurs et balances des feuilles et rapports PDF</small></button><p class="cdq-cal-discovery-status">Les appareils sont ajoutés automatiquement après l’enregistrement d’un rapport sur cet appareil. Le scan complet reste manuel.</p><p role="status" aria-live="polite" data-cal-scan-status></p><p class="cdq-cal-discovery-status" data-cal-retention-status></p><div class="cdq-cal-scan-actions"><button type="button" data-cal-restart>Recommencer à zéro</button></div>';
-  $('.cdq-cal-body',dialog).append(scan);$('[data-cal-scan]',scan).onclick=()=>scanClients(false);$('[data-cal-restart]',scan).onclick=()=>scanClients(true);renderScan();
+
+function showRoot(initial){
+  state={view:'root'};
+  shell('Calibration',`
+    <section class="cal-panes" aria-label="Catalogue de calibration">
+      <div class="cal-bar">
+        <div class="cal-kinds" role="group" aria-label="Type d’appareil">
+          <button type="button" data-cat="indicator"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M6 7h12v4H6zm0 7h1m4 0h1m4 0h1M8 21h8m-4-4v4"/></svg>Indicateur</button>
+          <button type="button" data-cat="bench"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14l2 6H3zM2 11h20v8H2zM8 14h8v2H8zM5 20v1m14-1v1"/></svg>Balances</button>
+        </div>
+        <label class="cal-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+          <input type="search" data-cal-filter aria-label="Rechercher un fabricant ou un modèle" placeholder="Rechercher un fabricant ou un modèle…">
+        </label>
+        <button type="button" data-cal-passwords><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3M3 7h3m-3 5h3m-3 5h3"/></svg>Mots de passe et notes CDQ</button>
+        <button type="button" data-cal-scan title="Actualiser les appareils des clients à partir des feuilles et des rapports PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 10a8.5 8.5 0 1 0-1 6M21 4v6h-6"/></svg><strong>Actualiser</strong></button>
+      </div>
+      <div class="cal-progress">
+        <span role="status" data-cal-scan-status hidden></span>
+        <span role="status" data-cal-retention-status></span>
+        <button type="button" data-cal-restart hidden>Recommencer à zéro</button>
+      </div>
+      <div class="cal-columns">
+        <section aria-label="Fabricants">
+          <div class="cal-title"><h3>Fabricants</h3><span data-cal-count></span><button type="button" data-cal-sort></button></div>
+          <div class="cal-brands" data-cal-brands></div>
+        </section>
+        <section aria-label="Modèles">
+          <div class="cal-title"><h3 data-cal-brand></h3><span data-cal-total></span><span class="cal-hint">Choisir un modèle</span></div>
+          <div class="cal-models" data-cal-models></div>
+          <div class="cal-pages"><span role="status" data-cal-range></span><div role="group" aria-label="Pages de modèles" data-cal-pages></div></div>
+        </section>
+      </div>
+    </section>`,false);
+  const root=$('.cal-panes',dialog);
+  state.panes=mountPanes(root,{devices,group:calibrationManufacturerGroup,initial,
+    openDevice:(device,selection)=>openDevice(device,{view:'root',selection})});
+  $('[data-cal-passwords]',root).onclick=showNotes;
+  $('[data-cal-scan]',root).onclick=()=>scanClients(false);
+  $('[data-cal-restart]',root).onclick=()=>scanClients(true);
+  addAdminButton();
+  renderScan();
 }
 const discovery=createCalibrationDiscovery({storage:localStorage,owner:()=>calibrationIdentity().email,changed:items=>{resetClientDevices();addClientDevices(items);decorateRows();}});
 function syncDetectedOwner(){discovery.sync();}
 function refreshDetectedView(){
- if(state.view==='root'&&dialog?.open){const search=$('.cdq-cal-search',dialog);renderSearch(search?.value||'');renderScan();}
+ if(state.view==='root'&&dialog?.open){state.panes?.refresh();renderScan();}
 }
 function retainDetected(items){const result=discovery.retain(items);refreshDetectedView();return result;}
 function recordSavedCalibration(detail){const result=discovery.saved(detail);refreshDetectedView();return result;}
 const clientScan=createCalibrationScan({storage:localStorage,owner:()=>calibrationIdentity().email,canRead:()=>!!window.cdqDriveEntryV2632?.canRead(),rpc:calibrationRpc,readPdf:scanCalibrationPdf,retain:retainDetected,notify:renderScan});
 function renderScan(){
- const box=$('.cdq-cal-scan-v2668',dialog||document);if(!box)return;const {running,checkpoint:c}=clientScan.snapshot(),status=$('[data-cal-scan-status]',box),restart=$('[data-cal-restart]',box),scanCard=$('[data-cal-scan]',box);
- scanCard.disabled=running;const scanLabel=scanCard.querySelector('strong');if(scanLabel)scanLabel.textContent=c&&!c.done?'Reprendre le scan':'Actualiser les appareils des clients';restart.hidden=!c||running;restart.disabled=running;
+ const box=$('.cal-panes',dialog||document);if(!box)return;const {running,checkpoint:c}=clientScan.snapshot(),status=$('[data-cal-scan-status]',box),restart=$('[data-cal-restart]',box),scanCard=$('[data-cal-scan]',box);
+ scanCard.disabled=running;const scanLabel=scanCard.querySelector('strong');const text=running?'Lecture en cours…':c&&!c.done?'Reprendre le scan':'Actualiser';if(scanLabel.textContent!==text)scanLabel.textContent=text;restart.hidden=!c||running;restart.disabled=running;
  const retention=$('[data-cal-retention-status]',box);if(retention)retention.textContent=discovery.snapshot().persisted?'':'Les modèles sont disponibles pour cette session, mais leur conservation locale a échoué. Le rapport enregistré reste intact.';
  status.hidden=!c;status.textContent=c?(c.done?'Lecture terminée':c.error?'Lecture interrompue':running?'Lecture en cours':'Lecture en pause')+' : '+c.checked+' fichiers vérifiés · '+c.index+' / '+c.clients.length+' clients · '+devices.length+' modèles'+(c.warnings.length?' · '+c.warnings.length+' fichiers à vérifier':'')+(c.error?' — '+c.error:''):'';
 }
@@ -131,27 +167,8 @@ function notesFor(device){return calibrationNotes.filter(n=>{
  return sameBrand&&models.includes(noteNorm(n.model));
 });}
 function noteCards(notes){return notes.map(n=>'<article class="cdq-cal-section"><h3>'+esc(n.manufacturer)+' · '+esc(n.model)+'</h3><p style="white-space:pre-line">'+esc(n.text)+'</p><small>Notes CDQ · ligne '+n.row+' du classeur</small></article>').join('');}
-function showNotes(){state={view:'notes'};shell('Mots de passe et notes CDQ','<p>Notes du classeur CDQ. Les procédures vérifiées dans les manuels restent dans les fiches des appareils.</p><input class="cdq-cal-search" type="search" placeholder="Fabricant, modèle ou mot de passe…" aria-label="Rechercher les notes CDQ"><main data-cal-notes>'+noteCards(calibrationNotes)+'</main>',true);$('.cdq-cal-search',dialog).oninput=e=>{$('[data-cal-notes]',dialog).innerHTML=noteCards(calibrationNotes.filter(n=>noteNorm(n.manufacturer+' '+n.model+' '+n.text).includes(noteNorm(e.target.value))));};}
-function bindRoot(){$$('[data-cat]',dialog).forEach(b=>b.onclick=()=>showCategory(b.dataset.cat));const notes=$('[data-cal-passwords]',dialog);if(notes)notes.onclick=showNotes;}
-function renderSearch(value){
-  const q=String(value||'').trim().toLocaleLowerCase('fr'),box=$('[data-cal-results]',dialog);
-  if(!q){box.innerHTML=rootCards();bindRoot();return;}
-  const matches=devices.filter(d=>(d.manufacturer+' '+d.model+' '+(d.aliases||[]).join(' ')).toLocaleLowerCase('fr').includes(q));
-  box.innerHTML=matches.length?matches.map(modelButton).join(''):'<p>Aucun modèle trouvé.</p>';
-  $$('[data-device-key]',box).forEach(b=>b.onclick=()=>openDevice(devices.find(d=>d.key===b.dataset.deviceKey),{view:'root'}));
-}
-function showCategory(category){
-  state={view:'category',category,manufacturer:'',device:null,returnView:null};const label=categories().find(c=>c.id===category)?.label||'Calibration';
-  const cards=manufacturers(category).map(m=>{const count=devices.filter(d=>d.category===category&&calibrationManufacturerGroup(d.manufacturer)===m).length;return '<button class="cdq-cal-card" data-mfr="'+esc(m)+'">'+calibrationMediaHtml(catalogueManufacturers[m]?.logo,{manufacturer:catalogueManufacturers[m]?.name||m},{kind:'logo',caption:false,missing:'Logo fabricant non documenté'})+'<strong>'+esc(m)+'</strong><small>'+count+' modèle'+(count>1?'s':'')+'</small></button>';}).join('');
-  shell(label,'<div class="cdq-cal-grid">'+cards+'</div>',true);$$('[data-mfr]',dialog).forEach(b=>b.onclick=()=>showManufacturer(category,b.dataset.mfr));
-}
+function showNotes(){state={view:'notes',returnView:{view:'root',selection:state.panes?.snapshot()}};shell('Mots de passe et notes CDQ','<p>Notes du classeur CDQ. Les procédures vérifiées dans les manuels restent dans les fiches des appareils.</p><input class="cdq-cal-search" type="search" placeholder="Fabricant, modèle ou mot de passe…" aria-label="Rechercher les notes CDQ"><main data-cal-notes>'+noteCards(calibrationNotes)+'</main>',true);$('.cdq-cal-search',dialog).oninput=e=>{$('[data-cal-notes]',dialog).innerHTML=noteCards(calibrationNotes.filter(n=>noteNorm(n.manufacturer+' '+n.model+' '+n.text).includes(noteNorm(e.target.value))));};}
 function mediaIdentity(d){return {manufacturer:d.manufacturer,model:d.model,variant:catalogueDevices[d.key]?.variant||d.model};}
-function modelButton(d){return '<button class="cdq-cal-model" data-device-key="'+esc(d.key)+'">'+calibrationMediaHtml(catalogueDevices[d.key]?.photo,mediaIdentity(d),{caption:false})+'<strong>'+esc(d.model)+'</strong><small>'+esc(d.manufacturer)+'</small><small class="'+(d.verified?'verified':'pending')+'">'+(d.verified?'✓ Vérifiée dans le manuel':(d.review?.label||'Manuel à vérifier'))+'</small></button>';}
-function showManufacturer(category,manufacturer){
-  manufacturer=calibrationManufacturerGroup(manufacturer);
-  state={view:'manufacturer',category,manufacturer,device:null,returnView:null};const list=devices.filter(d=>d.category===category&&calibrationManufacturerGroup(d.manufacturer)===manufacturer).sort((a,b)=>a.model.localeCompare(b.model,'fr',{numeric:true}));
-  shell(manufacturer,'<div class="cdq-cal-grid">'+list.map(modelButton).join('')+'</div>',true);$$('[data-device-key]',dialog).forEach(b=>b.onclick=()=>openDevice(list.find(d=>d.key===b.dataset.deviceKey)));
-}
 function stepHtml(step,index,device){
   const illustration=catalogueDevices[device.key]?.stepImages?.find(item=>item.step===index)?.image||step.image;
   const visual=(step.display||step.keys?.length)?'<div class="cdq-cal-visual">'+(step.display?'<span class="cdq-cal-display">'+esc(step.display)+'</span>':'')+(step.keys||[]).map(k=>'<span class="cdq-cal-key">'+esc(k)+'</span>').join('')+'</div>':'';
@@ -182,7 +199,7 @@ let feedbackOwner='',alerts=[],seenAlerts=new Set(),polling=false;
 function syncIdentity(){
   const owner=calibrationIdentity().email;if(owner===feedbackOwner)return;
   feedbackOwner=owner;alerts=[];seenAlerts=new Set();$('.cdq-cal-notice')?.remove();
-  if(dialog?.open)dialog.close();if(owner)setTimeout(()=>{if(calibrationIdentity().email===owner)syncFeedback();},15000);
+  if(dialog?.open)dialog.close();if(dialog){dialog.replaceChildren();state={view:'root'};}if(owner)setTimeout(()=>{if(calibrationIdentity().email===owner)syncFeedback();},15000);
 }
 function bindFeedback(device){
   const box=$('[data-cal-feedback]',dialog),owner=calibrationIdentity().email;
@@ -212,19 +229,19 @@ function bindFeedback(device){
   if(editable){$('[data-cal-worked]',box).onclick=()=>send('worked');$('[data-cal-problem]',box).onclick=()=>send('problem');$('[data-cal-retry]',box).onclick=()=>send();}summary();
 }
 function addAdminButton(){
-  if(calibrationIdentity().role!=='admin'||state.view!=='root')return;
-  let b=$('[data-cal-admin]',dialog);if(!b){b=document.createElement('button');b.type='button';b.dataset.calAdmin='';b.className='cdq-cal-card';$('.cdq-cal-body',dialog).prepend(b);b.onclick=showAlerts;}
+  if(state.view!=='root'||!dialog?.open||!$('.cal-progress',dialog)||calibrationIdentity().role!=='admin')return;
+  let b=$('[data-cal-admin]',dialog);if(!b){b=document.createElement('button');b.type='button';b.dataset.calAdmin='';$('.cal-progress',dialog).append(b);b.onclick=()=>showAlerts();}
   b.textContent='Signalements à corriger'+(alerts.length?' ('+alerts.length+')':'');
 }
-async function showAlerts(){
+async function showAlerts(selection=state.panes?.snapshot()){
   if(calibrationIdentity().role!=='admin')return;const owner=calibrationIdentity().email;
-  state={view:'alerts'};shell('Signalements de calibration','<section class="cdq-cal-admin"><p role="status">Chargement…</p></section>',true);
+  state={view:'alerts',returnView:{view:'root',selection}};shell('Signalements de calibration','<section class="cdq-cal-admin"><p role="status">Chargement…</p></section>',true);
   const box=$('.cdq-cal-admin',dialog),valid=()=>box.isConnected&&calibrationIdentity().email===owner&&calibrationIdentity().role==='admin';
   try{
     const r=await calibrationRpc('cdqListerAlertesCalibrationV2566');if(!valid())return;if(r?.ok!==true)throw Error('Le service de retours partagés doit être activé sur le serveur.');alerts=r.alerts;
     box.innerHTML=alerts.length?alerts.map(a=>{const d=devices.find(x=>x.key===a.deviceKey);return '<article data-alert="'+esc(a.id)+'"><h3>'+esc(d?d.manufacturer+' '+d.model:a.deviceKey)+'</h3><p>'+esc(a.comment)+'</p><p>'+esc(a.email)+' · '+esc(a.at)+' · '+esc(a.revision)+'</p><button data-open-method="'+esc(a.deviceKey)+'">Ouvrir la fiche</button><label>Correction ou conclusion<textarea maxlength="1600" placeholder="Précise la correction apportée ou la conclusion de la vérification."></textarea></label><button data-resolve>Marquer traité</button><p role="status"></p></article>';}).join(''):'<p>Aucun signalement à corriger.</p>';
-    $$('[data-open-method]',box).forEach(b=>b.onclick=()=>openDevice(devices.find(d=>d.key===b.dataset.openMethod),{view:'alerts'}));
-    $$('[data-resolve]',box).forEach(b=>b.onclick=async()=>{const article=b.closest('article'),status=$('[role="status"]',article);b.disabled=true;try{const result=await calibrationRpc('cdqResoudreAlerteCalibrationV2566',article.dataset.alert,$('textarea',article).value);if(!valid())return;if(result?.ok!==true)throw Error('La fermeture n’a pas été confirmée.');await showAlerts();}catch(e){if(valid())status.textContent=e.message;}finally{b.disabled=false;}});
+    $$('[data-open-method]',box).forEach(b=>b.onclick=()=>openDevice(devices.find(d=>d.key===b.dataset.openMethod),{view:'alerts',selection}));
+    $$('[data-resolve]',box).forEach(b=>b.onclick=async()=>{const article=b.closest('article'),status=$('[role="status"]',article);b.disabled=true;try{const result=await calibrationRpc('cdqResoudreAlerteCalibrationV2566',article.dataset.alert,$('textarea',article).value);if(!valid())return;if(result?.ok!==true)throw Error('La fermeture n’a pas été confirmée.');await showAlerts(selection);}catch(e){if(valid())status.textContent=e.message;}finally{b.disabled=false;}});
   }catch(e){if(valid())box.textContent=e.message;}
 }
 async function syncFeedback(){
@@ -263,8 +280,7 @@ function openLibrary(options={}){
   }
   if(options.device)return openDevice(options.device,{view:'root'});
   if(options.manufacturer&&options.model)return openFor(options.manufacturer,options.model,options.category);
-  if(options.manufacturer&&options.category)return showManufacturer(options.category,options.manufacturer);
-  if(options.category)return showCategory(options.category);
+  if(options.category)return showRoot({category:options.category,brand:calibrationManufacturerGroup(options.manufacturer)});
   showRoot();
 }
 function openFor(manufacturer,model,category){syncDetectedOwner();if(calibrationDataState.status!=='ready'){openLibrary({manufacturer,model,category});return null;}const d=findCalibration(manufacturer,model)||pendingCalibration(manufacturer,model,category);if(d.manufacturer&&d.model)openDevice(d,{view:'root'});else openLibrary();return d;}

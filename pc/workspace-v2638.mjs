@@ -306,8 +306,13 @@ function reselectCategory(route,p,favorites){
   for(const area of $$('.cdq-workspace-body,.cdq-im-body,.cdq-cal-body,.cdq-invoice-shell,.cdq-settings-panel',p))area.scrollTop=0;
 }
 export function navigate(route,{reselect=false,adopt=false,userInitiated=false,driveResume=null}={}){
+  if(route==='deadlines'&&window.cdqCanOpenDeadlinesV3059?.()!==true)return;
   if(!adopt&&document.documentElement.classList.contains('cdq-workspace-reader-open')){
     if(userInitiated){pendingNavigation={route,reselect};window.parent.postMessage({type:'CDQ_WORKSPACE_READER_NAV_V2677',userInitiated:true,readerSession:document.documentElement.dataset.cdqReaderSessionV2679},location.origin);}
+    return;
+  }
+  if(route==='deadlines'){
+    if(!document.getElementById('deadline-panel')?.open) $('.bottom-nav [data-open-deadlines]')?.click();
     return;
   }
   if(active==='dossier')captureDrivePosition();
@@ -399,15 +404,24 @@ function openTrash() {
   const action=(text,click)=>{
     const b=make('button','',text);b.type='button';b.onclick=click;return b;
   };
-  const bar=make('div','cdq-workspace-actions');
+  const bar=make('div','cdq-workspace-actions cdq-trash-tools');
   const msg=make('p','cdq-workspace-status');
   msg.setAttribute('role','status');msg.dataset.workspaceStatus='';
   const list=make('section','cdq-workspace-list');
   list.setAttribute('aria-label','Éléments supprimés');
-  const refresh=action('↻',()=>load(null)),more=action('Voir la suite',()=>load(next));
+  const refresh=action('',async()=>{
+    const keyboard=document.activeElement===refresh&&refresh.matches(':focus-visible');
+    await load(null);
+    if(keyboard&&current()&&document.activeElement===document.body)refresh.focus({preventScroll:true});
+  });
+  const more=action('Voir la suite',()=>load(next));
   refresh.title='Actualiser la corbeille';refresh.setAttribute('aria-label','Actualiser la corbeille');
-  bar.append(refresh);more.hidden=true;
-  body.append(bar,msg,list,more);
+  // Le dessinateur commun remplace la flèche de secours selon le thème actif.
+  const icon=make('span','cdq-secondary-icon-v2710','↻');
+  icon.setAttribute('aria-hidden','true');
+  refresh.append(icon,make('span','','Actualiser'));
+  bar.append(msg,refresh);more.hidden=true;
+  body.append(bar,list,more);
   p.scrollTop=body.scrollTop=0;
   // A request from an earlier opening, session or account cannot refill the page.
   const same=()=>key===ownerKey()&&session===window.cdqAppSessionV2661?.id&&canRead();
@@ -421,7 +435,7 @@ function openTrash() {
   function failure(e,writing){
     if(!current())return;
     const code=e?.code||e?.message||'';
-    let message='La corbeille est indisponible. Appuyez sur ↻ pour réessayer.';
+    let message='La corbeille est indisponible. Sélectionnez « Actualiser » pour réessayer.';
     if(writing)message='Restauration à vérifier. Actualisez la corbeille avant de réessayer.';
     if(navigator.onLine===false)message='Connexion Internet requise pour consulter la corbeille.';
     else if(code==='CDQ_RESTORE_UPDATE_REQUIRED')message='La restauration complète des rapports exige la mise à jour du serveur.';

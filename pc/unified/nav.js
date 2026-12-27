@@ -367,11 +367,16 @@
       // Never let the legacy requestHome action clear the chosen company.
       if (b === home) actions.calibration();
       else actions.go(id,undefined,undefined,desktop);
-    } else if (current !== 'calibration' && (b.classList.contains('bottom-nav-item') ||
-               b.id === 'cdqPcSettingsNavV2871')) {
+    } else if (b.classList.contains('bottom-nav-item') || b.id === 'cdqPcSettingsNavV2871') {
+      // Une fiche client et le sélecteur partagent le même repère visuel.
+      // Le montage sait lequel est affiché et quelle ouverture reste en attente.
       let accepted = false;
       nativeClick = true;
-      try { accepted = actions.calibration() === true; }
+      try {
+        const beforeNative = window.cdqTerrainHost?.beforeNative;
+        accepted = beforeNative ? beforeNative() === true :
+          current === 'calibration' || actions.calibration() === true;
+      }
       finally {
         nativeClick = false;
         if (!accepted) {

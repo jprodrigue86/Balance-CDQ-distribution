@@ -25,7 +25,11 @@ html body .bottom-nav .bottom-nav-item[data-open-deadlines] > small{color:white!
 [data-band=red]{--band:#ff6265}[data-band=orange]{--band:#ffa239}[data-band=yellow]{--band:#f3d651}[data-band=green]{--band:#92d76c}
 #deadline-panel .deadline-bands button[aria-pressed=true]{border-color:var(--band);box-shadow:inset 0 0 0 1px var(--band)}
 .count-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;color:#f4f4f4}.count-line strong{font-size:clamp(27px,7vw,40px);line-height:1}.count-line small{font-size:clamp(12px,3.4vw,16px)}
-#deadline-panel [data-field=rows]>details{padding:0;background:linear-gradient(155deg,#232527,#16181a);margin:0 0 4px}
+#deadline-panel [data-field=rows]>details{
+  padding:0;margin:0 0 4px;
+  background:var(--skin-row,var(--cdq-row-surface,var(--deadline-card)));
+  color:var(--skin-menu,inherit);
+}
 #deadline-panel [data-field=rows]>details>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 10px;align-items:center;gap:10px;min-height:44px;padding:6px 12px;list-style:none;cursor:pointer}
 #deadline-panel summary::-webkit-details-marker{display:none}
 #deadline-panel [data-field=rows]>details>summary:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
@@ -74,4 +78,160 @@ html.cdq-desktop-v2676 #deadline-panel .deadline-bands button[aria-pressed=true]
 html.cdq-desktop-v2676 #deadline-panel .deadline-bands button .count-line {
   color:#fff!important;
 }
+}
+
+/* Liste par échéance. La largeur disponible dépend du rail et du zoom PC. */
+@layer cdqSeasonalArt {
+ html:root[data-cdq-skin=degrade] body .bottom-nav>button[data-open-deadlines][data-cdq-current=true]{
+  background:linear-gradient(110deg,var(--skin-line),color-mix(in srgb,var(--skin-line) 78%,var(--skin-accent)))!important;
+  border-color:var(--skin-accent)!important;
+ }
+ html:root body #deadline-panel[data-period=red]{--due-tone:#ff8d99}
+ html:root body #deadline-panel[data-period=orange]{--due-tone:#ffb46a}
+ html:root body #deadline-panel[data-period=yellow]{--due-tone:#ffd761}
+ html:root body #deadline-panel[data-period=green]{--due-tone:#79dfc0}
+ html:root body #deadline-panel[open] .deadline-body {
+  --edge:var(--skin-line,var(--deadline-line));
+  --surface:var(--skin-row,var(--cdq-row-surface,var(--deadline-card)));
+  --sky:var(--skin-accent,#74ceff);
+  --due-grid:minmax(0,1.65fr) minmax(5.3em,.66fr) minmax(7em,1fr) minmax(8em,1.08fr) minmax(5em,1fr) minmax(14em,auto);
+  container:due / inline-size;
+  text-align:left;
+  & [hidden]{display:none!important}
+  & :is(button,select,input,a):focus-visible,& summary:focus-visible{outline:2px solid var(--sky)!important;outline-offset:-3px}
+  & :is(.due-tools,.due-actions,.due-drawer,.due-pager) :is(button,select,input:not([type=checkbox])),& [data-field=unknown]{
+   display:inline-flex!important;align-items:center;justify-content:center;gap:.45em;min-width:0!important;width:auto!important;
+   min-height:40px!important;height:auto!important;padding:6px 10px!important;margin:0!important;
+   color:var(--skin-menu,inherit)!important;background:var(--skin-control,var(--surface))!important;
+   border:1px solid var(--edge)!important;border-radius:9px!important;box-shadow:none!important;
+   font-size:.91em!important;font-weight:600!important;line-height:1.25!important;
+  }
+  & :is(.due-tools,.due-actions,.due-pager,.due-drawer) button:enabled:is(:hover,:active),& button:is([aria-current=page],.due-filter-toggle[aria-expanded=true]){
+   box-shadow:inset 0 -3px var(--sky)!important;border-color:var(--sky)!important
+  }
+  & button svg{width:1.25em!important;height:1.25em!important;flex:none;fill:none;stroke:var(--sky);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+  & .deadline-bands{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  & .deadline-bands button[data-band]{
+   align-items:flex-start!important;min-height:63px!important;gap:4px!important;padding:8px 10px!important;text-align:left!important;
+   font-size:.93em!important;line-height:1.2!important;white-space:normal!important;border:1px solid var(--band)!important;
+   background:linear-gradient(125deg,color-mix(in srgb,var(--band) 15%,transparent),transparent),var(--surface)!important;
+   color:var(--skin-menu,inherit)!important;box-shadow:none!important;min-width:0!important
+  }
+  & .deadline-bands button[data-band][aria-pressed=true]{
+   background:linear-gradient(125deg,color-mix(in srgb,var(--band) 26%,transparent),color-mix(in srgb,var(--band) 10%,transparent)),var(--surface)!important;
+   box-shadow:inset 0 -4px var(--band)!important;
+  }
+  & .deadline-bands button .count-line{flex-direction:row!important;align-items:baseline!important;gap:4px!important}
+  & .deadline-bands button .count-line :is(strong,small){color:var(--band)!important;-webkit-text-fill-color:var(--band)!important}
+  & .deadline-bands .count-line strong{font-size:1.5em!important}
+  & .deadline-bands .count-line small{font-size:.92em!important;font-weight:400!important}
+  & .due-tools{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:11px 0}
+  & .due-tools [data-field=search]{flex:1!important;padding-inline:12px!important;background:var(--skin-search,var(--surface))!important;font-weight:400!important}
+  & .due-tools :is(.due-filters,.due-extra){display:none;align-items:center;flex-wrap:wrap;gap:8px;flex-basis:100%;order:1}
+  & .due-tools.expanded :is(.due-filters,.due-extra){display:flex}
+  & .due-tools .due-filters select{flex:1 1 10em}
+  & .due-tools label{display:flex!important;gap:6px;align-items:center;font-size:.9em!important;line-height:1.3!important;margin:0!important;padding:3px!important}
+  & .due-tools label input{width:18px!important;height:18px!important;margin:0!important}
+  & .due-tools label span:empty{display:none}
+  & .due-caption,.due-pager,.due-drawer>div{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  & .due-caption{margin:8px 0;justify-content:space-between}
+  & .due-caption h3{font-size:1.1em!important;margin:0}
+  & [data-field=unknown]:not([hidden]){min-height:32px!important;padding:4px 9px!important;font-size:.85em!important}
+  & .due-caption>span,& .due-pager>span,& [data-field=coverage]{font-size:.86em!important;opacity:.83}
+  & .due-pager{margin:10px 0}
+  & .due-pager>span{margin-right:auto}
+  & .due-pager button{min-width:34px!important;min-height:34px!important;padding:4px!important}
+  & .due-columns{display:none}
+  & [data-field=rows]>details[data-client]{
+   color:var(--skin-menu,inherit)!important;background:var(--surface)!important;
+   border:1px solid var(--edge)!important;border-radius:11px!important;margin:0 0 10px!important;padding:0!important
+  }
+  & [data-field=rows]>details[data-client]>summary{
+   display:grid!important;grid-template-columns:auto 1fr auto!important;
+   grid-template-areas:"company company status" "city quantity date" "actions actions actions" "visit visit visit"!important;
+   gap:0 6px!important;align-items:center!important;min-height:0!important;
+   padding:10px!important;line-height:1.25!important;overflow-wrap:anywhere;font-size:1em!important
+  }
+  & [data-client]>summary:after{content:none!important}
+  & .due-company{grid-area:company;font-size:1em!important;font-weight:700!important}
+  & .due-city{grid-area:city;font-weight:400!important;font-size:.86em!important;opacity:.8}
+  & .due-city [data-cdq-appointment]{font-size:1em!important;line-height:1.2;margin:2px 0}
+  & .due-contact{grid-area:person;display:none;font-weight:400!important}
+  & [data-field=search]::placeholder{color:var(--skin-menu,#bccde3)!important;opacity:.78!important}
+  & [data-client]>summary time{color:var(--due-tone,inherit)!important;-webkit-text-fill-color:var(--due-tone,inherit)!important;grid-area:date;font-size:.86em!important;justify-self:end}
+  & [data-client]>summary>[data-cdq-appointment]{grid-area:visit;margin:5px 0 0!important;font-size:.86em!important}
+  & [data-field=rows] button[data-due-count]{
+   grid-area:quantity;display:inline-flex!important;align-items:center;justify-content:center;
+   width:auto!important;min-width:0!important;height:auto!important;min-height:36px!important;padding:0!important;
+   font-size:.88em!important;white-space:normal!important;font-weight:bold!important;background:transparent!important;
+   border:0!important;box-shadow:none!important;gap:.22em!important;text-decoration:underline;text-underline-offset:3px
+  }
+  & [data-client][open] [data-due-count] svg{transform:rotate(180deg)}
+  & .due-actions{grid-area:actions;display:flex;gap:7px}
+  & [data-field=unknown][aria-pressed=true]{box-shadow:inset 0 -3px var(--sky)!important}
+  & .due-caption [data-field=unknown]:not([hidden]){order:1}
+  & .due-actions button{flex:1 1 0;min-height:43px!important;font-size:.9em!important}
+  & [data-client]>summary .due-status{
+   --tone:#76caff;grid-area:status;justify-self:end;padding:4px 7px;border-radius:7px;
+   background:color-mix(in srgb,var(--tone) 9%,transparent);border:1px solid color-mix(in srgb,var(--tone) 52%,transparent);
+   color:var(--tone)!important;-webkit-text-fill-color:var(--tone)!important;font-size:.84em!important
+  }
+  & .due-status[data-follow="1"],& .due-status[data-follow="4"]{--tone:#ffd36a!important}
+  & .due-status[data-follow="2"]{--tone:#62dfbe!important}
+  & .due-status[data-follow="3"]{--tone:#c3a4ff!important}
+  & .due-status[data-follow="5"]{--tone:#ffaf68!important}
+  & .due-status[data-follow="6"]{--tone:#ff8597!important}
+  & .due-note,& .due-drawer>div{padding:9px 12px;border-top:1px solid var(--edge);font-size:.93em!important}
+  & .due-note{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  & .due-note button{background:transparent!important;color:inherit!important;font-size:.94em!important;width:auto!important;border:0!important;text-decoration:underline;text-underline-offset:3px;padding:4px!important}
+  & .due-caption [data-field=coverage]{margin-right:auto;font-size:.82em!important}
+  & .due-drawer a{padding:7px 0;font-weight:bold}
+  & .equipment-list{margin:0 10px 10px;border-color:var(--edge)}
+  & .equipment-row span{overflow-wrap:anywhere}
+  & .equipment-row small{display:block;font-size:.94em;font-weight:400;opacity:.84}
+  & .equipment-list .equipment-row{min-height:44px!important;padding:6px 8px!important;border-bottom:1px solid var(--edge)!important}
+  & [data-plan] label{display:inline-flex;flex-direction:column;gap:4px;margin:5px;max-width:96%}
+  & [data-plan] :is(input,select){min-width:0!important;max-width:100%}
+ }
+ /* Sur téléphone, la ville et le statut ne doivent pas comprimer le nombre de balances. */
+ @container due (max-width:28em){
+  html:root body #deadline-panel[open] .deadline-body {
+   & [data-field=rows]>details[data-client]>summary{
+    grid-template-columns:minmax(0,1fr) 40%!important;
+    grid-template-areas:"company status" "city status" "quantity date" "actions actions" "visit visit"!important;
+   }
+   & [data-field=rows] button[data-due-count]{justify-self:start!important}
+  }
+ }
+ @container due (min-width:55em){
+  html:root body #deadline-panel[open] .deadline-body {
+   & .deadline-bands{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+   & .deadline-bands button[data-band]{min-height:76px!important;font-size:1em!important;padding:10px 15px!important}
+   & .deadline-bands .count-line strong{font-size:1.78em!important}
+   & .due-tools .due-filters{display:flex;order:0;flex:0 0 auto;max-width:70%}
+   & .due-tools .due-filters select{max-width:12em!important}
+   & .due-caption{display:flex;gap:14px}
+   & .due-caption [data-field=coverage]{margin-left:auto;margin-right:0}
+   & .due-caption>span{display:none}
+   & .due-columns,& [data-field=rows]>details[data-client]>summary{
+     display:grid!important;grid-template-columns:var(--due-grid)!important;padding:7px 13px!important;gap:2px 10px!important;
+     grid-template-areas:"company quantity date status person actions" "city quantity date status person actions" "visit visit visit visit visit visit"!important;
+     min-height:56px!important;box-sizing:border-box!important;
+   }
+   & .due-columns{grid-template-areas:none!important;align-items:center!important;min-height:36px!important;
+    background:color-mix(in srgb,var(--sky) 14%,transparent);border:1px solid var(--edge);border-radius:10px 10px 0 0}
+   & .due-columns>span{font-size:.9em!important;font-weight:600}
+   & .due-columns>span:nth-child(2){text-align:center}
+   & .due-columns>span:last-child{width:16em}
+   & [data-field=rows]>details[data-client]{margin:0!important;border-radius:0!important;border-top:0!important}
+   & [data-field=rows]>details[data-client]:last-child{border-radius:0 0 10px 10px!important}
+   & [data-field=rows] button[data-due-count]{font-size:1.03em!important;min-height:40px!important}
+   & [data-due-count] span{display:none!important}
+   & [data-client]>summary :is(time,.due-status){justify-self:start}
+   & .due-city:not(:empty) [data-cdq-appointment]{display:inline-block;margin:0 0 0 .45em}
+   & .due-contact{display:block}
+   & .due-actions{width:14.4em}
+   & .due-actions button{min-height:38px!important;padding:5px!important;font-size:1em!important}
+  }
+ }
 }

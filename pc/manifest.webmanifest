@@ -5,14 +5,74 @@
   "icons": [
     {
       "purpose": "any",
+      "sizes": "16x16",
+      "src": "./icons/cdq-bureau-16.png?v=d980c72b32c901ea",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "20x20",
+      "src": "./icons/cdq-bureau-20.png?v=21491159c8c2b527",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "24x24",
+      "src": "./icons/cdq-bureau-24.png?v=fd4a2724551c5328",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "32x32",
+      "src": "./icons/cdq-bureau-32.png?v=dbf4208769cd6fa5",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "40x40",
+      "src": "./icons/cdq-bureau-40.png?v=9c0d740f3908b5c0",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "48x48",
+      "src": "./icons/cdq-bureau-48.png?v=76f7d66abe22b48f",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "64x64",
+      "src": "./icons/cdq-bureau-64.png?v=25824635f20238d1",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "96x96",
+      "src": "./icons/cdq-bureau-96.png?v=805dabafb8cbf38d",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "128x128",
+      "src": "./icons/cdq-bureau-128.png?v=63b3cb3c0573e305",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
       "sizes": "192x192",
-      "src": "./icons/icon-heavy-v3-192.png?v=c5f3e55b344730c8",
+      "src": "./icons/cdq-bureau-192.png?v=df7d8cfdcec5b6e4",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "256x256",
+      "src": "./icons/cdq-bureau-256.png?v=9c21215474757560",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "./icons/icon-heavy-v3-512.png?v=642c93d183b478e9",
+      "src": "./icons/cdq-bureau-512.png?v=3a7bc0250b3e95c8",
       "type": "image/png"
     }
   ],

@@ -93,14 +93,16 @@
     }));
   }
   function snapshot(){
-    const nav=[...document.querySelectorAll('.bottom-nav > .bottom-nav-item')];
+    const deadlines=window.cdqCanOpenDeadlinesV3059?.()===true;
+    const nav=[...document.querySelectorAll('.bottom-nav > .bottom-nav-item')]
+      .filter(button=>deadlines||!button.matches('button[data-open-deadlines]'));
     const locked=document.documentElement.dataset.cdqWorkspaceUnlocked==='false'&&document.documentElement.dataset.cdqConnectingV2648!=='true';
     const laidOut=el=>!!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0;
     const shown=locked?laidOut:visible;
     // 27.94: accept Settings and user-customized order; reject duplicates/unknown routes.
     const expected=new Map(routes.map((route,i)=>[route,labels[i]]));
     // Échéance opens its own dialog; workspace routes handle the other buttons.
-    expected.set('deadlines','Échéance');
+    if(deadlines)expected.set('deadlines','Échéance');
     // The authenticated team rail may attach before the first stable frame.
     // Only its original home command receives the Étalonnage caption.
     if(!locked&&cdqAccessState==='ready'&&window.cdqDriveEntryV2632?.canRead()===true

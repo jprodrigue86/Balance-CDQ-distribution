@@ -297,7 +297,8 @@ html[data-cdq-palette] {
       background-color:var(--cdq-control-surface)!important;
       border-color:var(--cdq-control-border)!important;
       color:var(--cdq-ink)!important;
-      &:is(.active,.selected,.primary,[aria-pressed=true],[aria-selected=true],[aria-current=page],
+      /* Une action principale reste au repos jusqu’à une interaction. */
+      &:is(.active,.selected,[aria-pressed=true],[aria-selected=true],[aria-current=page],
            [data-selected=true],:enabled:active,:enabled:focus-visible) {
         --cdq-control-surface:var(--menu-active)!important;
         --cdq-control-border:var(--menu-focus)!important;
@@ -516,6 +517,24 @@ html[data-cdq-palette] {
     & #companyList .company-item[aria-selected=true] {
       box-shadow:inset 3px 0 var(--skin-mark)!important;
     }
+    /* Prendre et Enregistrer sont des actions, sans état sélectionné.
+       Les catégories et la suppression des factures conservent leurs règles. */
+    & #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-import],[data-inv-analyze],[data-inv-save],
+         [data-inv-clear],[data-inv-refresh],.cdq-invoice-saved-actions button:not(.danger)) {
+      color:var(--skin-label)!important;
+      -webkit-text-fill-color:currentColor!important;
+      background:var(--skin-control)!important;
+      border-color:var(--pc-controls,var(--skin-line,#8299b6))!important;
+      box-shadow:none!important;
+      @media (hover:hover) {
+        &:enabled:hover:not(:active,[aria-disabled=true]) {
+          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
+          border-color:var(--skin-accent)!important;
+        }
+      }
+      &:focus-visible {outline:2px solid var(--skin-accent)!important;outline-offset:-4px!important}
+      &:enabled:active:not([aria-disabled=true]) {box-shadow:inset 0 0 0 100vmax #2675de55!important}
+    }
   }
   /* Les cartes PC ont chacune leur bord. L'arrière-plan ne doit pas former
      un rectangle blanc entre les cartes et dans les coins. */
@@ -620,23 +639,6 @@ html[data-cdq-palette] {
       }
     }
 
-    /* Prendre et Enregistrer sont des actions, sans état sélectionné.
-       Les catégories et la suppression de la photo conservent leurs règles. */
-    & #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-import],[data-inv-analyze],[data-inv-save],
-         [data-inv-refresh],.cdq-invoice-saved-actions button:not(.danger)) {
-      color:var(--skin-label)!important;
-      -webkit-text-fill-color:currentColor!important;
-      background:var(--skin-control)!important;
-      border-color:var(--pc-controls,var(--skin-line,#8299b6))!important;
-      box-shadow:none!important;
-      @media (hover:hover) {
-        &:enabled:hover {
-          box-shadow:inset 0 0 0 100vmax var(--skin-hover)!important;
-          border-color:var(--skin-accent)!important;
-        }
-      }
-      &:enabled:active {box-shadow:inset 0 0 0 100vmax #2675de55!important}
-    }
     & #cdqInvoicePageV2590 .cdq-invoice-status.ok {color:#096537!important}
     & #cdqInvoicePageV2590 .cdq-invoice-status.error {color:#a21d32!important}
     & #cdqInvoicePageV2590 .cdq-invoice-detected[data-state=ok] {
@@ -877,9 +879,7 @@ html[data-cdq-palette] {
     }
     & :is(#deadline-panel button:is([data-field=unknown],[data-field=refresh]),
            #cdqInvoicePageV2590 .cdq-invoice-category-buttons button[data-cat],
-           #cdqSettingsModalV2294 .cdq-settings-tabs > button,
-           #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-import],[data-inv-analyze],
-             [data-inv-save],[data-inv-refresh],.cdq-invoice-saved-actions button:not(.danger))) {
+           #cdqSettingsModalV2294 .cdq-settings-tabs > button) {
       &:focus-visible {outline:2px solid var(--skin-accent)!important;outline-offset:-4px!important}
       @media (hover:hover) {
         &:enabled:hover:not([aria-disabled=true],.active,[aria-selected=true]) {
@@ -1020,11 +1020,11 @@ html[data-cdq-palette] {
     & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,.deadline-head,
         .cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(>.cdq-pc-season-scene) {
       isolation:isolate;
-      /* A translucent centre protects the label without obscuring the scene. */
+      /* Seules les extrémités sont teintées. Le titre garde sa propre ombre. */
       &::before {
         content:''!important;position:absolute!important;inset:0!important;z-index:-1;
         border-radius:inherit!important;pointer-events:none!important;
-        background:linear-gradient(90deg,#00112a85,transparent 15%,#00132cbd 40% 60%,transparent 85%,#00112a85)!important
+        background:linear-gradient(90deg,#00112a85,transparent 15% 85%,#00112a85)!important
       }
       & .cdq-im-head {background:none!important}
       & :is(h1,h2,[data-cdq-heading-title-v2671],[data-cdq-heading-subtitle-v2671],.cdq-pc-home-title>p,.cdq-im-title>small) {
