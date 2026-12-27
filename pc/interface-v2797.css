@@ -4,7 +4,6 @@ html.cdq-mobile-layout:not(.cdq-desktop-v2676) body #cdqClientActionsV2640{grid-
 /* PC selection state is retained; its old mobile command strip is removed. */
 html.cdq-desktop-v2676 body #selectionBar{display:none!important;pointer-events:none!important}
 html.cdq-desktop-v2676 body #filesContainer :is(.file-row,.folder-header) > .cdq-swipe-overlay{display:none!important;pointer-events:none!important}
-html.cdq-desktop-v2676 body #cdqPcCancelV2797[hidden]{display:none!important}
 html.cdq-desktop-v2676 body #sendArea{position:fixed!important;top:auto!important;left:calc(var(--cdq-pc-left,232px) + 16px)!important;right:26px!important;bottom:20px!important;width:auto!important;max-width:none!important;margin:0!important;z-index:2100!important;background:var(--cdq-surface)!important;border-radius:9px;padding:8px!important;box-sizing:border-box!important}
 html.cdq-desktop-v2676 body .container{padding-bottom:calc(16px + var(--cdq-send-space-v2797,0px))!important}
 html.cdq-desktop-v2676.cdq-workspace-open body #sendArea{display:none!important}

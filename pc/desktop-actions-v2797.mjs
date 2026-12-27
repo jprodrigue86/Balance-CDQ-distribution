@@ -18,6 +18,7 @@ async function duplicate(items){
  let job;
  try{job=openCopyJournalV2797(sessionStorage,key,{owner,destination,items});}
  catch(error){window.afficherErreur?.(error);return;}
+ const finishSelection=window.cdqCaptureSelectionPc3058?.();
  busy=true;
  try{
   for(const item of items){
@@ -30,7 +31,7 @@ async function duplicate(items){
    if(result.clientId)window.cdqInstantFiles2530?.confirm(result,result.clientId,destination,item);
    window.dispatchEvent(new CustomEvent('cdq:copied',{detail:result}));
   }
-  job.finish();lastDone={key,at:Date.now()};window.afficherMessage?.(items.length+' fichier(s) dupliqué(s).',true);
+  job.finish();finishSelection?.(items.map(item=>item.id));lastDone={key,at:Date.now()};window.afficherMessage?.(items.length+' fichier(s) dupliqué(s).',true);
  }catch(error){window.afficherErreur?.(error);}finally{busy=false;}
 }
 function open(row,point){
@@ -55,6 +56,8 @@ function open(row,point){
   const label=original.querySelector('.cdq-action-label-v2655')?.textContent||original.textContent||original.getAttribute('aria-label');
   add(key,key==='photo'?'Photo':label,()=>original.click(),original.disabled);
  }
+ if(document.body.classList.contains('selection-active'))
+  add('finish','Désélectionner tout',()=>window.quitterModeSelection?.());
  for(const original of last)add('delete','Supprimer',()=>original.click(),original.disabled);
  if(!menu.children.length){close();return;}
  document.body.append(menu);const r=point||row.getBoundingClientRect();
@@ -67,10 +70,6 @@ function open(row,point){
 }
 function refresh(){
  if(!pc())return;
- const actions=document.getElementById('cdqClientActionsV2640'),report=actions?.querySelector('[data-client-report]');
- let cancel=document.getElementById('cdqPcCancelV2797');
- if(report&&!cancel){cancel=document.createElement('button');cancel.type='button';cancel.id='cdqPcCancelV2797';cancel.textContent='Annuler';cancel.onclick=()=>window.quitterModeSelection?.();report.after(cancel);}
- if(cancel)cancel.hidden=!(typeof modeSelectionFichiers!=='undefined'&&modeSelectionFichiers);
  const area=document.getElementById('sendArea'),container=document.querySelector('body > .container,.container');
  if(area&&container){const visible=getComputedStyle(area).display!=='none';container.style.setProperty('--cdq-send-space-v2797',visible?'78px':'0px');}
 }
@@ -79,7 +78,14 @@ if(pc()){
  let pending=false;const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;refresh();});};
  const update=window.mettreAJourInterface;if(typeof update==='function')window.mettreAJourInterface=function(...args){const r=update.apply(this,args);refresh();return r;};
  document.addEventListener('change',schedule);document.addEventListener('click',schedule);
- new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#cdqClientActionsV2640,[data-client-report]')||n.querySelector?.('#cdqClientActionsV2640,[data-client-report]')))))schedule();}).observe(document.documentElement,{childList:true,subtree:true});
+ // Escape inside a menu or a confirmation belongs to that surface alone.
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.repeat||menu||!document.body.classList.contains('selection-active'))return;
+  if(e.target!==document.body&&!e.target.closest?.('#filesContainer,#sendArea'))return;
+  if(!document.getElementById('filesContainer')?.checkVisibility({visibilityProperty:true})||
+     document.querySelector('dialog[open]')||[...document.querySelectorAll('.modal-overlay,[role=dialog]')].some(el=>el.checkVisibility({visibilityProperty:true})))return;
+  e.preventDefault();window.quitterModeSelection?.();
+ });
  document.addEventListener('pointerdown',e=>{if(e.button!==3&&menu&&!menu.contains(e.target))close();},true);
  window.addEventListener('resize',()=>{close();schedule();});
  window.addEventListener('cdq:drive-cleared-v2632',()=>close());window.addEventListener('cdq:access-ready',()=>{close();schedule();});

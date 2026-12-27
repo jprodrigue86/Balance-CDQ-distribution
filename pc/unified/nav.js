@@ -154,7 +154,7 @@
     if (!row || !bell) return;
     const root = document.documentElement;
     if (root.matches('[data-terrain-view],.cdq-workspace-reader-open') ||
-        document.body.classList.contains('selection-active')) {
+        !desktop && document.body.classList.contains('selection-active')) {
       bell.remove();
       return;
     }
@@ -237,7 +237,7 @@
         if (panel.isConnected && !panel.hidden && getComputedStyle(panel).display!=='none') return;
       }
       document.querySelector('#deadline-panel[open] [data-field="close"]')?.click();
-      actions.go('alerts');
+      actions.go('alerts',undefined,undefined,desktop);
     };
     headerChanges.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-terrain-view','data-cdq-workspace','data-cdq-pc-scene']});
     headerChanges.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
@@ -359,13 +359,14 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       if (Date.now() < Number(row.dataset.suppressClickUntilV2708) ||
-          document.body.classList.contains('selection-active')) return;
+          document.body.classList.contains('selection-active') &&
+          (!desktop || b === home || !window.cdqSelectionStateV20261208 || !window.quitterModeSelection)) return;
       // Mirror the native workspace switch, which closes the deadline panel
       // through its own button and never dismisses unrelated dialogs.
       document.querySelector('#deadline-panel[open] [data-field="close"]')?.click();
       // Never let the legacy requestHome action clear the chosen company.
       if (b === home) actions.calibration();
-      else actions.go(id);
+      else actions.go(id,undefined,undefined,desktop);
     } else if (current !== 'calibration' && (b.classList.contains('bottom-nav-item') ||
                b.id === 'cdqPcSettingsNavV2871')) {
       let accepted = false;

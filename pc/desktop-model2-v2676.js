@@ -39,7 +39,20 @@
   function set(el,props){if(!el)return;for(const [key,value] of Object.entries(props))if(el.style.getPropertyValue(key)!==value||el.style.getPropertyPriority(key)!=='important')el.style.setProperty(key,value,'important');}
   function text(el,value){if(el&&el.textContent!==value)el.textContent=value;}
   function identity(){let email='',name='';try{email=String(utilisateurCourantEmail||'');name=String(utilisateurCourantNomRapport||'').replace(/\s*[-–—]\s*\d{4}\s*$/,'');}catch(_){}return {email,name};}
-  function scale(axis,low,high){let value=50;try{const stored=localStorage.getItem('cdqUi'+axis+'ScaleV89');if(stored!==null)value=Math.max(0,Math.min(100,Number(stored)||0));}catch(_){}return value<=50?low+(1-low)*value/50:1+(high-1)*(value-50)/50;}
+  function scale(axis,low,high){
+    // Pendant le geste, Icônes n'est enregistré qu'au relâchement par bindDisplayScale3007.
+    const preview=axis==='Icon'&&window.__cdqDisplaySliderDraggingV2217
+      ? $('#cdqIconScaleRange')?.valueAsNumber : undefined;
+    let value=preview;
+    if(!Number.isFinite(value)){
+      try{
+        const saved=localStorage.getItem('cdqUi'+axis+'ScaleV89');
+        if(saved?.trim())value=Number(saved);
+      }catch(_){}
+    }
+    value=Number.isFinite(value)?Math.max(0,Math.min(100,value)):50;
+    return value<=50?low+(1-low)*value/50:1+(high-1)*(value-50)/50;
+  }
   function layoutCompanyMenu(panel,search,list,exit,drive){
     const anchor=$('.company-button')?.getBoundingClientRect();
     const width=Math.min(520,innerWidth-32),height=Math.min(540,innerHeight-120);
@@ -49,19 +62,19 @@
     set(search,{'display':'block','font-size':'14px','width':'calc(100% - 60px)','height':'40px','min-height':'0','margin':'8px','padding':'8px 10px','border-radius':'7px','box-sizing':'border-box'});
     for(const button of [exit])set(button,{'position':'absolute','top':'8px','right':button===exit?'8px':'52px','width':'40px','height':'40px','min-width':'40px','padding':'8px','border-radius':'7px','font-size':'17px','box-sizing':'border-box'});
     set(list,{'height':(height-58)+'px','max-height':'none','overflow-y':'auto','overflow-x':'hidden','padding':'6px','box-sizing':'border-box'});
-    for(const row of list?.children||[])set(row,{'font-size':'14px','min-height':'42px','padding':'10px 12px','border-radius':'6px','box-sizing':'border-box'});
+    for(const row of list?.children||[])set(row,{'font-size':'calc(14px * var(--cdq-pc-text,1))','min-height':'var(--m5-control)','padding':'calc(10px * var(--cdq-pc-density,1)) 12px','border-radius':'6px','box-sizing':'border-box'});
   }
   // Modèle 5. Un seul repère pour les pages, les dialogues PC et le lecteur.
   // Les variables en px (et non calc()) sont aussi lues par workspace.measure().
   function layout(){
-    const textScale=scale('Text',.85,1.25),iconScale=scale('Icon',.75,1.3),density=scale('General',.9,1.2);
+    const textScale=scale('Text',.85,1.25),iconScale=scale('Icon',.75,1.3),density=scale('General',.8,1.2);
     const unit=Math.min(1.16,Math.max(.8,innerWidth/1440));
-    const px=n=>Math.round(n*unit),edge=px(13),gap=px(12),rail=px(innerWidth<980?108:232),left=edge+rail+gap;
+    const px=n=>Math.round(n*unit),edge=px(13),gap=px(12*density),rail=px(innerWidth<980?108:232),left=edge+rail+gap;
     const headerHeight=Math.max(50,Math.min(px(88),Math.round(innerHeight*.135)));
     set(root,{'--m5-edge':edge+'px','--m5-gap':gap+'px','--m5-header':headerHeight+'px','--m5-unit':unit+'px',
       '--cdq-pc-shell-left':left+'px','--cdq-pc-left':left+'px','--cdq-pc-sidebar':rail+'px','--cdq-pc-top':edge+'px',
       '--cdq-workspace-top':edge+'px','--cdq-pc-shell-top':edge+'px','--cdq-workspace-bottom':edge+'px',
-      '--cdq-pc-text':String(textScale),'--cdq-pc-icon':String(iconScale),'--cdq-pc-label-v2871':Math.round(15*textScale)+'px',
+      '--cdq-pc-density':String(density),'--cdq-pc-text':String(textScale),'--cdq-pc-icon':String(iconScale),'--cdq-pc-label-v2871':Math.round(15*textScale)+'px',
       '--cdq-pc-art-v2871':Math.round(32*iconScale)+'px','--m5-art':Math.round(29*iconScale)+'px','--m5-btn-art':Math.round(27*iconScale)+'px',
       '--cdq-pc-action-height-v2874':Math.max(px(59*density),Math.round(29*iconScale)+12)+'px','--cdq-pc-row-min':px(54*density)+'px'});
     const nav=$('.bottom-nav'),header=$('#appHeader');

@@ -101,7 +101,7 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   html body .bottom-nav[data-terrain-active] > .bottom-nav-item[data-cdq-current=true]::after {
     display:none!important;
   }
-  html body.selection-active .bottom-nav[data-cdq-platform] > .cdq-terrain-link {
+  html body.selection-active .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link {
     display:none!important;
   }
 }
@@ -111,9 +111,10 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
 @layer cdqSeasonalArt {
   @media screen {
     html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"] {
+      & body .brand-footer {display:none!important}
       --cdq-pc-heading-font:calc(clamp(21px,2.2vw,27px) * var(--cdq-pc-text,1));
-      --cdq-pc-heading-icon:clamp(44px,calc(var(--nav-art12,42px) + 10px),64px);
-      --cdq-pc-heading-height:calc(var(--cdq-pc-heading-icon) + 10px);
+      --cdq-pc-heading-height:var(--m5-header);
+      --cdq-pc-heading-icon:clamp(40px,calc(52px * var(--cdq-pc-icon,1)),min(64px,var(--cdq-pc-heading-height) - 6px));
       --cdq-pc-heading-grid:var(--cdq-pc-heading-icon) minmax(0,1fr) var(--cdq-pc-heading-icon);
       & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-im-head,.cdq-invoice-title,
           .cdq-cal-head,.deadline-head,.cdq-settings-head-v2967) {
@@ -171,50 +172,22 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   }
   @media screen and (forced-colors:none) {
     html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene] {
-      --cdq-shared-banner:var(--m5-header);
-      --cdq-page-strip:var(--cdq-pc-heading-height);
-      --cdq-legacy-top:calc(var(--cdq-shared-banner) + var(--m5-gap));
-      --cdq-legacy-head:calc(var(--cdq-legacy-top) + var(--cdq-page-strip));
-      /* Keep the full Christmas panorama above every page title. */
-      &[data-cdq-pc-scene=christmas] { --cdq-shared-banner:var(--pc-scene-total) }
+      /* The host keeps the same panorama running behind the transparent
+         team header. Neither the video nor the artwork takes a layout row. */
       &[data-terrain-view] body > header#cdqPcHomeHeading:has(> .cdq-pc-season-scene) {
-        display:grid!important;
-        min-height:var(--cdq-shared-banner)!important;
-        height:var(--cdq-shared-banner)!important;
-        max-height:var(--cdq-shared-banner)!important;
-        padding:0!important;
-        &::before, & > :not(.cdq-pc-season-scene) { display:none!important }
-        & > .cdq-pc-season-scene { height:100%!important }
+        display:grid!important;pointer-events:none!important;
+        & > :not(.cdq-pc-season-scene) {display:none!important}
         & ~ #cdq-unified-panel {
-          top:calc(var(--m5-edge) + var(--cdq-shared-banner) + var(--m5-gap))!important;
-        }
-      }
-      &:not([data-terrain-view]) body header#cdqPcHomeHeading:has(> .cdq-pc-season-scene) ~ .container {
-        top:calc(var(--m5-edge) + var(--cdq-legacy-head) + var(--m5-gap))!important;
-      }
-      /* Original pages have a separate heading in their own stacking context.
-         Keep their controls below the full panorama, just as on Ma journée. */
-      &:not([data-terrain-view]) body header#cdqPcHomeHeading:has(> .cdq-pc-season-scene),
-      & body :is(.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,
-          .deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(> .cdq-pc-season-scene) {
-        flex:0 0 var(--cdq-legacy-head)!important;
-        min-height:var(--cdq-legacy-head)!important;
-        height:var(--cdq-legacy-head)!important;
-        max-height:var(--cdq-legacy-head)!important;
-        padding-top:var(--cdq-legacy-top)!important;
-        &::before {height:var(--cdq-page-strip)!important}
-        & > .cdq-pc-season-scene {
-          /* Échéance's old .deadline-head > div also matches the scenery.
-             Do not anchor the absolute layer to the middle title cell. */
-          grid-area:auto!important;
-          inset:0 0 auto!important;
-          height:var(--cdq-shared-banner)!important;
+          z-index:1002!important;background:transparent!important;
+          --cdq-pc-mast-surface:transparent;
+          --cdq-pc-mast-ink:#fff;
+          --cdq-pc-mast-shadow:0 1px 3px #000;
         }
       }
       /* Factures places its header inside the padded, scrolling body. Keep
          the preview mode untouched and reserve space before the scroll area. */
       & body #cdqInvoicePageV2590:not([data-cdq-preview-v2632]):has(.cdq-invoice-title > .cdq-pc-season-scene) {
-        padding-top:calc(var(--cdq-legacy-head) + var(--m5-gap))!important;
+        padding-top:calc(var(--m5-header) + var(--m5-gap))!important;
         & .cdq-invoice-title {
           position:fixed!important;
           inset:var(--m5-edge) var(--m5-edge) auto var(--cdq-pc-left)!important;
@@ -369,10 +342,6 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   }
   html body #appHeader > #cdqNoticeBell {right:3%!important}
   html[data-cdq-skin="light"] body #cdqNoticeBell {background:#dbe5f4!important;color:#102646!important;border-color:#8299b6!important}
-  html[data-cdq-pc-scene] body #cdqNoticeBell {
-    top:auto!important;bottom:calc((var(--cdq-page-strip,48px) - 44px) / 2)!important;
-    transform:none!important
-  }
   /* Lot visuel post-30.45 : dans un en-tête à grille (icône | titre | cloche),
      la cloche redevient la case de droite de la grille, en miroir de l'icône
      de gauche, au lieu du recul absolu pensé pour la bannière (#appHeader). */
@@ -382,6 +351,6 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   }
   html[data-terrain-view] body #cdqNoticeBell,
   html.cdq-workspace-reader-open body #cdqNoticeBell,
-  html body.selection-active #cdqNoticeBell {display:none!important}
+  html:not(.cdq-desktop-v2676) body.selection-active #cdqNoticeBell {display:none!important}
   @media print {html body #cdqNoticeBell {display:none!important}}
 }

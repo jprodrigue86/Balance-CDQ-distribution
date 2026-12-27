@@ -215,7 +215,6 @@
       flex:0 0 var(--cdq-row-art)!important;overflow:visible!important;
       & > :is(svg,img){width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
     }
-    & .cdq-personal-folder-icon > [data-hd-artwork-v2963=folder] {transform:scale(1.275)!important}
     & [data-personal-file-kind=pdf] > svg {transform:scale(1.04)!important}
   }
   html.android body #filesContainer {

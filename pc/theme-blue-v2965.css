@@ -1003,13 +1003,11 @@ html[data-cdq-palette] {
   }
  }
 }
-/* PC uniquement. La scène et la rangée de commandes ont deux zones distinctes. */
+/* PC uniquement. La scène occupe le fond du bandeau, sans déplacer les commandes. */
 @layer cdqSeasonalArt {
  .cdq-pc-season-scene {display:none!important}
  @media screen and (forced-colors:none) {
   html:root.cdq-desktop-v2676[data-cdq-desktop-model="5"][data-cdq-pc-scene] {
-    --pc-strip:clamp(40px,5.5vh,50px);
-    --pc-scene-total:calc(var(--m5-header) + 5px + var(--pc-strip));
     &[data-cdq-pc-scene=christmas] {
       --season-panorama:url('./assets/themes/scenes-3000/winter-banner.webp');
       --pc-sky:linear-gradient(#031738,#085479 75%,#103766 91%,#d8efff 98%);
@@ -1019,43 +1017,37 @@ html[data-cdq-palette] {
       --season-panorama:url('./assets/themes/scenes-3000/october-banner.webp');
       --pc-ratio:1;--pc-sky:linear-gradient(#010b18,#03203a)
     }
-    & body #cdqPcHomeHeading ~ .container {top:calc(var(--m5-edge) + var(--pc-scene-total) + var(--m5-gap))!important}
     & body :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-invoice-title,.cdq-cal-head,.deadline-head,
         .cdq-settings-head-v2967,#cdqReportOverlayV2578 .cdq-report-sheet-v2578>header):has(>.cdq-pc-season-scene) {
-      box-sizing:border-box!important;overflow:visible!important;isolation:isolate;
-      flex:0 0 var(--pc-scene-total)!important;min-height:var(--pc-scene-total)!important;
-      height:var(--pc-scene-total)!important;max-height:var(--pc-scene-total)!important;
-      border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;
-      padding:calc(var(--m5-header) + 5px) 10px 0!important;
-      grid-template-rows:minmax(0,1fr)!important;row-gap:0!important;
-      /* Reprendre le fond et le texte de l'en-tête personnel dans la rangée du titre. */
+      isolation:isolate;
+      /* A translucent centre protects the label without obscuring the scene. */
       &::before {
-        content:''!important;position:absolute!important;inset:auto 0 0!important;z-index:-1;
-        height:var(--pc-strip)!important;border-radius:11px!important;pointer-events:none!important;
-        background:var(--skin-header,var(--menu-base,#101010))!important
+        content:''!important;position:absolute!important;inset:0!important;z-index:-1;
+        border-radius:inherit!important;pointer-events:none!important;
+        background:linear-gradient(90deg,#00112a85,transparent 15%,#00132cbd 40% 60%,transparent 85%,#00112a85)!important
       }
       & .cdq-im-head {background:none!important}
-      & > :is(.cdq-deadline-art,img,svg) {display:none!important}
-      & :is(h1,h2,[data-cdq-heading-title-v2671]) {
-        color:var(--skin-header-ink,var(--menu-title,#fff))!important;-webkit-text-fill-color:currentColor!important;
-        font-size:var(--cdq-pc-heading-font,27px)!important;
-        line-height:1.15!important;margin:0!important;
+      & :is(h1,h2,[data-cdq-heading-title-v2671],[data-cdq-heading-subtitle-v2671],.cdq-pc-home-title>p,.cdq-im-title>small) {
+        color:white!important;-webkit-text-fill-color:currentColor!important;
+        text-shadow:0 1px 3px #000!important;
       }
-      & :is([data-cdq-heading-subtitle-v2671],.cdq-pc-home-title>p,.cdq-im-title>small) {
-        margin:2px 0 0!important;font-size:13px!important;line-height:1.1!important;
-        white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important
+      & > .cdq-pc-season-scene {
+        /* The generic Échéance rule for direct divs must not constrain
+           the panorama to the centre grid cell. */
+        grid-area:auto!important;position:absolute!important;inset:0!important;
+        width:100%!important;height:100%!important;z-index:-2!important;
+        display:block!important;contain:layout paint;isolation:isolate;overflow:hidden!important;
+        margin:0!important;padding:0!important;box-sizing:border-box!important;
+        border:0!important;border-radius:inherit!important;
+        pointer-events:none!important;user-select:none!important;
+        /* Le film PC fait 1 728 × 192. Conserver le ciel et la rive
+           et fondre les côtés dans la couleur du bandeau sur écran large. */
+        & video.cdq-winter-video {
+          object-fit:contain!important;object-position:center!important;
+          mask-image:linear-gradient(90deg,transparent max(0%,50% - 450cqh),
+            #000 max(3%,50% - 380cqh) min(97%,50% + 380cqh),transparent min(100%,50% + 450cqh));
+        }
       }
-      & :is(h1,h2,.cdq-im-title,.cdq-pc-home-title,[data-cdq-heading-center-v2675]) {
-        min-width:0!important;max-width:100%!important;white-space:nowrap!important;
-        text-overflow:ellipsis!important;overflow:hidden!important
-      }
-    }
-    & body .cdq-pc-season-scene {
-      position:absolute!important;inset:0 0 auto 0!important;height:var(--m5-header)!important;
-      display:block!important;contain:layout paint;isolation:isolate;overflow:hidden!important;
-      margin:0!important;padding:0!important;box-sizing:border-box!important;width:100%!important;
-      border:0!important;border-radius:clamp(9px,1.1vw,17px)!important;
-      pointer-events:auto!important;user-select:none!important;
     }
     &:not([data-cdq-pc-scene=bmw]) body .cdq-pc-season-scene {
       /* Rendu à l'échelle naturelle du panorama, y compris en fenêtre étroite. */
