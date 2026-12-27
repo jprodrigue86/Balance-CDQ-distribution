@@ -519,26 +519,89 @@
         'Appeler ' + esc(phone) + '</a>' : '') + '</div>';
   };
   const validSource = source => source?.kind === 'calibration' && source.status==='open' && canSee(source.id);
+  const verifiedSites = new WeakMap();
+  const sitePending = 'Attends la confirmation du client ou réessaie en ligne.';
+  O.serviceParams = (id='') => {
+    const clientId = id || O.serviceDirectory?.()?.selected || '';
+    const matches = clientId ? db().orders.filter(o => o.clientId === clientId && validSource(o))
+      .flatMap(o => assigned(o).filter(v => v.date === today() && (office() || v.userIds.includes(who().id)))
+        .map(v => ({sourceOrderId:o.id,sourceVisitId:v.id}))) : [];
+    // L’entente de la journée doit être unique. Sinon le technicien choisit.
+    return matches.length === 1 ? matches[0] : {service:'1',client:clientId};
+  };
   route('newOrder','Bon de travail','bon',p => {
     const o = order(p.order);
     if (p.order && (!o || !canSee(o.id))) return backTo('Ce bon est inaccessible.','orders');
     if (o && !editable(o)) return wrap(tip('La modification du mandat est verrouillée. Les interventions restent liées au client choisi.') + buttonLink(o));
-    if (!db().clients.length) return wrap(tip(office() ? 'Aucune compagnie synchronisée depuis Étalonnage.' : 'Aucune compagnie affectée à ton équipe.'));
+    const directory = !o && !p.sourceOrderId && !office() ? O.serviceDirectory?.() : null;
+    const known = new Set(db().clients.map(c => c.id));
+    const extra = (directory?.clients || []).filter(c => !known.has(c.id));
+    if (!known.size && !extra.length) return wrap(tip(office() ? 'Aucune compagnie synchronisée depuis Étalonnage.' :
+      'Ouvre Étalonnage en ligne et choisis la compagnie pour créer son premier appel de service.') +
+      link('Étalonnage','calibration',{},'','etal'));
     const source = !o && p.sourceOrderId && order(p.sourceOrderId);
     if (!o && p.sourceOrderId && !validSource(source)) return backTo('Étalonnage inaccessible.','orders');
     const linked = source || o?.sourceOrderId;
+    const service = !o && (!!source || p.service === '1' || !known.size);
     const id = o?.clientId || source?.clientId || p.client || '';
     const previous = source && assigned(source).find(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)));
-    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
+    if (source && p.sourceVisitId && !previous) return backTo('Visite d’étalonnage inaccessible.','orders');
+    if (id && !known.has(id) && !extra.some(c=>c.id===id)) return backTo('Cette compagnie est inaccessible.','orders');
+    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] :
+      [['','Choisir une compagnie'], ...clientsByName().concat(extra).sort(sortName).map(c => [c.id,clientName(c)])];
     bind('#plOrder',form => {
+      let ticket = 0;
+      const relation = () => {
+        const el = form.querySelector('#plRelation');
+        if (!el) return;
+        const clientId = form.elements.client.value;
+        const choices = db().orders.filter(a=>a.clientId===clientId && validSource(a));
+        el.innerHTML = form.elements.kind.value === 'service' && choices.length ?
+          select('related','Bon d’étalonnage associé', [['','Aucun · appel indépendant'],
+            ...choices.map(a => [a.id,join([a.number,a.title])])], '') : '';
+      };
       const updateKind = () => {
         const count = form.elements.scaleCount;
         count.disabled = count.closest('label').hidden = form.elements.kind.value !== 'calibration';
+        relation();
       };
       form.elements.kind.addEventListener('change',updateKind);
       updateKind();
       const update = () => {
         const id = form.elements.client.value, company = O.effectiveContact(client(id));
+        const check = ++ticket, first = !!id && !company && extra.some(c=>c.id===id);
+        verifiedSites.delete(form);
+        for (const option of form.elements.kind.options) option.disabled = first && option.value !== 'service';
+        if (first) {
+          form.elements.kind.value = 'service';
+          if (!form.elements.title.value.trim()) form.elements.title.value = 'Réparation';
+        }
+        updateKind();
+        const address = form.querySelector('#plAddress');
+        const clearPending = () => {
+          const message = form.querySelector('.pl-error[role=alert]');
+          if (message?.textContent === sitePending) message.textContent = '';
+        };
+        if (!first) clearPending();
+        if (first) {
+          address.textContent = 'Vérification du client et de son adresse…';
+          form.querySelector('#plOthers').textContent = '';
+          O.loadServiceSite(id).then(site => {
+            if (!form.isConnected || ticket !== check || form.elements.client.value !== id) return;
+            if (!site.current()) throw Error();
+            verifiedSites.set(form,site);
+            clearPending();
+            address.textContent = join([site.client.address || 'Adresse à confirmer sur place',site.client.phone]);
+          }).catch(() => {
+            if (!form.isConnected || ticket !== check) return;
+            address.textContent = '';
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'btn small'; retry.textContent = 'Réessayer';
+            retry.addEventListener('click',update,{once:true});
+            address.append('Client non confirmé. Vérifie ta connexion et la synchronisation du répertoire. ',retry);
+          });
+          return;
+        }
         form.querySelector('#plAddress').textContent = company ? join([company.address,company.contact,company.phone]) : '';
         const others = db().orders.filter(a => canSee(a.id) && a.clientId === id && a.id !== o?.id && a.status === 'open');
         form.querySelector('#plOthers').innerHTML = others.length ?
@@ -554,24 +617,28 @@
         form.querySelector('#plOptional').hidden = skip.checked;
       });
     });
-    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : 'Nouveau bon de travail') + '</h2>' +
+    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : service ? 'Nouvel appel de service' : 'Nouveau bon de travail') + '</h2>' +
       (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
         select('client','Compagnie et site',picker,id,'required') +
         '<p class="pl-tip" id="plAddress"></p><div class="pl-block" id="plOthers"></div>' +
         select('location','Lieu',options(['Site','Atelier']),o?.location || source?.location || 'Site') +
-        input('equipment','Équipement',o?.equipment)) +
+        input('equipment','Équipement',o?.equipment || source?.equipment)) +
       card(heading(2,'Travail demandé') +
         (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
-        select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || '') +
+        select('kind','Type de bon',linked || service ? [kinds[2]] : o?.kind==='calibration' ? [kinds[1]] : kinds,
+          linked || service ? 'service' : o?.kind || '') +
+        (!o && !source ? '<div id="plRelation"></div>' : '') +
+        (o?.kind==='calibration' ? link('Créer un appel de service distinct','newOrder',{sourceOrderId:o.id},'small','add') : '') +
         input('scaleCount','Nombre de balances annoncées',o?.scaleCount,'number','required min="1" step="1" inputmode="numeric"') +
-        input('title','Intervention',o?.title || (source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
+        input('title','Intervention',o?.title || (service ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
         input('description','Détails',o?.description,'textarea') + select('priority','Priorité',options(['Normale','Urgente']),o?.priority || 'Normale')) +
       (o ? '' : card(heading(3,'Planification') +
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
         '<fieldset id="plOptional" class="pl-presets">' + scheduleEditor(p,null,null,null,previous) + '</fieldset>')) + '</div>' +
       errorBox + group(commit(o ? 'Enregistrer' : 'Créer le bon','plSaveOrder') +
-        (o ? buttonLink(o) : link('Annuler','orders',{},'ghost','cancel'))) + '</form>';
+        (o ? buttonLink(o) : source ? link('Annuler','order',{order:source.id,visit:previous?.id},'ghost','cancel') :
+          link('Annuler','orders',{},'ghost','cancel'))) + '</form>';
   });
   function nextNumber() {
     // Le technicien ne dispose pas du dernier numéro de tous les sites.
@@ -595,9 +662,15 @@
     const fields = {clientId:data.get('client'),title:data.get('title').trim(),description:data.get('description').trim(),
       priority:data.get('priority'),equipment:data.get('equipment').trim(),location:data.get('location')};
     if (old && old.clientId !== fields.clientId) return issue(form,'Le client du bon est verrouillé.');
-    const company = O.effectiveContact(client(fields.clientId));
+    const site = !old && !client(fields.clientId) ? verifiedSites.get(form) : null;
+    if (fields.clientId && !client(fields.clientId) && (!site || site.client.id !== fields.clientId || !site.current()))
+      return issue(form,sitePending);
+    const company = O.effectiveContact(client(fields.clientId) || site?.client);
     if (!company || !fields.title) return issue(form,'Choisis une compagnie et décris l’intervention.');
     const kind = data.get('kind');
+    if ((site || p.service === '1') && kind !== 'service') return issue(form,'Choisis Appel de service.');
+    if (old?.kind === 'calibration' && kind !== 'calibration')
+      return issue(form,'Crée un appel de service distinct pour conserver l’étalonnage.');
     if (!kinds.some(([value]) => value === kind)) return issue(form,'Type de bon invalide.');
     if (kind) fields.kind = kind;
     if (kind === 'calibration') {
@@ -605,9 +678,11 @@
       if (!Number.isSafeInteger(fields.scaleCount) || fields.scaleCount < 1)
         return issue(form,'Indique le nombre de balances à étalonner.');
     }
-    if (!old && p.sourceOrderId) {
-      const source = order(p.sourceOrderId);
-      if (!validSource(source) || source.clientId !== company.id || kind !== 'service')
+    const sourceId = p.sourceOrderId || data.get('related');
+    if (!old && sourceId) {
+      const source = order(sourceId);
+      if (!validSource(source) || source.clientId !== company.id || kind !== 'service' ||
+          (p.sourceVisitId && !assigned(source).some(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)))))
         return issue(form,'Vérifie le bon d’étalonnage et le client.');
       fields.sourceOrderId = source.id;
     }
@@ -620,9 +695,15 @@
     const {error,batch} = old || (office() && data.has('skip')) ? {batch:[]} : readSchedule(form);
     if (error) return issue(form,error);
     const number = old?.number || nextNumber();
-    if (!await confirmAsk((old ? 'Modifier ' : 'Créer ') + number + ' ?',join([clientName(company),O.mandate(fields),fields.title,
+    if (!await confirmAsk((old ? 'Modifier ' : 'Créer ') + number + ' ?',join([clientName(company),company.address,O.mandate(fields),fields.title,
+      fields.sourceOrderId && 'Étalonnage associé · '+order(fields.sourceOrderId).number,
       batch.length ? summarize(batch) : !old && 'À planifier']))) return;
     if (!stillCurrent(form)) return toast('Les données ont changé. Rouvre le formulaire.','error');
+    if (site) {
+      if (!site.current() || verifiedSites.get(form)!==site || form.elements.client.value !== site.client.id || client(site.client.id))
+        return issue(form,'Le client ou la session a changé. Rouvre le bon.');
+      db().clients.push({...site.client});
+    }
     const o = old || {id:uid('bt'),number,status:'open',created:today(),createdBy:who().id};
     if (!kind) delete o.kind;
     if (kind !== 'calibration') delete o.scaleCount;
@@ -759,7 +840,8 @@
         button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
         link('Balance neuve','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
-        link('Nouveau bon','newOrder',{client:c.id},'','add')) + '</div>' +
+        link('Nouveau bon','newOrder',{client:c.id},'','add') +
+        link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) + '</div>' +
         (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
         siteCard(c)+serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>

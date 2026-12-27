@@ -96,7 +96,7 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
    return currentStored(context);
  }
  function remember(context,value){
-   observed={key:stable(context),token:revision(value)};
+   observed={key:stable(context),token:revision(value),raw:value?JSON.stringify(value):null};
  }
  return {
   read,current,
@@ -166,6 +166,38 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
    }
    if(!saved)return null;
    return saved.context.revision===context.revision?saved:conflict();
+  },
+  // Arm only from the explicit discard button. Recheck the precise snapshot
+  // after the host has acknowledged. A normal close, a crash or a late reply
+  // must never erase a recovery point or cancel a queued save.
+  prepareDiscard(context){
+   const key=stable(context),slot=prefix+key,raw=storage.getItem(slot);
+   const stale=()=>Error('La copie locale a changé. Le brouillon est conservé. Rouvrez le rapport.');
+   if(!key||!context.sessionId||!context.clientId||!context.revision||
+      observed?.key!==key||observed.raw!==raw||!currentStored(context))throw stale();
+   const draft=raw===null?null:JSON.parse(raw);
+   if(draft&&(draft.context.revision!==context.revision||draft.imported||draft.interventionCDQ||
+      !Number.isSafeInteger(draft.at)||storage.getItem('cdq-recovered:3013:'+key)===String(draft.at)))throw stale();
+   const check=()=>{
+     if(storage.getItem(slot)!==raw||!currentStored(context)||observed?.raw!==raw||
+        (draft&&storage.getItem('cdq-recovered:3013:'+key)===String(draft.at)))throw stale();
+   };
+   return ()=>{
+     check();
+     if(!draft)return;
+     if(draft.dirty&&!journalDraftEventV3045(storage,{owner:context.owner,cause:'abandon-explicite',
+       identity:key,fileId:context.fileId,clientId:context.clientId,draftAt:draft.at}))
+       throw Error('Le journal local est indisponible. Le brouillon est conservé.');
+     check();
+     storage.removeItem(slot);
+     if(storage.getItem(slot)!==null)throw stale();
+     observed=null;
+     try{
+       const ptr=pointer(draft.context),p=JSON.parse(storage.getItem(ptr)||'null');
+       if(sameDocument(p,draft.context)&&p.sessionId===draft.context.sessionId&&
+          p.revision===draft.context.revision&&p.at===draft.at)storage.removeItem(ptr);
+     }catch{}
+   };
   },
   close(context){
    const key=stable(context);

@@ -171,9 +171,11 @@
     }
     async function dispatch(path,options){
       const match=typeof path==='string' &&
-        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|signed-preview|signed-copy|since=[1-9]\d{0,15}))?$/.exec(path);
+        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|signed-preview|signed-copy|myDay=\d{4}-\d\d-\d\d|serviceSite=[a-zA-Z0-9_-]{1,160}|since=[1-9]\d{0,15}))?$/.exec(path);
       if(!match||current()===null||!lease||lease.expiresAt<=Date.now())throw denied();
       const {method,body,signal,headers}=options;
+      if(match[1]?.startsWith('?myDay=')&&(method!=='GET'||lease.modes.length!==2))throw denied(403);
+      if(match[1]?.startsWith('?serviceSite=')&&(method!=='GET'||lease.role!=='terrain'))throw denied(403);
       if(match[1]?.startsWith('?signed-')&&(!lease.signedPreview||method!=='POST'))throw denied(403);
       if(method!==(body===undefined?'GET':'POST')||body!==undefined&&typeof body!=='string'||
         headers?.Authorization!=='Bearer '+lease.token||headers['X-One-Space']!==lease.space||
@@ -5213,27 +5215,90 @@ globalThis.CDQPrices = Object.freeze([]);
         'Appeler ' + esc(phone) + '</a>' : '') + '</div>';
   };
   const validSource = source => source?.kind === 'calibration' && source.status==='open' && canSee(source.id);
+  const verifiedSites = new WeakMap();
+  const sitePending = 'Attends la confirmation du client ou réessaie en ligne.';
+  O.serviceParams = (id='') => {
+    const clientId = id || O.serviceDirectory?.()?.selected || '';
+    const matches = clientId ? db().orders.filter(o => o.clientId === clientId && validSource(o))
+      .flatMap(o => assigned(o).filter(v => v.date === today() && (office() || v.userIds.includes(who().id)))
+        .map(v => ({sourceOrderId:o.id,sourceVisitId:v.id}))) : [];
+    // L’entente de la journée doit être unique. Sinon le technicien choisit.
+    return matches.length === 1 ? matches[0] : {service:'1',client:clientId};
+  };
   route('newOrder','Bon de travail','bon',p => {
     const o = order(p.order);
     if (p.order && (!o || !canSee(o.id))) return backTo('Ce bon est inaccessible.','orders');
     if (o && !editable(o)) return wrap(tip('La modification du mandat est verrouillée. Les interventions restent liées au client choisi.') + buttonLink(o));
-    if (!db().clients.length) return wrap(tip(office() ? 'Aucune compagnie synchronisée depuis Étalonnage.' : 'Aucune compagnie affectée à ton équipe.'));
+    const directory = !o && !p.sourceOrderId && !office() ? O.serviceDirectory?.() : null;
+    const known = new Set(db().clients.map(c => c.id));
+    const extra = (directory?.clients || []).filter(c => !known.has(c.id));
+    if (!known.size && !extra.length) return wrap(tip(office() ? 'Aucune compagnie synchronisée depuis Étalonnage.' :
+      'Ouvre Étalonnage en ligne et choisis la compagnie pour créer son premier appel de service.') +
+      link('Étalonnage','calibration',{},'','etal'));
     const source = !o && p.sourceOrderId && order(p.sourceOrderId);
     if (!o && p.sourceOrderId && !validSource(source)) return backTo('Étalonnage inaccessible.','orders');
     const linked = source || o?.sourceOrderId;
+    const service = !o && (!!source || p.service === '1' || !known.size);
     const id = o?.clientId || source?.clientId || p.client || '';
     const dueCount=!o&&!linked&&office()&&client(id)&&/^[1-9]\d{0,5}$/.test(p.dueCount||'')?Number(p.dueCount):null;
     const previous = source && assigned(source).find(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)));
-    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] : [['','Choisir une compagnie'], ...clientsByName().map(c => [c.id,clientName(c)])];
+    if (source && p.sourceVisitId && !previous) return backTo('Visite d’étalonnage inaccessible.','orders');
+    if (id && !known.has(id) && !extra.some(c=>c.id===id)) return backTo('Cette compagnie est inaccessible.','orders');
+    const picker = (linked || o) ? [[id,clientName(O.effectiveContact(client(id)))]] :
+      [['','Choisir une compagnie'], ...clientsByName().concat(extra).sort(sortName).map(c => [c.id,clientName(c)])];
     bind('#plOrder',form => {
+      let ticket = 0;
+      const relation = () => {
+        const el = form.querySelector('#plRelation');
+        if (!el) return;
+        const clientId = form.elements.client.value;
+        const choices = db().orders.filter(a=>a.clientId===clientId && validSource(a));
+        el.innerHTML = form.elements.kind.value === 'service' && choices.length ?
+          select('related','Bon d’étalonnage associé', [['','Aucun · appel indépendant'],
+            ...choices.map(a => [a.id,join([a.number,a.title])])], '') : '';
+      };
       const updateKind = () => {
         const count = form.elements.scaleCount;
         count.disabled = count.closest('label').hidden = form.elements.kind.value !== 'calibration';
+        relation();
       };
       form.elements.kind.addEventListener('change',updateKind);
       updateKind();
       const update = () => {
         const id = form.elements.client.value, company = O.effectiveContact(client(id));
+        const check = ++ticket, first = !!id && !company && extra.some(c=>c.id===id);
+        verifiedSites.delete(form);
+        for (const option of form.elements.kind.options) option.disabled = first && option.value !== 'service';
+        if (first) {
+          form.elements.kind.value = 'service';
+          if (!form.elements.title.value.trim()) form.elements.title.value = 'Réparation';
+        }
+        updateKind();
+        const address = form.querySelector('#plAddress');
+        const clearPending = () => {
+          const message = form.querySelector('.pl-error[role=alert]');
+          if (message?.textContent === sitePending) message.textContent = '';
+        };
+        if (!first) clearPending();
+        if (first) {
+          address.textContent = 'Vérification du client et de son adresse…';
+          form.querySelector('#plOthers').textContent = '';
+          O.loadServiceSite(id).then(site => {
+            if (!form.isConnected || ticket !== check || form.elements.client.value !== id) return;
+            if (!site.current()) throw Error();
+            verifiedSites.set(form,site);
+            clearPending();
+            address.textContent = join([site.client.address || 'Adresse à confirmer sur place',site.client.phone]);
+          }).catch(() => {
+            if (!form.isConnected || ticket !== check) return;
+            address.textContent = '';
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'btn small'; retry.textContent = 'Réessayer';
+            retry.addEventListener('click',update,{once:true});
+            address.append('Client non confirmé. Vérifie ta connexion et la synchronisation du répertoire. ',retry);
+          });
+          return;
+        }
         form.querySelector('#plAddress').textContent = company ? join([company.address,company.contact,company.phone]) : '';
         const others = db().orders.filter(a => canSee(a.id) && a.clientId === id && a.id !== o?.id && a.status === 'open');
         form.querySelector('#plOthers').innerHTML = others.length ?
@@ -5254,24 +5319,28 @@ globalThis.CDQPrices = Object.freeze([]);
         form.querySelector('#plOptional').hidden = skip.checked;
       });
     });
-    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : 'Nouveau bon de travail') + '</h2>' +
+    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : service ? 'Nouvel appel de service' : 'Nouveau bon de travail') + '</h2>' +
       (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
         select('client','Compagnie et site',picker,id,'required') +
         '<p class="pl-tip" id="plAddress"></p><div class="pl-block" id="plOthers"></div>' +
         select('location','Lieu',options(['Site','Atelier']),o?.location || source?.location || 'Site') +
-        input('equipment','Équipement',o?.equipment)) +
+        input('equipment','Équipement',o?.equipment || source?.equipment)) +
       card(heading(2,'Travail demandé') +
         (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
-        select('kind','Type de bon',linked ? [kinds[2]] : kinds,linked ? 'service' : o?.kind || (dueCount?'calibration':'')) +
+        select('kind','Type de bon',linked || service ? [kinds[2]] : o?.kind==='calibration' ? [kinds[1]] : kinds,
+          linked || service ? 'service' : o?.kind || (dueCount?'calibration':'')) +
+        (!o && !source ? '<div id="plRelation"></div>' : '') +
+        (o?.kind==='calibration' ? link('Créer un appel de service distinct','newOrder',{sourceOrderId:o.id},'small','add') : '') +
         input('scaleCount','Nombre de balances annoncées',o?.scaleCount??dueCount??'','number','required min="1" step="1" inputmode="numeric"') +
-        input('title','Intervention',o?.title || (dueCount?'Étalonnage':source ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
+        input('title','Intervention',o?.title || (dueCount?'Étalonnage':service ? 'Réparation' : office()&&p.delivery==='1'?'Livraison':''),'text','required') +
         input('description','Détails',o?.description,'textarea') + select('priority','Priorité',options(['Normale','Urgente']),o?.priority || 'Normale')) +
       (o ? '' : card(heading(3,'Planification') +
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
         '<fieldset id="plOptional" class="pl-presets">' + scheduleEditor(p,null,null,null,previous) + '</fieldset>')) + '</div>' +
       errorBox + group(commit(o ? 'Enregistrer' : 'Créer le bon','plSaveOrder') +
-        (o ? buttonLink(o) : link('Annuler','orders',{},'ghost','cancel'))) + '</form>';
+        (o ? buttonLink(o) : source ? link('Annuler','order',{order:source.id,visit:previous?.id},'ghost','cancel') :
+          link('Annuler','orders',{},'ghost','cancel'))) + '</form>';
   });
   function nextNumber() {
     // Le technicien ne dispose pas du dernier numéro de tous les sites.
@@ -5295,9 +5364,15 @@ globalThis.CDQPrices = Object.freeze([]);
     const fields = {clientId:data.get('client'),title:data.get('title').trim(),description:data.get('description').trim(),
       priority:data.get('priority'),equipment:data.get('equipment').trim(),location:data.get('location')};
     if (old && old.clientId !== fields.clientId) return issue(form,'Le client du bon est verrouillé.');
-    const company = O.effectiveContact(client(fields.clientId));
+    const site = !old && !client(fields.clientId) ? verifiedSites.get(form) : null;
+    if (fields.clientId && !client(fields.clientId) && (!site || site.client.id !== fields.clientId || !site.current()))
+      return issue(form,sitePending);
+    const company = O.effectiveContact(client(fields.clientId) || site?.client);
     if (!company || !fields.title) return issue(form,'Choisis une compagnie et décris l’intervention.');
     const kind = data.get('kind');
+    if ((site || p.service === '1') && kind !== 'service') return issue(form,'Choisis Appel de service.');
+    if (old?.kind === 'calibration' && kind !== 'calibration')
+      return issue(form,'Crée un appel de service distinct pour conserver l’étalonnage.');
     if (!kinds.some(([value]) => value === kind)) return issue(form,'Type de bon invalide.');
     if (kind) fields.kind = kind;
     if (kind === 'calibration') {
@@ -5305,9 +5380,11 @@ globalThis.CDQPrices = Object.freeze([]);
       if (!Number.isSafeInteger(fields.scaleCount) || fields.scaleCount < 1)
         return issue(form,'Indique le nombre de balances à étalonner.');
     }
-    if (!old && p.sourceOrderId) {
-      const source = order(p.sourceOrderId);
-      if (!validSource(source) || source.clientId !== company.id || kind !== 'service')
+    const sourceId = p.sourceOrderId || data.get('related');
+    if (!old && sourceId) {
+      const source = order(sourceId);
+      if (!validSource(source) || source.clientId !== company.id || kind !== 'service' ||
+          (p.sourceVisitId && !assigned(source).some(v => v.id === p.sourceVisitId && (office() || v.userIds.includes(who().id)))))
         return issue(form,'Vérifie le bon d’étalonnage et le client.');
       fields.sourceOrderId = source.id;
     }
@@ -5320,9 +5397,15 @@ globalThis.CDQPrices = Object.freeze([]);
     const {error,batch} = old || (office() && data.has('skip')) ? {batch:[]} : readSchedule(form);
     if (error) return issue(form,error);
     const number = old?.number || nextNumber();
-    if (!await confirmAsk((old ? 'Modifier ' : 'Créer ') + number + ' ?',join([clientName(company),O.mandate(fields),fields.title,
+    if (!await confirmAsk((old ? 'Modifier ' : 'Créer ') + number + ' ?',join([clientName(company),company.address,O.mandate(fields),fields.title,
+      fields.sourceOrderId && 'Étalonnage associé · '+order(fields.sourceOrderId).number,
       batch.length ? summarize(batch) : !old && 'À planifier']))) return;
     if (!stillCurrent(form)) return toast('Les données ont changé. Rouvre le formulaire.','error');
+    if (site) {
+      if (!site.current() || verifiedSites.get(form)!==site || form.elements.client.value !== site.client.id || client(site.client.id))
+        return issue(form,'Le client ou la session a changé. Rouvre le bon.');
+      db().clients.push({...site.client});
+    }
     const o = old || {id:uid('bt'),number,status:'open',created:today(),createdBy:who().id};
     if (!kind) delete o.kind;
     if (kind !== 'calibration') delete o.scaleCount;
@@ -5459,7 +5542,8 @@ globalThis.CDQPrices = Object.freeze([]);
         button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
         link('Demander une soumission','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
-        link('Nouveau bon','newOrder',{client:c.id},'','add')) + '</div>' +
+        link('Nouveau bon','newOrder',{client:c.id},'','add') +
+        link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) + '</div>' +
         (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
         siteCard(c)+serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
@@ -8121,7 +8205,7 @@ globalThis.CDQPrices = Object.freeze([]);
  const $=q=>document.querySelector(q)
  const byTime=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start)
  const visible=()=>db().orders.filter(o=>canSee(o.id))
- const assigned=()=>db().visits.filter(v=>order(v.orderId)?.status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
+ const assigned=()=>db().visits.filter(v=>order(v.orderId)&&order(v.orderId).status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
  const visits=id=>db().visits.filter(v=>v.orderId===id).sort(byTime)
  const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé',cancelled:'Annulé'}[o.status])
  const duration=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')
@@ -8155,15 +8239,83 @@ globalThis.CDQPrices = Object.freeze([]);
   const o=order(v.orderId),c=addr(o)
   return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
+ // Les deux rôles ont des identifiants différents. Seul le serveur
+ // authentifié peut confirmer l'autre profil. Jamais de rapprochement par nom.
+ function daySlots(date,list,reply,state){
+  const me=who().id,personal=[],others=[]
+  for(const v of list){
+   if(v.userIds.includes(me)||office()&&reply?.peer&&v.userIds.includes(reply.peer))personal.push(v)
+   else if(office())others.push(v)
+  }
+  const local=new Set(personal.map(v=>v.id))
+  const summaries=new Set()
+  for(const row of reply?.visits||[]){
+   if(local.has(row.id))continue
+   summaries.add(row)
+   personal.push(row)
+  }
+  personal.sort(byTime)
+  function card(v,hero){
+   if(!summaries.has(v))return job(v,hero)
+   // Un résumé ne devient jamais un bon local, ni une autorisation de saisie.
+   return '<article class="slot '+(hero?'featured':'')+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(v.number)+'</span></div><b>'+esc(v.name)+'</b><div class="slot-end"><span>'+esc(v.title)+'</span></div><small>Affecté à ton profil Bureau. Pour ouvrir ce bon, passe en mode Bureau dans Réglages.</small></article>'
+  }
+  const v=personal.find(x=>summaries.has(x)||order(x.orderId).status==='open'&&!O.visitDone(x.id,x.userIds.includes(me)?me:reply.peer))||personal[0]
+  let html=''
+  if(v){
+   html=card(v,true)
+   if(!summaries.has(v)){
+    const mine=v.userIds.includes(me),p={order:v.orderId,visit:v.id}
+    html+=O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+
+     (mine?link('Mes heures','time',p,'','time'):'<small>Affecté à ton profil Terrain</small>')+link('Ouvrir le bon','order',p,'','bon')+'</div>'
+   }
+   if(personal.length>1)html+=section('Autres visites')+personal.filter(x=>x!==v).map(x=>card(x,false)).join('')
+  }
+  if(state==='pending')html+='<small class="muted">Vérification de ton autre profil…</small>'
+  else if(state==='failed')html+='<div class="card stack">Horaire de l’autre profil indisponible. Seules les affectations de ce mode sont confirmées.'+button('Réessayer','dayRefresh',{},'small ghost')+'</div>'
+  else if(!v)html+=empty('Aucune intervention à ton nom pour cette journée.')
+  if(others.length&&state!=='pending'){
+   html+=section(state==='failed'?'Autres affectations':'Autres visites de l’équipe',link('Répartition','plan',{date},'ghost small'))+
+    others.map(x=>'<div class="stack"><small>'+esc(x.userIds.map(id=>{
+     const u=db().users.find(row=>row.id===id)
+     return u?u.name+' ('+(u.role==='bureau'?'Bureau':'Terrain')+')':'Profil inconnu'
+    }).join(' · '))+'</small>'+job(x)+'</div>').join('')
+  }
+  return html
+ }
+ act('dayRefresh',()=>redraw())
+ function personalDay(date,list){
+  const paired=O.pairedDay?.()===true,actor=who().id,mode=office()
+  if(paired)after(()=>{
+   const box=$('#cdq-personal-day')
+   let serial=0
+   const refresh=async()=>{
+    if(!box?.isConnected||!O.dayVisible())return
+    const ticket=++serial
+    const current=()=>ticket===serial&&box.isConnected&&O.dayVisible()&&
+     box===$('#cdq-personal-day')&&actor===who().id&&mode===office()
+    if(!O.pairedDay()){box.innerHTML=daySlots(date,list,null,'ready');return}
+    if(ticket>1)box.innerHTML=daySlots(date,list,null,'pending')
+    try{
+     const reply=await O.loadPersonalDay(date)
+     if(current())box.innerHTML=daySlots(date,list,reply,'ready')
+    }catch{
+     if(current())box.innerHTML=daySlots(date,list,null,'failed')
+    }
+   }
+   box?.addEventListener('cdq:day-refresh',refresh)
+   refresh()
+  })
+  return '<div class="stack" id="cdq-personal-day" aria-live="polite">'+daySlots(date,list,null,paired?'pending':'ready')+'</div>'
+ }
  route('day','Ma journée','home',p=>{
-  const date=p.date||today(),list=assigned().filter(v=>v.date===date),v=list.find(x=>order(x.orderId).status==='open'&&!O.visitDone(x.id,who().id))||list[0]
+  const date=p.date||today(),list=assigned().filter(v=>v.date===date)
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date},'ghost small'))+
-   (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
-   (list.length>1?section('Autres visites','<span class="muted">'+(list.length-1)+' visite'+(list.length>2?'s':'')+'</span>')+list.filter(x=>x!==v).map(x=>job(x)).join(''):'')+
-   O.shiftPlan(list)+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
+   personalDay(date,list)+O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
    (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
-   section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
+   section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+
+   task('Appel de service','Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
    task('Pièces et services','Consulter le catalogue','catalogue','catalog')+'</aside></div>'
  })
  function extraSchedule(){
@@ -8214,7 +8366,9 @@ globalThis.CDQPrices = Object.freeze([]);
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
-  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+  const directory=O.serviceDirectory?.(),site=directory?.clients.find(c=>c.id===directory.selected)
+  return '<div class="stack">'+task('Appel de service',site ? 'Nouveau bon · '+site.name : 'Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+
+   '<div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -8275,8 +8429,9 @@ globalThis.CDQPrices = Object.freeze([]);
    (o.description?'<p class="muted">'+esc(o.description)+'</p>':'')+
    '<div class="row order-links">'+link('Fiche client','client',{client:c.id},'small','users')+
    (O.canEditOrder(o)?link('Modifier','newOrder',props,'small','rename'):'')+
-   (o.kind==='calibration'&&o.status==='open'&&(office()||access)?
-     '<a data-new-service class="btn small" href="'+esc(hash('newOrder',{sourceOrderId:id,sourceVisitId:v?.id}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
+   (o.kind!=='service'&&o.status==='open'&&(office()||access)?
+     '<a data-new-service class="btn small" href="'+esc(hash('newOrder',o.kind==='calibration'?
+       {sourceOrderId:id,sourceVisitId:v?.id}:{client:c.id,service:'1'}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
    related.map(other=>link((other.id===o.sourceOrderId?'Étalonnage ':'Appel de service ')+other.number,'order',{order:other.id},'small','bon')).join('')+
    link('Dossier','drive',props,'small','folder')+(office()?O.opportunities?.orderLink(id)||'':'')+'</div></section>'+
    '<div class="columns"><section class="stack">'+section('Journées du bon',o.status==='open'?link('Ajouter une visite','appointment',props,'small','add'):'')+
@@ -8654,6 +8809,113 @@ globalThis.CDQPrices = Object.freeze([]);
   }
 
   // Projection éphémère de la seule session active. Le menu doit déjà être accessible.
+  function serviceDirectory(){
+    const d=window.cdqDirectorySession3059?.();
+    if(!valid()||switchingMode||!d?.canWrite||!d.sessionId||
+       String(d.owner).trim().toLowerCase()!==window.cdqDriveEntryV2632?.approvedEmail())return null;
+    const clients=d.clients.filter(c=>/^[a-zA-Z0-9_-]{1,160}$/.test(c.id))
+      .map(c=>({id:c.id,name:c.nom}));
+    return {sessionId:d.sessionId,clients,selected:clients.some(c=>c.id===d.folderId)?d.folderId:''};
+  }
+  // Lecture éphémère uniquement. Le serveur confirme les deux profils
+  // sur la même identité et le même espace, y compris après la lecture.
+  async function loadPersonalDay(w,date){
+    const pinned=active,one=w.window.One;
+    const live=()=>{
+      const account=one.who();
+      if(!valid()||active!==pinned||w!==workspace||!navigator.onLine||
+         pinned.modes?.length!==2||one.current()?.name!=='day'||one.team.status()==='denied'||
+         !visible||account.id!==pinned.actor||account.role!==pinned.role)throw gate();
+    };
+    live();
+    if(!/^\d{4}-\d\d-\d\d$/.test(date))throw gate();
+    const session=await relay('session',[]);
+    live();
+    if(session.actor!==pinned.actor||session.space!==pinned.space||session.role!==pinned.role||
+       session.modes?.length!==2)throw gate();
+    const result=await relay('dispatch',['/cdq-one/qualification/team?myDay='+date,{
+      method:'GET',headers:{Authorization:'Bearer '+session.token,'X-One-Space':session.space,'X-One-Actor':session.actor}
+    }]);
+    const r=result.ok?await result.json():null;
+    live();
+    const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:-]{1,160}$/.test(x);
+    const clock=x=>typeof x==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x);
+    const ids=new Set();
+    if(r?.stage!=='cdq-one-v1'||r.actor!==pinned.actor||r.role!==pinned.role||r.space!==pinned.space||
+       r.date!==date||!Array.isArray(r.visits)||r.peer===pinned.actor||
+       r.peer!==null&&(!id(r.peer)||!one.db().users.some(u=>u.id===r.peer&&u.active!==false&&
+         u.role===(r.role==='bureau'?'terrain':'bureau')))||
+       r.visits.length&&(!r.peer||r.role!=='terrain'))throw gate();
+    for(const v of r.visits){
+      if(!id(v?.id)||ids.has(v.id)||v.date!==date||!clock(v.start)||!clock(v.end)||
+         Object.keys(v).sort().join(',')!=='date,end,id,name,number,start,title'||
+         [v.number,v.name,v.title].some(x=>typeof x!=='string'))throw gate();
+      ids.add(v.id);
+    }
+    return {peer:r.peer,visits:r.visits};
+  }
+  async function loadServiceSite(w,id){
+    const pinned=active, d=serviceDirectory(),one=w.window.One, base=one.remote()?.base;
+    const site=d?.clients.find(c=>c.id===id);
+    const current=()=>{
+      const now=serviceDirectory(),m=one.remote();
+      return site && w===workspace && w.ready && visible && active===pinned && !switchingMode &&
+        now?.sessionId===d.sessionId && now.clients.some(c=>c.id===id&&c.name===site.name) &&
+        one.team.active && one.team.status()!=='denied' && one.current().name==='newOrder' &&
+        m?.scope?.role==='terrain' && m.scope.actor===pinned.actor && m.scope.space===pinned.space &&
+        Number.isSafeInteger(base) && base>0 && m.base===base && !m.reload;
+    };
+    if(!current()||!navigator.onLine)throw gate();
+    const session=await relay('session',[]);
+    if(!current()||session.role!=='terrain'||session.space!==pinned.space||session.actor!==pinned.actor)throw gate();
+    const result=await relay('dispatch',['/cdq-one/qualification/team?serviceSite='+id,{
+      method:'GET',headers:{Authorization:'Bearer '+session.token,'X-One-Space':session.space,'X-One-Actor':session.actor}
+    }]);
+    const reply=result.ok?await result.json():null,client=reply?.client;
+    if(!current()||reply?.stage!=='cdq-one-v1'||reply.rev!==base||reply.role!=='terrain'||
+       reply.actor!==pinned.actor||reply.space!==pinned.space||client?.id!==id||client.name!==site.name||
+       Object.keys(client).sort().join(',')!=='account,address,contact,email,id,name,phone,site'||
+       Object.values(client).some(v=>typeof v!=='string'))throw gate();
+    return {client,current};
+  }
+
+  // Action du dossier affiché. La liaison au compte est revérifiée après
+  // le montage éventuel du panneau et avant la création du bon.
+  let serviceRow;
+  function serviceShortcut(){
+    const actions=document.getElementById('cdqClientActionsV2640');
+    const d=actions&&serviceDirectory();
+    if(!d?.selected){serviceRow?.remove();serviceRow=null;return}
+    if(!serviceRow){
+      serviceRow=document.createElement('div');
+      serviceRow.style.cssText='grid-column:1/-1;flex:1 0 100%;min-width:0';
+      const button=document.createElement('button');
+      button.type='button';button.dataset.serviceCall='';
+      button.textContent='Appel de service';
+      button.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px;white-space:normal;padding:6px 10px;font:inherit;font-weight:700;color:var(--cdq-text,#fff);border:1px solid var(--cdq-border,#55789c);border-radius:10px;background:var(--cdq-surface,#24374b)';
+      button.onclick=async()=>{
+        const current=serviceDirectory(),id=current?.selected;
+        if(!id||button.disabled||visible||!button.getClientRects().length)return;
+        if(blocked()||sessionBusy()||window.cdqDriveWritesPendingV2746?.()||window.cdqFieldWorkV2729?.state?.()?.active){
+          window.alert('Termine la saisie ou la synchronisation en cours avant d’ouvrir le bon.');return;
+        }
+        button.disabled=true;
+        try{
+          const opened=await go('orders',id,{serviceSession:current.sessionId});
+          if(!opened&&serviceDirectory()?.selected===id&&!visible)
+            window.alert('Le dossier n’a pas pu être confirmé. Vérifie la synchronisation et la connexion.');
+        }finally{button.disabled=false}
+      };
+      serviceRow.append(button);
+    }
+    if(serviceRow.parentNode!==actions)actions.insertBefore(serviceRow,actions.querySelector(':scope > #cdqSendPendingRowV2892'));
+  }
+  for(const name of ['cdq:mode-state','cdq:client-content-ready-v2745','cdq:access-ready','cdq:drive-cleared-v2632','cdq:access-state-v2527'])
+    window.addEventListener(name,serviceShortcut);
+  new MutationObserver(rows=>{
+    if(rows.some(r=>r.target.id==='cdqClientActionsV2640'||r.target.closest?.('#companyButton')||
+      Array.from(r.addedNodes).some(n=>n.id==='cdqClientActionsV2640'||n.querySelector?.('#cdqClientActionsV2640'))))serviceShortcut();
+  }).observe(document.body,{subtree:true,childList:true});
   function companyProfile(id){
     if(!valid()||switchingMode||!workspace?.ready||!window.cdqDriveEntryV2632?.canRead()||
        !document.getElementById('companyMenu')?.getClientRects().length)return null;
@@ -8738,7 +9000,12 @@ globalThis.CDQPrices = Object.freeze([]);
       e.preventDefault();
       if(switchingMode||switchButton!==b||!b.isConnected||!open()||!valid()||
         active.modes.length!==2||active.role!==b.dataset.modeSwitch)return;
-      // Laisser le gestionnaire natif rétablir la navigation avant le changement.
+      // Sur Android, Réglages est une page. Sa fermeture renverrait à Étalonnage.
+      if(platform==='android'){
+        switchView({modal,open:()=>switchButton===b&&b.isConnected&&open()});
+        return;
+      }
+      // Conserver la navigation native du PC.
       modal.querySelector('#cdqSettingsCloseV2294')?.click();
       if(switchButton===b&&!open())switchView();
     });
@@ -8762,7 +9029,22 @@ globalThis.CDQPrices = Object.freeze([]);
           !['button','range','color','submit'].includes(el.type)&&
           (['checkbox','radio'].includes(el.type)?el.checked!==el.defaultChecked:el.value!==el.defaultValue)));
   }
-  async function switchView(){
+  function rememberSettings(modal){
+    const tabs=modal.querySelector('.cdq-settings-tabs');
+    const panel=modal.querySelector('.cdq-settings-panel:not([hidden])');
+    const top=panel?.scrollTop,focused=document.activeElement===switchButton;
+    return ()=>{
+      if(!tabs?.isConnected||modal.hidden||getComputedStyle(modal).display==='none')return;
+      // Seul l’onglet équipe est reconstruit selon les nouveaux droits.
+      // Ne jamais réutiliser ses anciens boutons ni relancer les autres onglets.
+      if(panel?.id==='cdq-settings-panel-equipe'&&tabs.querySelector('#cdq-settings-tab-sizes[aria-selected="true"]'))
+        tabs.querySelector('#cdq-settings-tab-equipe:not([data-cdq-accounts-only])')?.click();
+      const current=modal.querySelector('.cdq-settings-panel:not([hidden])');
+      if(current&&current.id===panel?.id)current.scrollTop=top;
+      if(focused&&document.activeElement===document.body)switchButton?.focus({preventScroll:true});
+    };
+  }
+  async function switchView(settings){
     if(switchingMode||!valid()||active.modes.length!==2)return;
     if(unsafeModeChange()){
       window.alert('Termine ta saisie et attends la sauvegarde avant de changer de mode.');return;
@@ -8771,11 +9053,16 @@ globalThis.CDQPrices = Object.freeze([]);
     switchingMode=true;
     
     try{
-      await api.switchMode(old.role==='bureau'?'terrain':'bureau',old.stamp,
-        ()=>valid()&&active===old&&visible===previousView&&route===attempt&&!unsafeModeChange());
+      const next=await api.switchMode(old.role==='bureau'?'terrain':'bureau',old.stamp,
+        ()=>valid()&&active===old&&visible===previousView&&route===attempt&&
+          (!settings||settings.open())&&!unsafeModeChange());
+      const restore=settings&&rememberSettings(settings.modal);
       lock();
       await check();
-      if(valid())await go('day');
+      if(valid()){
+        if(!settings)await go('day');
+        else if(active.actor===next.actor&&active.space===next.space&&active.role===next.role)restore();
+      }
     }catch(error){
       if(!valid())lock();
       if(error.status!==401)window.alert('Changement de mode impossible. Vérifie tes accès, la connexion et les sauvegardes en attente.');
@@ -9031,6 +9318,11 @@ globalThis.CDQPrices = Object.freeze([]);
     const w=workspace=mountPages(panel,platform,apiForSession,t=>{if(initial===panel)action(t)},selected);
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
     w.window.One.canOpenDeadlines=()=>w===workspace&&valid()&&window.cdqCanOpenDeadlinesV3059?.()===true;
+    w.window.One.serviceDirectory=()=>w===workspace?serviceDirectory():null;
+    w.window.One.loadServiceSite=id=>loadServiceSite(w,id);
+    w.window.One.dayVisible=()=>w===workspace&&valid()&&visible&&!panel?.inert;
+    w.window.One.pairedDay=()=>w===workspace&&valid()&&active.modes?.length===2;
+    w.window.One.loadPersonalDay=date=>loadPersonalDay(w,date);
     // Le WebView exige le pont de téléchargement des PDF. Le navigateur
     // confirme seulement la demande et Android retourne son propre reçu.
     w.window.One.exportQuote=async(name,blob,current)=>{
@@ -9085,6 +9377,15 @@ globalThis.CDQPrices = Object.freeze([]);
         visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
         size();
       }
+      if(route==='orders'&&request?.serviceSession!==undefined){
+        const directory=serviceDirectory();
+        if(!directory||directory.sessionId!==request.serviceSession||directory.selected!==clientKey||
+           one.office()&&!one.client(clientKey)||resume||busy()){
+          leave();return false;
+        }
+        one.go('newOrder',one.serviceParams(clientKey));
+        selected();finish();return true;
+      }
       if(route==='plan'&&request?.deadline!==undefined){
         const s=window.cdqDeadlineSession?.(),order=request.orderId&&one.db().orders.find(o=>o.id===request.orderId);
         if(!s?.canWrite||s.sessionId!==request.deadline||!one.office()||!one.client(clientKey)||
@@ -9106,7 +9407,10 @@ globalThis.CDQPrices = Object.freeze([]);
           one.toast('La fiche doit être synchronisée. Actualise les accès avant de réessayer.','error');
         }
       }else if(route==='quotes'&&request)one.fromLead(request);
-      else if(!resume)w.route(route);
+      else if(route==='day'&&w.window.location?.hash==='#day'){
+        // Le panneau déjà monté ne reçoit pas de hashchange au retour.
+        w.document.querySelector('#cdq-personal-day')?.dispatchEvent(new Event('cdq:day-refresh'));
+      }else if(!resume)w.route(route);
       selected();finish();
     }catch(error){
       if(ticket!==attempt)return;

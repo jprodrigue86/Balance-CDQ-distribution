@@ -442,6 +442,12 @@ html[data-cdq-palette] {
     }
     & :is(#cdqPcFileColumns,thead:not(#viewer *)) {background:var(--skin-header)!important;color:var(--skin-header-ink)!important}
     & #cdqPcFileColumns>* {color:var(--skin-header-ink)!important;-webkit-text-fill-color:currentColor!important}
+    /* Même bandeau sous le logo, y compris l'accueil et les rapports.
+       L'inventaire ne doit pas peindre un second fond sur son en-tête. */
+    &[data-cdq-skin=degrade]:not([data-cdq-season],[data-cdq-pc-scene]) {
+      & :is(.cdq-home-head-v3044,[data-cdq-heading-v2671]) {background:var(--skin-header)!important}
+      & .cdq-im-top .cdq-im-head {background:transparent!important}
+    }
     &:not([data-cdq-season]) :is(#cdqPcHomeHeading,.cdq-workspace-head,.cdq-im-top,.cdq-cal-head,.cdq-invoice-title,.cdq-settings-head-v2967,.deadline-head) {
       background:var(--skin-header)!important;color:var(--skin-header-ink)!important
     }

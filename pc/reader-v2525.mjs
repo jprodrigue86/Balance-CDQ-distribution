@@ -1,3 +1,4 @@
+import {displayHeaderInk} from './reader-header-ink.mjs';
 import {suivreBris3013,repriseBris3013} from './bris-3013.mjs';
 import {weightNextDate as cdqNextDate3012} from './reader-weights-v2871.mjs';
 // Prepare the PDF library only after this editable document is ready.
@@ -315,7 +316,7 @@ function verifyReaderDraft3013(){
    throw Error('La copie du bris a changé dans un autre lecteur. Rouvrez le rapport.');
 }
 function rememberReaderV2767(allowClearV3045=false){
- if(!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict||readOnly&&resumeSavedV2767?.interventionCDQ)return false;
+ if(pending?.discard||!doc||closed||opening||!resumeContextV2767||resumeSavedV2767?.conflict||readOnly&&resumeSavedV2767?.interventionCDQ)return false;
  const fields=!staticDocumentV2788&&!readOnly&&(mustSaveV2782||userEditedV2783||bris3013?.tracked())?capturePreparedReaderFieldsV2759():null;
  const active=document.activeElement;
  if(fields&&active&&active===editingBuffer3011&&$('viewer').contains(active)&&fields[active.name]&&cdqTextEntryFieldV2550(active)){
@@ -1488,10 +1489,18 @@ $('discard').onclick=()=>{
   try{verifyReaderDraft3013();if(bris3013?.tracked()&&bris3013.assess(capturePreparedReaderFieldsV2759())){
     $('closeError').textContent='Enregistrez le rapport lié au bris de sceau ou poursuivez la saisie.';return;
   }}catch(error){fail(error);return;}
-  if(!hosted||!fileId){close();return;}
+  if(saving||pending||closed||opening||readOnly)return;
+  let discardLocal;
+  try{
+    if(resumeContextV2767){
+      if(resumeSavedV2767?.conflict)throw Error('Résolvez le conflit avant d’abandonner ce brouillon.');
+      discardLocal=resumeJournalV2767.prepareDiscard(resumeContextV2767);
+    }
+    if(!hosted||!fileId){discardLocal?.();resumeContextV2767=null;close();return;}
+  }catch(error){fail(error);return;}
   busy(true);status('');
   const requestId='discard-'+crypto.randomUUID();
-  pending={id:requestId,discard:true,timer:setTimeout(()=>{pending=null;fail(new Error('La fermeture n’a pas été confirmée. Réessayez.'));},15000)};
+  pending={id:requestId,discard:true,discardLocal,timer:setTimeout(()=>{pending=null;fail(new Error('La fermeture n’a pas été confirmée. Réessayez.'));},15000)};
   tell({type:'CDQ_READER_DISCARD',requestId});
 };
 $('closeDialog').addEventListener('cancel',e=>{if(saving)e.preventDefault();else tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});closeAfterSave=false;});
@@ -1561,9 +1570,12 @@ window.addEventListener('message',async e=>{
   if(d.type==='CDQ_READER_SAVE_PROGRESS_V2758'){if(!closed&&!opening&&readerSaveProgressV2758.accept(d)){bris3013?.progress(d);renderReaderSaveProgressV2758(d.requestId);}return;}
   if(d.type==='CDQ_READER_SAVED'&&pending&&d.requestId===pending.id){
     if(!pending.discard)cdqPerfFinish3025(d.ok?'ok':'error');
-    clearTimeout(pending.timer);const snapshot=pending.version,discarding=pending.discard;pending=null;
+    clearTimeout(pending.timer);const snapshot=pending.version,discarding=pending.discard,discardLocal=pending.discardLocal;pending=null;
     if(!d.ok){fail(new Error(d.error||'Enregistrement impossible. Le PDF reste ouvert.'));return;}
-    if(discarding){busy(false);close();return;}
+    if(discarding){
+      try{discardLocal?.();}catch(error){fail(error);return;}
+      resumeContextV2767=null;busy(false);close();return;
+    }
     if(bris3013?.pending()){
       try{await bris3013.confirm(d.requestId,true);}
       catch(error){fail(Error('Copie du bris enregistrée. Reprenez la confirmation du rapport. '+error.message));return;}
@@ -1655,6 +1667,12 @@ try{
       checkCurrent:()=>{if(qaFirstPaintOwnerV2731!==owner||owner.document!==doc||owner.generation!==documentGenerationV2730||owner.epoch!==pdfWorkV2729().stats().epoch||viewer.getPageView(0)!==pageView||!$('viewer').contains(pageView.div)||closed||!opening)throw Error('Le compte ou le rapport a changé pendant son ouverture.');},
       onHit:()=>{$('viewer').dataset.cdqTemplatePaintV2753='ready';}}):()=>{};
     qaFirstPageLeaseCleanupV2731=()=>{paintCleanup();leaseCleanup();};
+  });
+  eventBus.on('pagerendered',event=>{
+    if(!event.error&&event.pageNumber===1&&event.source===viewer.getPageView(0)&&
+       $('viewer').dataset.cdqAuthoredR9V2935==='true'){
+      try{displayHeaderInk(event.source);}catch{/* A clipped preview must not block the reader. */}
+    }
   });
   eventBus.on('pagerendered',event=>{invalidateHeaderArtworkV2812();if(event.pageNumber===1&&event.source===viewer.getPageView(0)){qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};}visualRefreshV2730.schedule();});
   eventBus.on('scalechanging',e=>{$('zoom').textContent=Math.round(e.scale*100)+' %';});

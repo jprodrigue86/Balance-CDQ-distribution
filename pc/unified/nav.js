@@ -10,7 +10,7 @@
     ['orders', 'Bons', 'select-all', 'Bons de travail']
   ];
   const shared = [
-    ['catalog', 'Pièces', 'catalogue', 'Pièces et services'],
+    ['catalog', 'Pièces', 'etiquette', 'Pièces et services'],
     ['quotes', 'Soumissions', 'price'],
     ['queue', 'Sauvegardes', 'offline']
   ];

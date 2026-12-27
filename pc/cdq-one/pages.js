@@ -4,7 +4,7 @@
  const $=q=>document.querySelector(q)
  const byTime=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start)
  const visible=()=>db().orders.filter(o=>canSee(o.id))
- const assigned=()=>db().visits.filter(v=>order(v.orderId)?.status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
+ const assigned=()=>db().visits.filter(v=>order(v.orderId)&&order(v.orderId).status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
  const visits=id=>db().visits.filter(v=>v.orderId===id).sort(byTime)
  const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé',cancelled:'Annulé'}[o.status])
  const duration=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')
@@ -54,15 +54,83 @@
   const o=order(v.orderId),c=addr(o)
   return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
+ // Les deux rôles ont des identifiants différents. Seul le serveur
+ // authentifié peut confirmer l'autre profil. Jamais de rapprochement par nom.
+ function daySlots(date,list,reply,state){
+  const me=who().id,personal=[],others=[]
+  for(const v of list){
+   if(v.userIds.includes(me)||office()&&reply?.peer&&v.userIds.includes(reply.peer))personal.push(v)
+   else if(office())others.push(v)
+  }
+  const local=new Set(personal.map(v=>v.id))
+  const summaries=new Set()
+  for(const row of reply?.visits||[]){
+   if(local.has(row.id))continue
+   summaries.add(row)
+   personal.push(row)
+  }
+  personal.sort(byTime)
+  function card(v,hero){
+   if(!summaries.has(v))return job(v,hero)
+   // Un résumé ne devient jamais un bon local, ni une autorisation de saisie.
+   return '<article class="slot '+(hero?'featured':'')+'"><div class="split"><strong>'+esc(v.start.replace(':',' h '))+' – '+esc(v.end.replace(':',' h '))+'</strong><span>'+esc(v.number)+'</span></div><b>'+esc(v.name)+'</b><div class="slot-end"><span>'+esc(v.title)+'</span></div><small>Affecté à ton profil Bureau. Pour ouvrir ce bon, passe en mode Bureau dans Réglages.</small></article>'
+  }
+  const v=personal.find(x=>summaries.has(x)||order(x.orderId).status==='open'&&!O.visitDone(x.id,x.userIds.includes(me)?me:reply.peer))||personal[0]
+  let html=''
+  if(v){
+   html=card(v,true)
+   if(!summaries.has(v)){
+    const mine=v.userIds.includes(me),p={order:v.orderId,visit:v.id}
+    html+=O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+
+     (mine?link('Mes heures','time',p,'','time'):'<small>Affecté à ton profil Terrain</small>')+link('Ouvrir le bon','order',p,'','bon')+'</div>'
+   }
+   if(personal.length>1)html+=section('Autres visites')+personal.filter(x=>x!==v).map(x=>card(x,false)).join('')
+  }
+  if(state==='pending')html+='<small class="muted">Vérification de ton autre profil…</small>'
+  else if(state==='failed')html+='<div class="card stack">Horaire de l’autre profil indisponible. Seules les affectations de ce mode sont confirmées.'+button('Réessayer','dayRefresh',{},'small ghost')+'</div>'
+  else if(!v)html+=empty('Aucune intervention à ton nom pour cette journée.')
+  if(others.length&&state!=='pending'){
+   html+=section(state==='failed'?'Autres affectations':'Autres visites de l’équipe',link('Répartition','plan',{date},'ghost small'))+
+    others.map(x=>'<div class="stack"><small>'+esc(x.userIds.map(id=>{
+     const u=db().users.find(row=>row.id===id)
+     return u?u.name+' ('+(u.role==='bureau'?'Bureau':'Terrain')+')':'Profil inconnu'
+    }).join(' · '))+'</small>'+job(x)+'</div>').join('')
+  }
+  return html
+ }
+ act('dayRefresh',()=>redraw())
+ function personalDay(date,list){
+  const paired=O.pairedDay?.()===true,actor=who().id,mode=office()
+  if(paired)after(()=>{
+   const box=$('#cdq-personal-day')
+   let serial=0
+   const refresh=async()=>{
+    if(!box?.isConnected||!O.dayVisible())return
+    const ticket=++serial
+    const current=()=>ticket===serial&&box.isConnected&&O.dayVisible()&&
+     box===$('#cdq-personal-day')&&actor===who().id&&mode===office()
+    if(!O.pairedDay()){box.innerHTML=daySlots(date,list,null,'ready');return}
+    if(ticket>1)box.innerHTML=daySlots(date,list,null,'pending')
+    try{
+     const reply=await O.loadPersonalDay(date)
+     if(current())box.innerHTML=daySlots(date,list,reply,'ready')
+    }catch{
+     if(current())box.innerHTML=daySlots(date,list,null,'failed')
+    }
+   }
+   box?.addEventListener('cdq:day-refresh',refresh)
+   refresh()
+  })
+  return '<div class="stack" id="cdq-personal-day" aria-live="polite">'+daySlots(date,list,null,paired?'pending':'ready')+'</div>'
+ }
  route('day','Ma journée','home',p=>{
-  const date=p.date||today(),list=assigned().filter(v=>v.date===date),v=list.find(x=>order(x.orderId).status==='open'&&!O.visitDone(x.id,who().id))||list[0]
+  const date=p.date||today(),list=assigned().filter(v=>v.date===date)
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date},'ghost small'))+
-   (v?job(v,true)+O.visitContact(addr(order(v.orderId)))+'<div class="grid2 quick">'+link('Mes heures','time',{order:v.orderId,visit:v.id},'','time')+link('Ouvrir le bon','order',{order:v.orderId,visit:v.id},'','bon')+'</div>':empty('Aucune intervention à cet horaire.'))+
-   (list.length>1?section('Autres visites','<span class="muted">'+(list.length-1)+' visite'+(list.length>2?'s':'')+'</span>')+list.filter(x=>x!==v).map(x=>job(x)).join(''):'')+
-   O.shiftPlan(list)+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
+   personalDay(date,list)+O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
    (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
-   section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
+   section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+
+   task('Appel de service','Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
    task('Pièces et services','Consulter le catalogue','catalogue','catalog')+'</aside></div>'
  })
  function extraSchedule(){
@@ -113,7 +181,9 @@
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
-  return '<div class="stack"><div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+  const directory=O.serviceDirectory?.(),site=directory?.clients.find(c=>c.id===directory.selected)
+  return '<div class="stack">'+task('Appel de service',site ? 'Nouveau bon · '+site.name : 'Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+
+   '<div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -174,8 +244,9 @@
    (o.description?'<p class="muted">'+esc(o.description)+'</p>':'')+
    '<div class="row order-links">'+link('Fiche client','client',{client:c.id},'small','users')+
    (O.canEditOrder(o)?link('Modifier','newOrder',props,'small','rename'):'')+
-   (o.kind==='calibration'&&o.status==='open'&&(office()||access)?
-     '<a data-new-service class="btn small" href="'+esc(hash('newOrder',{sourceOrderId:id,sourceVisitId:v?.id}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
+   (o.kind!=='service'&&o.status==='open'&&(office()||access)?
+     '<a data-new-service class="btn small" href="'+esc(hash('newOrder',o.kind==='calibration'?
+       {sourceOrderId:id,sourceVisitId:v?.id}:{client:c.id,service:'1'}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
    related.map(other=>link((other.id===o.sourceOrderId?'Étalonnage ':'Appel de service ')+other.number,'order',{order:other.id},'small','bon')).join('')+
    link('Dossier','drive',props,'small','folder')+(office()?O.opportunities?.orderLink(id)||'':'')+'</div></section>'+
    '<div class="columns"><section class="stack">'+section('Journées du bon',o.status==='open'?link('Ajouter une visite','appointment',props,'small','add'):'')+

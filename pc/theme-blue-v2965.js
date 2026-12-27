@@ -608,8 +608,8 @@
     values['nav-line']=c.nav||values.line;
     values['control-line']=c.controls||c.actions||values.line;
     values['header-line']=c.banner||values.line;
-    values.topbar=look.skin==='degrade'&&!c.headerFill&&!c.fill
-      ?surface(look,'headerFill',['#02050b','#051733'],'110deg'):values.header;
+    // Le panneau Terrain reprend exactement le fond des titres d’Échéance.
+    values.topbar=values.header;
     return {
       id:look.skin||'legacy-'+look.palette,
       label:skinNames[look.skin]||palettes[look.palette],

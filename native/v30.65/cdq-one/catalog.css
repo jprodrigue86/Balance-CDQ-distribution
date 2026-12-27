@@ -1,0 +1,53 @@
+/* Catalogue CDQ One. Grille fluide commune aux vues Terrain et Bureau. */
+.cat-wrap, .cat-wrap .stack, .cat-wrap .grid2 {min-width:0;align-items:start}
+.cat-wrap .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.cat-wrap .grid2 .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.cat-wrap .stack,.cat-wrap .row,.cat-wrap .split,.cat-wrap .cat-line,.cat-wrap .field {min-width:0;max-width:100%}
+.cat-wrap :is(.card,.btn,.badge,.amount,.cat-result) {overflow-wrap:anywhere;max-width:100%;white-space:normal}
+.cat-wrap :is(input,select) {min-width:0;width:100%;max-width:100%;min-height:44px}
+.cat-wrap :is(.btn,summary) {min-height:44px;line-height:1.3}
+.cat-wrap .btn.cat-nav {justify-content:flex-start;text-align:left}
+.cat-wrap .stack > .cat-nav {width:100%}
+.cat-wrap .row > .field {flex:1 1 150px}
+.cat-wrap .cat-results,.cat-wrap .cat-filters {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:12px;min-width:0}
+.cat-wrap .cat-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.cat-wrap .cat-result {
+  display:flex;flex-direction:column;gap:10px;color:var(--ink);text-align:left;
+  font:inherit;line-height:1.4;cursor:pointer;min-width:0;width:100%;
+  border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(120deg,#1249a426,transparent 66%),var(--panel);
+  box-shadow:inset 0 1px 1px #b5deff20;padding:16px
+}
+.cat-wrap .cat-result:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.cat-wrap .cat-result:hover {border-color:var(--accent);box-shadow:inset 0 0 24px #136feb22}}
+.cat-result-top {display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;width:100%}
+.cat-result-top strong {display:block;line-height:1.38}
+.cat-result-bottom {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;width:100%}
+.cat-result-bottom .amount,.cat-wrap .amount {color:var(--accent);font-variant-numeric:tabular-nums}
+.cat-desc,.cat-sub {font-size:.92rem;line-height:1.42;overflow-wrap:anywhere;color:var(--muted)}
+.cat-wrap .cat-line {display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}
+.cat-wrap .cat-check {display:flex;align-items:flex-start;gap:10px;line-height:1.45;font-size:.97rem;min-height:44px;cursor:pointer}
+.cat-wrap .cat-check input[type=checkbox] {width:21px;height:21px;margin:0;flex:0 0 21px;min-height:21px;accent-color:#1473dc}
+.cat-wrap summary {color:var(--accent);padding:11px 0;cursor:pointer;font-weight:650}
+.cat-wrap details {min-width:0;max-width:100%}
+.cat-note {padding:.75rem .95rem;line-height:1.4;background:#c9981610;border-radius:8px;border-left:3px solid currentColor;margin:0}
+#cat-count {scroll-margin-top:20px}
+#cat-pager {justify-content:center}
+#cat-new>.grid2 {align-items:stretch}
+#cat-new>.grid2>.cat-box {grid-template-rows:auto auto auto auto 1fr auto}
+#cat-new>.grid2>.cat-box>.cat-check {align-self:center}
+@media(max-width:580px){
+  .cat-wrap .cat-results {gap:9px}
+  .cat-wrap .cat-result {padding:12px;gap:7px}
+  .cat-wrap .cat-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .cat-wrap .cat-filters > :nth-child(3) {grid-column:1/-1}
+  .cat-wrap .cat-filters select {padding-left:9px;padding-right:20px}
+  .cat-wrap .cat-line .btn {width:auto}
+}
+.cat-wrap .badge.warn {color:var(--warn);background:#52200757;border-color:#b36e36aa}
+.cat-wrap .badge.good {color:var(--good);background:#0d463e61;border-color:#1b9989aa}
+.cat-wrap .cat-categories summary {padding:10px 0}
+@media(max-width:600px){
+  .cat-wrap .cat-box {gap:10px}
+  #cat-count {font-size:.89rem}
+}
