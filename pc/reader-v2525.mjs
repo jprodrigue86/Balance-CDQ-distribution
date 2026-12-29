@@ -1,3 +1,4 @@
+import {protegerSiloSansPreuve} from './bris-silo-v3087.mjs';
 import {displayHeaderInk} from './reader-header-ink.mjs';
 import {suivreBris3013,repriseBris3013} from './bris-3013.mjs';
 import {weightNextDate as cdqNextDate3012} from './reader-weights-v2871.mjs';
@@ -256,7 +257,7 @@ function applyFieldTypography(){
   const t05=styleT05Fields($('viewer'),fieldFontNamesV2871);
   const fields=[];
   for(const field of $('viewer').querySelectorAll('input,textarea,select,button.cdq-choice-field')){
-    if(isCorrectionReadingV2736(field.name))field.inputMode='text';
+    if(isCorrectionReadingV2736(field.name)||chargeTiret3086(field.name))field.inputMode='text';
     if(field.name===ECHELON_FIELD_V22)field.inputMode='decimal';
     const authoredText=authoredUniformTrialTextSpecV2935(cdqTrialTextSpecV4(field.name),fieldFontNamesV2871.get(field.name),fieldTypography.get(field.name));
     if(authoredText?.authoredUniform){field.dataset.cdqAuthoredTextFont='FUniform';field.dataset.cdqAuthoredTextBase=String(authoredText.base);}else{delete field.dataset.cdqAuthoredTextFont;delete field.dataset.cdqAuthoredTextBase;}
@@ -306,8 +307,10 @@ const visualRefreshV2730=createReaderMotionRefreshV2820(()=>{
   cdqRefreshProblemLocksV2819();choices?.refresh();tableColumnV2737?.refresh();cdqRestorePrecisionToleranceV2726();refreshResults();applyFieldTypography();
 },{container:$('container'),defer:()=>opening,isBusy:()=>!!touch?.active});
 const touchedIdentity=new Set();let lateIdentity=null;
+let documentTiret3086=null;
+const chargeTiret3086=name=>!!doc&&doc===documentTiret3086&&/^(?:essai_cdq_)?charge_excentricite$/.test(name);
 let reportEngineV2754=null,reportSnapshotV2754=null,snapshotUpdatesV2754=[],engineDefaultsAppliedV2754=false;
-let bris3013=null;
+let bris3013=null,choixStatutBris3013=false,protectionSilo3087=null;
 const resumeJournalV2767=createReaderResumeV2767();
 let resumeContextV2767=null,resumeSavedV2767=null,resumeTimerV2767=null;
 function verifyReaderDraft3013(){
@@ -493,6 +496,74 @@ function cdqApplyConstraintDefaultsV2583(){
 // The V34 actions own both the problem transitions and the calculation.
 // Adapt them before Open so the annotations, saved snapshot and arithmetic
 // see the same marker. Do not rewrite the template or infer use from row count.
+// Décision propre au document ouvert dans CDQ. Les modèles originaux restent intacts.
+const rapportsTiret3086=new Set(['plancher','table','chariot','convoyeur','cuve3','cuve4','tremie3','tremie4','camion','train','trackscale']);
+// Le formulaire de silo est un document éditable, avec le calcul du tiret
+// déjà inclus. Limiter la validation de charge à sa véritable grille.
+function grilleSilo3086(data){
+  const fields=data.objects;
+  const items=name=>fields instanceof Map?fields.get(name):fields?.[name];
+  const value=name=>items(name)?.find(f=>f?.page>=0)?.value;
+  if(value('type_balance')!=='Balance à silo'||!(/^[3-8]$/).test(String(value('points_test'))))return false;
+  const count=Number(value('points_test'));
+  for(const side of ['avant','apres'])for(let p=1;p<=9;p++){
+    if(!!items('excentricite_'+side+'_p'+p)!==(p<=count))return false;
+  }
+  const a=data.docInfo?.actions;
+  return !!items('charge_excentricite')&&!!items('charge_point_6_charge_utilisee')&&
+    Array.from(a instanceof Map?a.values():Object.values(a||{})).some(list=>Array.isArray(list)&&
+      list.some(js=>typeof js==='string'&&js.includes('function CDQ_update(d,selectedProblem)')&&js.includes('omis:tiret4')));
+}
+function installerTiret3086(scriptsByEvent,family){
+  if(!scriptsByEvent||!rapportsTiret3086.has(family))return false;
+  const pending=[];
+  for(const scripts of scriptsByEvent instanceof Map?scriptsByEvent.values():Object.values(scriptsByEvent)){
+    if(!Array.isArray(scripts))continue;
+    for(const [i,js] of scripts.entries()){
+      if(typeof js!=='string'||!js.includes('function CDQ_update(d,selectedProblem)'))continue;
+      const next=calculTiret3086(js,family);
+      if(!next)return false;
+      pending.push({scripts,i,next});
+    }
+  }
+  if(pending.length!==1)return false;
+  const {scripts,i,next}=pending[0];
+  scripts[i]=next;
+  return true;
+}
+function calculTiret3086(js,family){
+  // Un document historique différent garde intégralement sa propre logique.
+  let ok=true;
+  function once(s,before,after){
+    if(s.split(before).length!==2){ok=false;return s;}
+    return s.replace(before,()=>after);
+  }
+  const omit="Essai non effectué. Seules les charges centrales sont évaluées."
+  const conflict="Mesures présentes. Rétablir la charge d’excentricité."
+  if (family==='plancher') {
+    // Le bloc 4 n'est jamais marqué vert à la place d'un essai manquant.
+    js=once(js,'var complete=central.complete&&ecc.complete,bad=central.bad||ecc.bad;',
+      'var tiret4=CDQ_get(d,"charge_excentricite").trim()==="-";\n'+
+      '    var conflit4=tiret4&&["avant","apres"].some(function(phase){return CDQ_positions.some(function(pos){var r=CDQ_get(d,"excentricite_"+phase+"_"+pos).trim();return r!==""&&r!=="-"&&r!=="N/É";});});\n'+
+      '    var omis4=tiret4&&!conflit4;\n'+
+      '    var complete=central.complete&&(omis4||(!tiret4&&ecc.complete)),bad=central.bad||ecc.bad;')
+    js=once(js,'CDQ_status(d,"bloc4",ecc.state);','CDQ_status(d,"bloc4",omis4?"gray":ecc.state);')
+    js=once(js,'var second=CDQ_summaryRow(d,"ecc",secondKey);',
+      'var second=CDQ_summaryRow(d,"ecc",secondKey,omis4?"'+omit+'":conflit4?"'+conflict+'":undefined);')
+    return ok?js:null
+  }
+  js=once(js,'var any=group.some(function(n){return entered(raw(n));});',
+    "var any=group.some(function(n){return entered(raw(n));});\n"+
+    " var tiret4=!multi&&second&&before.length>0&&raw('charge_excentricite')==='-';")
+  js=once(js,'available:before.length>0,entered:any','available:before.length>0,omis:tiret4&&!any,conflit:tiret4&&any,entered:any')
+  if(js.split('(!ecc.available||ecc.complete)').length!==3)return null;
+  js=js.replaceAll('(!ecc.available||ecc.complete)','(!ecc.available||ecc.omis||(!ecc.conflit&&ecc.complete))')
+  js=once(js,"if(ecc.available)CDQ_status(d,'bloc4',eccState);",
+    "if(ecc.available)CDQ_status(d,'bloc4',ecc.omis?'gray':eccState);")
+  js=once(js,'function summary(g){','function summary(g){if(g.omis)return "'+omit+'";if(g.conflit)return "'+conflict+'";')
+  return ok?js:null
+}
+
 function cdqInstallPointNE3013(actions){
   if(!actions)return;
   const helpers=String.raw`
@@ -749,6 +820,7 @@ function cdqScheduleWidthFitV2753(){
 }
 const readerEquipmentV2746=createReaderEquipmentEmitterV2746({surface:$('viewer'),
   canEmit:()=>!!doc&&!readOnly&&!opening&&!closed,
+  getWidgets:name=>cdqFieldDefinitionsV2581(name).map(def=>doc.annotationStorage.getValue(def.id,{...def})),
   getValue:fieldName=>{
     fieldName=reportFieldNameV2819(fieldDefinitions,fieldName);
     const input=[...$('viewer').querySelectorAll('input,textarea,select')].find(field=>field.name===fieldName);
@@ -809,11 +881,11 @@ async function resetClosedDocumentV2730(){
         closedCanvasV2730={...candidate,document:doc,task};
       }else await destroyReaderDocumentV2730(task);
     }else await destroyReaderDocumentV2730(task);
-    resetDocumentFieldsV2730();opening=false;fileId='';readOnly=false;autoReportName=false;initialValuesV2730=null;initialPreparedDraftV2730=false;reportEngineV2754=null;reportSnapshotV2754=null;snapshotUpdatesV2754=[];engineDefaultsAppliedV2754=false;closedViewportV2730=null;status('Ouverture…');
+    resetDocumentFieldsV2730();opening=false;fileId='';readOnly=false;autoReportName=false;initialValuesV2730=null;initialPreparedDraftV2730=false;documentTiret3086=null;reportEngineV2754=null;reportSnapshotV2754=null;snapshotUpdatesV2754=[];engineDefaultsAppliedV2754=false;closedViewportV2730=null;status('Ouverture…');
     await Promise.all([pdfWorker.promise,sandboxReady]);tell({type:'CDQ_READER_READY'});
   }catch{tell({type:'CDQ_READER_RESET_FAILED_V2730'});}
 }
-function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant la fermeture.');return;}bris3013?.detach();bris3013=null;releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict&&!(readOnly&&resumeSavedV2767?.interventionCDQ))resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
+function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant la fermeture.');return;}protectionSilo3087?.detach();protectionSilo3087=null;bris3013?.detach();bris3013=null;releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict&&!(readOnly&&resumeSavedV2767?.interventionCDQ))resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
 function validateEchelonV22(field){
   if(!field||field.name!==ECHELON_FIELD_V22)return true;
   const message=echelonErrorV22(field.name,field.value);
@@ -829,7 +901,8 @@ async function requestClose(finaliser3013=false){
   if(saving){status('');return;}
   if((finaliser3013===true||bris3013?.intermediate()&&!hasChangesV2782())&&bris3013&&doc&&!opening&&!closed&&!pending&&!readOnly){
     // Terminer doit offrir la déclaration même si le PDF est inchangé.
-    if(bris3013.legal(capturePreparedReaderFieldsV2759())){await finishDocument();return;}
+    const fields=capturePreparedReaderFieldsV2759();
+    if(bris3013.legal(fields)||finaliser3013===true&&bris3013.statutManquant(fields)){await finishDocument();return;}
   }
   if(!bris3013?.tracked()&&doc&&!opening&&!closed&&!pending&&!lastAttempt&&!mustSaveV2782&&!dirty&&!userEditedV2783&&!$('viewer').contains(document.activeElement)){
     close();return;
@@ -1222,6 +1295,10 @@ async function save(external=false){
   try{
     await paintBeforePdfWorkV2766();
     if(doc!==feedbackDocV2766||closed||feedbackGenerationV2766!==documentGenerationV2730)throw Error('Le rapport a changé pendant son enregistrement.');
+    if(protectionSilo3087&&!external){
+      rememberReaderV2767();
+      protectionSilo3087.verifier(capturePreparedReaderFieldsV2759());
+    }
     if(bris3013&&!external&&!bris3013.receipt()){
       const snapshot=version;
       await visualRefreshV2730.flush();
@@ -1280,7 +1357,14 @@ async function save(external=false){
     status('');
     if(dataOnly)tell({type:'CDQ_READER_SAVE_SNAPSHOT_V2754',reportSnapshotV2754:prepared.reportSnapshotV2754,preparedPdfV2759:prepared.preparedPdfV2759,name,requestId,calibrationDevicesV2784});
     else tell({type:'CDQ_READER_SAVE',blob,name,requestId,readerPreparedVersion:2730,pdfSaveInfoV2753,calibrationDevicesV2784});
-  }catch(e){cdqPerfFinish3025('error');fail(e);}
+  }catch(e){
+    cdqPerfFinish3025('error');fail(e);
+    if(e.code==='CDQ_BRIS_STATUT_REQUIS'&&!closed&&!opening&&!choices?.isOpen()){
+      const choice=$('viewer').querySelector('button.cdq-choice-field[name="'+e.field+'"]');
+      if(choice&&choices?.open(choice)){choixStatutBris3013=true;$('choiceTitle').textContent=e.message;}
+      tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});
+    }
+  }
 }
 async function open(data){
   const work=pdfWorkV2729(),workEpoch=work.stats().epoch;
@@ -1301,6 +1385,7 @@ async function open(data){
   reportEngineV2754=reportContextV2754(data.reportEngineV2754);reportSnapshotV2754=data.reportSnapshotV2754?reportFieldsV2754(data.reportSnapshotV2754):null;snapshotUpdatesV2754=[];engineDefaultsAppliedV2754=false;
   resumeContextV2767=data.resumeContextV2767||null;
   resumeSavedV2767=resumeContextV2767?resumeJournalV2767.restore(resumeContextV2767):null;
+  protectionSilo3087?.detach();protectionSilo3087=null;
   bris3013?.detach();bris3013=null;
   if(!readOnly&&data.bris3013&&!resumeContextV2767&&reportEngineV2754){
     // Le profil local autorisé reste associé à sa copie quand le sélecteur
@@ -1480,6 +1565,9 @@ async function open(data){
             blocked:()=>opening||saving||readOnly||staticDocumentV2788,tell,marker:data.readerRequestId,api,assets,
             onError:e=>status(e.message),currentTechnician:()=>techniciansV2767?.current||''});
         }
+        if(!readOnly&&!staticDocumentV2788&&!reportEngineV2754&&!bris3013&&doc===documentTiret3086){
+          protectionSilo3087=protegerSiloSansPreuve(capturePreparedReaderFieldsV2759(),$('viewer'),!!resumeSavedV2767?.dirty);
+        }
         identifierChampsMesure3013();opening=false;reportHistory.reset(doc);busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';openingPhaseV2979('ready','');
         cdqScheduleWidthFitV2753();applyLateIdentity();
         if(resumeSavedV2767?.viewport){const v=resumeSavedV2767.viewport;if(Number.isFinite(v.scale)&&v.scale>=.35&&v.scale<=4)viewer.currentScale=v.scale;viewer.currentPageNumber=Math.max(1,Math.min(viewer.pagesCount,Number(v.page)||1));$('container').scrollLeft=Math.max(0,Number(v.left)||0);$('container').scrollTop=Math.max(0,Number(v.top)||0);}
@@ -1655,6 +1743,9 @@ try{
         await updateLegacyFloorActions(data.docInfo.actions);
         useReaderLoads3013(data.docInfo.actions);
       }
+      if(!locked&&sandboxDocument===doc&&(installerTiret3086(data.docInfo?.actions,reportEngineV2754?.family)||(!reportEngineV2754&&grilleSilo3086(data)))){
+        documentTiret3086=sandboxDocument;
+      }
       cdqInstallPointNE3013(data.docInfo?.actions);
       await hydrateNativeKitV2819(sandboxDocument,data.objects);
       if(doc!==sandboxDocument||!readerOpeningLeaseIsCurrentV2730({generation,currentGeneration:documentGenerationV2730,epoch,currentEpoch:pdfWorkV2729().stats().epoch,closed}))throw Error('Le compte ou le rapport a changé pendant son ouverture.');
@@ -1685,6 +1776,12 @@ try{
   nativeInput=installNativeTextInput($('viewer'));
   choices=installReaderChoices({surface:$('viewer'),isReadOnly:()=>readOnly,commitProblem:reportHistory.commitProblem,problemWarning:useProblemHistory3065,
     onConfirm:(field,selection)=>{
+      // Le choix demandé par Terminer reprend la fermeture, sans ouvrir le champ suivant.
+      if(choixStatutBris3013){
+        choixStatutBris3013=false;
+        requestClose(true).catch(fail);
+        return;
+      }
       if(field.name===reportFieldNameV2819(fieldDefinitions,'client_technicien'))touchedIdentity.add('client_technicien');
       if(!selection?.problem){form.advance(field);return;}
       if(selection.hasProblems){
@@ -1692,9 +1789,9 @@ try{
         if(comment&&!comment.readOnly&&!comment.disabled){comment.focus({preventScroll:true});cdqRevealFieldV2552(comment,true);}
       }
     },
-    onOpen:()=>{cdqDirectTextFieldV2557=null;cdqNavigationTextFieldV2562=null;cdqKeyboardFieldV2550(false);form?.refresh();},
+    onOpen:()=>{choixStatutBris3013=false;cdqDirectTextFieldV2557=null;cdqNavigationTextFieldV2562=null;cdqKeyboardFieldV2550(false);form?.refresh();},
     onClose:()=>form.refresh()});
-  decimalGuard=installMeasurementValidationV2736({surface:$('viewer'),getEchelon:()=>cdqStoredFieldStateV2581('echelon').value,getCapacity:()=>cdqStoredFieldStateV2581('capacite_maximale').value,getUnit:()=>cdqStoredFieldStateV2581('unite_mesure').value,status});
+  decimalGuard=installMeasurementValidationV2736({allowDash:chargeTiret3086,surface:$('viewer'),getEchelon:()=>cdqStoredFieldStateV2581('echelon').value,getCapacity:()=>cdqStoredFieldStateV2581('capacite_maximale').value,getUnit:()=>cdqStoredFieldStateV2581('unite_mesure').value,status});
   $('viewer').addEventListener('input',e=>{if(e.target?.name===ECHELON_FIELD_V22){e.target.setCustomValidity('');e.target.removeAttribute('aria-invalid');}},true);
   form=installFormNavigation({validate:field=>validateEchelonV22(field)&&decimalGuard.validate(field),surface:$('viewer'),toolbar:$('formNav'),previous:$('previousField'),next:$('nextField'),done:$('doneFields'),openChoice:field=>choices.open(field),choiceIsOpen:()=>choices.isOpen(),reveal:field=>{
     if(cdqTextEntryFieldV2550(field)){
@@ -1806,7 +1903,7 @@ try{
     if(readOnly||opening||saving||!field.name||!(isCorrectionReadingV2736(field.name)||/^(echelon|capacite_maximale|charge_excentricite|charge_point_\d+_(charge_utilisee|charge_contrainte))$/.test(field.name)))return;
     clearTimeout(liveCalculationTimer);
     if(isCorrectionReadingV2736(field.name)&&measurementErrorV2736(value,$('viewer').querySelector('[name="echelon"]')?.value||cdqStoredFieldStateV2581('echelon').value))return;
-    if(isCorrectionReadingV2736(field.name)?!isCompleteMeasurementInputV2736(value):value!==''&&!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value.replace(/[\s\u00a0\u202f]/g,'')))return;
+    if(isCorrectionReadingV2736(field.name)?!isCompleteMeasurementInputV2736(value):value!==''&&!(chargeTiret3086(field.name)&&value.trim()==='-')&&!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value.replace(/[\s\u00a0\u202f]/g,'')))return;
     liveCalculationTimer=setTimeout(()=>{
       if(readOnly||opening||saving||document.activeElement!==field)return;
       const definition=cdqFieldDefinitionsV2581(field.name)[0];if(!definition?.id)return;

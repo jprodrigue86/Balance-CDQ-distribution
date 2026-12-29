@@ -70,11 +70,66 @@ function preserveNativeMultiHeadV2737(pdf,L,approved){
  return true;
 }
 
+// Les fiches légales ont leurs propres boutons radio. PDF.js écrit déjà leurs
+// valeurs et apparences. Les traitements d’étalonnage ciblent d’autres modèles.
+// Le formulaire d'un silo contient déjà la grille finale et le moteur
+// de saisie. La mise en page historique d'une cuve recouvrirait les pattes.
+function preserveSiloFrames3086(pdf,L){
+  // PDF.js redessine parfois le contour sur le bord de la boîte et utilise
+  // MK/BC au lieu du trait du modèle. Réutiliser le tracé original de Cuve
+  // et garder les octets du texte natif, dont le signe ± et les décimales.
+  const N=L.PDFName.of;
+  for(const key of ['charge_excentricite','tolerance_excentricite']){
+    const widgets=pdf.getForm().getField(key).acroField.getWidgets();
+    if(widgets.length!==1)continue;
+    const widget=widgets[0],{width,height}=widget.getRectangle();
+    if(Math.abs(width-88.53)>.001||Math.abs(height-14.5)>.001)continue;
+    const ap=widget.dict.lookupMaybe(N('AP'),L.PDFDict),ref=ap?.get(N('N'));
+    if(!(ref instanceof L.PDFRef))continue;
+    const stream=pdf.context.lookup(ref);
+    if(!(stream instanceof L.PDFRawStream)||stream.dict.has(N('Filter'))||stream.dict.has(N('Matrix')))continue;
+    const raw=stream.getContents();
+    const front=new TextDecoder().decode(raw.subarray(0,210));
+    const found=/^\/Tx BMC q 1 g 0 0 88\.\d+ 14\.5 re f 0\.6 w [\d.]+ [\d.]+ [\d.]+ RG 0 0 88\.\d+ 14\.5 re S (?=BT )/.exec(front);
+    if(!found)continue;
+    const frame=new TextEncoder().encode('/Tx BMC q 1 g 0 0 88.53 14.5 re f 0.34902 0.552941 0.768628 RG .6 w .3 .3 87.93 13.9 re S ');
+    const kept=raw.subarray(found[0].length),next=new Uint8Array(frame.length+kept.length);
+    next.set(frame);next.set(kept,frame.length);
+    pdf.context.assign(ref,L.PDFRawStream.of(stream.dict.clone(),next));
+  }
+}
+function isSilo3086(pdf,L){
+  const count=pdf.catalog.lookupMaybe(L.PDFName.of('CDQSilo3086'),L.PDFNumber)?.asNumber();
+  if(!Number.isInteger(count)||count<3||count>8)return false;
+  const form=pdf.getForm();
+  if(form.getFieldMaybe('type_balance')?.getText?.()!=='Balance à silo'||
+     form.getFieldMaybe('points_test')?.getText?.()!==String(count))return false;
+  const fields=new Set(form.getFields().map(f=>f.getName()));
+  if(!['identification_balance','charge_excentricite','tolerance_excentricite','charge_point_6_charge_utilisee','Statut_conformite'].every(k=>fields.has(k)))return false;
+  if([...fields].filter(k=>/^excentricite_(?:avant|apres)_/.test(k)).length!==count*2)return false;
+  for(const side of ['avant','apres'])for(let n=1;n<=count;n++)
+    if(!fields.has('excentricite_'+side+'_p'+n))return false;
+  return true;
+}
+function isExam3086(pdf){
+  if(pdf.getSubject()!=='Fiche d’examen — Balance CDQ'||
+     !/^Fiche examen balance (?:(?:2-10 à 2-30|3-13|4-10|7-10|9-[123]0) CDQ  V2|3-10 CDQ  V3)$/.test(pdf.getTitle()))return false;
+  const form=pdf.getForm();
+  return ['client','ville','rs','date','lieu','type','resultat','gravite','archive'].every(n=>form.getFieldMaybe(n))&&
+    !form.getFieldMaybe('identification_balance')&&!form.getFieldMaybe('essai_cdq_identification_balance');
+}
+async function keepExam3086(pdf,bytes,onPrepared){
+  const observed=typeof onPrepared==='function'?await onPrepared(pdf):null;
+  if(observed?.nativeWidgetPaletteRestoredV2755===true)return pdf.save({updateFieldAppearances:false,useObjectStreams:true});
+  return bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+}
+
 export async function normalizeEditableFormOnOpen(bytes,providedLibrary,onPrepared){
   const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
   const L=providedLibrary||await pdfLibrary();
   const {PDFDocument,PDFName}=L;
   const pdf=await PDFDocument.load(data,{updateMetadata:false});
+  if(isExam3086(pdf)||isSilo3086(pdf,L))return keepExam3086(pdf,data,onPrepared);
   // Observe this exact repaired document before choosing original bytes or
   // serialization. Only a verified palette-restoration marker forces a save.
   const prepared=async changed=>{const camionChanged=repairLegacyCamionDisplayGeometryV2741(pdf,L);changed=camionChanged||changed;const captions=pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871?false:fitBacklogStatusCaptionsV2868(pdf,L);changed=normalizeConformityV2823(pdf,L)||captions||changed;const observed=typeof onPrepared==='function'?await onPrepared(pdf):null;return changed||observed?.nativeWidgetPaletteRestoredV2755===true?pdf.save({updateFieldAppearances:false,useObjectStreams:true}):data;};
@@ -119,10 +174,11 @@ export async function saveEditableFormAppearance(bytes,providedLibrary,onPrepare
   const L=providedLibrary||await pdfLibrary();
   const {PDFDocument,PDFName,PDFArray,StandardFonts}=L;
   const pdf=await PDFDocument.load(bytes,{updateMetadata:false});
+  if(isExam3086(pdf))return keepExam3086(pdf,bytes,onPrepared);
   const form=pdf.getForm();
   // Extract save metadata from this already-loaded, repaired document. The
   // observer may restore only the authenticated native widget MK palette.
-  const persist=async()=>{applyAuthoredTableGeometryV2935(pdf,L);await saveHeaderInk(pdf,L);if(pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()!==2871)fitBacklogStatusCaptionsV2868(pdf,L);normalizeConformityV2823(pdf,L);restoreBacklogCommentBorderV2866(pdf,L);if(typeof onPrepared==='function')await onPrepared(pdf);normalizePdfLayoutBordersV2872(pdf,L);return pdf.save({updateFieldAppearances:false,useObjectStreams:true});};
+  const persist=async()=>{applyAuthoredTableGeometryV2935(pdf,L);await saveHeaderInk(pdf,L);if(pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()!==2871)fitBacklogStatusCaptionsV2868(pdf,L);normalizeConformityV2823(pdf,L);restoreBacklogCommentBorderV2866(pdf,L);if(typeof onPrepared==='function')await onPrepared(pdf);normalizePdfLayoutBordersV2872(pdf,L);centerSavedChoices3086(pdf,L);centerLocalCounterType3086(pdf,L);return pdf.save({updateFieldAppearances:false,useObjectStreams:true});};
   // PDF.js saves a dynamically added technician as /V, but does not serialize
   // the dropdown's updated items into /Opt. Keep that exact saved value valid
   // for the next editable opening and other PDF viewers, without replacing the
@@ -132,6 +188,11 @@ export async function saveEditableFormAppearance(bytes,providedLibrary,onPrepare
     const options=new Set(technician.acroField.getOptions().map(option=>option.value.decodeText())),missing=[];
     for(const value of technician.getSelected())if(typeof value==='string'&&value.length<=1000&&value.trim()&&!options.has(value)){missing.push(value);options.add(value);}
     if(missing.length)technician.addOptions(missing);
+  }
+  if(isSilo3086(pdf,L)){
+    preserveSiloFrames3086(pdf,L);
+    if(typeof onPrepared==='function')await onPrepared(pdf);
+    return pdf.save({updateFieldAppearances:false,useObjectStreams:true});
   }
   // The V34 family adapter returns before the legacy Camion branch.
   // Refresh its native indicator here as well, preserving its original AP/font.
@@ -237,6 +298,112 @@ export async function saveEditableFormAppearance(bytes,providedLibrary,onPrepare
   await normalizeReportCorrectionsV2728(pdf,L);
   pruneInvisibleReportHeadingV2730(pdf,L);
   return persist();
+}
+
+// CDQ_CENTRAGE_CHOIX_3086_DEBUT
+// Flux de sauvegarde PDF.js des sept présentations validées. Un flux d'origine,
+// un alignement déjà correct ou une autre famille reste strictement intact.
+function centerSavedChoices3086(pdf,L){
+  const N=L.PDFName.of,tag=pdf.catalog.lookup(N('CDQApprovedReportV2735'));
+  if(!(tag instanceof L.PDFDict)||pdf.getPageCount()!==1)return;
+  const family=tag.lookup(N('Family'))?.decodeText?.();
+  const plan={
+    table:['7e668cac3d8417d6edd68349938db91141bea657f92c2f07e3c34c9765ea58c8','Balance de table'],
+    cuve4:['db6326b186d54cd83f2840734adc505c4fc538576ca3991d1f2d7beb5084d2a9','Balance à cuve'],
+    tremie4:['8d62ea3768a51ec1a000ab047384151dc4fa4a90d557c1cc9ecd0794b638139e','Balance trémie']
+  };
+  if(!Object.hasOwn(plan,family)||tag.lookup(N('Revision'))?.asNumber?.()!==2735||
+    tag.lookup(N('SourceSHA256'))?.decodeText?.()!==plan[family][0])return;
+  const form=pdf.getForm(),table=family==='table';
+  const field=form.getFieldMaybe(table?'colonne':'points_test'),type=form.getFieldMaybe('type_balance');
+  if(!(field instanceof L.PDFDropdown)||field.acroField.getFlags()!==(table?67239936:131072))return;
+  const names=table?['Sans','Avec']:['3 points','4 points'],options=field.acroField.getOptions();
+  if(options.length!==2||!names.every((v,i)=>options[i].value.decodeText()===v&&options[i].display?.decodeText()===v))return;
+  const selected=field.getSelected(),label=selected[0],kind=table?type?.getSelected?.()?.[0]:type?.getText?.();
+  if(selected.length!==1||!names.includes(label)||
+    !(kind===plan[family][1]||table&&kind==='Balance compteuse'&&label==='Sans'))return;
+  const widgets=field.acroField.getWidgets();
+  if(widgets.length!==1)return;
+  const widget=widgets[0],props=field.acroField.dict;
+  const value=key=>widget.dict.lookup(N(key))??props.lookup(N(key));
+  if(value('Q')?.asNumber?.()!==1||value('DA')?.decodeText?.()!=='/FUniform 9.5 Tf 0 g')return;
+  const rect=widget.getRectangle(),w=table?61.20481:106.37729,near=(a,b)=>Math.abs(a-b)<.001;
+  if(!near(rect.width,w)||!near(rect.height,14.5)||!near(rect.x,table?293.36643:278.8281)||
+    !near(rect.y,table?(label==='Sans'?518.28646:502.286452):512.45968))return;
+  const ref=widget.dict.lookup(N('AP'))?.get?.(N('N'));
+  if(!(ref instanceof L.PDFRef))return;
+  const stream=pdf.context.lookup(ref);
+  if(!(stream instanceof L.PDFRawStream)||stream.dict.has(N('Filter'))||stream.dict.has(N('Matrix')))return;
+  const box=stream.dict.lookup(N('BBox'))?.asArray?.();
+  if(box?.length!==4||![0,0,w,14.5].every((x,i)=>near(box[i].asNumber?.(),x)))return;
+  const src='/Tx BMC q BT /FUniform 9.5 Tf 0 g 1 0 0 1 0 0 Tm 2 4 Td ('+label+') Tj ET Q EMC';
+  const raw=stream.getContents();
+  if(raw.length!==src.length||!raw.every((c,i)=>src.charCodeAt(i)===c))return;
+  const font=stream.dict.lookup(N('Resources'))?.lookup?.(N('Font'))?.lookup?.(N('FUniform'));
+  if(font?.lookup?.(N('BaseFont'))?.toString()!=='/RobotoCondensed-Bold'||
+    font.lookup(N('Encoding'))?.toString()!=='/WinAnsiEncoding')return;
+  const widths=font.lookup(N('Widths')),first=font.lookup(N('FirstChar'))?.asNumber?.();
+  if(!(widths instanceof L.PDFArray)||!Number.isInteger(first))return;
+  let units=0;
+  for(const c of label)units+=widths.lookup(c.charCodeAt(0)-first)?.asNumber?.()??NaN;
+  const x=((rect.width-units*9.5/1000)/2).toFixed(2);
+  if(x!==(table?(label==='Sans'?'21.31':'21.17'):'37.83'))return;
+  // Les flux d'apparence sont individuels. Ne jamais modifier une ressource
+  // réutilisée par un autre champ, ni ajouter un deuxième dessin au-dessus.
+  let used=0;
+  for(const a of pdf.getPage(0).node.Annots()?.asArray()||[]){
+    if(pdf.context.lookup(a)?.lookup?.(N('AP'))?.get?.(N('N'))===ref)used++;
+  }
+  if(used!==1)return;
+  const next=src.replace('Tm 2 4 Td','Tm '+x+' 4 Td');
+  pdf.context.assign(ref,L.PDFRawStream.of(stream.dict.clone(),new TextEncoder().encode(next)));
+}
+// CDQ_CENTRAGE_CHOIX_3086_FIN
+
+// Copie locale seulement. La Table ordinaire et les autres familles restent intactes.
+function centerLocalCounterType3086(pdf,L){
+  const N=L.PDFName.of,tag=pdf.catalog.lookup(N('CDQApprovedReportV2735'));
+  if(!(tag instanceof L.PDFDict)||tag.lookup(N('Family'))?.decodeText?.()!=='table'||
+    tag.lookup(N('Revision'))?.asNumber?.()!==2735||pdf.getPageCount()!==1||
+    tag.lookup(N('SourceSHA256'))?.decodeText?.()!=='7e668cac3d8417d6edd68349938db91141bea657f92c2f07e3c34c9765ea58c8')return;
+  const form=pdf.getForm(),field=form.getFieldMaybe('type_balance'),column=form.getFieldMaybe('colonne');
+  if(!(field instanceof L.PDFDropdown)||field.ref.objectNumber!==142||!(column instanceof L.PDFDropdown))return;
+  const choices=['Balance de table','Balance compteuse'],options=field.acroField.getOptions();
+  const kind=field.getSelected(),mode=column.getSelected();
+  if(options.length!==2||!choices.every((v,i)=>options[i].value.decodeText()===v&&options[i].display?.decodeText()===v)||
+    kind.length!==1||kind[0]!==choices[1]||mode.length!==1||mode[0]!=='Sans')return;
+  const widgets=field.acroField.getWidgets(),dict=field.acroField.dict;
+  if(widgets.length!==1||dict!==widgets[0].dict||field.acroField.getFlags()!==67239936||
+    dict.lookup(N('Q'))?.asNumber?.()!==1||dict.lookup(N('DA'))?.decodeText?.()!=='/FUniform 9.5 Tf 0 g')return;
+  const rect=widgets[0].getRectangle(),near=(a,b)=>Math.abs(a-b)<.001;
+  if(!near(rect.width,131.0109)||!near(rect.height,14.5)||!near(rect.x,158.33548)||
+    !near(rect.y,518.28646))return;
+  const ref=dict.lookup(N('AP'))?.get?.(N('N'));
+  if(!(ref instanceof L.PDFRef))return;
+  const stream=pdf.context.lookup(ref);
+  if(!(stream instanceof L.PDFRawStream)||stream.dict.has(N('Filter'))||stream.dict.has(N('Matrix')))return;
+  const box=stream.dict.lookup(N('BBox'))?.asArray?.();
+  if(box?.length!==4||![0,0,131.0109,14.5].every((x,i)=>near(box[i].asNumber?.(),x)))return;
+  const src='/Tx BMC q BT /FUniform 9.5 Tf 0 g 1 0 0 1 0 0 Tm 2 4 Td ('+kind[0]+') Tj ET Q EMC';
+  const raw=stream.getContents();
+  if(raw.length!==src.length||!raw.every((c,i)=>src.charCodeAt(i)===c))return;
+  const font=stream.dict.lookup(N('Resources'))?.lookup?.(N('Font'))?.lookup?.(N('FUniform'));
+  if(font?.lookup?.(N('BaseFont'))?.toString()!=='/RobotoCondensed-Bold'||
+    font.lookup(N('Encoding'))?.toString()!=='/WinAnsiEncoding')return;
+  const widths=font.lookup(N('Widths')),first=font.lookup(N('FirstChar'))?.asNumber?.();
+  if(!(widths instanceof L.PDFArray)||!Number.isInteger(first))return;
+  let units=0;
+  for(const c of kind[0])units+=widths.lookup(c.charCodeAt(0)-first)?.asNumber?.()??NaN;
+  const x=Number(((rect.width-units*9.5/1000)/2).toFixed(5));
+  if(x!==28.35095)return;
+  // Un seul propriétaire et un seul objet, sans recouvrement ni nouvelle ressource.
+  let used=0;
+  for(const a of pdf.getPage(0).node.Annots()?.asArray()||[]){
+    if(pdf.context.lookup(a)?.lookup?.(N('AP'))?.get?.(N('N'))===ref)used++;
+  }
+  if(used!==1)return;
+  const next=src.replace('Tm 2 4 Td','Tm '+x+' 4 Td');
+  pdf.context.assign(ref,L.PDFRawStream.of(stream.dict.clone(),new TextEncoder().encode(next)));
 }
 
 // Backward-compatible export used by older tests/modules.

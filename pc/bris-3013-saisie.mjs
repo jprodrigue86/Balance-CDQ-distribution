@@ -91,7 +91,9 @@ const css = `
   .entry::-webkit-scrollbar{display:none}
   .entry:placeholder-shown,.mark{background:rgba(10,134,255,.16)}
   .mark{border-radius:50%;cursor:pointer}
-  .mark:checked{background:radial-gradient(circle closest-side,#0b1f3e 47%,#0b1f3e 49%,transparent 52%)}
+  .mark:checked{background:transparent}
+  .mark+svg{display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+  .mark:checked+svg{display:block}
   .entry[aria-invalid=true],.mark[aria-invalid=true]{background-color:#ffd9cf}
   .entry:focus,.mark:focus{background-color:#d5edff;box-shadow:inset 0 0 0 1.5px #006fc8}
   .dock{border-top:1px solid #31587e;padding:9px 16px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
@@ -345,6 +347,18 @@ export function ouvrirSaisie({document:doc,canvas,layout,values,onChange,onBack,
       });
       input.addEventListener('blur',()=>{if(!closed&&!busy){touched.add(f.id);refresh()}});
       group.push({input,r});box.append(input);
+      if(opt){
+        const ns='http://www.w3.org/2000/svg';
+        const svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
+        const [x,y]=opt.center;
+        svg.setAttribute('viewBox',[r[0]-x,r[1]-y,r[2]-r[0],r[3]-r[1]].join(' '));
+        svg.setAttribute('aria-hidden','true');
+        path.setAttribute('d','M-2.22 -2.22L2.22 2.22M-2.22 2.22L2.22 -2.22');
+        path.setAttribute('stroke','#0b1f3e');
+        path.setAttribute('stroke-width','1.26');
+        path.setAttribute('fill','none');
+        svg.append(path);box.append(svg);
+      }
     }
   }
   function fitZoom(height){

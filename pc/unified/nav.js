@@ -292,7 +292,7 @@
       detach();
       return false;
     }
-    if (row === nav && home === original && callbacks.role === actions.role &&
+    if (row === nav && home === original && callbacks.role === actions.role && callbacks.seals === actions.seals &&
         [...links.values()].every(b => b.parentElement === nav)) {
       actions = callbacks;
       return true;
@@ -323,6 +323,8 @@
     }
     const buttons = document.createDocumentFragment();
     const destinations = [...primary, ...shared, ...(bureau ? office : [])];
+    if (bureau && callbacks.seals === true)
+      destinations.splice(destinations.findIndex(([id])=>id==='ops')+1,0,['seals','Bris de sceau','report']);
     for (const [id, compact, icon, label = compact] of destinations) {
       // Distinct from .bottom-nav-item, whose labels the workspace interprets
       // as legacy commands (including its own Dossier, Catalogue and Factures).

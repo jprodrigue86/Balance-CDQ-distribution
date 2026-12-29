@@ -138,13 +138,17 @@ function renderKey3072(account,scope,payload){
   if(!/^%PDF-\d\.\d$/.test(format))return '';
   return JSON.stringify([account,scope,engine,family,template.version,template.sha256,format]);
 }
-// Le premier PDF de ces quatre gabarits a été refusé pour sa structure
+// Le premier PDF de ces gabarits a été refusé pour sa structure
 // sur le moteur de référence et son successeur. Utiliser le rendu du
 // serveur pour les saisies complètes, y compris une nouvelle modification
 // dont le fichier et la révision Drive sont connus. Conserver le mode
 // déjà journalisé dès qu'une requête a pu partir.
 // Si le modèle change, reprendre la négociation habituelle.
 const serverTemplates3077=new Map([
+  ['af20e897adbcf5e79251883af674488716b329a23d67c9fa4d4ad2fe6261b1cb',['cuve4',249]],
+  ['1c88057ef8d315a35d99d1393465cb7f03c0361af268550e6691c56e6aaaa65d',['tremie4',249]],
+  ['2a5d33d53f390e85ce91b18c3c515b4527910effdbad2b9ba71da4032bff389e',['cuve4',249]],
+  ['15ad166f7e0b74836f0c677afc8e22abcae062c15dbfff3bcb9f501e5b69f21b',['tremie4',249]],
   ['8236caa452f984b6e66937fae706ecff87996a0c5b040f138b14c324892bf81b',['plancher',185]],
   ['9400c2a3937e94e26f4609ab07c3f182ac1546bb35ec4d69a521b1a3fc8856ec',['plancher',185]],
   ['babc84eb417ee61286ed416d2eb0bdec9d42c5e00883808c30c1bfa1aee66554',['table',257]],

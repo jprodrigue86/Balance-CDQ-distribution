@@ -83,12 +83,14 @@
         if(response.status===401||response.status===403){suspended=true;reset();changed();throw denied(response.status)}
         if(!response.ok){
           const failure={status:response.status,ok:false};
-          if(route==='team'&&body!==undefined&&response.status===422&&!response.redirected&&
+          const directory=body===undefined&&/^team(?:\?since=\d+)?$/.test(route)&&response.status===409;
+          if((directory||route==='team'&&body!==undefined&&response.status===422)&&!response.redirected&&
              /^application\/json\b/i.test(response.headers?.get('content-type')||'')){
             // Seuls les motifs connus passent le pont. Aucun texte fourni par le serveur.
             const data=await response.json().catch(()=>null);
             if(current()===null||s!==last||controller.signal.aborted)throw denied();
-            if(data?.ok===false&&['ONE_CALIBRATION_RECHECK','ONE_TEAM_UPGRADE_REQUIRED'].includes(data.code))failure.code=data.code;
+            if(data?.ok===false&&(directory?data.code==='ONE_COMPANY_CHANGED':
+                ['ONE_CALIBRATION_RECHECK','ONE_TEAM_UPGRADE_REQUIRED'].includes(data.code)))failure.code=data.code;
           }
           return failure;
         }
@@ -126,7 +128,7 @@
       if(!Array.isArray(modes)||modes.length>2||!modes.includes(v.role)||!modes.every(isMode)||
          new Set(modes).size!==modes.length||strict&&v.role!==preferred)throw denied();
       return Object.freeze({actor:v.actor,role:v.role,space:v.space,token:v.token,modes:Object.freeze([...modes]),
-        legacy,expiresAt:v.expiresAt,orderRequests:v.orderRequests===true,deliveryLinks:v.deliveryLinks===true,officeSignatures:v.role==='bureau'&&v.officeSignatures===true,requestPhotos:v.requestPhotos===true,requestVisits:v.requestVisits===true,clientInvoices:v.role==='bureau'&&v.clientInvoices===true,roadOrigin:v.role==='bureau'&&v.roadOrigin===true,roadRouting:v.role==='bureau'&&v.roadRouting===true,
+        legacy,expiresAt:v.expiresAt,directorySync:v.directorySync===true,orderRequests:v.orderRequests===true,deliveryLinks:v.deliveryLinks===true,officeSignatures:v.role==='bureau'&&v.officeSignatures===true,requestPhotos:v.requestPhotos===true,requestVisits:v.requestVisits===true,clientInvoices:v.role==='bureau'&&v.clientInvoices===true,roadOrigin:v.role==='bureau'&&v.roadOrigin===true,roadRouting:v.role==='bureau'&&v.roadRouting===true,
         roadIssues:Object.freeze(v.role==='bureau'&&Array.isArray(v.roadIssues)?
           v.roadIssues.filter(k=>['space','office','geocoder','routing'].includes(k)):[]),
         internalTime:v.internalTime===true,hourChanges:v.hourChanges===true,charges3065:v.charges3065&&typeof v.charges3065==='object'&&!Array.isArray(v.charges3065)?
@@ -231,6 +233,8 @@
       if(current()!==null)editing=true;
     },true);
     Object.defineProperty(window,'cdqOneDelegate',{value:Object.freeze({current,session,dispatch,selectCompany,switchMode,access,modes:()=>lease?.modes||[],
+      directorySync:()=>current()!==null&&!!lease&&lease.expiresAt>Date.now()&&lease.directorySync,
+      directoryReady:async()=>{try{return (await session()).directorySync===true}catch{return false}},
       suspended:()=>suspended,editing:()=>editing})});
     for(const event of ['cdq:access-state-v2527','cdq:drive-cleared-v2632','cdq:drive-ready-v2632','cdq:rpc-ready-v2529']){
       window.addEventListener(event,()=>{if(event==='cdq:drive-cleared-v2632'){suspended=true;reset()}else if(event==='cdq:drive-ready-v2632')suspended=false;current();changed()});
@@ -773,7 +777,7 @@ function consumeForm(os,draft){
 let currentForm
 function bindDraft(p,main){
  currentForm=null
- const selector={invoices:'#cat-issue',internalHours:'[data-internal-hours]',order:'#one-rates',catalog:'[data-line-editor]',time:'[data-hr]',trips:'[data-hr]',work:'#rep-work form',
+ const selector={client:'#plSite',invoices:'#cat-issue',internalHours:'[data-internal-hours]',order:'#one-rates',catalog:'[data-line-editor]',time:'[data-hr]',trips:'[data-hr]',work:'#rep-work form',
    quotes:p.params.equipment==='new'?'#cat-request':p.params.equipment?'#cat-photos':'[data-quote-short]'}[p.name]
  const form=selector&&main.querySelector(selector)
  if(!form||!One.team.active||form.querySelector('[name=summary][readonly]'))return
@@ -1111,7 +1115,7 @@ const callbacks=[]
    fil neuf; à la racine de l'onglet, back() retourne 'root' sans naviguer —
    le montage décide alors (la fiche client, onglet Étalonnage, rend la main
    à la page workspace; les autres racines restent en place). */
-const trailRootsV3045=new Set(['day','plan','orders','catalog','quotes','ops','approvals','team','invoices'])
+const trailRootsV3045=new Set(['day','plan','orders','catalog','quotes','ops','approvals','seals','team','invoices'])
 const trailSectionsV3045={order:'orders',newOrder:'orders',lines:'orders',work:'orders',report:'orders',trips:'orders',dayEnd:'orders',appointment:'plan',client:'calibration',clients:'calibration',drive:'orders',hours:'day',internalHours:'day',time:'day',newItem:'catalog'}
 let trailV3045=[],trailTabV3045=''
 function tabOfV3045(name){return trailSectionsV3045[name]||(trailRootsV3045.has(name)?name:trailTabV3045)}
@@ -1160,7 +1164,7 @@ function render(navigate=false){
  }
  const def=routes.get(p.name)
  const main=$('#content')
- const authPages=['teamSettings','ops','team','approvals','invoices','finances','admin','newItem','opportunities']
+ const authPages=['teamSettings','ops','team','approvals','seals','invoices','finances','admin','newItem','opportunities']
  const forbidden=(authPages.includes(p.name)&&!office())||(p.params.order&&!canSee(p.params.order))||
   (p.params.visit&&(!visit(p.params.visit)||!canSee(visit(p.params.visit).orderId)||(p.params.order&&visit(p.params.visit).orderId!==p.params.order)))
  callbacks.length=0
@@ -2094,6 +2098,8 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     } finally {
       clearTimeout(timer)
     }
+    if (!response.ok && !body && response.status===409 && response.code==='ONE_COMPANY_CHANGED')
+      throw Object.assign(Error('Répertoire des clients à synchroniser.'),{status:409,code:response.code})
     if (!response.ok && response.status===422 && response.code==='ONE_TEAM_UPGRADE_REQUIRED')
       throw Object.assign(Error('Mise à jour de l’équipe requise.'),{status:422,code:response.code})
     if (!response.ok && response.status===422 && response.code==='ONE_CALIBRATION_RECHECK')
@@ -5247,10 +5253,37 @@ globalThis.CDQPrices = Object.freeze([]);
     await save('Compléments revus après correction · '+o.number)
     O.redraw()
   })
+  // Une première tranche fige aussi les compléments. Vérifier le solde du bon
+  // entier et non les quantités choisies pour cette seule tranche.
+  function serviceBalance(o) {
+    if(o.kind!=='service'||o.noBill)return ''
+    const hours=confirmedHours(o),left={travail:0,route:0,km:0}
+    for(const v of visits(o))for(const g of breakdown(o,v,hours)){
+      if(!g.covered&&g.left>0)left[g.group]+=milli(g.left)
+    }
+    return [left.travail&&'Sur place '+fmt(left.travail/1000)+' h',
+      left.route&&'Route '+fmt(left.route/1000)+' h',
+      left.km&&'Déplacement '+fmt(left.km/1000)+' km'].filter(Boolean).join(' · ')
+  }
+  function exclusionPanel(o,balance) {
+    if(!balance)return ''
+    return '<div class="stack">'+warn('Quantités sans tarif sur le bon · '+balance)+
+      (invoices(o).length?sub('Une tranche a déjà verrouillé les compléments. Vérifie les quantités avant de poursuivre.'):
+        sub('Ajoute les tarifs avant la première tranche. Pour exclure ces quantités de la facture, indique le motif.')+
+        button('Revoir les heures et déplacements','catReviewBalance',{},'small','back'))+
+      input('exclusion','Motif interne pour exclure ces quantités','','maxlength="180"')+'</div>'
+  }
+  act('catReviewBalance',()=>{
+    const panel=field('actual')
+    if(!panel)return
+    for(const detail of panel.closest('section').querySelectorAll('details'))detail.open=true
+    panel.focus()
+    panel.scrollIntoView({block:'start'})
+  })
   function actualPanel(o,changes) {
     const canAdd=canPrepare(o)&&O.commerceReady()&&!invoices(o).length&&!o.noBill&&!changes.length
     const hours=confirmedHours(o)
-    return box(h('Heures et déplacements')+sub('Comparez les lignes avec les heures réelles hors temps interne. Un trajet compte une fois par véhicule.')+
+    return box('<h2 id="cat-actual" tabindex="-1">Heures et déplacements</h2>'+sub('Comparez les lignes avec les heures réelles hors temps interne. Un trajet compte une fois par véhicule.')+
       visits(o).map(v=>'<div class="cat-line"><strong>'+e(visitTag(v))+'</strong>'+
         (hours?.get(v.id)?.overlap?warn(hours.get(v.id).overlap+' min de chevauchement retirées du calcul. Pour chaque personne, la première plage conserve les minutes communes sur ce bon.'):'')+
         breakdown(o,v,hours).map(g=>{
@@ -5357,7 +5390,9 @@ globalThis.CDQPrices = Object.freeze([]);
     if(r.changes.length)return correctedPanel(o,r.changes)
     if(r.centsOpen===null&&(rows.length||invoices(o).length))return box(warn('Vérifie le décompte et les préparations avant de reprendre ce bon.'))
     const now=canPrepare(o)&&O.commerceReady()&&!r.projected
-    if (!rows.length) return box(empty(invoices(o).length?'Toutes les quantités ont été préparées.':'Aucune ligne à préparer.')+
+    const balance=serviceBalance(o)
+    if (!rows.length) return box(empty(invoices(o).length?(balance?'Toutes les lignes tarifées ont été préparées.':'Toutes les quantités ont été préparées.'):'Aucune ligne à préparer.')+
+      (balance?sub('Quantités sans tarif · '+balance):'')+
       (now&&!invoices(o).length?input('closing','Motif de la fermeture sans facturation','','maxlength="180"')+
         button('Fermer sans facturer','catClose',{},'small','protect'):''))
     if (now) O.after(()=>{
@@ -5379,7 +5414,7 @@ globalThis.CDQPrices = Object.freeze([]);
     return box(h('Quantités à préparer')+sub('Montants provisoires avant taxes, sous réserve de l’entente. Aucune facture émise ni transmise.')+
       (now?sub('Pour une tranche partielle, ajustez les quantités. Saisissez 0 pour reporter une ligne.'):'')+list+
       (now?split('<b>Cette tranche</b>','<strong class="amount" id="cat-sum"></strong>')+
-        input('approval','Référence du contrôle ou de l’autorisation','','maxlength="150"')+
+        exclusionPanel(o,balance)+input('approval','Référence du contrôle ou de l’autorisation','','maxlength="150"')+
         note('terms','Je confirme les tarifs en CAD à la date de chaque visite, les unités, les frais de transport et les lignes non facturées.')+
         note('partial','Le client a autorisé une préparation partielle si un solde demeure.')+
         button('Enregistrer la préparation','catInvoice',{},'','invoices'):
@@ -5701,22 +5736,31 @@ globalThis.CDQPrices = Object.freeze([]);
     check(selected.length,'Sélectionnez au moins une quantité.')
     check(billRoadsOK(o,selected),sharedWarning)
     const partial=rows.some(l=>milli(l.left)>milli(selected.find(x=>x.id===l.id)?.qty||0))
-    const approval=value('approval')
-    check(approval&&field('terms').checked&&(!partial||field('partial').checked),
+    const balance=serviceBalance(o),reason=balance?value('exclusion'):''
+    if(balance&&!reason)field('exclusion')?.focus?.()
+    check(!balance||reason&&reason.length<=180,'Revois les heures et déplacements ou indique le motif pour exclure les quantités sans tarif.')
+    const reference=value('approval')
+    check(reference&&field('terms').checked&&(!partial||field('partial').checked),
       'Vérifiez les tarifs et précisez la référence du contrôle. Une préparation partielle exige une autorisation.')
+    // La référence appartient à la préparation interne, jamais aux champs de la facture client.
+    const exclusion=balance?'Exclusion · '+balance+' · Motif · '+reason:''
+    const approval=exclusion?reference+' · '+exclusion:reference
     const sum=selected.reduce((n,l)=>n+l.amount,0)
     check(Number.isSafeInteger(sum),'Montant hors limites.')
     const id=uid('inv')
     const n=invoices(o).length+1,actor=who().id
     const deliveries=checkDeliveries(o)
     const approvedRows=JSON.stringify(rows)
-    if (!await confirmAsk('Enregistrer '+due(sum)+' avant taxes ?',partial?'Le solde restera ouvert. Les compléments seront verrouillés.':'Le bon sera fermé. Aucune facture ne sera envoyée.')) return
+    const effect=partial?'Le solde restera ouvert. Les compléments seront verrouillés.':'Le bon sera fermé. Aucune facture ne sera envoyée.'
+    if (!await confirmAsk((balance?'Exclure ces quantités et enregistrer ':'Enregistrer ')+due(sum)+' avant taxes ?',
+      exclusion?exclusion+'. '+effect:effect))return
     check(office()&&who().id===actor&&O.commerceReady()&&canPrepare(o)&&O.order(o.id)===o&&
       invoices(o).length===n-1,'La préparation a changé.')
     const current=review(o)
     check(billRoadsOK(o,selected),sharedWarning)
     check(readyToInvoice(o)&&!current.projected&&!current.concerns.length&&JSON.stringify(current.rows)===approvedRows&&
-      current.rows.every(l=>combo(o,l))&&value('approval')===approval&&field('terms').checked&&
+      current.rows.every(l=>combo(o,l))&&value('approval')===reference&&field('terms').checked&&
+      serviceBalance(o)===balance&&(!balance||value('exclusion')===reason)&&
       (!partial||field('partial').checked)&&JSON.stringify(totalSelected(current.rows.filter(l=>l.left>0)))===JSON.stringify(selected),
       'La préparation a changé. Vérifie les quantités et confirme de nouveau.')
     checkDeliveries(o,deliveries)
@@ -6889,12 +6933,12 @@ globalThis.CDQPrices = Object.freeze([]);
         button('Confirmer le départ','plOriginSave',{},'','save')+'</div>':
         soft('Actualise la connexion à un service compatible pour modifier le départ.'))+'</details>');
   }
-  async function saveLocations(data,patch,label){
+  async function saveLocations(data,patch,label,form){
     const prior={};
     const archive=O.roadArchive3080(data,{...data,...patch});
     if(archive.length)patch.roadArchive=archive;
     for(const k of Object.keys(patch)){prior[k]=data[k];data[k]=patch[k];}
-    try{await save(label);}
+    try{await save(label,{form});}
     catch(error){
       if(db()===data)for(const k of Object.keys(patch))if(data[k]===patch[k]){
         if(prior[k]===undefined)delete data[k];else data[k]=prior[k];
@@ -6928,30 +6972,49 @@ globalThis.CDQPrices = Object.freeze([]);
   };
   function siteCard(c){
     const info={...O.siteInstructions(c),billAddress:db().billingAddresses?.find(r=>r.id===c.id)?.address};
-    const details=['access','safety','hours','dock','ppe','sectors'].map(k=>detail(siteLabels[k],info[k])).join('')+
-      detail('Commande (PO)',info.poRequired===true?'Obligatoire':info.poRequired===false?'Facultative':'À confirmer');
-    return card('<h3>Consignes de l’établissement</h3><div class="pl-three">'+details+'</div>'+
-      (office()?'<details><summary>Modifier l’adresse et la fiche interne</summary><div id="plSite" class="stack">'+
-        Object.entries(siteLabels).filter(([k])=>k!=='billAddress'||originAllowed()).map(([k,label])=>input(k,label,info[k]||'',k==='email'?'email':k==='phone'?'tel':'textarea',
-          'placeholder="'+esc(client(c.id)?.[k]||'')+'"')).join('')+
-        select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
-          info.poRequired===true?'yes':info.poRequired===false?'no':'')+
-        button('Enregistrer la fiche interne','plSiteSave',{client:c.id},'','save')+'</div></details>':''));
+    const notes=['access','safety','hours','dock','ppe','sectors'];
+    if(!office()){
+      const details=notes.map(k=>detail(siteLabels[k],info[k])).join('')+
+        detail('Commande (PO)',info.poRequired===true?'Obligatoire':info.poRequired===false?'Facultative':'');
+      return details?card('<h3>Consignes de l’établissement</h3><div class="pl-three">'+details+'</div>'):'';
+    }
+    // La liste, les visites et le portail ouvrent la même fiche. Un seul jeu de champs.
+    const base=client(c.id);
+    const field=k=>input(k,siteLabels[k],info[k]||c[k]||'',k==='email'?'email':k==='phone'?'tel':'textarea',
+      (base?.[k]?'placeholder="Par défaut · '+esc(base[k])+'" ':'')+(
+      k==='contact'?'rows="1" style="min-height:46px"':
+      (k==='address'||k==='billAddress'?'rows="2" style="min-height:64px"':'')));
+    return card('<div id="plSite" class="stack"><h3>Coordonnées</h3>'+
+      field('address')+(originAllowed()?field('billAddress'):'')+
+      '<div class="pl-three">'+['contact','phone','email'].map(field).join('')+'</div>'+
+      '<details><summary>Établissement et consignes</summary><div class="pl-three">'+
+      ['site',...notes].map(field).join('')+
+      select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
+        info.poRequired===true?'yes':info.poRequired===false?'no':'')+'</div></details>'+
+      button('Enregistrer la fiche','plSiteSave',{client:c.id},'','save')+'</div>');
   }
   act('plSiteSave',async el=>{
     const id=el.dataset.client, c=client(id),form=document.getElementById('plSite');
     if(!office()||!c||!el.isConnected||!form||O.current().params.client!==id)return;
-    const info={id},canBill=originAllowed();
+    if(['conflict','blocked','denied'].includes(O.team?.status?.())||O.remoteState?.()?.reload||
+       O.profileMatches?.(c)===false)
+      return toast('Fiche non enregistrée. Vérifie le dossier client et la synchronisation dans Sauvegardes.','error');
+    const info={id},billing=form.querySelector('[name="billAddress"]'),canBill=originAllowed()&&!!billing;
+    if(billing&&!canBill&&billing.value.trim()!==(db().billingAddresses?.find(r=>r.id===id)?.address||''))
+      return toast('Accès à la facturation expiré. Reprends la saisie après reconnexion au Bureau.','error');
+    const defaults=[];
     let billAddress='';
     for(const key of Object.keys(siteLabels)){
       const field=form.querySelector('[name="'+key+'"]');
       if(key==='billAddress'&&!canBill)continue;
-      if(!field?.reportValidity())return;
+      if(!field)return toast('La fiche est incomplète. Rouvre le dossier avant d’enregistrer.','error');
+      if(!field.reportValidity())return;
       const val=field.value.trim();
       if(key==='address'&&val!==O.siteInstructions(c)?.address&&val.length>450)return toast('L’adresse de service est trop longue.','error');
       if(key==='billAddress'&&(val.length>320||/[\x00-\x1f\x7f]/.test(val)))return toast('Vérifie l’adresse de facturation.','error');
+      if(!val&&c[key])defaults.push(siteLabels[key]);
       if(key==='billAddress')billAddress=val;
-      else if(val)info[key]=val;
+      else if(val&&(O.siteInstructions(c)?.[key]||val!==c[key]))info[key]=val;
     }
     const po=form.querySelector('[name=poRequired]').value;
     if(po)info.poRequired=po==='yes';
@@ -6965,7 +7028,9 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     if(!originAllowed()&&O.roadArchive3080(data,{...data,...next}).length!==(data.roadArchive||[]).length)
       return toast('Actualise le service du Bureau avant de déplacer ce site.','error');
-    await saveLocations(data,next,'Fiche interne · '+c.name);
+    await saveLocations(data,next,'Fiche interne · '+c.name,form);
+    toast(defaults.length?'Fiche enregistrée. Valeurs du répertoire reprises pour '+defaults.join(', ')+'.':
+      'Fiche enregistrée sur cet appareil. Suivi dans Sauvegardes.');
   });
   function serviceHistory(c,orders){
     const jobs=new Set(orders.map(o=>o.id));
@@ -7108,23 +7173,26 @@ globalThis.CDQPrices = Object.freeze([]);
     if (p.client && !c) return backTo('Compagnie introuvable.','clients');
     if (c) {
       const orders = clientOrders(c.id);
-      const contactInfo = '<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
+      const contactInfo = (office()?detail('Entente ALCOA',c.account):
+        soft('Coordonnées en consultation · les modifications se font en mode Bureau.')+
+        '<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
         detail('Contact',c.contact) + detail('Téléphone',c.phone) + detail('Courriel',c.email) +
-        (office() ? detail('Entente ALCOA',c.account) : '') + '</div>' +
+        '</div>') +
         O.visitContact(c,true) +
         (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
           '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
         (c.notes ? tip(c.notes) : '');
-      return wrap('<div class="pl-split"><h2>' + esc(c.name) + '</h2>' +
+      return wrap('<h2>'+esc(c.name)+'</h2>'+ (office()?siteCard(c):'')+
+        (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
+        (!office()?siteCard(c):'')+
         group(
         button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
         button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
         link('Demander une soumission','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
         link('Nouveau bon','newOrder',{client:c.id},'','add') +
-        link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) + '</div>' +
-        (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
-        siteCard(c)+serviceHistory(c,orders)+
+        link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) +
+        serviceHistory(c,orders)+
         card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
           '<div class="pl-line pl-split"><span>' + esc(join([o.number,o.title])) + '</span>' + buttonLink(o) + '</div>')) ||
           empty('Aucun bon accessible pour cette compagnie.')) + '</div>') + link('Répertoire','clients',{},'ghost','team'));
@@ -7930,7 +7998,8 @@ globalThis.CDQPrices = Object.freeze([]);
     return card(split(`<div><span class="kicker">${esc(fmtDate(c.v.date))}</span><h2>${esc(c.o.number)} · ${esc(c.o.title)}</h2></div>`,link('Voir le bon','order',c.ids,'small','bon'))+
       kpis(['Équipe',fmt(t.minutes)],['Dont route',fmt(t.travel)],['Sur le bon',kmText(t.km)])+
       (t.km!==t.physicalKm ? note('Kilomètres réels ajoutés au parc · '+kmText(t.physicalKm)+'. Les portions communes sont déjà comptées sur le trajet d’origine.') : '')+
-      (c.signed ? note('Le rapport est conservé. Vous pouvez corriger les heures avec un motif.'+(c.open?' Un retour réel peut être ajouté.':''),'accent') :
+      (c.signed ? (correctionReady()?note('La copie signée est conservée. Toute correction des heures exige un motif.','accent'):
+        note(esc(unavailableHours('hourChanges')),'warn')) :
         !c.open ? note('Bon transmis. Les saisies sont en lecture seule.') : '')+
       (t.estimates ? note('Retour à confirmer en plus du cumul · '+fmt(t.estimatedMinutes)+' et '+kmText(t.estimatedKm),'warn') : ''));
   };
@@ -8060,7 +8129,7 @@ globalThis.CDQPrices = Object.freeze([]);
       field('Pourquoi modifier les heures après la signature ?','<textarea name="reason" rows="3" required maxlength="240" placeholder="Motif obligatoire"></textarea>')+
       (correctionReady()?note('La correction prend effet dès l’enregistrement. Le Bureau recevra votre explication avec le rapport. La copie signée reste intacte.'):
         note(unavailableHours('hourChanges'),'warn'))+
-      button('Enregistrer la correction','hrCorrection',{...c.ids,id:r.id,mode,basis:r.amendmentId||''},'primary','save')+
+      (correctionReady()?button('Enregistrer la correction','hrCorrection',{...c.ids,id:r.id,mode,basis:r.amendmentId||''},'primary','save'):'')+
       link('Annuler',mode,c.ids,'','cancel')+'</section>';
   }
   act('hrCorrection',async el=>{
@@ -8084,7 +8153,7 @@ globalThis.CDQPrices = Object.freeze([]);
   });
   function correctionAction(c,mode,r){
     const n=db().notices.find(n=>n.id===r.amendmentId);
-    return (n?changeRecord(n):'')+link(mode==='trips'?'Modifier le trajet':'Modifier les heures',mode,
+    return (n?changeRecord(n):'')+link(!correctionReady()?'Préparer une correction':mode==='trips'?'Modifier le trajet':'Modifier les heures',mode,
       {...c.ids,correct:r.id},'small','rename');
   }
   function entryList(c,trip) {
@@ -8159,9 +8228,10 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     const r=original(c,trip,p.edit);
     const editable=c.open && (trip||!c.signed);
+    const estimated=c.signed&&db().trips.find(t=>atVisit(c,t)&&t.estimate&&canTrip(c,t));
     const left = editable && (!p.edit || (r && canEdit(c,r,trip))) ? entryForm(c,trip,r,p.user) :
       card((p.edit ? note('Cette ligne ne peut plus être modifiée.') : '')+link('Consulter les travaux','work',c.ids,'','note')+
-        (c.open && c.signed?link('Confirmer un retour','trips',c.ids,'','move'):'')+
+        (estimated?link('Confirmer un retour','trips',{...c.ids,edit:estimated.id},'','move'):'')+
         link('Rapport de service','report',c.ids,'','report'));
     return stack(summary(c)+tabs(c,trip?'trips':'time')+cols(left,entryList(c,trip)+link('Mes heures de la semaine','hours',{date:c.v.date},'','time')));
   }
@@ -8259,7 +8329,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const work = locked ? note('Les travaux du rapport sont conservés.') :
       field('Travail réalisé',`<textarea name="work" rows="3" maxlength="1000" placeholder="Précisions sur votre intervention">${esc(sheet.work||'')}</textarea>`)+
       note('Ce texte apparaît dans le rapport du client si le résumé des travaux est vide.');
-    const pending = db().trips.some(t=>atVisit(c,t)&&t.estimate&&t.userIds.includes(user));
+    const pending = db().trips.find(t=>atVisit(c,t)&&t.estimate&&t.userIds.includes(user));
     const follow = sheet.followVisitId?note('La visite suivante est déjà planifiée.') :
       `<details ${sheet.next?'open':''}><summary>Prévoir une autre visite</summary><div class="stack">`+
       input('next','Suite à donner','text',sheet.next,'maxlength="280"')+
@@ -8267,7 +8337,7 @@ globalThis.CDQPrices = Object.freeze([]);
       input('reason','Motif si la date est inconnue','text',sheet.reason,'maxlength="200"')+
       options('owner','Responsable du suivi',[['','Bureau'],...db().users.filter(u=>canFollow(c.o,u)).map(u=>[u.id,u.name])],sheet.owner||'')+
       input('reminder','Date de relance','date',sheet.reminder)+'</div></details>';
-    const action = pending ? note('Un retour doit être confirmé avant de terminer la journée.','warn')+link('Confirmer le retour','trips',c.ids,'','move') :
+    const action = pending ? note('Un retour doit être confirmé avant de terminer la journée.','warn')+link('Confirmer le retour','trips',{...c.ids,edit:pending.id},'','move') :
       button('Terminer la journée et garder le bon ouvert','hrFinish',{...c.ids,user},'','save');
     return `<section class="card stack hr-fields" data-hr>${title}`+
       (minutes?'':note('Aucune durée saisie. Enregistrez les heures ou indiquez le motif de l’absence.','warn'))+
@@ -10972,6 +11042,11 @@ globalThis.CDQPrices = Object.freeze([]);
   return '<a id="one-plan-window" class="btn small" target="_blank" rel="noopener noreferrer" href="'+esc(dest.href)+'">'+
    icon('deadline')+'Horaire dans une autre fenêtre</a>'
  }
+ route('seals','Bris de sceau','report',()=>{
+  if(!office()||!O.canReadSeals?.())return empty('Accès réservé aux administrateurs du bureau.')
+  after(()=>O.openSeals($('#cdq-bris-bureau')))
+  return '<section id="cdq-bris-bureau" aria-label="Bris de sceau">Chargement des bris de sceau…</section>'
+ })
  route('ops','Opérations','office',()=>{
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>O.onVisitDay(v,today()))
@@ -10980,6 +11055,7 @@ globalThis.CDQPrices = Object.freeze([]);
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
    [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
+   (O.canReadSeals?.()?task('Bris de sceau','Suivre les envois et retrouver les PDF','report','seals'):'')+
    task('Facturation','Soldes et paiements','invoices','invoices')+task('Pièces et services','Consulter les références','catalogue','catalog')+'</aside></div></div>'
  })
  function orderRow(o){
@@ -11654,8 +11730,6 @@ globalThis.CDQPrices = Object.freeze([]);
     return {client,current};
   }
 
-  // Action du dossier affiché. La liaison au compte est revérifiée après
-  // le montage éventuel du panneau et avant la création du bon.
   let serviceRow;
   // En revenant par Étalonnage, afficher uniquement les résultats déjà
   // liés au bon. La date du PDF ou son nom ne prouvent pas une visite.
@@ -11685,36 +11759,18 @@ globalThis.CDQPrices = Object.freeze([]);
   function serviceShortcut(){
     const actions=document.getElementById('cdqClientActionsV2640');
     const d=actions&&serviceDirectory();
-    if(!d?.selected){serviceRow?.remove();serviceRow=null;return}
+    const summary=d?.selected?calibrationSummary(d.selected):'';
+    if(!summary){serviceRow?.remove();serviceRow=null;return}
     if(!serviceRow){
       serviceRow=document.createElement('div');
       serviceRow.style.cssText='grid-column:1/-1;flex:1 0 100%;min-width:0';
-      const button=document.createElement('button');
-      button.type='button';button.dataset.serviceCall='';
-      button.textContent='Appel de service';
-      button.style.cssText='display:block;box-sizing:border-box;width:100%;min-height:44px;white-space:normal;padding:6px 10px;font:inherit;font-weight:700;color:var(--cdq-text,#fff);border:1px solid var(--cdq-border,#55789c);border-radius:10px;background:var(--cdq-surface,#24374b)';
-      button.onclick=async()=>{
-        const current=serviceDirectory(),id=current?.selected;
-        if(!id||button.disabled||visible||!button.getClientRects().length)return;
-        if(blocked()||sessionBusy()||window.cdqDriveWritesPendingV2746?.()||window.cdqFieldWorkV2729?.state?.()?.active){
-          window.alert('Termine la saisie ou la synchronisation en cours avant d’ouvrir le bon.');return;
-        }
-        button.disabled=true;
-        try{
-          const opened=await go('orders',id,{serviceSession:current.sessionId});
-          if(!opened&&serviceDirectory()?.selected===id&&!visible)
-            window.alert('Le dossier n’a pas pu être confirmé. Vérifie la synchronisation et la connexion.');
-        }finally{button.disabled=false}
-      };
       const progress=document.createElement('small');
       progress.style.cssText='white-space:pre-line;overflow-wrap:anywhere;line-height:1.45';
       progress.setAttribute('role','status');
-      serviceRow.append(progress,button);
+      serviceRow.append(progress);
     }
     const progress=serviceRow.firstElementChild;
-    const summary=calibrationSummary(d.selected);
     if(progress.textContent!==summary)progress.textContent=summary;
-    progress.hidden=!summary;
     if(serviceRow.parentNode!==actions)actions.insertBefore(serviceRow,actions.querySelector(':scope > #cdqSendPendingRowV2892'));
   }
   for(const name of ['cdq:mode-state','cdq:schedule-reset','cdq:client-content-ready-v2745','cdq:access-ready','cdq:drive-cleared-v2632','cdq:access-state-v2527'])
@@ -11786,15 +11842,36 @@ globalThis.CDQPrices = Object.freeze([]);
     const c=one.effectiveContact(one.client(id));
     return c?{site:c.site,address:c.address,contact:c.contact,phone:c.phone,email:c.email}:null;
   }
-  function showProfile(id){
-    if(!valid()||switchingMode||!window.cdqDriveEntryV2632?.canRead()||id&&!companyProfile(id))return;
-    document.getElementById('companyMenu').style.display='none';
-    document.getElementById('companySearch')?.blur();
-    return go(id?'client':'clients',id);
+  // Le sélecteur sert à rechercher, la fiche ne s’ouvre que pour le dossier confirmé.
+  function profileMatches(directory,c){
+    if(!directory||!c)return false;
+    const matches=directory.clients.filter(row=>row.id===c.id);
+    return matches.length===1&&matches[0].name===c.name;
+  }
+  function canOpenProfile(id,session){
+    const d=window.cdqReaderWorkspaceV2767?.();
+    if(!valid()||switchingMode||!d?.ready||!session||d.sessionId!==session||!validCompanyKey(id)||
+       d.clientId!==id||!d.owner||d.owner!==window.cdqDriveEntryV2632?.approvedEmail())return false;
+    const directory=serviceDirectory();
+    if(!directory||directory.sessionId!==session||directory.selected!==id)return false;
+    if(!workspace?.ready)return true;
+    const one=workspace.window.One, scope=one.remoteScope();
+    return scope?.actor===active.actor&&scope.role===active.role&&scope.space===active.space&&
+      one.team.active&&!['blocked','conflict','denied'].includes(one.team.status())&&
+      !one.remoteState().reload&&profileMatches(directory,one.client(id));
+  }
+  function showProfile(id,session){
+    if(!canOpenProfile(id,session))return;
+    window.cdqCompanyChooserV2674?.close?.();
+    if(blocked()){
+      window.alert('Termine la sélection ou la saisie en cours avant d’ouvrir la fiche.');
+      return;
+    }
+    return go('client',id,{profileSession:session});
   }
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
     ...(platform==='pc'?{beforeNative,backIfVisible:()=>visible&&back()}:{}),
-    canOpenDirectory:()=>valid()&&!switchingMode,companyProfile,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
+    canOpenProfile,companyProfile,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
     /* Lot 9 (30.45) : l'interrupteur Bureau/Terrain vit dans la coquille, a
        cote du compte (PC : bloc compte de la barre laterale). Le montage
        expose l'etat et la bascule; la coquille rend le bouton et ecoute
@@ -11811,6 +11888,9 @@ globalThis.CDQPrices = Object.freeze([]);
     listAccess:()=>api.access({action:'list'}),
     setAccess:(email,modes,revision,name)=>api.access({action:'set',email,modes,revision,name})
   })});
+  function sealAdmin(){
+    return valid()&&active.role==='bureau'&&window.cdqDriveEntryV2632?.isSessionAdmin?.()===true;
+  }
   function canManageUsers(){
     return valid()&&active.role==='bureau'&&window.cdqTerrainAccounts?.available()===true;
   }
@@ -11921,7 +12001,9 @@ globalThis.CDQPrices = Object.freeze([]);
       lock();
       await check();
       if(valid()){
-        if(!settings)await go('day');
+        // Le nouveau profil est autorisé. Laisser le dernier clic choisir la
+        // destination pendant le chargement commun, protégé par attempt.
+        if(!settings)void go('day');
         else if(active.actor===next.actor&&active.space===next.space&&active.role===next.role)restore();
       }
     }catch(error){
@@ -12172,7 +12254,7 @@ globalThis.CDQPrices = Object.freeze([]);
     visible=false;root.removeAttribute('data-terrain-view');
     if(panel){panel.hidden=true;panel.inert=true}
     if(active)window.cdqTerrainNav.update('calibration');
-    if(serviceRow)serviceShortcut();
+    serviceShortcut();
     window.cdqWorkspaceV2638?.measure?.();
     finish();
   }
@@ -12231,6 +12313,26 @@ globalThis.CDQPrices = Object.freeze([]);
   function unmount(){
     workspace?.dispose();workspace=null;panel?.remove();panel=null;mounting=null;
   }
+  // L'indicateur global de Drive est caché dans certaines pages de
+  // Réglages. Garder les destinations accessibles, même pendant l'avis.
+  let directoryNotice;
+  function clearDirectoryNotice(){
+    directoryNotice?.remove();
+    directoryNotice=null;
+  }
+  function showDirectoryNotice(){
+    clearDirectoryNotice();
+    const tip=directoryNotice=document.createElement('div');
+    tip.id='cdq-directory-notice';
+    tip.setAttribute('role','alert');
+    tip.style.cssText='position:fixed;z-index:2147483600;top:max(12vh,env(safe-area-inset-top));'+
+      'left:50%;transform:translateX(-50%);width:min(92vw,30rem);box-sizing:border-box;'+
+      'border:1px solid #ffbd61;border-radius:12px;padding:12px 16px;pointer-events:none;'+
+      'background:linear-gradient(120deg,#132c49,#071324);color:#fff;font:600 16px/1.4 system-ui';
+    document.body.append(tip);
+    tip.textContent='Le répertoire des clients doit être synchronisé avec CDQ Drive. Avise le bureau, puis rouvre l’onglet.';
+    setTimeout(()=>{if(directoryNotice===tip)clearDirectoryNotice()},10000);
+  }
   async function prepare(){
     if(workspace?.ready)return workspace;
     if(mounting)return mounting;
@@ -12245,8 +12347,39 @@ globalThis.CDQPrices = Object.freeze([]);
       dispatch:async(...args)=>{live();return authority.dispatch(...args)}});
     const w=workspace=mountPages(panel,platform,apiForSession,t=>{if(initial===panel)action(t)},selected);
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
+    w.window.One.canReadSeals=()=>w===workspace&&pinned===active&&sealAdmin();
+    w.window.One.openSeals=async holder=>{
+      const one=w.window.One;
+      const here=()=>holder?.isConnected&&initial===panel&&visible&&!panel.inert&&
+        w===workspace&&pinned===active&&one.current().name==='seals'&&one.office()&&sealAdmin()&&
+        one.team?.active&&one.team.status()!=='denied'&&one.remoteScope()?.actor===pinned.actor;
+      const rpc=async(action,payload)=>{
+        if(!here()||!['list','download','markSent','reopen'].includes(action)||!navigator.onLine)throw gate();
+        const reply=await window.cdqAppelServeur('cdqBrisBureauV1',[action,payload]);
+        if(!here())throw gate();
+        return reply;
+      };
+      try{
+        const {monterBris}=await import(new URL('./bris-bureau.mjs',document.baseURI).href);
+        const telecharger=async pdf=>{
+          const {telechargerBris}=await import(new URL('./bris-bureau-telecharger.mjs',document.baseURI).href);
+          if(!here())throw gate();
+          return telechargerBris(pdf,here);
+        };
+        if(here())monterBris(holder,{actif:here,rpc,telecharger});
+        else if(holder?.isConnected)holder.textContent='Accès au bureau à confirmer.';
+      }catch{
+        if(here())holder.textContent='Ouverture impossible. Sélectionnez à nouveau Bris de sceau.';
+      }
+    };
     w.window.One.canOpenDeadlines=()=>w===workspace&&valid()&&window.cdqCanOpenDeadlinesV3059?.()===true;
     w.window.One.serviceDirectory=()=>w===workspace?serviceDirectory():null;
+    w.window.One.profileMatches=c=>{
+      if(w!==workspace||!valid()||switchingMode)return false;
+      const directory=serviceDirectory();
+      // Hors connexion, conserver la saisie locale. Un écart connu interdit l’écriture.
+      return !directory?.clients.length||profileMatches(directory,c);
+    };
     w.window.One.loadServiceSite=id=>loadServiceSite(w,id);
     w.window.One.dayVisible=()=>w===workspace&&valid()&&visible&&!panel?.inert;
     w.window.One.pairedDay=()=>w===workspace&&valid()&&active.modes?.length===2;
@@ -12287,6 +12420,12 @@ globalThis.CDQPrices = Object.freeze([]);
       if(ticket!==attempt||!valid()||w!==workspace)return;
       const one=w.window.One,scope=one.remote().scope;
       if(!scope||scope.actor!==active.actor||scope.space!==active.space||scope.role!==active.role)throw gate();
+      if(route==='client'&&request?.profileSession&&!canOpenProfile(clientKey,request.profileSession)){
+        finish();
+        if(window.cdqReaderWorkspaceV2767?.()?.clientId===clientKey)
+          window.alert('Ouverture impossible. Vérifie le client, tes affectations et la synchronisation dans Sauvegardes.');
+        return;
+      }
       if(booting&&priority()){cancelInitial();return}
       if(route==='team'&&clientKey&&(!canManageUsers()||!one.office()))return;
       const current=one.current().name;
@@ -12304,15 +12443,6 @@ globalThis.CDQPrices = Object.freeze([]);
         previousBack=parent.cdqHandleAndroidBackV2602;parent.cdqHandleAndroidBackV2602=back;
         visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
         size();
-      }
-      if(route==='orders'&&request?.serviceSession!==undefined){
-        const directory=serviceDirectory();
-        if(!directory||directory.sessionId!==request.serviceSession||directory.selected!==clientKey||
-           one.office()&&!one.client(clientKey)||resume||busy()){
-          leave();return false;
-        }
-        one.go('newOrder',one.serviceParams(clientKey));
-        selected();finish();return true;
       }
       if(route==='plan'&&request?.deadline!==undefined){
         const s=window.cdqDeadlineSession?.(),order=request.orderId&&one.db().orders.find(o=>o.id===request.orderId);
@@ -12339,12 +12469,14 @@ globalThis.CDQPrices = Object.freeze([]);
         // Le panneau déjà monté ne reçoit pas de hashchange au retour.
         w.document.querySelector('#cdq-personal-day')?.dispatchEvent(new Event('cdq:day-refresh'));
       }else if(!resume)w.route(route);
-      selected();finish();
+      clearDirectoryNotice();selected();finish();
     }catch(error){
       if(ticket!==attempt)return;
       const report=!booting;
       leave();unmount();
-      if(report)window.afficherErreur?.(new Error('La journée est indisponible. Vérifie la connexion au compte.'));
+      if(error?.status===409&&error.code==='ONE_COMPANY_CHANGED'){
+        showDirectoryNotice();
+      }else if(report)window.afficherErreur?.(new Error('La journée est indisponible. Vérifie la connexion au compte.'));
     }
   }
   // La connexion du sélecteur peut être revenue avant le service de modes.
@@ -12365,6 +12497,7 @@ globalThis.CDQPrices = Object.freeze([]);
     },modeDelays[n]);
   }
   function lock(){
+    clearDirectoryNotice();
     stopModeRetry();
     ++epoch;++attempt;
     if(active)leave();
@@ -12392,7 +12525,7 @@ globalThis.CDQPrices = Object.freeze([]);
       if(!active){
         const {role,actor,space}=auth;
         active={api,stamp,role,actor,space,modes:auth.modes};
-        if(!window.cdqTerrainNav.attach({go,calibration,role})){lock();return}
+        if(!window.cdqTerrainNav.attach({go,calibration,role,seals:sealAdmin()})){lock();return}
         window.cdqUnifiedSettings.attach({role,show:go});
         announceMode();begin();
       }else{active.modes=auth.modes;announceMode();window.cdqUnifiedSettings.attach({role:active.role,show:go})}
@@ -12407,6 +12540,12 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function refresh(){
     if(api.suspended()){lock();if(status()!=='pending')finish()}else check();
+  }
+  // Réveiller la synchronisation ordinaire, sans vider un formulaire actif.
+  for(const event of ['cdq:client-renamed','cdq:directory-changed','cdq:file-restored-v2746']){
+    window.addEventListener(event,()=>{
+      if(valid()&&workspace?.ready)workspace.window.One?.team?.wake?.()
+    })
   }
   window.addEventListener('cdq-one:authority',e=>{if(e.detail===window)refresh()});
   window.addEventListener('cdq:drive-settled-v2927',()=>{if(denied())cancelInitial()});

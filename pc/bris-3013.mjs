@@ -1,3 +1,4 @@
+import {verifierSiloBris} from './bris-silo-v3087.mjs';
 import {indexedDraftV2767} from './reader-resume-v2767.mjs';
 // Le brouillon de reprise conserve la provenance dans la même écriture que
 // les mesures. Le pointeur de navigation ne contient jamais de réponses.
@@ -74,7 +75,9 @@ export function repriseBris3013(c,ctx,journal,saved){
     const {ref,base,at,revision}=source,prior={...c,baseRevision:base},old=journal.read(ref);
     const trace=old?.interventionCDQ,current=journal.read(ctx);
     const conflict='Le brouillon a changé depuis la confirmation. Conservez les deux versions.';
-    verifier(!previous&&ctx.localCopy&&ctx.fileId===ref.fileId&&ctx.revision===JSON.stringify([c.reportId,c.baseRevision,''])&&
+    verifier(!previous&&ctx.fileId===ref.fileId&&
+      (c.silo===true?!ctx.localCopy&&!ref.localCopy&&ctx.revision===JSON.stringify(['',null,c.driveRevision]):
+        ctx.localCopy&&ctx.revision===JSON.stringify([c.reportId,c.baseRevision,'']))&&
       (!current?.dirty||current.identity===old?.identity)&&journal.current(ctx)&&
       (!saved?.dirty||!saved.identity||saved.identity===old?.identity)&&
       old?.dirty&&old.at===at&&trace?.localRevision===revision&&trace.key===JSON.stringify(ids(prior))&&
@@ -141,14 +144,17 @@ async function originalIC3161F(call,report){
 
 export function suivreBris3013({c,engine,context,saved,surface,definitions,capture,checkpoint,
   active,blocked,tell,marker,api,assets,onError,currentTechnician}){
-  if(!c||!engine||!propre(modeles,c.model))return null;
+  const silo=c?.silo===true;
+  if(!silo&&(!c||!engine||!propre(modeles,c.model)))return null;
+  if(silo&&engine)throw Error('Deux origines déclarées pour ce rapport de silo.');
+  const m=silo?verifierSiloBris(c,context,capture()):modeles[c.model];
   const trace=saved?.interventionCDQ;
   if(!c.fresh&&!trace&&!c.baseRevision)return null;
   let rev=c.baseRevision||0,revision=String(rev),nextRevision=rev+1;
-  verifier(!c.baseRevision||engine.baseRevision===rev||c.confirmOnly&&trace?.requestId===c.request&&
+  verifier(silo||!c.baseRevision||engine.baseRevision===rev||c.confirmOnly&&trace?.requestId===c.request&&
     engine.baseRevision===nextRevision,'La révision du rapport a changé.');
-  const m=modeles[c.model],autorises=new Set(m.after);let key=JSON.stringify(ids(c));
-  verifier(engine.reportId===c.reportId&&engine.clientId===c.clientId&&m.sha256===c.templateSha256&&
+  const autorises=new Set(m.after);let key=JSON.stringify(ids(c));
+  if(!silo)verifier(engine.reportId===c.reportId&&engine.clientId===c.clientId&&m.sha256===c.templateSha256&&
     engine.template.sha256===c.sourceSha256,'Le modèle de cette intervention n’a pas pu être confirmé.');
   verifier(!trace||trace.key===key&&trace.technicianId===c.owner&&trace.model===c.model&&trace.date===c.date,
     'Le brouillon du bris appartient à une autre intervention.');
@@ -340,7 +346,22 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   // s'affiche uniquement à la fin de l'intervention sur une balance légale.
   let question=null;
   const legal=fields=>texte(fields?.[m.legal])==='Oui';
+  // Les valeurs reprises du PDF seul ne prouvent pas une intervention.
+  // Seules les saisies de cette visite comptent, y compris un zéro.
+  function statutManquant(fields){
+    if(c.model==='precision'||journal.required||!mesures.size||texte(fields?.[m.legal]))return false;
+    for(const {field,value,source} of mesures.values()){
+      if((source==='input'||source==='sandbox')&&autorises.has(field)&&
+         !absente(value)&&!absente(fields?.[field]))return true;
+    }
+    return false;
+  }
   async function decision(fields,finaliser=false){
+    // Le deuxième OK doit être rattaché au dépôt exact du premier.
+    if(silo&&lastSave?.local)await synchronize();
+    if(finaliser&&statutManquant(fields))
+      throw Object.assign(Error('Légal pour le commerce ? Choisissez Oui ou Non pour terminer.'),{
+        code:'CDQ_BRIS_STATUT_REQUIS',field:m.legal});
     if(assess(fields))return true;
     if(!finaliser||answered||!legal(fields))return true;
     verifier(!question&&!working,'Une confirmation est déjà en cours.');
@@ -488,7 +509,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   }
   // OK enregistre sans fermer le lecteur. Un reçu ne vaut jamais pour
   // une intervention ultérieure, même si les deux ont lieu le même jour.
-  let confirmedFile=engine.fileId||'';
+  let confirmedFile=silo?c.fileId:engine.fileId||'';
   let lastSave=trace?.intermediateSave?{id:trace.intermediateSave,local:true}:null;
   let answered=false,intermediate=!!lastSave;
   const waiting='La sauvegarde précédente attend la confirmation de CDQ Drive. Vos mesures sont conservées. Réessayez dans un instant.';
@@ -496,7 +517,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     const save=lastSave;
     if(!save)return;
     verifier(save.local&&!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values,waiting);
-    if(!save.drive)await new Promise(resolve=>{
+    if(!silo&&!save.drive)await new Promise(resolve=>{
       const timer=setTimeout(()=>{delete save.notify;resolve()},3500);
       save.notify=()=>{clearTimeout(timer);delete save.notify;resolve()};
     });
@@ -517,13 +538,15 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
       if(lastSave!==save)return verifier(!lastSave&&save.drive===rev,waiting);
       verifier(proof?.saveId===save.id&&proof.clientId===c.clientId&&proof.reportId===c.reportId&&
         proof.fileId&&(!confirmedFile||proof.fileId===confirmedFile)&&Number.isSafeInteger(proof.revision)&&
-        proof.revision>rev&&proof.revision<Number.MAX_SAFE_INTEGER,waiting);
+        proof.revision>rev&&proof.revision<Number.MAX_SAFE_INTEGER&&
+        (!silo||proof.driveRevision&&proof.revision===nextRevision),waiting);
+      if(silo)save.driveRevision=proof.driveRevision;
       confirmedFile=proof.fileId;save.drive=proof.revision;
     }
-    next(save.drive);
+    next(save.drive,save.driveRevision);
     verifier(!lastSave,waiting);
   }
-  function next(r){
+  function next(r,driveRevision){
     if(!Number.isSafeInteger(r)||r<=rev||r>=Number.MAX_SAFE_INTEGER)return;
     const preserve=mesures.size>0||journal.required;
     if(journal.required)verifier(!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values,waiting);
@@ -536,19 +559,25 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     journal=preserve?{...previous,key}:{v:1,key,date:c.date,model:c.model,technicianId:c.owner,
       technician:c.technician,depart:projection(m,capture()),mesures:[],required:false};
     delete journal.intermediateSave;
+    if(silo)context.revision=JSON.stringify(['',null,driveRevision]);
     if(context?.localCopy)context.revision=JSON.stringify([c.reportId,r,'']);
     if(preserve)persist();else if(context?.localCopy)checkpoint();
   }
   function acknowledged(requestId){
     if(journal.required)return;
     intermediate=true;
-    clearPointer();expectedRevision=null;mesures.clear();intentions.clear();
+    // Un enregistrement intermédiaire n'est pas une réponse à la question.
+    if(c.model==='precision'||!mesures.size||!statutManquant(capture())){
+      clearPointer();expectedRevision=null;mesures.clear();
+    }
+    intentions.clear();
     if(lastSave?.id===requestId){
       lastSave.local=true;
       if(lastSave.drive)next(lastSave.drive);
     }
   }
   function progress(message){
+    if(silo)return; // Seul le reçu du dépôt du PDF fait foi pour un silo.
     if(lastSave&&!journal.sealId&&!journal.requestId&&!journal.archived&&!journal.values&&
        message.requestId===lastSave.id&&message.stage==='drive'&&
        message.reportId===c.reportId&&message.clientId===c.clientId&&message.fileId&&message.driveRevision&&
@@ -568,18 +597,19 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     verifier(requestId&&requestId===journal.requestId&&journal.sealId&&journal.archived,
       'Le reçu ne correspond pas au rapport du bris.');
     journal.acknowledged=true;persist();
-    if(wait&&!receipt)await new Promise(resolve=>{
+    if(!silo&&wait&&!receipt)await new Promise(resolve=>{
       const timer=setTimeout(()=>{wake=null;resolve()},14000);
       wake=()=>{clearTimeout(timer);wake=null;resolve()};
     });
     check();
     const drive=receipt||await rpc('receipt',{requestId});
-    verifier(drive.fileId&&drive.driveRevision&&drive.revision===nextRevision,'Le PDF du rapport reste à confirmer dans Drive.');
+    verifier(drive.fileId&&drive.driveRevision&&drive.revision===nextRevision&&
+      (!silo||drive.fileId===c.fileId&&drive.requestId===requestId),'Le PDF du rapport reste à confirmer dans Drive.');
     assertCurrent();
-    await rpc('finish',{sealId:journal.sealId,revision,sourceId:drive.fileId,savedRevision:String(drive.revision)});
+    await rpc('finish',{sealId:journal.sealId,revision,sourceId:drive.fileId,savedRevision:String(drive.revision),...(silo?{requestId}:{})});
     check();
     confirmedFile=drive.fileId;
-    journal.required=false;mesures.clear();intentions.clear();answered=true;next(drive.revision);
+    journal.required=false;mesures.clear();intentions.clear();answered=true;next(drive.revision,drive.driveRevision);
   }
   function detach(){
     if(detached)return;
@@ -589,7 +619,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     waiters.clear();
     if(!journal.required&&context)clearPointer();
   }
-  return {decision,legal,acknowledged,intermediate:()=>intermediate&&!answered,state,assertCurrent,pointer,receive,sandbox,gate,beforeSend,progress,confirm,detach,assess,history,
+  return {decision,legal,statutManquant,acknowledged,intermediate:()=>intermediate&&!answered,state,assertCurrent,pointer,receive,sandbox,gate,beforeSend,progress,confirm,detach,assess,history,
     measure:name=>mesures.get(name)||null,
     pending:()=>journal.required,tracked:()=>!!(mesures.size||intentions.size||journal.required),
     receipt:()=>journal.requestId&&(journal.acknowledged||c.request===journal.requestId)?journal.requestId:'',

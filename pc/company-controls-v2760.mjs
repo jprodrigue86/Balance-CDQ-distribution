@@ -74,7 +74,7 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
     count.textContent=active?selected.size+(selected.size===1?' compagnie sélectionnée':' compagnies sélectionnées'):(lastTrash?.ids.length||0)+' compagnie(s) à la corbeille';
     trash.disabled=finish.disabled=!!mutation;trash.hidden=!active;restore.disabled=!!mutation;restore.hidden=active||!undo;finish.textContent=active?'Terminer':'Fermer';
     for(const row of rows()){
-      const id=String(row.dataset.companyId||''),checked=selected.has(id);row.tabIndex=0;row.setAttribute('role','option');row.setAttribute('aria-selected',String(checked));row.classList.toggle('cdq-company-selected-v2760',checked);
+      const id=String(row.dataset.companyId||''),checked=selected.has(id);row.tabIndex=0;row.setAttribute('role','option');row.setAttribute('aria-haspopup','menu');row.setAttribute('aria-selected',String(checked));row.classList.toggle('cdq-company-selected-v2760',checked);
       let icon=row.querySelector('.cdq-company-check-v2760');if(!icon){icon=document.createElement('span');icon.className='cdq-company-check-v2760';icon.setAttribute('aria-hidden','true');row.prepend(icon);}icon.textContent=checked?'☑':'☐';
     }
   }
@@ -82,34 +82,182 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
   function toggle(id){if(mutation||!canTrash()||!cleanId(id)||!(getCompanies()||[]).some(c=>String(c.id)===id))return;selected.has(id)?selected.delete(id):selected.add(id);paint();}
   const rowFrom=target=>target?.closest?.('.cdq-company-row[data-company-id]');
   function cancelGesture(){if(gesture?.timer)window.clearTimeout(gesture.timer);gesture=null;}
+  // Le sélecteur rend le reste de la page inerte. Le menu doit rester dans la feuille.
+  style.textContent+=`
+    #companyList .cdq-company-row{-webkit-touch-callout:none;user-select:none}
+    #cdqCompanyContextV2760{position:absolute;z-index:12;box-sizing:border-box;padding:6px;
+      width:min(254px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;
+      color:var(--cdq-ink,#eef6ff);background:var(--cdq-surface,#0a203d);
+      border:1px solid var(--cdq-personal-frame,#468bd2);border-radius:14px;box-shadow:0 7px 22px #0009}
+    #cdqCompanyContextV2760 button{display:block;width:100%;min-width:0;min-height:44px;padding:8px 12px;
+      font:600 15px/1.25 system-ui;text-align:left;color:inherit;background:transparent;
+      border:0;border-radius:8px;white-space:normal;cursor:pointer;touch-action:manipulation}
+    #cdqCompanyContextV2760 button:is(:hover,:focus-visible){background:linear-gradient(100deg,#184576,#113252);color:white;outline:1px solid #69bdff}
+    #cdqCompanyContextV2760 [data-company-action=trash]{color:#ffabb4!important}
+    #cdqCompanyContextV2760 button:disabled{opacity:.6;cursor:wait}`;
+  const company=id=>(getCompanies()||[]).find(c=>String(c.id)===id);
+  const favorites=new Set();
+  let context=null;
+  function dismiss(focus=false){
+    if(!context)return;
+    const {box,row}=context;context=null;
+    row.removeAttribute('aria-expanded');box.remove();
+    if(focus&&row.isConnected)row.focus({preventScroll:true});
+  }
+  async function favorite(c){
+    const account=owner(),stamp=generation,id=String(c.id),next=!c.favori;
+    if(favorites.has(id)||!canCreate())return;
+    favorites.add(id);
+    const active=()=>account===owner()&&stamp===generation&&canCreate();
+    try{
+      await rpc('definirFavoriCompagnie',[id,next]);
+      const live=company(id);
+      if(!active()||!live)return;
+      live.favori=next;
+      window.filtrerCompagnies();
+      window.cdqRefreshFavoriteModalIfOpen?.();
+      onMessage(next?'Compagnie ajoutée aux favoris.':'Compagnie retirée des favoris.',true);
+    }catch(error){if(active())onError(error);}
+    finally{if(stamp===generation)favorites.delete(id);}
+  }
+  function showActions(row,x,y){
+    const id=String(row.dataset.companyId),account=owner(),stamp=generation,c=company(id);
+    if(!row.isConnected||!account||!c||mutation||menu.style.display==='none')return;
+    dismiss();
+    const box=document.createElement('div');
+    box.id='cdqCompanyContextV2760';box.setAttribute('role','menu');box.setAttribute('aria-label',c.nom);
+    context={box,row};row.setAttribute('aria-expanded','true');
+    function item(action,label,run){
+      const b=document.createElement('button');b.type='button';b.dataset.companyAction=action;
+      b.setAttribute('role','menuitem');b.textContent=label;b.tabIndex=-1;
+      b.onclick=e=>{
+        e.stopPropagation();
+        if(context?.box!==box)return;
+        dismiss(true);
+        if(account!==owner()||stamp!==generation||mutation||menu.style.display==='none'||
+           !row.isConnected||company(id)!==c||String(row.dataset.companyId)!==id)return;
+        run();
+      };
+      box.append(b);return b;
+    }
+    const close=()=>{clear();window.cdqCompanyChooserV2674?.close?.();};
+    item('open','Ouvrir',()=>{close();window.choisirCompagnie(c);});
+    if(canTrash()&&cleanId(id))item('select',selected.has(id)?'Désélectionner':'Sélectionner',()=>toggle(id));
+    if(canCreate()){
+      item('favorite',c.favori?'Retirer des favoris':'Ajouter aux favoris',()=>favorite(c)).disabled=favorites.has(id);
+      if(canTrash()&&window.cdqClientRenameV2665?.open)item('rename','Renommer',()=>{
+        if(!canTrash())return;
+        close();window.cdqClientRenameV2665.open(c);
+      });
+    }
+    if(canTrash()&&cleanId(id))item('trash','Mettre à la corbeille',()=>mutate(true,[id]));
+    menu.append(box);
+    const bounds=menu.getBoundingClientRect(),rect=row.getBoundingClientRect();
+    const clamp=(p,max)=>Math.max(6,Math.min(p,max-6));
+    box.style.left=clamp((x||rect.left+20)-bounds.left,menu.clientWidth-box.offsetWidth)+'px';
+    // Garder le nom du client lisible quand il y a de la place sous ou au-dessus de la ligne.
+    const below=rect.bottom-bounds.top+3,above=rect.top-bounds.top-box.offsetHeight-3;
+    const top=below+box.offsetHeight<=menu.clientHeight-6?below:above>=6?above:(y||rect.bottom)-bounds.top;
+    box.style.top=clamp(top,menu.clientHeight-box.offsetHeight)+'px';
+    box.firstElementChild.focus({preventScroll:true});
+  }
+  window.addEventListener('pointerdown',e=>{if(context&&!context.box.contains(e.target))dismiss();},true);
+  document.getElementById('companySearch')?.addEventListener('input',()=>{dismiss();cancelGesture();});
+  list.addEventListener('scroll',()=>dismiss(),{passive:true});
+  new window.MutationObserver(()=>{if(menu.style.display==='none'){dismiss();cancelGesture();}})
+    .observe(menu,{attributes:true,attributeFilter:['style']});
   menu.addEventListener('pointerdown',event=>{
-    cancelGesture();const row=rowFrom(event.target);if(!row||event.target.closest('button')||!canTrash()||mutation||event.button>0)return;
+    cancelGesture();
+    const row=rowFrom(event.target),touch=event.pointerType==='touch';
+    if(!row||event.target.closest('button')||(!touch&&!canTrash())||mutation||event.button>0)return;
+    swallow=null;
     const current={id:String(row.dataset.companyId),pointer:event.pointerId,x:event.clientX,y:event.clientY,row,timer:null};gesture=current;
-    current.timer=window.setTimeout(()=>{if(gesture!==current||!row.isConnected)return;selected.add(current.id);swallow={id:current.id,until:Date.now()+1200};paint();},holdMs);
+    current.timer=window.setTimeout(()=>{
+      if(gesture!==current||!row.isConnected)return;
+      swallow={id:current.id,until:Date.now()+1200};
+      if(touch)showActions(row,current.x,current.y);
+      else if(canTrash()&&cleanId(current.id)&&company(current.id)){selected.add(current.id);paint();}
+    },holdMs);
   },true);
   menu.addEventListener('pointermove',event=>{if(gesture&&event.pointerId===gesture.pointer&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>12)cancelGesture();},true);
   for(const name of ['pointerup','pointercancel','scroll'])menu.addEventListener(name,cancelGesture,true);
-  menu.addEventListener('contextmenu',event=>{const row=rowFrom(event.target);if(!row||!canTrash()||mutation)return;event.preventDefault();event.stopImmediatePropagation();selected.add(String(row.dataset.companyId));paint();},true);
+  menu.addEventListener('contextmenu',event=>{
+    const row=rowFrom(event.target);
+    if(!row)return;
+    event.preventDefault();event.stopImmediatePropagation();cancelGesture();
+    swallow={id:String(row.dataset.companyId),until:Date.now()+1200};
+    if(context?.row!==row)showActions(row,event.clientX,event.clientY);
+  },true);
   menu.addEventListener('click',event=>{
     const row=rowFrom(event.target);if(!row||event.target.closest('button'))return;const id=String(row.dataset.companyId);
     if(swallow?.id===id&&Date.now()<swallow.until){swallow=null;event.preventDefault();event.stopImmediatePropagation();return;}
     if(selected.size&&canTrash()){event.preventDefault();event.stopImmediatePropagation();toggle(id);}
   },true);
   menu.addEventListener('keydown',event=>{
+    if(context){
+      const items=[...context.box.querySelectorAll('button:not(:disabled)')];
+      const i=items.indexOf(event.target);
+      if(event.key==='Escape'||event.key==='Tab'){
+        event.preventDefault();event.stopImmediatePropagation();dismiss(true);return;
+      }
+      const key=event.key;
+      if(['Home','End','ArrowUp','ArrowDown'].includes(key)){
+        event.preventDefault();event.stopImmediatePropagation();
+        const at=key==='Home'?0:key==='End'?items.length-1:(i+(key==='ArrowUp'?-1:1)+items.length)%items.length;
+        items[at]?.focus();
+      }
+      return;
+    }
     if(event.key==='Escape'&&selected.size){event.preventDefault();event.stopImmediatePropagation();clear();return;}
     const row=rowFrom(event.target);if(!row||event.target.closest('button'))return;
+    if(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey){
+      event.preventDefault();event.stopImmediatePropagation();showActions(row);return;
+    }
     if(event.key===' '||event.key==='Enter'&&selected.size){event.preventDefault();event.stopImmediatePropagation();toggle(String(row.dataset.companyId));}
-    else if(event.key==='Enter'){event.preventDefault();row.click();}
+    else if(event.key==='Enter'){event.preventDefault();swallow=null;row.click();}
   },true);
+  let refusal;
+  function showRefusal(error){
+    refusal?.close();
+    const box=document.createElement('dialog');
+    if(typeof box.showModal!=='function'){onError(error);return;}
+    refusal=box;
+    box.id='cdqCompanyRefusal';box.setAttribute('aria-labelledby','cdqCompanyRefusalTitle');
+    box.setAttribute('aria-describedby','cdqCompanyRefusalBody');
+    box.style.cssText='margin:auto;width:min(90vw,400px);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:20px;color:var(--cdq-text,#edf6ff);background:linear-gradient(145deg,#112f5c,#060f21);border:1px solid #498fdb;border-radius:16px;box-shadow:0 20px 55px #0008;text-align:left;';
+    const title=document.createElement('strong'),body=document.createElement('p'),dismiss=document.createElement('button');
+    title.id='cdqCompanyRefusalTitle';title.textContent='Répertoire des clients';
+    body.id='cdqCompanyRefusalBody';body.textContent=error.message;
+    body.style.cssText='white-space:pre-line;overflow-wrap:anywhere;line-height:1.45;margin:12px 0 18px';
+    dismiss.type='button';dismiss.textContent='Fermer';
+    dismiss.style.cssText='width:100%;min-height:44px;background:#15467b;border:1px solid #4ba4fa;border-radius:9px;color:white;font:inherit';
+    dismiss.onclick=()=>box.close();
+    box.addEventListener('keydown',event=>{
+      event.stopPropagation();
+      if(event.key==='Escape'){event.preventDefault();box.close();}
+      if(event.key==='Tab'){event.preventDefault();dismiss.focus();}
+    });
+    box.addEventListener('close',()=>{if(refusal===box)refusal=null;box.remove()},{once:true});
+    // Le sélecteur neutralise tous ses frères, y compris les ajouts tardifs.
+    box.append(title,body,dismiss);
+    (menu.style.display==='block'?menu:document.body).append(box);
+    box.showModal();
+  }
   async function mutate(trashing,ids){
     if(mutation||!canTrash()||!ids.length)return null;
     const account=owner(),stamp=generation;
     const names=ids.map(id=>(getCompanies()||[]).find(c=>String(c.id)===id)?.nom||lastTrash?.names?.[id]||'Compagnie');
     const question=trashing?'Envoyer '+ids.length+(ids.length===1?' compagnie et son contenu':' compagnies et leur contenu')+' à la corbeille ?\n\n'+names.slice(0,8).join('\n')+(names.length>8?'\n…':'')+'\n\nLa restauration restera possible.':'Restaurer '+ids.length+(ids.length===1?' compagnie':' compagnies')+' depuis la corbeille ?';
-    if(!window.confirm(question))return null;
+    const warning=trashing?'\n\nLes dossiers liés à un bon, à une facture ou à d’autres données de travail seront conservés.':'';
+    if(!window.confirm(question+warning))return null;
     if(owner()!==account||generation!==stamp||!canTrash())return null;
     const flight={account,stamp};mutation=flight;paint();
     try{
+      if(window.cdqOneDelegate?.directoryReady){
+        const ready=await window.cdqOneDelegate.directoryReady();
+        if(owner()!==account||generation!==stamp||!canTrash())return null;
+        if(!ready)throw Error('Répertoire partagé indisponible. Vérifiez la connexion avant de réessayer.');
+      }
       const result=await rpc(trashing?'supprimerCompagniesV2760':'restaurerCompagniesV2760',[{ids,owner:account}]);
       if(owner()!==account||generation!==stamp||!canTrash())return null;
       if(result?.owner!==account||result?.trash!==trashing||!Array.isArray(result?.dossiers)||result.dossiers.some(id=>!ids.includes(id))||new Set(result.dossiers).size!==result.dossiers.length)throw Error('La corbeille n’a pas confirmé ces compagnies.');
@@ -118,17 +266,36 @@ export function installCompanyControlsV2760({window,document,getOwner,canCreate,
         if(trashing){lastTrash={owner:account,ids:confirmed.slice(),names:Object.fromEntries(ids.map((id,i)=>[id,names[i]]))};onTrashed(confirmed);}
         else{onRestored(confirmed);if(lastTrash)lastTrash.ids=lastTrash.ids.filter(id=>!confirmed.includes(id));if(!lastTrash?.ids.length)lastTrash=null;}
         for(const id of confirmed)selected.delete(id);
+        window.dispatchEvent(new window.CustomEvent('cdq:directory-changed'));
       }
-      if(confirmed.length!==ids.length||result.complete!==true){const error=Error((result.erreurs||[]).map(e=>e.message).filter(Boolean).join('\n')||'Certaines compagnies restent à vérifier.');onError(error);}
+      if(confirmed.length!==ids.length||result.complete!==true){
+        const causes={
+          CDQ_DIRECTORY_IN_USE:'Dossier conservé. Des bons, factures ou autres données de travail y sont encore liés.',
+          CDQ_NAME_CONFLICT:'Une compagnie porte déjà ce nom. Vérifiez le dossier avant de restaurer.',
+          CDQ_ACCESS_DENIED:'Votre compte ne peut pas effectuer cette opération.',
+          CDQ_DIRECTORY_BUSY:'Une modification est en cours. Actualisez le répertoire avant de réessayer.',
+          CDQ_DIRECTORY_OFFICE_REQUIRED:'Cette opération exige un compte administrateur ayant accès au Bureau.',
+          CDQ_DIRECTORY_CAPACITY:'Le répertoire manque d’espace. Prévenez le Bureau.',
+          CDQ_DIRECTORY_CONFLICT:'La fiche a changé. Actualisez le répertoire.',
+          CDQ_DIRECTORY_UNAVAILABLE:'Le répertoire partagé est indisponible. Vérifiez la connexion.',
+          CDQ_DIRECTORY_UNCONFIRMED:'Confirmation du Bureau en attente. Actualisez le répertoire avant de réessayer.'
+        };
+        const details=(result.erreurs||[]).map(e=>{
+          const i=ids.indexOf(e.id);
+          return (i>=0&&ids.length>1?names[i]+' · ':'')+(causes[e.code]||e.message||'Modification non confirmée.');
+        });
+        showRefusal(Error((confirmed.length?confirmed.length+' sur '+ids.length+' confirmées.\n':'')+
+          (details.join('\n')||'Certaines compagnies restent à vérifier.')));
+      }
       else onMessage(confirmed.length+(confirmed.length===1?' compagnie ':' compagnies ')+(trashing?'envoyée'+(confirmed.length===1?'':'s')+' à la corbeille.':'restaurée'+(confirmed.length===1?'':'s')+'.'),true);
       return result;
-    }catch(error){if(owner()===account&&generation===stamp)onError(error);return null;}
+    }catch(error){if(owner()===account&&generation===stamp)showRefusal(error);return null;}
     finally{if(mutation===flight){mutation=null;paint();}}
   }
   trash.onclick=()=>mutate(true,[...selected]);finish.onclick=()=>{if(!selected.size)lastTrash=null;clear();};restore.onclick=()=>mutate(false,lastTrash?.ids?.slice()||[]);
-  const observer=new window.MutationObserver(paint);observer.observe(list,{childList:true});
-  function reset(){progress.textContent='';generation++;creation=null;mutation=null;lastTrash=null;swallow=null;cancelGesture();clear();creationBusy(false);}
+  const observer=new window.MutationObserver(()=>{if(context&&!context.row.isConnected)dismiss();paint();});observer.observe(list,{childList:true});
+  function reset(){refusal?.close();dismiss();favorites.clear();progress.textContent='';generation++;creation=null;mutation=null;lastTrash=null;swallow=null;cancelGesture();clear();creationBusy(false);}
   window.addEventListener('cdq:drive-cleared-v2632',reset);
   window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')reset();else paint();});
-  paint();return {createCompany,busy:()=>!!creation,selected:()=>[...selected],clear,reset,refresh:paint};
+  paint();return {createCompany,showRefusal,busy:()=>!!creation,selected:()=>[...selected],clear,reset,refresh:paint};
 }

@@ -1,14 +1,14 @@
 {
   "authenticatedDriveTested": false,
-  "basePublicCommit": "998fea7cccd294f53339d64f131a62dc06a12ea7",
-  "build": "30.85-pc-production",
-  "buildRunId": 52434578408,
+  "basePublicCommit": "bffc526133d117ec9fad4a3f6149202de6faf4ce",
+  "build": "30.87-pc-production",
+  "buildRunId": 52485534997,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
   "engineOrigin": "https://cdq-report-engine.balance-cdq.workers.dev",
   "externalConnections": true,
-  "files": 1358,
+  "files": 1378,
   "launcherEnabled": true,
   "pcOrigin": "https://jprodrigue86.github.io",
   "pendingAcceptanceChecks": [
@@ -19,23 +19,23 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "04ba305d9d210cc09e8a2a14f79421350bad56887e2c13ce6e0e14db287e8382",
-    "version": "30.65"
+    "release": "ca0a7baac4e0e7ac8ab23a2c83d0a7f294708fc4eb661ef8f38cad89c7981437",
+    "version": "30.85"
   },
-  "publicationCommit": "324410dccc2fbc2b856b7375459295a43266e857",
+  "publicationCommit": "9da26d8a8e95b99a4f9f14add346e9fdaeec6ab0",
   "published": true,
-  "release": "ca0a7baac4e0e7ac8ab23a2c83d0a7f294708fc4eb661ef8f38cad89c7981437",
+  "release": "7741edbd1d9b46637b7564a956450a7b1487a8263f8080d0a6551dea1468138f",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "f5fb7f77ed4e307a8e350ca88b06f3e79830f950779af59a13b8d674bc127f26",
+    "ownerDecisionSha256": "1e8fd7b7a4a5b013a8b641a9aabe6c068ae69bb29a223409436d6b5ac515e8c8",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "ddbcf59a3e9a5ecf1dbd8b637eeb5a1f4062ff7f",
+  "sourceCommit": "177c4e921d6daa22126300d9e41c8e838f04085e",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.85",
-  "versionCode": 3085
+  "version": "30.87",
+  "versionCode": 3087
 }

@@ -98,3 +98,8 @@ html.cdq-desktop-v2676 body #cdqDocumentPrepare .cdq-v19-body {
 .cdq-edit3011 .paper{margin:0;border-top:1px solid #38556a;padding:9px 0}
 .cdq-edit3011 summary{cursor:pointer;padding:10px 0}
 .cdq-edit3011 .docs{max-height:46dvh;overflow:auto;overscroll-behavior:contain}
+
+/* Dans l’application, la fiche complète la grille du lien privé. */
+html body .cdq-portal-actions-v2793:has([data-client-profile]){grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .cdq-portal-actions-v2793:has([data-client-profile])>button{grid-column:auto;min-width:0;overflow-wrap:anywhere}
+html body .cdq-portal-actions-v2793>[data-client-profile]:only-child{grid-column:1/-1}

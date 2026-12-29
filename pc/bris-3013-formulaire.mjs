@@ -14,7 +14,9 @@ export function prepare({localDay,client={},balance={},indicateur={},etablisseme
 }
 export async function readLayout(bytes){
   need(bytes instanceof Uint8Array&&await sha(bytes)===layoutHash,'Disposition IC3161F non vérifiée');
-  return JSON.parse(new TextDecoder().decode(bytes));
+  const layout=JSON.parse(new TextDecoder().decode(bytes));
+  for(const f of layout.firstRow.fixedLabels)f.value=f.value.replace(/ =$/, ' :');
+  return layout;
 }
 function split(text,field,font){
   const w=field.rect[2]-field.rect[0]-.7,lines=[];
@@ -69,7 +71,10 @@ export async function render({PDFLib,original,layoutBytes,values,final=false}){
       const option=group.options.find(x=>x.label===label);
       need(option,'Choix inconnu dans '+group.id);
       const [x,y]=option.center;
-      page.drawCircle({x,y:height-y,size:2.5,color});
+      for(const d of [-1,1])page.drawLine({
+        start:{x:x-2.22,y:height-y-d*2.22},end:{x:x+2.22,y:height-y+d*2.22},
+        thickness:1.26,color
+      });
     }
   }
   need(!final||missing.length===0,'Compléter les champs obligatoires '+missing.join(', '));

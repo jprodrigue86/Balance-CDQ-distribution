@@ -1,3 +1,4 @@
+import {uploadPrepare3087} from './silo-upload-v3087.mjs';
 import {recordRetirementReceipt,recordLegacyRetirement,retireCanonicalBatch} from './offline-retirement-v186.mjs';
 import {draftKey,exactDiscard} from './draft-origin.mjs';
 import {engineRetryDelayV2967,createRetryDeadlinesV2967,launchSavedCopySyncV2967} from './drive-resume-pc-v2967.mjs';
@@ -1264,7 +1265,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
             if(Number(data.editVersion)!==Number(c.editVersion||0))throw Error('Ce PDF a été modifié dans une autre fenêtre. Fermez puis rouvrez le document avant de continuer.');
             await verifyPdf(data.blob);if(stamp!==epoch||current!==session)return;
             const reportName=(c.autoReportName||data.autoReportName)?await nameFromReport(data.blob,c.name):c.name;
-            const updated={...c,readerPreparedVersion:data.readerPreparedVersion===2730?2730:undefined,autoReportName:c.autoReportName||data.autoReportName===true,name:reportName,blob:data.blob,readerRequestId:data.saveId,editVersion:(c.editVersion||0)+1,uploadId:'pdf_'+crypto.randomUUID(),status:'pending',error:c.remoteDeletedV2784?DELETED_REPORT_MESSAGE_V2784:''};
+            const updated={...c,readerPreparedVersion:data.readerPreparedVersion===2730?2730:undefined,autoReportName:c.autoReportName||data.autoReportName===true,name:reportName,blob:data.blob,readerRequestId:data.saveId,editVersion:(c.editVersion||0)+1,uploadId:uploadPrepare3087(c,data.saveId),status:'pending',error:c.remoteDeletedV2784?DELETED_REPORT_MESSAGE_V2784:''};
             await put('copies',updated);clearRetryV2740(id);notifyDocument(updated);
           }
           const latest=await get('copies',id);reply({ok:true,queued:latest.uploadId!==latest.syncedUploadId,editVersion:latest.editVersion,name:latest.name});sync(false,id).catch(()=>{});refresh().catch(()=>{});return;

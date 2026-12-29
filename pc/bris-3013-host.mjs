@@ -141,6 +141,7 @@ export async function actionBris3013(ctx,message,source,alive){
     const c=source.cdqReaderWorkspaceV2767();
     if(!c?.ready||c.owner!==ctx.owner||ctx.readerSession&&ctx.readerSession!==c.sessionId)
       throw Error('Reconnectez le compte initial pour confirmer le bris de sceau.');
+    if(ctx.silo)gardeSilo3087(ctx,source,alive);
     if(!['read','begin','template','stage','archive','finish','receipt'].includes(action))throw Error('Action de bris inconnue.');
     const expected=JSON.stringify(idsBris(ctx));
     if(!payload||payload.key!==expected||ctx.confirmOnly&&!['receipt','finish'].includes(action))throw Error('Cette intervention ne correspond pas au rapport ouvert.');
@@ -151,6 +152,7 @@ export async function actionBris3013(ctx,message,source,alive){
   };
   check();
   const result=await source.cdqActionBris3013(ctx.owner,ctx.clientId,ctx.reportId,action,payload,ctx.baseRevision||0);
+  if(ctx.silo&&result?.ok!==true)throw Error(attenteSilo3087);
   const seal=result?.draft?.record||result?.record;
   if(seal&&(!seal.saved||!seal.completed||seal.kind!=='seal'||!seal.driveId||!seal.driveRevision||
     seal.technicianId!==ctx.owner||seal.sourceId!==ctx.reportId||seal.clientId!==ctx.clientId||
@@ -178,4 +180,142 @@ export function verifierPauseBris3013(c,p,fileId,workspace){
     trace.required!==true||trace.archived||trace.requestId)
       throw Error('Brouillon local non confirmé. Gardez le rapport ouvert.');
   return true;
+}
+
+// Un silo est un PDF ordinaire. Son identité ne vient ni de son nom ni d'un
+// contexte fictif du moteur de rapports. La grille locale ne sert qu'à choisir
+// le modèle à recouper avec la chaîne serveur de la révision ouverte.
+const saveSilo3087=id=>typeof id==='string'&&/^save-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+const isoSilo3087=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
+const attenteSilo3087='La sauvegarde du silo n’est pas encore confirmée dans CDQ Drive. Gardez le brouillon et réessayez.';
+const absentSilo3087='Bris de sceau indisponible. Gardez le brouillon et rouvrez le silo depuis CDQ Drive avec une connexion.';
+function gardeSilo3087(c,source,alive){
+  const w=source?.cdqReaderWorkspaceV2767?.();
+  if(!alive()||!w?.ready||!c.owner||w.owner!==c.owner||!c.readerSession||w.sessionId!==c.readerSession||
+      !c.clientId||w.clientId!==c.clientId||!c.fileId||c.fileId!==c.reportId)throw Error(absentSilo3087);
+}
+async function modeleSilo3087(blob){
+  if(!(blob instanceof Blob)||blob.type!=='application/pdf'||blob.size<8||blob.size>32*1024*1024)return;
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  // Après une sauvegarde, le catalogue peut être compressé dans un ObjStm.
+  // Ne jamais conclure à partir du nom du document ou d'un champ isolé.
+  // Les PDF sans marqueur et sans objets compressés ne nécessitent pas de
+  // seconde analyse du formulaire. Chercher par tranches pour limiter la mémoire.
+  const decoder=new TextDecoder('latin1');
+  let possible=false;
+  for(let offset=0;offset<bytes.length;offset+=65536){
+    if(/\/(?:CDQSilo3086|ObjStm)\b/.test(decoder.decode(bytes.subarray(offset,offset+65552)))){
+      possible=true;break;
+    }
+  }
+  if(!possible)return;
+  const L=globalThis.PDFLib||(await import('./vendor/pdf-lib-1.17.1.min.js')).default||globalThis.PDFLib;
+  const pdf=await L.PDFDocument.load(bytes,{updateMetadata:false});
+  const n=pdf.catalog.lookupMaybe(L.PDFName.of('CDQSilo3086'),L.PDFNumber)?.asNumber();
+  if(!Number.isInteger(n)||n<3||n>8)return;
+  const form=pdf.getForm(),fields=new Set(form.getFields().map(f=>f.getName()));
+  if(form.getFieldMaybe('type_balance')?.getText?.()!=='Balance à silo'||
+      form.getFieldMaybe('points_test')?.getText?.()!==String(n)||
+      !['charge_excentricite','tolerance_excentricite','charge_point_6_charge_utilisee','Statut_conformite'].every(k=>fields.has(k))||
+      [...fields].filter(k=>/^excentricite_(avant|apres)_/.test(k)).length!==n*2)return;
+  for(const side of ['avant','apres'])for(let p=1;p<=n;p++)if(!fields.has('excentricite_'+side+'_p'+p))return;
+  return (await import('./silos-cdq-v3086.mjs')).silos.find(model=>model.id==='silo-'+n);
+}
+async function attesterSilo3087(c,source,alive,driveRevision){
+  gardeSilo3087(c,source,alive);
+  if(!isoSilo3087(driveRevision))throw Error(absentSilo3087);
+  const {clientId,fileId}=c;
+  const r=await source.cdqActionBris3013(c.owner,clientId,fileId,'siloContext',{clientId,fileId,driveRevision});
+  gardeSilo3087(c,source,alive);
+  if(r?.ok!==true||r.reportId!==fileId||r.clientId!==clientId||r.fileId!==fileId||r.driveRevision!==driveRevision||
+      r.model!==c.model||r.templateSha256!==c.templateSha256||
+      !Number.isSafeInteger(r.baseRevision)||r.baseRevision<1||r.baseRevision>=Number.MAX_SAFE_INTEGER)
+    throw Error(absentSilo3087);
+  return r.baseRevision;
+}
+export async function preuveSilo3087(c,requestId,source,alive){
+  if(!c?.silo||!saveSilo3087(requestId))throw Error(attenteSilo3087);
+  gardeSilo3087(c,source,alive);
+  const message={action:'receipt',payload:{key:JSON.stringify(idsBris(c)),requestId}};
+  const r=await actionBris3013(c,message,source,alive);
+  gardeSilo3087(c,source,alive);
+  if(r?.ok!==true||r.fileId!==c.fileId||r.revision!==c.baseRevision+1||
+      !isoSilo3087(r.driveRevision)||r.driveRevision===c.driveRevision||
+      r.requestId!==undefined&&r.requestId!==requestId||r.clientId!==undefined&&r.clientId!==c.clientId||
+      r.reportId!==undefined&&r.reportId!==c.reportId)throw Error(attenteSilo3087);
+  return {ok:true,saveId:requestId,requestId,clientId:c.clientId,reportId:c.reportId,
+    fileId:c.fileId,revision:r.revision,driveRevision:r.driveRevision};
+}
+export async function intermediaireSilo3087(c,requestId,source,alive){
+  const proof=await preuveSilo3087(c,requestId,source,alive);
+  if(await attesterSilo3087(c,source,alive,proof.driveRevision)!==proof.revision)throw Error(attenteSilo3087);
+  return proof;
+}
+async function repriseSilo3087(c,data,source,alive){
+  if(typeof localStorage==='undefined')return;
+  const r=c.baseRevision;
+  for(const base of r>1?[r,r-1]:[r]){
+    const prior={...c,baseRevision:base},ids=idsBris(prior);
+    const ref=JSON.parse(localStorage.getItem('cdq-bris-index-3013:'+JSON.stringify([c.owner,...ids]))||'null');
+    if(!ref)continue;
+    const entry=indexedDraftV2767(ref),trace=entry?.interventionCDQ;
+    if(!trace)continue;
+    const version=JSON.parse(ref.revision);
+    if(ref.owner!==c.owner||!ref.sessionId||ref.fileId!==c.fileId||ref.clientId!==c.clientId||ref.localCopy!==false||
+        !isoSilo3087(version?.[2])||ref.revision!==JSON.stringify(['',null,version[2]])||
+        trace.key!==JSON.stringify(ids)||trace.technicianId!==c.owner||trace.model!==c.model||!trace.localRevision||
+        !/^20\d\d-\d\d-\d\d$/.test(trace.date))throw Error(absentSilo3087);
+    const final=!!trace.archived&&!!trace.sealId&&saveSilo3087(trace.requestId);
+    const intermediate=!trace.archived&&!trace.sealId&&!trace.requestId&&!trace.values&&saveSilo3087(trace.intermediateSave);
+    const request=final?trace.requestId:intermediate?trace.intermediateSave:'';
+    if(base===r){
+      if(version[2]!==c.driveRevision)throw Error(absentSilo3087);
+      c.date=trace.date;
+      if(trace.archived&&trace.sealId)c.siloArchived=true;
+      if(intermediate||final&&(trace.acknowledged||request===data.siloPending3087))c.request=request;
+      return;
+    }
+    // Le dossier a évolué pendant la fermeture. Seul le reçu de CE transfert
+    // autorise une reprise. Ne pas réappliquer les champs d'une archive.
+    if(!request)throw Error(absentSilo3087);
+    const old={...prior,driveRevision:version[2]};
+    const proof=await preuveSilo3087(old,request,source,alive);
+    if(proof.driveRevision!==c.driveRevision||proof.revision!==r)throw Error(absentSilo3087);
+    c.request=request;c.date=trace.date;
+    if(final){
+      c.baseRevision=base;c.confirmedDriveRevision=c.driveRevision;c.driveRevision=old.driveRevision;c.siloArchived=true;c.confirmOnly=true;
+    }else{
+      c.intermediateFrom={ref,base,at:entry.at,revision:trace.localRevision};
+    }
+    return;
+  }
+}
+export async function ouvrirBrisSilo3087(data,source,alive,technicians){
+  if(data.readOnly||data.editCopyV2756||data.reportEngineV2754||data.reportSnapshotV2754||
+     !data.onSave||!data.fileId||!data.siloClient3087)return {};
+  let model;
+  try{model=await modeleSilo3087(data.blob);}catch{return {};}
+  if(!model)return {};
+  try{
+    const w=source?.cdqReaderWorkspaceV2767?.();
+    const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    const c={silo:true,fresh:false,local:false,owner:String(data.saveProgressOwnerV2758||'').trim().toLowerCase(),
+      reportId:data.fileId,fileId:data.fileId,clientId:data.siloClient3087,readerSession:w?.sessionId,
+      driveRevision:data.sourceRevisionV2767,model:model.id,templateSha256:model.sha256,sourceSha256:model.sha256,
+      date,technician:String(technicians?.current||'').trim(),client:'',request:'',confirmOnly:false};
+    c.baseRevision=await attesterSilo3087(c,source,alive,c.driveRevision);
+    await repriseSilo3087(c,data,source,alive);
+    gardeSilo3087(c,source,alive);
+    return {context:c};
+  }catch{return {error:absentSilo3087};}
+}
+export function cleSilo3087(c,payload){
+  return !!c?.silo&&payload?.key===JSON.stringify(idsBris(c));
+}
+export function validerFinSilo3087(c,payload,proof){
+  if(!cleSilo3087(c,payload)||!proof?.ok||proof.revision!==c.baseRevision+1||!isoSilo3087(proof.driveRevision)||
+      !saveSilo3087(payload?.requestId)||payload.requestId!==proof.requestId||payload.sourceId!==c.fileId||
+      c.fileId!==proof.fileId||c.reportId!==proof.reportId||c.clientId!==proof.clientId||
+      payload.revision!==String(c.baseRevision)||payload.savedRevision!==String(proof.revision)||!payload.sealId)
+    throw Error(attenteSilo3087);
 }

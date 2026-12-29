@@ -1,3 +1,4 @@
+import {modeleSiloBris} from './bris-silo-v3087.mjs';
 import models from './bris-3013-modeles.mjs';
 import {eventKey,finalDecision,archiveNames} from './bris-3013-regles.mjs';
 import {prepare,render,readLayout} from './bris-3013-formulaire.mjs';
@@ -8,7 +9,7 @@ const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 const copy=o=>JSON.parse(JSON.stringify(o));
 const fieldsFor=report=>{
   if(report.model==='poids')return null;
-  const m=models[report.model];
+  const m=modeleSiloBris(report.model)??models[report.model];
   requireTrue(m&&m.sha256===report.templateSha256,'Modèle à vérifier avant la fermeture');
   return m;
 };

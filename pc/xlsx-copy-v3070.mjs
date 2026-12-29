@@ -201,7 +201,10 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
     modify.disabled=true;
     let parts;
     try {parts=await contents(bytes);} catch {
-      if (current()) status.textContent='Ce classeur reste en lecture seule. Modifiez-le dans un tableur.';
+      if (current()) {
+        modify.hidden=true;
+        status.textContent='Ce classeur reste en lecture seule. Ouvre la copie dans un tableur pour respecter la mise en page et les protections.';
+      }
       return;
     }
     if (!current()) return;

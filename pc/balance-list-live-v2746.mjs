@@ -67,12 +67,15 @@ function driveTime3011(value){
  const ms=Date.parse(value);
  return Number.isFinite(ms)&&new Date(ms).toISOString()===value.replace(/(T\d\d:\d\d:\d\d)Z$/,'$1.000Z')?ms:NaN;
 }
+// Bind a same-revision receipt to the exact verified rows, without keeping
+// a list, a PDF or a second copy of any equipment identification alive.
+const verifiedRows3011=new WeakMap();
 // Count raw sources before display deduplication. Only retain timestamps, never PDFs.
 export function projectionReceipt3011(account,id,result,rows){
  if(!account||result?.clientId!==String(id)||result.ok!==true||result.kind!=='list'||
     result.baselineComplete!==true||result.reconciliationRequired||result.externalImportPrepared||
     result.pdf?.status!=='confirmed'||result.pdf.errorCode||!result.reportId||!result.destinationId||!Array.isArray(result.items))return null;
- const published=driveTime3011(result.pdf?.driveRevision),sources=new Map(),times=new Map();
+ const published=driveTime3011(result.pdf?.driveRevision),sources=new Map(),times=new Map(),verified=new WeakSet();
  if(!Number.isFinite(published))return null;
  for(const item of result.items){
   const file=item?.fileId||item?.id||item?.reportId;
@@ -85,9 +88,14 @@ export function projectionReceipt3011(account,id,result,rows){
      (item.clientId!=null&&item.clientId!==result.clientId)||pdf?.status!=='confirmed'||
      pdf.errorCode||pdf.fileId!==file||row.revision!==pdf.driveRevision)continue;
   const time=driveTime3011(pdf.driveRevision);
-  if(time<=published)times.set(file,time);
+  if(time<=published){
+   times.set(file,time);
+   if((row.reportId==null||row.reportId===item.reportId)&&(row.clientId==null||row.clientId===result.clientId))verified.add(row);
+  }
  }
- return {account,clientId:result.clientId,times};
+ const receipt={account,clientId:result.clientId,times};
+ verifiedRows3011.set(receipt,verified);
+ return receipt;
 }
 
 // Unsaved edits are memory-only. Durable saved signatures and deletion fences
@@ -207,9 +215,32 @@ export function createBalanceListProjectionV2746({identity,storage=globalThis.lo
   if(typeof receipt==='function')receipt=s.saved.size||s.loading?receipt():null;
   if(s.loading)s.confirmedDuringRead={rows,index,receipt};
   const times=!index&&receipt&&receipt.account===owner&&receipt.clientId===String(id)?receipt.times:null;
-  const ids=new Set((rows||[]).map(row=>String(row.id)));let removed=false;for(const[file,row]of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}for(const[file,row]of s.saved)if(row.acknowledged){const source=index?.sources?.find(source=>source.id===file),matched=source?source.revision===row.revision&&source.signature===row.signature&&sameSerial(source.metadata?.numeroSerie,row.numeroSerie):(rows||[]).some(source=>source.id===file&&sameSerial(source.numeroSerie,row.numeroSerie)&&JSON.stringify([source.fabricant,source.modele,source.capacite,source.echelon,source.identification,source.conformity])===row.signature);if(matched||(row.acknowledged===true&&times?.has(file)&&times.get(file)>driveTime3011(row.revision))){
-   s.saved.delete(file);removed=true;
-  }}if(removed)persist(id);}
+  const ids=new Set((rows||[]).map(row=>String(row.id)));
+  let removed=false;
+  for(const [file,row] of s.deleted)if(!row.pending&&!ids.has(file)){s.deleted.delete(file);removed=true;}
+  for(const [file,row] of s.saved)if(row.acknowledged){
+   const source=index?.sources?.find(source=>source.id===file);
+   const displayed=source?[]:(rows||[]).filter(r=>r.id===file);
+   const columns=r=>JSON.stringify([r.fabricant,r.modele,r.capacite,r.echelon,r.identification,r.conformity]);
+   let matched=source
+    ?source.revision===row.revision&&source.signature===row.signature&&sameSerial(source.metadata?.numeroSerie,row.numeroSerie)
+    :displayed.some(r=>sameSerial(r.numeroSerie,row.numeroSerie)&&columns(r)===row.signature);
+   // V3042 signatures store 22 fields. The engine only displays the first
+   // six and the serial. Require proof of this exact source revision before
+   // using that projection. A full source index still requires all fields.
+   const r=displayed[0];
+   if(!matched&&row.acknowledged===true&&displayed.length===1&&times?.get(file)===driveTime3011(row.revision)&&
+      verifiedRows3011.get(receipt)?.has(r)&&r.revision===row.revision&&r.numeroSerie===row.numeroSerie){
+    const values=JSON.parse(row.signature);
+    matched=values.length===22&&columns(r)===JSON.stringify(values.slice(0,6))&&
+      pdfSerialV2876({indicateur_numero_serie:values[6],base_balance_numero_serie:values[10]})===row.numeroSerie;
+   }
+   if(matched||(row.acknowledged===true&&times?.has(file)&&times.get(file)>driveTime3011(row.revision))){
+    s.saved.delete(file);removed=true;
+   }
+  }
+  if(removed)persist(id);
+ }
  function project(id,base){const s=state(id),rows=new Map((balanceSourceRowsV2751(base?.sourceIndexV2751)||base?.rows||[]).map(row=>[String(row.id),{...row}]));let at=0;
   for(const [sourceId]of s.aliases)if(target(s,sourceId)!==sourceId)rows.delete(sourceId);
   for(const row of s.deleted.values()){rows.delete(row.id);at=Math.max(at,row.at||0);}

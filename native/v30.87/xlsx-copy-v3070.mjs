@@ -1,0 +1,339 @@
+// Une copie locale explicite. Jamais de modification d'un instantané Drive.
+import {openArchive,readWorkbook,crc32} from './xlsx-reader-v3070.mjs';
+
+const requireSimple = ok => {if (!ok) throw Error('XLSX_COMPLEX');};
+const children = (n,name) => [...n.children].filter(c=>c.localName===name);
+const descendants = (n,name) => [...n.getElementsByTagNameNS('*',name)];
+const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+// Archive ZIP sans compression, lisible également hors connexion.
+async function pack(parts) {
+  const enc = new TextEncoder(), body = [], index = [];
+  let size = 0, offset = 0;
+  for (const [path,xml] of parts) {
+    const name = enc.encode(path), bytes = enc.encode(xml);
+    const header = new Uint8Array(30), h = new DataView(header.buffer);
+    h.setUint32(0,0x04034b50,true);
+    h.setUint16(4,20,true);
+    h.setUint16(6,0x800,true);
+    h.setUint16(12,33,true);
+    h.setUint32(14,crc32(bytes),true);
+    h.setUint32(18,bytes.length,true);
+    h.setUint32(22,bytes.length,true);
+    h.setUint16(26,name.length,true);
+    const record = new Uint8Array(46), central = new DataView(record.buffer);
+    central.setUint32(0,0x02014b50,true);
+    central.setUint16(4,20,true);
+    record.set(header.subarray(4),6);
+    central.setUint32(42,offset,true);
+    body.push(header,name,bytes);
+    index.push(record,name);
+    offset += header.length+name.length+bytes.length;
+    size += record.length+name.length;
+    requireSimple(size+offset+22<=16*1024*1024);
+  }
+  const end = new Uint8Array(22), e = new DataView(end.buffer);
+  e.setUint32(0,0x06054b50,true);
+  e.setUint16(8,parts.size,true);
+  e.setUint16(10,parts.size,true);
+  e.setUint32(12,size,true);
+  e.setUint32(16,offset,true);
+  return new Uint8Array(await new Blob([...body,...index,end]).arrayBuffer());
+}
+
+function source(c) {
+  if (c.hasFormula) return null;
+  if (c.type==='n') return c.raw===c.value && /^-?\d+(\.\d+)?$/.test(c.raw)?c.raw:null;
+  return ['s','str','inlineStr'].includes(c.type) && !/[\r\n]/.test(c.value)?c.value:null;
+}
+function normalized(c,value) {
+  requireSimple(source(c)!==null && typeof value==='string' && value.length<=32767 &&
+    !/[\x00-\x08\x0a-\x1f\ufffe\uffff]|_x[0-9a-f]{4}_/i.test(value));
+  if (c.type!=='n') return value;
+  const number = value.trim().replace(',','.');
+  requireSimple(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(number) && number.replace(/\D/g,'').length<=15);
+  return number;
+}
+function key(sheet,c) {return sheet.file+'#'+c.address;}
+
+async function contents(bytes) {
+  const read = openArchive(bytes), parts = new Map();
+  for (const name of read.names) {
+    if (name.endsWith('/')) continue;
+    requireSimple(/^(?:\[Content_Types\]\.xml|_rels\/\.rels|docProps\/\w+\.xml|xl\/(?:_rels\/workbook\.xml\.rels|workbook\.xml|worksheets\/[\w.-]+\.xml|theme\/[\w.-]+\.xml|styles\.xml|sharedStrings\.xml|calcChain\.xml))$/.test(name));
+    const text = await read(name);
+    requireSimple(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet|digital-signature|TargetMode\s*=\s*["']External/i.test(text));
+    const doc = new DOMParser().parseFromString(text,'application/xml');
+    requireSimple(!doc.querySelector('parsererror') && !doc.doctype);
+    if (name.endsWith('.rels')) {
+      for (const rel of descendants(doc,'Relationship'))
+        requireSimple(!rel.hasAttribute('TargetMode') && !/^[a-z]+:|^\/\//i.test(rel.getAttribute('Target')));
+    }
+    if (name==='xl/workbook.xml' || name.startsWith('xl/worksheets/')) {
+      for (const tag of ['sheetProtection','workbookProtection','protectedRanges','fileSharing','externalReferences','dataValidations','mergeCells'])
+        requireSimple(!doc.getElementsByTagNameNS('*',tag).length);
+      for (const formula of descendants(doc,'f')) requireSimple(!formula.hasAttribute('ref') && ['normal',null].includes(formula.getAttribute('t')));
+    }
+    if (name==='xl/sharedStrings.xml' || name.startsWith('xl/worksheets/'))
+      requireSimple(!doc.getElementsByTagNameNS('*','r').length);
+    parts.set(name,text);
+  }
+  return parts;
+}
+
+async function change(parts,book,edits) {
+  const output = new Map(parts), expected = new Map(), parser = new DOMParser();
+  const serialize = doc=>new XMLSerializer().serializeToString(doc);
+  for (const sheet of book.sheets) {
+    const doc = parser.parseFromString(parts.get(sheet.file),'application/xml');
+    const ns = doc.documentElement.namespaceURI;
+    const cells = new Map();
+    for (const node of descendants(doc,'c')) {
+      const ref = node.getAttribute('r');
+      if (ref) {requireSimple(!cells.has(ref));cells.set(ref,node);}
+      if (children(node,'f').length) for (const cache of children(node,'v')) cache.remove();
+    }
+    for (const row of sheet.rows) for (const c of row.cells) {
+      const id = key(sheet,c);
+      if (!edits.has(id)) continue;
+      const node = cells.get(c.address);
+      requireSimple(!sheet.hidden && node && !children(node,'f').length &&
+        !node.hasAttribute('cm') && !node.hasAttribute('vm') &&
+        [...node.children].every(n=>['v','is'].includes(n.localName)));
+      const value = normalized(c,edits.get(id));
+      expected.set(id,value);
+      if (c.type==='n') {
+        const v = doc.createElementNS(ns,'v');
+        v.textContent = value;
+        node.replaceChildren(v);
+      } else {
+        const inline = doc.createElementNS(ns,'is'), t = doc.createElementNS(ns,'t');
+        t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+        t.textContent = value;
+        inline.append(t);
+        node.setAttribute('t','inlineStr');
+        node.replaceChildren(inline);
+      }
+    }
+    output.set(sheet.file,serialize(doc));
+  }
+  requireSimple(expected.size>0 && edits.size===expected.size);
+  const path = 'xl/workbook.xml', doc = parser.parseFromString(parts.get(path),'application/xml');
+  const root = doc.documentElement;
+  let calc = children(root,'calcPr')[0];
+  if (!calc) {
+    calc = doc.createElementNS(root.namespaceURI,'calcPr');
+    const next = [...root.children].find(n=>['oleSize','customWorkbookViews','pivotCaches','smartTagPr','smartTagTypes','webPublishing','fileRecoveryPr','webPublishObjects','extLst'].includes(n.localName));
+    root.insertBefore(calc,next||null);
+  }
+  calc.setAttribute('fullCalcOnLoad','1');
+  calc.setAttribute('forceFullCalc','1');
+  output.set(path,serialize(doc));
+  const result = await pack(output), check = await readWorkbook(result);
+  requireSimple(check.sheets.length===book.sheets.length);
+  for (const [i,sheet] of book.sheets.entries()) {
+    const before = sheet.rows.flatMap(r=>r.cells), after = check.sheets[i].rows.flatMap(r=>r.cells);
+    requireSimple(before.length===after.length && sheet.title===check.sheets[i].title);
+    for (const [j,c] of before.entries()) {
+      const next = after[j], id = key(sheet,c);
+      requireSimple(c.address===next.address && c.formula===next.formula);
+      if (c.hasFormula) requireSimple(!next.cached);
+      else if (expected.has(id)) requireSimple(next.raw===expected.get(id));
+      else requireSimple(c.raw===next.raw && c.type===next.type);
+    }
+  }
+  return result;
+}
+
+const sameBytes = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i]);
+const unchanged = (a,b) => a.size===b.size && [...a].every(([k,v])=>b.get(k)===v);
+
+// Choix explicite d’un NOUVEAU fichier. Le sélecteur peut créer un fichier
+// vide. Ne jamais remplacer l’original ni écraser une autre copie existante.
+async function writeCopy(handle,filename,result,current) {
+  if (!/\.xlsx$/i.test(handle.name) || handle.name.toLowerCase()===filename.toLowerCase() ||
+      (await handle.getFile()).size) throw Error('XLSX_DESTINATION');
+  if (!current()) return false;
+  const stream = await handle.createWritable({mode:'exclusive'});
+  let closed = false;
+  try {
+    if (!current()) return false;
+    await stream.write(result);
+    if (!current()) return false;
+    await stream.close();
+    closed = true;
+  } finally {
+    if (!closed) try {await stream.abort();} catch {}
+  }
+  if (!current()) return false;
+  const saved = await handle.getFile();
+  return current() && saved.size===result.length && sameBytes(new Uint8Array(await saved.arrayBuffer()),result);
+}
+
+export async function attachCopy({bytes,filename,workbook,current,container,display,protect,shelf,redraw,external}) {
+  if (!current()) return;
+  // Le pont BalanceCDQNative.downloadPdf refuse les classeurs. La WebView de
+  // CDQ ne reçoit pas non plus les liens blob en téléchargement.
+  const embedded = !!window.BalanceCDQNative || /BalanceCDQAndroid\/|;\s*wv\)/i.test(navigator.userAgent);
+  const picker = window.isSecureContext && window.top===window &&
+    typeof window.showSaveFilePicker==='function';
+  const download = !embedded && 'download' in document.createElement('a') && typeof URL.createObjectURL==='function';
+  if (!picker && !download && !shelf) {
+    container.setAttribute('role','status');
+    container.textContent='Lecture seule. L’enregistrement XLSX est indisponible ici. Ouvre ce fichier dans un tableur, enregistre une copie, puis utilise « Rouvrir une copie XLSX ».';
+    return;
+  }
+  const edits = new Map();
+  let exported = new Map(), requested = null, savedFile = null;
+  // Un clic sur un lien ne confirme ni le téléchargement ni son contenu.
+  protect(()=>edits.size>0 && !unchanged(edits,exported),
+    candidate=>!!requested && unchanged(edits,requested.snapshot) && sameBytes(requested.result,candidate));
+  const box = document.createElement('div'), status = document.createElement('span');
+  box.className = 'cdq-sheet-actions-3065';
+  status.setAttribute('role','status');
+  const action = (name,fn)=>{
+    const b = document.createElement('button');
+    b.type='button'; b.textContent=name; b.onclick=fn; box.append(b);
+    return b;
+  };
+  const modify = action('Modifier une copie',async()=>{
+    if (!current() || modify.disabled) return;
+    modify.disabled=true;
+    let parts;
+    try {parts=await contents(bytes);} catch {
+      if (current()) {
+        modify.hidden=true;
+        status.textContent='Ce classeur reste en lecture seule. Ouvre la copie dans un tableur pour respecter la mise en page et les protections.';
+      }
+      return;
+    }
+    if (!current()) return;
+    modify.hidden=true;
+    let busy = false;
+    const controls = ()=>{
+      for (const b of [save,downloadCopy,saveLocal,undo]) if (b) b.disabled=busy || !edits.size;
+    };
+    // Ne jamais proposer le fichier de départ lorsque des cellules ont changé.
+    const offer = ()=>external?.(!edits.size?undefined:unchanged(edits,exported)?savedFile:null);
+    const info = ()=>{
+      offer();
+      controls();
+      status.textContent=edits.size?edits.size+' cellule(s) modifiée(s) · formules à recalculer dans un tableur.':
+        'Modifier le texte ou les nombres. Les formules sont conservées.';
+    };
+    const exportCopy = async (direct,local=false)=>{
+      if (!current() || busy || !edits.size) return;
+      busy=true;
+      controls();
+      const snapshot = new Map(edits);
+      const name=filename.replace(/\.xlsx$/i,'')+'-copie.xlsx';
+      let stage='prepare', result, handleName=name;
+      try {
+        let handle;
+        if (direct) {
+          // Le sélecteur exige le geste utilisateur, avant tout travail asynchrone.
+          for (const sheet of workbook.sheets) for (const row of sheet.rows) for (const c of row.cells) {
+            const id=key(sheet,c);
+            if (snapshot.has(id)) normalized(c,snapshot.get(id));
+          }
+          stage='pick';
+          handle=await window.showSaveFilePicker({
+            suggestedName:name,excludeAcceptAllOption:true,types:[{description:'Classeur Excel',accept:{[mime]:['.xlsx']}}]
+          });
+          if (!current()) return;
+        }
+        stage='prepare';
+        status.textContent='Préparation de la copie…';
+        result = await change(parts,workbook,snapshot);
+        if (!current()) return;
+        if (local) {
+          stage='write';
+          await shelf.save(name,result,current);
+          if (!current())return;
+          exported=snapshot;
+          requested=null;
+          status.textContent='Copie vérifiée dans « Mes copies sur cet appareil ». Aucun envoi à Drive.';
+          await redraw();
+        } else if (direct) {
+          stage='write';
+          const verified=await writeCopy(handle,filename,result,current);
+          if (!current()) return;
+          if (!verified) throw Error('XLSX_VERIFY');
+          handleName=handle.name;
+          exported=snapshot;
+          requested=null;
+          status.textContent='Copie enregistrée et vérifiée · '+handle.name;
+        } else {
+          const file = new File([result],name,{type:mime});
+          const link = document.createElement('a');
+          link.href=URL.createObjectURL(file);
+          link.download=file.name;
+          try {container.append(link);link.click();} finally {
+            link.remove();
+            setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+          }
+          requested={snapshot,result};
+          status.textContent='Téléchargement demandé, non confirmé. Utilise « Rouvrir une copie XLSX » pour vérifier le fichier téléchargé.';
+        }
+      } catch (error) {
+        if (!current()) return;
+        status.textContent=stage==='pick' && error.name==='AbortError'?'Enregistrement annulé. Les modifications restent ici.':
+          error.message==='XLSX_DESTINATION'?'Choisis un nouveau nom .xlsx, différent de l’original et des fichiers existants.':
+          stage==='prepare'?'Copie non créée. Vérifiez les cellules, le format et la taille du classeur.':
+          'Enregistrement non confirmé. Les modifications restent ici.'+(download?' Essaie « Télécharger la copie ».':'');
+      } finally {
+        busy=false;
+        if (current()) {
+          controls();
+          if (external && snapshot===exported) {
+            savedFile = new File([result],handleName,{type:mime});
+            offer();
+          }
+          if (!unchanged(snapshot,edits)) info();
+        }
+      }
+    };
+    const save = picker && action('Enregistrer sous…',()=>exportCopy(true));
+    const downloadCopy = download && action('Télécharger la copie',()=>exportCopy(false));
+    const saveLocal = shelf && action('Conserver dans CDQ sur cet appareil',()=>exportCopy(false,true));
+    const undo = action('Annuler les modifications',()=>{
+      if (!current() || busy || !window.confirm('Annuler les modifications de cette copie ?')) return;
+      edits.clear(); requested=null; display(draw); info();
+    });
+    function draw(td,sheet,c) {
+      // Les résultats en cache appartiennent au fichier d’origine. Dès la
+      // première modification, même sur un autre onglet, ils sont périmés.
+      if (c.hasFormula) {
+        td.dataset.originalResult=td.textContent;
+        if (edits.size) td.textContent='À recalculer';
+        return;
+      }
+      const old=source(c);
+      if (old===null) return;
+      const id=key(sheet,c), input=document.createElement('input');
+      input.type='text'; input.maxLength=32767;
+      if (c.type==='n') input.inputMode='decimal';
+      input.setAttribute('aria-label',sheet.title+' · '+c.address);
+      input.value=edits.get(id)??old;
+      input.oninput=()=>{
+        if (!current()) return;
+        const changed=edits.size>0;
+        if (input.value===old) edits.delete(id); else edits.set(id,input.value);
+        if (changed!==(edits.size>0)) {
+          for (const result of td.closest('table').querySelectorAll('[data-original-result]'))
+            result.textContent=edits.size?'À recalculer':result.dataset.originalResult;
+        }
+        info();
+        try {normalized(c,input.value);input.removeAttribute('aria-invalid');}
+        catch {
+          input.setAttribute('aria-invalid','true');
+          status.textContent='Vérifiez '+sheet.title+' · '+c.address+(c.type==='n'?' (nombre décimal attendu).':'.');
+        }
+      };
+      td.replaceChildren(input);
+    }
+    display(draw);
+    info();
+  });
+  container.append(box,status);
+}

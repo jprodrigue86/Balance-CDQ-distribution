@@ -83,11 +83,40 @@ export function localCopies(access,current){
 
 // Préparer le fichier avant le clic de l'utilisateur qui ouvre le sélecteur.
 // Le retour du sélecteur ne confirme jamais l'enregistrement chez un tiers.
-export function offerFile(box,file,current){
-  if(!canExport(file))return;
-  const share=document.createElement('button'),note=document.createElement('span');
+export function offerFile(box,file,current,fromShelf=false){
+  const note=document.createElement('span');
   note.setAttribute('role','status');
+  // Les copies conservées dans IndexedDB n'existent pas dans Téléchargements.
+  // Le pont PDF et la WebView Android ne téléchargent pas les liens blob.
+  const download=fromShelf&&file?.type===mime&&/\.xlsx$/i.test(file.name)&&
+    !window.BalanceCDQNative&&!/BalanceCDQAndroid\/|;\s*wv\)/i.test(navigator.userAgent)&&
+    'download' in document.createElement('a')&&typeof URL.createObjectURL==='function';
+  if(download){
+    const save=document.createElement('button');
+    save.type='button';save.textContent='Télécharger la copie conservée';
+    save.onclick=()=>{
+      if(!current())return;
+      const link=document.createElement('a');
+      try{
+        link.href=URL.createObjectURL(file);
+        link.download=file.name;
+        box.append(link);link.click();
+        note.textContent='Téléchargement demandé. Vérifie la copie dans Téléchargements. L’original dans CDQ Drive reste intact.';
+      }catch{note.textContent='Téléchargement impossible. La copie reste disponible sur cet appareil.';}
+      finally{link.remove();if(link.href)setTimeout(()=>URL.revokeObjectURL(link.href),30000);}
+    };
+    box.append(save);
+  }
+  if(!file||!canExport(file)){
+    note.textContent=download?'Ouvre la copie téléchargée dans ton tableur. Aucun envoi à CDQ Drive.':
+      fromShelf?'Cette copie reste dans CDQ sur cet appareil. Le système ne propose pas d’application compatible.':
+      'Ouverture directe indisponible. Ouvre le XLSX téléchargé avec ton tableur. Les copies conservées dans CDQ restent dans CDQ.';
+    box.append(note);
+    return;
+  }
+  const share=document.createElement('button');
   share.type='button'; share.textContent='Ouvrir la copie avec…';
+  note.textContent='Choisis un tableur pour ouvrir une copie. L’original reste intact.';
   share.onclick=async()=>{
     if(!current()||share.disabled||!canExport(file))return;
     share.disabled=true;

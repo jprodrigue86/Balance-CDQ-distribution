@@ -23,13 +23,13 @@ export function isCompleteMeasurementInputV2736(value){
  return v===''||v==='-'||/^o\.l$/i.test(v)||/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(v);
 }
 export const isAppliedLoadV2874=name=>/^(?:etendue_verifiee|charge_excentricite|charge_point_\d+_charge_utilisee(?:_2)?)$/.test(String(name||'').replace(/^essai_cdq_/,''));
-export function installMeasurementValidationV2736({surface,getEchelon,getCapacity=()=>'',getUnit=()=>'',status,owner=document}){
+export function installMeasurementValidationV2736({surface,allowDash=()=>false,getEchelon,getCapacity=()=>'',getUnit=()=>'',status,owner=document}){
  let blocked=null;
  const reading=el=>el?.matches?.('input,textarea')&&!el.readOnly&&!el.disabled&&(isCorrectionReadingV2736(el.name)||isAppliedLoadV2874(el.name));
  const setting=el=>/^(?:echelon|capacite_maximale|unite_mesure)$/.test(String(el?.name||'').replace(/^essai_cdq_/,''));
  function validate(field=owner.activeElement){
   if(!reading(field))return true;
-  const message=isAppliedLoadV2874(field.name)?capacityErrorV2874(field.value,getCapacity(),getUnit()):measurementErrorV2736(field.value,getEchelon());
+  const message=allowDash(field.name)&&String(field.value).trim()==='-'?'':isAppliedLoadV2874(field.name)?capacityErrorV2874(field.value,getCapacity(),getUnit()):measurementErrorV2736(field.value,getEchelon());
   field.setCustomValidity(message);if(message)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
   if(!message){if(blocked===field)blocked=null;return true;}
   blocked=field;field.focus({preventScroll:true});field.reportValidity();return false;

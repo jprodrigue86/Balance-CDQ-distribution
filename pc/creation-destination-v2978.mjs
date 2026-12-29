@@ -1,6 +1,6 @@
 // New reports are classified before a durable local creation identity is made.
 // Existing reports and explicit file moves retain their stored destinations.
-const REPORT_FAMILIES = new Set(['plancher','table','cuve3','cuve4','chariot','convoyeur','multitete','tremie3','tremie4','train','suspendue','trackscale','camion','precision']);
+const REPORT_FAMILIES = new Set(['plancher','table','cuve3','cuve4','chariot','convoyeur','multitete','tremie3','tremie4','train','suspendue','trackscale','camion','precision','examen-2-10','examen-3-10','examen-3-13','examen-4-10','examen-7-10','examen-9-10','examen-9-20','examen-9-30','silo-3','silo-4','silo-5','silo-6','silo-7','silo-8']);
 const ROOT_NAMES = Object.freeze({report:'Rapports d’étalonnages',weights:'Certificats de poids étalons'});
 const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'_]/g,' ').trim().toLowerCase().replace(/\s+/g,' ');
 const failure = (message, code='CREATION_DESTINATION_UNCONFIRMED') => Object.assign(Error(message),{code});

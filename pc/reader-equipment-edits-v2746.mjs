@@ -1,3 +1,4 @@
+import {reportConclusion3080} from './historical-metadata-v2866.mjs';
 // The reader supplies field values only. Owner, client and source identity are
 // attached by the trusted opener after validating its current frame/session.
 // V3042: the channel carries the COMPLETE identification (the historical 13
@@ -22,12 +23,33 @@ export function validateReaderEquipmentValuesV2746(values){
  for(const name of names){const value=values[name];if(typeof value!=='string'||value.length>1000)return null;result[name]=value;}
  return result;
 }
-export function createReaderEquipmentEmitterV2746({surface,getValue,canEmit,send,schedule=callback=>setTimeout(callback,16),cancel=clearTimeout}){
+// Les cinq images V34 sont cochées, même lorsqu'elles sont masquées. Lire
+// le même verdict que la liste sauvegardée avant de perdre la visibilité
+// dans le message historique (chaînes uniquement). Aucun changement au PDF.
+function projectConclusion3086(values,getWidgets){
+ if(!getWidgets)return;
+ const fields={};
+ for(const name of ['essai_cdq_probleme_constate','essai_cdq__recalcul','essai_cdq_statut_global']){
+  const [widget]=getWidgets(name);
+  if(!widget)return;
+  fields[name]={value:widget.value};
+ }
+ for(const color of ['green','red','gray','blue','pending']){
+  const name='essai_cdq_conclusion_'+color;
+  fields[name]={widgets:getWidgets(name)};
+ }
+ const {conformity,issue}=reportConclusion3080(fields);
+ values.Bouton_Conforme=conformity==='conforming'?'Yes':'Off';
+ values.Bouton_NonConforme=conformity==='nonconforming'?'Yes':'Off';
+ values.Statut_conformite=issue==='multiple'||issue==='mismatch'?'':String(fields.essai_cdq_statut_global.value??'').slice(0,1000);
+}
+export function createReaderEquipmentEmitterV2746({surface,getValue,getWidgets,canEmit,send,schedule=callback=>setTimeout(callback,16),cancel=clearTimeout}){
  let readerSession='',sequence=0,last='',timer=null;
  function reset(){if(timer!==null)cancel(timer);timer=null;readerSession='';sequence=0;last='';}
  function flush(){
   timer=null;if(!readerSession||!canEmit())return false;
   const values={};for(const name of READER_EQUIPMENT_FIELDS_V2746){const value=getValue(name);values[name]=String(Array.isArray(value)?value.join(', '):value??'').slice(0,1000);}
+  projectConclusion3086(values,getWidgets);
   const signature=JSON.stringify(values);if(signature===last)return false;
   last=signature;send({type:'CDQ_READER_EQUIPMENT_EDIT_V2746',readerSession,sequence:++sequence,values});return true;
  }

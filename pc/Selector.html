@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.85" data-cdq-pc-release="ca0a7baac4e0e7ac8ab23a2c83d0a7f294708fc4eb661ef8f38cad89c7981437">
+<html data-cdq-pc-version="30.87" data-cdq-pc-release="7741edbd1d9b46637b7564a956450a7b1487a8263f8080d0a6551dea1468138f">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -360,7 +360,7 @@ for(const name of ["workspace-v2638.mjs","opportunity-fields-v2699.mjs","drive-f
       try { (window.BalanceCDQNative||window.parent.BalanceCDQNative)?.showCompanyKeyboard?.(); } catch (_) {}
     }
     function stop(e) { e.preventDefault();e.stopImmediatePropagation(); }
-    function action(target) {return target.closest?.('.cdq-company-name,.cdq-company-star,.company-reset-item,.cdq-company-close,.cdq-company-drive,.cdq-internal-card');}
+    function action(target) {return target.closest?.('.cdq-company-name,.company-reset-item,.cdq-company-close,.cdq-company-drive');}
     window.addEventListener('pointerdown',e=>{
       sync(); swallowUntil=0;
       if(!opened)return;
@@ -1245,7 +1245,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.85-pc-production">
+<meta name="cdq-package-build" content="30.87-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1300,7 +1300,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.85-pc-production'
+    build:'30.87-pc-production'
   });
 }
 
@@ -1313,7 +1313,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.85-pc-production'
+        build:'30.87-pc-production'
       });
     }
   } catch(e) {}
@@ -6226,7 +6226,13 @@ html.cdq-workspace-reader-open #appHeader{background:var(--cdq-bg,#000)!importan
 #cdqInvoicePageV2590 .cdq-invoice-title p{font:500 12px/1.4 Arial,sans-serif;margin:5px 0 0}
 #cdqInvoicePageV2590 .cdq-invoice-close{position:static;flex:0 0 40px;display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:24px;border-radius:10px;transform:none}
 </style>
-<style id="cdqWorkflowV2660">#cdqClientActionsV2640 [data-new-report-menu]{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+<style id="cdqWorkflowV2660">#cdqClientActionsV2640 [data-new-report-menu]{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cdqReportOverlayV2578 :is(.cdq-exam-grid-3086,.cdq-silo-grid-3086){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#cdqReportOverlayV2578 .cdq-exam-return-3086{min-height:44px;margin-top:10px;padding:7px 12px}
+@media (min-width:1000px){
+  #cdqReportOverlayV2578 .cdq-silo-grid-3086{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #cdqClientActionsV2640 [data-new-report-menu],#cdqReportOverlayV2578 .cdq-exam-grid-3086{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
 #cdqClientActionsV2640 [data-new-report-menu] button{min-height:62px;padding:10px 6px;white-space:normal;font-size:14px;line-height:1.3}
 .file-row .cdq-balance-list-working{display:inline-block!important;flex:0 0 20px;width:20px;height:20px;box-sizing:border-box;border:3px solid rgba(62,164,255,.24);border-top-color:#3ea4ff;border-right-color:#3ea4ff;border-radius:50%;margin-right:4px;pointer-events:none;animation:cdq-balance-list-spin .8s linear infinite}
 .file-row .cdq-balance-list-paused{animation:none;border-color:#3ea4ff;border-radius:50%;width:20px;height:20px;flex:0 0 20px;font-size:0}.file-row .cdq-balance-list-working[hidden]{display:inline-block!important;visibility:hidden!important}.file-row .cdq-balance-list-paused::after{content:"";display:block;width:4px;height:4px;background:#3ea4ff;border-radius:50%;margin:5px}
@@ -7816,15 +7822,6 @@ html #accessOverlay[data-state="input"] #accessLogin button.cdq-access-alt:not(:
         <div class="delivery-choices">
           <label><input id="cdqPublishV2866" type="checkbox" checked><span>Publier sur la page client</span></label>
           <label><input id="cdqEmailV2866" type="checkbox"><span id="cdqZipLabel3013">Envoyer le ZIP des rapports par courriel</span></label>
-          <label hidden><input id="cdqBrisV3013" type="checkbox" disabled aria-describedby="cdqBrisInfo3013"><span>Joindre les bris de sceau à Samuel</span></label>
-        </div>
-        <div id="cdqBrisBox3013" hidden>
-          <div id="cdqBrisReview3013" hidden><small id="cdqBrisDetail3013"></small></div>
-          <div class="bris-head-3013">
-            <small id="cdqBrisInfo3013" role="status"></small>
-            <button type="button" id="cdqBrisRefresh3013">Actualiser</button>
-          </div>
-          <div id="cdqBrisPieces3013"></div>
         </div>
       </fieldset>
       <fieldset id="cdqVisitChoiceV2866" class="modal-section delivery-visit">
@@ -11305,6 +11302,8 @@ window.cdqHandleAndroidBackV2602=function(){
           }
           const oldPhoto=row.querySelector('.file-photo-button,.photo-presence-badge'),freshPhoto=replacement.querySelector('.file-photo-button,.photo-presence-badge');
           if(oldPhoto&&freshPhoto)oldPhoto.replaceWith(freshPhoto);
+          const fileName=row.querySelector('.file-name');
+          if(fileName)window.cdqSheetRow3086?.(fileName,dataV2695);
           const icon=row.querySelector('.file-icon'),freshIcon=replacement.querySelector('.file-icon');if(icon&&freshIcon&&icon.innerHTML!==freshIcon.innerHTML)icon.replaceWith(freshIcon);
           fileState.set(row,signature);fileRows40.push(row);continue;
         }
@@ -11733,6 +11732,7 @@ function creerLigneFichier(fichier){
 
   const photoBadgeFichier = cdqCreerBadgePhoto('fichier',fichier.id,fichier.nom||'Fichier',!!fichier.photoPresente);
   nom.appendChild(photoBadgeFichier);
+  window.cdqSheetRow3086?.(nom,fichier);
 
   const date = document.createElement("div");
   date.className = "file-date";
@@ -13116,13 +13116,11 @@ function ouvrirConfirmation(portalOnly=false) {
   emailAction.onchange = async () => {
     if (!emailAction.checked || requested || !isCurrent()) return;
     requested = true;
-    const samuel=window.cdqDeliveryActionsV2866?.bris?.samuel;
-    if(samuel&&!edited){recipient.value=samuel;status.textContent='';window.cdqDeliveryActionsV2866?.render?.();return;}
     if (!edited) status.textContent = 'Lecture de l’adresse par défaut…';
     try {
       const value = await cdqRpcV2553('obtenirDestinataireClientV2553', [context.clientId]);
       if (!isCurrent() || edited) return;
-      recipient.value = window.cdqDeliveryActionsV2866?.bris?.samuel||String(value || '').trim();
+      recipient.value = String(value || '').trim();
       window.cdqDeliveryActionsV2866?.render?.();
       status.textContent = '';
     } catch {
@@ -13172,11 +13170,6 @@ function ouvrirConfirmation(portalOnly=false) {
   emailAction.disabled=portalOnly===true;
   emailAction.closest('label').style.display=portalOnly===true?'none':'';
   void window.cdqDeliveryVisitsV2866?.open?.(context.clientId, isCurrent);
-  if(portalOnly!==true)void window.cdqDeliveryActionsV2866?.bris?.open({
-    current:state.matchesSelection,
-    preview:()=>cdqBrisDelivery3013.preview(context,files.map(String),folders.map(String)),
-    defaultEmail:value=>{if(!edited&&emailAction.checked){recipient.value=value;status.textContent='';}}
-  });
   dialog.querySelector('.delivery-scroll').scrollTop = 0;
   byId('deliveryTitle').focus({ preventScroll: true });
 }
@@ -13931,7 +13924,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.85-pc-production";
+  const CDQ_BUILD = "30.87-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -14434,14 +14427,6 @@ function cdqNavigateDesktop(id){
     const list=document.getElementById("companyList"); if(!list) return;
     const fragment=document.createDocumentFragment();
     const reset=document.createElement("div"); reset.className="company-item company-reset-item"; reset.textContent="↩️ Aucune compagnie sélectionnée"; reset.onclick=deselectionnerCompagnie; fragment.appendChild(reset);
-    if(window.cdqTerrainHost?.canOpenDirectory?.()){
-      const directory=document.createElement('button');
-      directory.id='cdqOpenDirectory';directory.type='button';
-      directory.className='company-item cdq-internal-card';
-      directory.textContent='Fiches et contacts accessibles';
-      directory.onclick=e=>{e.stopPropagation();window.cdqTerrainHost.showProfile()};
-      fragment.appendChild(directory);
-    }
     const sorted=Array.from(new Map((companies||[]).filter(isSelectableCompany).map(c=>[String(c.id),c])).values()).sort(function(a,b){
       if(ranked)return 0;
       if(!!a.favori!==!!b.favori) return a.favori?-1:1;
@@ -14453,17 +14438,7 @@ function cdqNavigateDesktop(id){
       const name=document.createElement("span"); name.className="cdq-company-name"; name.textContent=comp.nom||"Compagnie"; row.onclick=function(e){if(!e.target.closest("button"))choisirCompagnie(comp);};
       name.appendChild(cdqCreerBadgePhoto('client',comp.id,comp.nom||'Compagnie',!!comp.photoPresente));
       row.appendChild(name);
-      const star=document.createElement("button"); star.type="button"; star.className="cdq-company-star"+(comp.favori?" active":""); star.textContent="★"; star.title="Favori";
-      star.onclick=function(e){e.stopPropagation(); const next=!comp.favori; star.disabled=true; cdqApiRun().withSuccessHandler(function(){comp.favori=next;star.disabled=false;star.classList.toggle("active",next);remplirListeCompagnies();cdqRefreshFavoriteModalIfOpen();}).withFailureHandler(function(err){star.disabled=false;afficherErreur(err);}).definirFavoriCompagnie(comp.id,next);};
-      const profile=window.cdqTerrainHost?.companyProfile?.(String(comp.id));
-      if(profile){
-        const more=document.createElement('button');
-        more.type='button';more.textContent='Fiche';more.className='cdq-internal-card';
-        more.setAttribute('aria-label','Fiche interne de '+comp.nom);
-        more.onclick=e=>{e.stopPropagation();window.cdqTerrainHost?.showProfile(String(comp.id))};
-        name.appendChild(more);
-      }
-      row.appendChild(star); fragment.appendChild(row);
+      fragment.appendChild(row);
     });
     if(!sorted.length){
       const empty=document.createElement('div');empty.setAttribute('role','status');
@@ -14989,7 +14964,6 @@ function cdqReadOnce3007(session,query,live){
     ]).then(result=>{
       if(result?.trackingVersion!==2828)throw Error('Le serveur de suivi doit être mis à jour. Aucun nouvel envoi lancé.');
       cdqCheckTrackingReply3007(session,query,result,live);
-      cdqBrisDelivery3013.tracking(String(utilisateurCourantEmail||''),result);
       cdqRetireConfirmedSend2967(String(utilisateurCourantEmail||''),result);
       return result;
     }).finally(()=>clearTimeout(timeout));
@@ -15301,7 +15275,7 @@ function cdqReadOnce3007(session,query,live){
     m.style.display="flex";
   }
 
-  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID(),submitContext,outboxRow,brisMailMode){
+  async function cdqRunSendSelection(files,folders,mode,email,message,company,force,flatten,sendTicketV20261103,intentId=crypto.randomUUID(),submitContext,outboxRow){
     mode='convertir'; // V28.23: no editable original delivery path.
     const profileV2751=cdqSendProfileV2750(files,null,folders.length);
     // Large selections are converted by the durable server queue, once.
@@ -15367,10 +15341,6 @@ function cdqReadOnce3007(session,query,live){
       if(archiveV2754)await cdqReportEngineArchiveV2754.prepare(folders,context,archiveV2754);
       cdqSendGuardV2750(context);
       if(!outboxRow||outboxRow.intentId!==intentId)throw Error('Référence durable de l’envoi absente.');
-      if(outboxRow.command.bris3013){
-        await cdqBrisDelivery3013.stage(outboxRow,context,brisMailMode);
-        cdqSendGuardV2750(context);
-      }
       outboxRow.submitted=true;sendOutbox2967.write(outboxRow);
       cdqRememberSendStep(intentId,total,'soumission');
       cdqSendProgressV2759.localChecks=false;
@@ -15454,8 +15424,13 @@ const sendOutbox2967 = (() => {
     if (row.key!==key || !row.command || !/^[a-f0-9-]{36}$/.test(row.intentId)) throw Error('Suivi local de l’envoi illisible.');
     return row;
   }
+  // Les anciennes demandes, même mixtes, ne sont jamais rejouées ni
+  // acquittées par un reçu qui concerne uniquement les rapports.
+  const ancienne=row=>!!(row?.command?.bris3013||row?.brisStarted3013);
+  const avertir=()=>cdqHoldSend2967('Ancienne demande à vérifier dans Tâches en cours. Aucun envoi relancé.');
   function write(row,create=false) {
     const current=read(row.key);
+    if(ancienne(row)||ancienne(current))throw avertir();
     if(current?current.intentId!==row.intentId:!create)throw Error('Cette demande a déjà changé dans une autre fenêtre.');
     if(current?.submitted)row.submitted=true;
     if(current?.jobId)row.jobId=current.jobId;
@@ -15463,13 +15438,13 @@ const sendOutbox2967 = (() => {
     localStorage.setItem(row.key,raw);
     if (localStorage.getItem(row.key)!==raw) throw Error('Impossible de conserver la référence de cet envoi.');
   }
-  function entries(owner) {
+  function entries(owner,historique=false) {
     const rows=[];
     for(let i=0;i<localStorage.length;i++){
       const key=localStorage.key(i);
       if(key?.startsWith(prefix)){
         // A damaged row remains protected at its own key and cannot stop other sends.
-        try{const row=read(key);if(row?.command.owner===owner)rows.push(row);}catch(_){}
+        try{const row=read(key);if(row?.command.owner===owner&&ancienne(row)===historique)rows.push(row);}catch(_){}
       }
     }
     return rows;
@@ -15511,6 +15486,10 @@ const sendOutbox2967 = (() => {
     return exclusively(key, async () => {
       let row=read(key);
       if(expectedIntent && row?.intentId!==expectedIntent)return;
+      if(ancienne(row)||command.bris3013){
+        if(interactive)throw avertir();
+        return;
+      }
       if(!interactive && (!row || row.review))return;
       const ctx=cdqSendContextV2750(command.clientId);
       if(ctx.owner!==command.owner)throw Error('Le compte CDQ a changé. Rouvrez votre envoi.');
@@ -15520,8 +15499,6 @@ const sendOutbox2967 = (() => {
         if(interactive)cdqSendCancellation2969.bind(row);
       }
       const existing=!!row;
-      if(row&&!cdqBrisDelivery3013.sameScope(command,row.command))
-        throw cdqHoldSend2967('Cette sélection a déjà une demande en attente avec d’autres bris. Consultez son suivi.');
       if(!row){
         create();
       } else if(interactive && !row.submitted && row.review){
@@ -15548,8 +15525,31 @@ const sendOutbox2967 = (() => {
       }
     });
   }
-  return {execute,entries,write,read,hash,canonical,exclusively,remove:(row,completed=false)=>{
-    if(read(row.key)?.intentId!==row.intentId)return;
+  async function classer(task){
+    const owner=String(utilisateurCourantEmail||'');
+    const authorized=()=>cdqAccessState==='ready'&&String(utilisateurCourantEmail||'')===owner&&
+      owner&&task.owner===owner.trim().toLowerCase()&&task.source==='send-history';
+    if(!authorized())return;
+    const row=entries(owner,true).find(r=>r.intentId===task.jobId&&r.command.clientId===task.clientId);
+    if(!row)return;
+    const raw=JSON.stringify(row);
+    if(!confirm('Avez-vous vérifié cette ancienne demande auprès du bureau ? Son historique sera conservé sur cet appareil. Aucun document ne sera envoyé.'))return;
+    await exclusively(row.key,()=>{
+      const current=localStorage.getItem(row.key);
+      if(!authorized()||!current||JSON.stringify(JSON.parse(current))!==raw)
+        throw Error('Le compte ou la demande a changé. Rouvrez le suivi.');
+      const archive='cdq.send.history.2967|'+row.intentId;
+      const previous=localStorage.getItem(archive);
+      if(previous!==null&&previous!==current)throw Error('Historique différent. Les deux versions sont conservées.');
+      if(previous===null)localStorage.setItem(archive,current);
+      if(localStorage.getItem(archive)!==current||localStorage.getItem(row.key)!==current)
+        throw Error('Classement non confirmé. La demande est conservée.');
+      localStorage.removeItem(row.key);
+    });
+  }
+  return {execute,entries,write,read,hash,canonical,exclusively,classer,remove:(row,completed=false)=>{
+    const current=read(row.key);
+    if(ancienne(current)||current?.intentId!==row.intentId)return;
     localStorage.removeItem(row.key);
     cdqSendCancellation2969.releaseForNewSelection(row,completed);
   }};
@@ -15695,6 +15695,21 @@ function cdqRetireConfirmedSend2967(owner,result){
     }).catch(()=>{});
   }
 }
+// Le suivi historique ne bloque ni la déconnexion ni les envois ordinaires.
+window.cdqPastSendRows2967=()=>{
+  const owner=String(utilisateurCourantEmail||'');
+  if(!owner||cdqAccessState!=='ready')return [];
+  return sendOutbox2967.entries(owner,true).map(({command:c,intentId,createdAt})=>({
+    owner:owner.trim().toLowerCase(),source:'send-history',jobId:intentId,clientId:c.clientId,clientName:c.companyName,
+    fileName:'Ancienne demande de bris de sceau',status:'a_verifier',createdAt,
+    phase:'Vérifiez la remise avec le bureau. Aucune reprise automatique.'
+  }));
+};
+window.cdqClasserEnvoi2967=async task=>{
+  try{await sendOutbox2967.classer(task);}
+  catch(error){afficherErreur(error);}
+  finally{window.cdqPendingTasksV20261112?.localChanged?.();}
+};
 window.cdqPendingSendRows2967=()=>{
   const owner=String(utilisateurCourantEmail||'');
   if(!owner||cdqAccessState!=='ready')return [];
@@ -15703,7 +15718,7 @@ window.cdqPendingSendRows2967=()=>{
     const phase=row.review?(row.reason||'Vérification requise dans le dossier du client.'):navigator.onLine===false?'En pause jusqu’au retour du réseau.':
       c.clientId!==String(compagnieSelectionnee||'')?'Ouvrez le dossier du client pour reprendre la préparation.':'En attente de confirmation du serveur.';
     return {owner:owner.trim().toLowerCase(),source:'send-request',jobId:row.intentId,clientId:c.clientId,clientName:c.companyName,canCancel:!row.submitted&&!row.jobId,
-      fileName:cdqBrisDelivery3013.only(c)?'Bris de sceau à Samuel':'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
+      fileName:'Envoi des rapports',status:row.review?'a_verifier':'en_cours',phase,description:phase,count:c.files.length+c.folders.length,createdAt:row.createdAt};
   });
 };
 window.cdqCancelPendingSend2968=async function(task){
@@ -15737,171 +15752,11 @@ window.cdqOpenPendingSend2967=async function(task){
     finally{cdqSendCheckingV2708=false;}
   }catch(error){cdqStopProgress(false);afficherErreur(error);}
 };
-// Keep the signed reports queue and its immutable intent. A separate mail-only
-// request uses the same on-disk lock, receipt discipline and actor checks.
-const cdqBrisDelivery3013=(()=>{
-  const only=c=>!!c.bris3013&&!c.actions.email&&!c.actions.publish;
-  const key=c=>sendOutbox2967.hash(JSON.stringify([c.owner.toLowerCase(),c.clientId,[...c.files].sort(),[...c.folders].sort()]))
-    .then(hash=>'cdq.bris.receipt.3013|'+hash);
-  async function history(c){
-    try{return JSON.parse(localStorage.getItem(await key(c))||'null');}catch{return null;}
-  }
-  function sameScope(a,b){
-    return JSON.stringify(a.bris3013||null)===JSON.stringify(b.bris3013||null);
-  }
-  async function preview(context,files,folders){
-    cdqSendGuardV2750(context);
-    const read=()=>cdqRpcV2553('cdqBrisEnvoiV3013',[context.clientId,'preview',{files,folders}]);
-    const [data,last]=await Promise.all([
-      read(),
-      history({...context,files,folders})
-    ]);
-    cdqSendGuardV2750(context);
-    // Reconcile an ambiguous result once on reopening, without resending. A
-    // fresh preview, never the previous command, decides what can be selected.
-    if(last?.id&&Array.isArray(last.ids)&&data?.seals?.some(e=>last.ids.includes(e.id)&&['pending','uncertain'].includes(e.status))){
-      try{
-        const result=await cdqRpcV2553('cdqBrisEnvoiV3013',[context.clientId,'status',{requestId:last.id}]);
-        cdqSendGuardV2750(context);
-        if(result?.ok===true&&result.requestId===last.id&&result.seals?.some(e=>
-          ['sent','failed'].includes(e.status)&&data.seals.some(i=>i.id===e.id&&i.status!==e.status))){
-          const current=await read();
-          cdqSendGuardV2750(context);
-          return {data:current,history:last};
-        }
-      }catch{cdqSendGuardV2750(context);}
-    }
-    return {data,history:last};
-  }
-  // This local summary is informational only. The server checks every receipt.
-  async function observe(row,result){
-    if(only(row.command))return;
-    const c=row.command;
-    try{
-      const k=await key(c),previous=JSON.parse(localStorage.getItem(k)||'null');
-      if(previous?.time>row.createdAt)return;
-      const same=previous?.id===row.intentId;
-      const state=(requested,proof,old)=>!requested?'none':proof||same&&old==='confirmed'?'confirmed':'pending';
-      const receipt={time:row.createdAt,id:row.intentId,ids:c.bris3013?.seals||[],
-        page:state(c.actions.publish,result.portalDone===true&&result.visitDone===true,previous?.page),
-        zip:state(c.actions.email,result.mailSent===true&&result.deliveryStatus!=='rejected',previous?.zip)};
-      localStorage.setItem(k,JSON.stringify(receipt));
-    }catch{/* A summary never supersedes the persisted command or server receipt. */}
-  }
-  const seen=new Set();
-  async function summary(row,result){
-    const c=row.command;
-    if(!c.bris3013||seen.has(row.intentId)||activeDeliveryDialog||result.status!=='complete'||
-      window.cdqDeliveryActionsV2866?.complete?.(result)!==true)return;
-    const ctx=cdqSendContextV2750(c.clientId);
-    if(ctx.owner!==c.owner)return;
-    seen.add(row.intentId);
-    if(seen.size>80)seen.delete(seen.values().next().value);
-    const parts=[];
-    if(c.actions.publish)parts.push('Page client publiée');
-    if(c.actions.email)parts.push('ZIP accepté');
-    let checked=false;
-    try{
-      const receipts=await call(row,ctx,'status');
-      const count=receipts.filter(e=>e.status==='sent').length;
-      checked=count===c.bris3013.seals.length;
-      parts.push('Bris acceptés '+count+'/'+c.bris3013.seals.length);
-    }catch{parts.push('Reçu des bris indisponible');}
-    cdqSendGuardV2750(ctx);
-    if(!activeDeliveryDialog&&!cdqSendProgressV2759.active){
-      if(!checked)parts.push('Rouvrez la sélection pour vérifier les pièces');
-      afficherMessage(parts.join(' · '),checked);
-    }
-  }
-  function tracking(owner,result){
-    if(!result.sessionId||!result.clientId||!['blocked','complete'].includes(result.status))return;
-    try{
-      for(const row of sendOutbox2967.entries(owner)){
-        if(row.command.clientId!==result.clientId||result.sessionId!=='s'+row.intentId.replace(/-/g,''))continue;
-        if(row.jobId&&row.jobId!==result.jobId)continue;
-        void observe(row,result);
-        void summary(row,result).catch(()=>{});
-      }
-    }catch{/* Leave the authoritative tracking path untouched. */}
-  }
-  async function call(row,ctx,mode,mailMode){
-    const c=row.command, requestId=row.intentId;
-    if(c.bris3013?.storage!=='cdq-drive')
-      throw cdqHoldSend2967('Ancienne demande de bris conservée. Vérifiez sa remise avant de la reprendre.');
-    cdqSendGuardV2750(ctx);
-    if(ctx.owner!==c.owner||ctx.clientId!==c.clientId||!c.bris3013?.seals?.length)
-      throw cdqHoldSend2967('La sélection de bris ou le compte a changé.');
-    const payload=mode==='status'?{requestId}:{requestId,files:c.files,folders:c.folders,
-      seals:c.bris3013.seals,repeat:c.bris3013.repeat,publish:c.actions.publish,zip:c.actions.email,mailMode};
-    const result=await cdqRpcV2553('cdqBrisEnvoiV3013',[ctx.clientId,mode,payload]);
-    cdqSendGuardV2750(ctx);
-    const rows=result?.seals;
-    if(result?.ok!==true||result.requestId!==requestId||!Array.isArray(rows)||
-       !(mode==='status'&&!rows.length)&&(
-        rows.length!==c.bris3013.seals.length||new Set(rows.map(e=>e?.id)).size!==rows.length||
-        rows.some(e=>!c.bris3013.seals.includes(e?.id)||!['sent','pending','failed','uncertain','missing'].includes(e.status))))
-      throw cdqHoldSend2967('Le serveur n’a pas confirmé les bris de cette demande. Vérifiez son reçu.');
-    return rows;
-  }
-  function finishOnly(row,entries,interactive){
-    const count=entries.filter(e=>e.status==='sent').length;
-    // One missing archive prevents the server from handing off the entire
-    // envelope. The server keeps its ledger and rechecks restored archives.
-    const missing=entries.some(e=>e.status==='missing');
-    const pending=entries.some(e=>e.status==='uncertain')||(!missing&&entries.some(e=>e.status==='pending'));
-    let message='Bris de sceau · '+count+' sur '+entries.length+' acceptés par le service de courriel.';
-    if(pending){
-      row.review=true;row.reason='Reçu de bris à vérifier. Aucun renvoi automatique.';
-      sendOutbox2967.write(row);message+=' '+row.reason;
-    }else{
-      sendOutbox2967.remove(row,count>0&&count===entries.length);
-      if(missing)message+=' Les pièces manquantes restent en attente. Rouvrez la sélection après restauration.';
-      if(entries.some(e=>e.status==='failed'))message+=' Rouvrez la sélection pour reprendre les PDF en échec.';
-    }
-    if(interactive){
-      cdqStopProgress(count===entries.length);
-      afficherMessage(message,count===entries.length);
-    }
-    window.cdqPendingTasksV20261112?.localChanged?.();
-  }
-  async function checkOnly(row,ctx,interactive){
-    const entries=await call(row,ctx,'status');
-    if(!entries.length)return false;
-    finishOnly(row,entries,interactive);
-    return true;
-  }
-  async function stage(row,ctx,mailMode,interactive=false){
-    const solo=only(row.command);
-    if(!solo&&row.brisStarted3013){
-      const found=await call(row,ctx,'status');
-      if(found.length)return;
-    }
-    row.brisStarted3013=true;
-    if(solo)row.submitted=true;
-    sendOutbox2967.write(row);
-    let entries;
-    try{entries=await call(row,ctx,'submit',mailMode);}
-    catch(error){
-      cdqSendGuardV2750(ctx);
-      if(navigator.onLine===false)throw error;
-      // A lost acknowledgement never creates another request.
-      try{entries=await call(row,ctx,'status');}catch{throw error;}
-      if(!entries.length)throw error;
-    }
-    if(solo)finishOnly(row,entries,interactive);
-  }
-  return {only,sameScope,preview,tracking,stage,checkOnly};
-})();
-window.cdqBrisDelivery3013=cdqBrisDelivery3013;
-
 function cdqHoldSend2967(message){return Object.assign(Error(message),{code:'CDQ_SEND_REVIEW'});}
 async function cdqContinueSubmission2967(row,context,interactive) {
-  if(row.command.bris3013&&row.command.bris3013.storage!=='cdq-drive')throw cdqHoldSend2967('Ancienne demande de bris conservée en attente de vérification.');
   const c=row.command, id=row.intentId, session='s'+id.replace(/-/g,''), total=c.files.length+c.folders.length;
   if(interactive){cdqStartProgress('check-'+id,total,true);cdqSetProgress({total,message:'Vérification de la demande d’envoi…'});}
-  const onlyBris=cdqBrisDelivery3013.only(c);
-  if(onlyBris&&row.submitted&&await cdqBrisDelivery3013.checkOnly(row,context,interactive))return;
-  if(!onlyBris&&row.submitted){
+  if(row.submitted){
     // A missing network response never authorizes a fresh intent or a forced resend.
     const result=await cdqReadTrackingV2828(session,{sessionId:session,clientId:c.clientId});
     cdqSendGuardV2750(context);
@@ -15930,13 +15785,12 @@ async function cdqContinueSubmission2967(row,context,interactive) {
   if(navigator.onLine===false)throw Error('Envoi en pause. Reprise à la reconnexion.');
   const auth=window.cdqMailTechnicienV20261117;
   let mailMode=null;
-  if(c.actions.email||c.bris3013) {
+  if(c.actions.email) {
     if(c.owner!==context.owner||c.clientId!==context.clientId)
       throw cdqHoldSend2967('Le compte ou le client a changé. Rouvrez l’envoi.');
     mailMode=await auth.ensure(context,!!interactive);
   }
   cdqSendGuardV2750(context);
-  if(onlyBris)return cdqBrisDelivery3013.stage(row,context,mailMode,interactive);
   const check=await cdqSendPreflightV2780([c.files,c.folders,c.email,c.clientId,24,c.actions,c.visit,c.actions.email?mailMode:null,id]);
   cdqSendGuardV2750(context);
   const ticket=check?.sendV20261103;
@@ -15960,7 +15814,7 @@ async function cdqContinueSubmission2967(row,context,interactive) {
     }
   }
   row.source=source;delete row.review;delete row.reason;sendOutbox2967.write(row);
-  await cdqRunSendSelection(c.files,c.folders,c.mode,c.email,c.message,c.clientId,force,c.flatten,ticket,id,context,row,mailMode);
+  await cdqRunSendSelection(c.files,c.folders,c.mode,c.email,c.message,c.clientId,force,c.flatten,ticket,id,context,row);
 }
 let cdqOutboxTimer2967=null,cdqOutboxDelay2967=5000,cdqOutboxBusy2967=false;
 let cdqOutboxWake3007=false;
@@ -15985,14 +15839,6 @@ async function cdqResumeOutbox2967(){
       // The read-only server watcher can resume outside the folder. The local
       // freshness gate for a missing job requires its original client.
       try{if(row.command.clientId!==clientId||row.review&&row.submitted){
-        if(cdqBrisDelivery3013.only(row.command)){
-          if(row.submitted&&row.command.clientId===clientId)await sendOutbox2967.exclusively(row.key,async()=>{
-            const stored=sendOutbox2967.read(row.key);
-            if(sameSession3007()&&stored?.intentId===row.intentId)
-              await cdqBrisDelivery3013.checkOnly(stored,cdqSendContextV2750(clientId),false);
-          });
-          continue;
-        }
         if(row.submitted){
           const session='s'+row.intentId.replace(/-/g,'');
           const found=await cdqReadTrackingV2828(session,{sessionId:session,clientId:row.command.clientId});
@@ -16041,12 +15887,9 @@ for(const event of ['online','cdq:access-ready','cdq:client-content-ready-v2745'
    // identical requests; a previous client's tracking must not intercept it.
    if(cdqQueuedSendV2828){cdqTrackingDisposeV2828(cdqQueuedSendV2828);cdqStopProgress(false);}
    if(cdqSendProgressV2759.active)return;
-   let actions,visit,bris3013;
+   let actions,visit;
    try{
-     bris3013=window.cdqDeliveryActionsV2866?.bris?.read();
-     if(bris3013===false)return;
-     const solo=bris3013&&!document.getElementById('cdqPublishV2866').checked&&!document.getElementById('cdqEmailV2866').checked;
-     actions=solo?{publish:false,email:false}:window.cdqDeliveryActionsV2866?.read?.();
+     actions=window.cdqDeliveryActionsV2866?.read?.();
      if(!actions)throw Error('Les options de livraison ne sont pas disponibles.');
      if(actions.publish){visit=window.cdqDeliveryVisitsV2866?.read?.();if(!visit)throw Error('La visite n’est pas confirmée. Rouvrez la confirmation ou choisissez le courriel seul.');}
    }catch(error){afficherErreur(error);return;}
@@ -16065,7 +15908,7 @@ for(const event of ['online','cdq:access-ready','cdq:client-content-ready-v2745'
    let context;try{context=cdqSendContextV2750(String(compagnieSelectionnee||''))}catch(e){afficherErreur(e);return;}
    cdqSendCheckingV2708=true;
    const command={owner:context.owner,clientId:context.clientId,files:files.map(String),folders:folders.map(String),
-     actions:{...actions},...(bris3013?{bris3013}:{}),visit,mode,flatten,email:actions.email?email:'',message:actions.email?message:'',companyName:nomCompagnieSelectionnee};
+     actions:{...actions},visit,mode,flatten,email:actions.email?email:'',message:actions.email?message:'',companyName:nomCompagnieSelectionnee};
    suspendDeliveryDialog(context);
    try{await sendOutbox2967.execute(command,true);}
    catch(error){cdqStopProgress(false);cdqRestoreSendOptionsV2759(context,error);afficherErreur(error);}
@@ -17548,7 +17391,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.85-pc-production";
+const CDQ_V19_BUILD = "30.87-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17575,6 +17418,18 @@ window.cdqActionBris3013=async function(owner,clientId,reportId,action,payload,b
       throw Error('Connexion au dossier client requise. Les brouillons sont conservés.');
   };
   check();
+  if(action==='siloContext'){
+    if(!clientId||clientId!==String(compagnieSelectionnee||'')||payload?.clientId!==clientId||
+       payload.fileId!==reportId||!/^[-\w]{10,200}$/.test(reportId)||
+       typeof payload.driveRevision!=='string'||!Number.isFinite(Date.parse(payload.driveRevision))||
+       window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite!==true||window.cdqOfflineProvisionalV3025)
+      throw Error('Le silo doit être ouvert depuis son dossier avec un accès en écriture.');
+    const context=await cdqV19Gs('cdqBrisLecteurV3013',[clientId,action,{clientId,fileId:reportId,driveRevision:payload.driveRevision}]);
+    check();
+    if(clientId!==String(compagnieSelectionnee||'')||window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite!==true||
+       window.cdqOfflineProvisionalV3025||context?.ok!==true)throw Error('Le silo ne peut pas être confirmé.');
+    return context;
+  }
   if(!['read','begin','template','stage','archive','receipt','finish'].includes(action)||
     !Number.isSafeInteger(baseRevision)||baseRevision<0||baseRevision>=Number.MAX_SAFE_INTEGER||
     payload?.key!==JSON.stringify([clientId,baseRevision?reportId+'-r'+baseRevision:reportId,reportId,reportId+'-scale',reportId+'-indicator']))
@@ -18652,6 +18507,35 @@ function reportRuntimeV2636(){
     });
     return confirmed;
   };
+  window.cdqCreateExam3086=(id,client,folder)=>createFromTemplate3086(id,client,folder,false);
+  window.cdqCreateSilo3086=(id,client,folder)=>createFromTemplate3086(id,client,folder,true);
+  async function createFromTemplate3086(id,client,requestedFolder,silo){
+    const email=cdqReaderOwnerV2520(),epoch=accessEpoch,choice=cdqChoiceEpochField;
+    const check=()=>{
+      guard(email,epoch);
+      if(navigator.onLine===false||window.cdqOfflineProvisionalV3025)
+        throw Error(silo?'Connectez-vous à Internet pour créer le rapport de silo.':'Connectez-vous à Internet pour créer une fiche d’examen.');
+      if(!client||client!==String(compagnieSelectionnee||'')||choice!==cdqChoiceEpochField||
+         requestedFolder!==String(cdqDestinationCreationId()))throw Error('Le client ou le dossier a changé. Rouvrez Nouveau rapport.');
+    };
+    check();
+    const [{createExam,createSilo},{calibrationRpc}]=await Promise.all([import('./examens-cdq-v3086.mjs'),import('./calibration-feedback-v2566.mjs')]);
+    const create=silo?createSilo:createExam;
+    return create({id,client,owner:email,guard:check,encode,
+      destination:family=>cdqDestinationRapportV2978(family,client,requestedFolder,check),
+      readFolder:(folder,company)=>calibrationRpc('obtenirContenuDossierParesseux',folder,company),
+      upload:args=>window.cdqDriveWriteV2746('creerRapportLocalCDQV2642',args,email,args[4],'',check),
+      open:async(result,blob)=>{
+        check();
+        const record={id:result.id,nom:result.nom,clientId:client,folderId:result.destinationId,
+          type:'PDF',taille:blob.size,revision:result.revision,autoReportName:false,blob};
+        try{window.cdqInstantFiles2530?.confirm?.(result,client,result.destinationId,record);}
+        catch(error){console.warn('Actualisation du dossier différée',error);}
+        check();
+        return cdqOpenPdfInternal(result.id,record,{nom:result.nom});
+      }
+    });
+  };
   window.cdqCreateReportV2636=async function(key,folderId,clientId,destinationName,requestId,options={}){
     const email=cdqReaderOwnerV2520(),epoch=accessEpoch;guard(email,epoch);
     const requestedFolderId=String(folderId||''),startChoice=cdqChoiceEpochField,contactKey=email+':'+clientId,startContact=contactChanges2972.get(contactKey)||0;
@@ -19507,7 +19391,7 @@ function cdqEditableSheetV2980(meta){
   return meta.type==='GOOGLE_SHEETS' ||
     ['application/vnd.google-apps.spreadsheet','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
       .includes(String(meta.mimeType||meta.type||'').toLowerCase()) ||
-    /\.xlsx$/i.test(String(meta.nom||meta.name||'').trim());
+    /\.(?:xlsx|gsheet)$/i.test(String(meta.nom||meta.name||'').trim());
 }
 function cdqOpenDriveTarget3065(node){
   // open() sans cible reste réservé aux raccourcis historiques du portail.
@@ -19551,7 +19435,55 @@ window.cdqOpenDriveDocument3065=async(item,crumbs,stillOpen)=>{
   }
   return cdqOfferDriveCopy3065(item,stillOpen);
 };
-async function cdqLaunchSheetV2756(id,clientId,current){
+// Le nom ouvre les valeurs dans CDQ. Seul ce bouton explicite demande le
+// fichier au portail. Ne jamais fabriquer de lien Google à partir d'un ID CDQ.
+window.cdqSheetRow3086=(name,file)=>{
+  const old=name.querySelector('.cdq-xlsx-source-3086');
+  const label=name.querySelector('.file-name-text');
+  if(old){old.remove();label?.removeAttribute('title');}
+  if(!/\.xlsx$/i.test(String(file.nom||''))||file.type==='PDF'||file._cdqPendingSaveV2660||file.inClientTree===false)return;
+  const id=String(file.id||''),clientId=String(compagnieSelectionnee||''),expected={name:file.nom,node:file.cdqNode};
+  const owner=cdqStorageOwner(),session=window.cdqAppSessionV2661?.id;
+  if(label)label.title='Voir l’aperçu des valeurs dans CDQ';
+  const launch=document.createElement('button');
+  launch.type='button';launch.className='cdq-xlsx-source-3086';launch.textContent='Drive ↗';
+  launch.setAttribute('aria-label','Ouvrir le fichier XLSX dans CDQ Drive · '+file.nom);
+  launch.title='Ouvrir dans CDQ Drive pour télécharger le fichier original. Clique sur le nom pour voir les valeurs ici.';
+  name.appendChild(launch);
+  const active=()=>{
+    const row=launch.closest('.file-row');
+    return launch.isConnected&&row?.dataset.fileName===expected.name&&row.querySelector('.file-checkbox')?.dataset.fileId===id&&
+      !modeSelectionFichiers&&!document.body.classList.contains('selection-active')&&!row.matches('.cdq-swiped-left,.cdq-swiped-right')&&
+      clientId===String(compagnieSelectionnee||'')&&session===window.cdqAppSessionV2661?.id&&owner===cdqStorageOwner()&&
+      window.cdqDirectorySession3059?.()?.clients.some(c=>c.id===clientId);
+  };
+  launch.onclick=async event=>{
+    event.preventDefault();event.stopPropagation();
+    if(launch.disabled||!active())return;
+    launch.disabled=true;
+    try{
+      if(navigator.onLine===false||window.cdqOfflineProvisionalV3025){
+        const agreed=await window.cdqConfirmMaisonV3045('CDQ Drive hors ligne',
+          'L’original nécessite une connexion. Tu peux consulter les valeurs si une copie a été préparée.','Voir l’aperçu');
+        if(agreed&&active())cdqOpenSheetV2526(id);
+        return;
+      }
+      await cdqLaunchSheetV2756(id,clientId,active,expected);
+    }catch{
+      if(active())afficherMessage('Impossible d’ouvrir ce fichier dans CDQ Drive. Pour consulter les valeurs, sélectionne le nom du classeur.',false);
+    }finally{launch.disabled=false;}
+  };
+};
+// Le nom affiché et le nœud du portail ne suffisent pas à retrouver un
+// fichier déplacé. Le serveur doit encore le reconnaître chez ce client.
+function cdqSheetMatches3087(meta,id,clientId,expected){
+  return meta?.id===id&&!!meta.cdqNode&&cdqEditableSheetV2980(meta)&&
+    (meta.clientId==null||meta.clientId===clientId)&&meta.kind!=='folder'&&
+    meta.inClientTree!==false&&meta.canRead!==false&&meta.type!=='PDF'&&
+    (!expected||(['EXCEL','GOOGLE_SHEETS'].includes(meta.type)&&
+      (!expected.name||expected.name===meta.nom)&&(!expected.node||expected.node===meta.cdqNode)));
+}
+async function cdqLaunchSheetV2756(id,clientId,current,expected){
   const owner=cdqReaderOwnerV2520(),choice=cdqChoiceEpochField,epoch=cdqDriveAccessEpochV2745;
   const session=window.cdqAppSessionV2661?.id,grant=window.cdqDriveEntryV2632?.offlineGrantV3025?.();
   const active=()=>current()&&!!grant&&grant===window.cdqDriveEntryV2632?.offlineGrantV3025?.()&&
@@ -19563,9 +19495,9 @@ async function cdqLaunchSheetV2756(id,clientId,current){
   // Le registre hors ligne conserve l’identifiant métier. Après expiration
   // du cache du dossier, résoudre sa cible dans la compagnie sélectionnée.
   let meta=cdqDocumentMeta(id);
-  if(!meta?.cdqNode)meta=await cdqV19Gs('obtenirMetaFichier',[id,clientId]);
+  if(expected||!meta?.cdqNode)meta=await cdqV19Gs('obtenirMetaFichier',[id,clientId]);
   if(!active())return false;
-  if(meta?.id!==id||!meta.cdqNode||!cdqEditableSheetV2980(meta))throw Error('Classeur non confirmé.');
+  if(!cdqSheetMatches3087(meta,id,clientId,expected))throw Error('Classeur non confirmé.');
   if(navigator.onLine===false||window.cdqOfflineProvisionalV3025)throw Error('Reconnecte-toi pour ouvrir ce classeur.');
   cdqReaderGuardV2520(owner);
   cdqOpenDriveTarget3065(meta.cdqNode);
@@ -19721,6 +19653,9 @@ async function cdqLoadPdfRecordImplV2522(id,background=false){
   const [queue,old]=await Promise.all([cdqV19QueueGet(),cdqV19GetRecord('document-pdf',id)]);
   cdqReaderGuardV2520(email);
   const pending=queue.filter(a=>a.targetId===id&&a.kind==='pdf-save-v2520').at(-1);
+  // La copie de travail associe le modèle aux réponses. Sa révision Drive
+  // identifie le PDF publié, pas nécessairement les octets de ce modèle.
+  const workingCopy=rec=>!!(rec?.reportEngineV2754||rec?.reportSnapshotV2754);
   async function finishRead(record){
     const key=cdqV19Key('document-pdf',id);
     const result=await cdqPdfSessionV2664.update(key,async prior=>{
@@ -19728,13 +19663,18 @@ async function cdqLoadPdfRecordImplV2522(id,background=false){
       const action=(await cdqV19QueueGet()).filter(a=>a.targetId===id&&a.kind==='pdf-save-v2520').at(-1);cdqReaderGuardV2520(email);
       if(action)return {...prior,id,nom:action.fileName,revision:action.expectedRevision,pendingSaveId:action.id,readerPreparedVersion:action.readerPreparedVersion===2730?2730:undefined,blob:await pdfActionBlobV2751(action)};
       if(prior?.pendingSaveId&&prior.pendingSaveId!==old?.pendingSaveId||Date.parse(prior?.revision||'')>Date.parse(record.revision||''))return prior;
+      // Garder la paire modèle/réponses pour la reprise hors ligne, ainsi que
+      // toute saisie en attente arrivée pendant la lecture du fichier publié.
+      if(workingCopy(prior)&&(prior.pendingSaveId||prior.revision===record.revision))return prior;
       return {...await cdqClientDayCacheV2746.stamp(record,prior),key,storagePolicyV2664:true,offlineSelected:prior?.offlineSelected===true,offlinePrepared:prior?.offlineSelected===true};
-    });cdqReaderGuardV2520(email);cdqPdfStorageGenerationV2664++;return result;
+    });cdqReaderGuardV2520(email);cdqPdfStorageGenerationV2664++;
+    if(workingCopy(result)&&!result.pendingSaveId&&result.revision===record.revision)return record;
+    return result;
   }
   if(pending)return {...old,id,nom:pending.fileName,revision:pending.expectedRevision,pendingSaveId:pending.id,readerPreparedVersion:pending.readerPreparedVersion===2730?2730:undefined,blob:await pdfActionBlobV2751(pending)};
   if(navigator.onLine===false){if(old?.blob)return old;throw new Error('Choisissez ce PDF dans Hors ligne avec Internet pour le conserver sur cet appareil.');}
   const readRpc=(name,args)=>{const send=()=>cdqV19Gs(name,args),speculative=cdqPdfFetchJobsV2554.get(email+'|'+id)?.cdqBackgroundV2792??background;return window.cdqRpcBudgetV2751?window.cdqRpcBudgetV2751.withPriority(speculative?'background':'foreground',send):send();};
-  const revision=old?.blob instanceof Blob&&old.blob.size>=8&&Number.isFinite(Date.parse(old.revision))?old.revision:'';
+  const revision=!workingCopy(old)&&old?.blob instanceof Blob&&old.blob.size>=8&&Number.isFinite(Date.parse(old.revision))?old.revision:'';
   const {meta,blob:received}=await readRpc('cdqReadPdfDirectV20261114',[id,revision]);
   cdqReaderGuardV2520(email);
   if(meta?.id!==id||meta.type!=='PDF'||!Number.isSafeInteger(meta.taille)||meta.taille<8||
@@ -20433,7 +20373,10 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
         while(result.pdf?.status!=='confirmed'){
           if(['conflict','error'].includes(result.pdf?.status))throw Object.assign(Error(result.pdf.message||result.pdf.error||'La publication du PDF doit être reprise.'),{code:result.pdf.status==='conflict'?'revision_conflict':'REPORT_PDF_ERROR',retryable:false});
           if(statusReadsAN>=statusLimitAN)break;
-          const delay3072=statusReadsAN===0?1200:statusReadsAN===1?2000:3000;
+          // Sur Table, ne pas sonder en plein rendu du PDF. La seconde échéance
+          // reste à 3,2 s. Aucune requête ajoutée, reprise et autres familles inchangées.
+          const firstDelay3086=!data.statusOnlyV2757&&payload.family==='table'?1650:1200;
+          const delay3072=statusReadsAN===0?firstDelay3086:statusReadsAN===1?3200-firstDelay3086:3000;
           await new Promise(resolve=>setTimeout(resolve,delay3072));if(!valid(email,stamp))return true;
           if(!isOnline())throw Object.assign(Error('Données enregistrées. Vérification du PDF au retour du réseau.'),{code:'REPORT_PUBLICATION_PENDING',retryable:true});
           result=receipt(await readStatusAN());
@@ -21163,7 +21106,7 @@ async function cdqOpenPdfInternal(id,preparedRecord,selectedMeta){
   function openingStatusV2757(text){if(openingBarV2757)openingBarV2757.firstChild.textContent=text;}
   function openingStageV2757(phase,text){openingStageNameV2762=phase;openingAttemptV2757.phase(phase);openingStatusV2757(text);}
   function cancelShownV2757(){if(inPwa)cdqPostToPwa({type:'CDQ_CANCEL_READER_PREVIEW_V2757',fileId:id,readerSession,readerPhaseV2757});else if(previewV2757)frame?.remove();}
-  function openDataV2757(){return {type:'CDQ_OPEN_PDF_V2304',saveProgressOwnerV2758:email,readerSession,readerPhaseV2757,previewV2757,sourceRevisionV2767:String(rec.revision||''),openingStatusV2757:'',readerPreparedVersion:rec.readerPreparedVersion===2730?2730:undefined,theme:(document.getElementById('cdqPcV16')?.dataset.theme||localStorage.getItem('cdqTheme')||'dark'),readerProtocol:2520,blob:rec.blob,name:rec.nom,autoReportName:rec.autoReportName===true,fileId:id,reportEngineV2754:rec.reportEngineV2754,reportEngineImportV2754:previewV2757?null:rec.reportEngineImportV2754,reportSnapshotV2754:rec.reportSnapshotV2754,readOnly:previewV2757||rec.readOnlyListV2755===true||utilisateurCourantRole==='lecture'};}
+  function openDataV2757(){return {type:'CDQ_OPEN_PDF_V2304',saveProgressOwnerV2758:email,readerSession,readerPhaseV2757,previewV2757,sourceRevisionV2767:String(rec.revision||''),siloClient3087:rec.clientId,siloPending3087:rec.pendingSaveId,openingStatusV2757:'',readerPreparedVersion:rec.readerPreparedVersion===2730?2730:undefined,theme:(document.getElementById('cdqPcV16')?.dataset.theme||localStorage.getItem('cdqTheme')||'dark'),readerProtocol:2520,blob:rec.blob,name:rec.nom,autoReportName:rec.autoReportName===true,fileId:id,reportEngineV2754:rec.reportEngineV2754,reportEngineImportV2754:previewV2757?null:rec.reportEngineImportV2754,reportSnapshotV2754:rec.reportSnapshotV2754,readOnly:previewV2757||rec.readOnlyListV2755===true||utilisateurCourantRole==='lecture'};}
   async function showRecordV2757(record,preview){
     valid();openingAttemptV2757.check();const priorPhase=readerPhaseV2757,replacePreview=shownV2757;
     // Conserver le nom du fichier avant tout remplacement du titre pour l’affichage.
@@ -22025,24 +21968,50 @@ const cdqOffline24 = (() => {
       if(!snapshot)throw Error('La copie du classeur est incomplète. Prépare-la de nouveau en ligne.');
       return showSheet(snapshot,live,deadline);
     }
-    const result=await cdqV19Gs('obtenirSnapshotGoogleSheetHorsLigne',[id,clientId]);
+    const shortcut=file?.id===id&&/\.gsheet$/i.test(String(file.nom||file.name||'').trim());
+    const explainShortcut=async()=>{
+      const agreed=await window.cdqConfirmMaisonV3045('Raccourci Google Sheets',
+        'Ce raccourci ne contient pas les cellules. Dans Google Sheets, ouvre la feuille avec ton compte autorisé. Pour la consulter ici, télécharge une copie Microsoft Excel (.xlsx) et sélectionne-la. Les modifications de la copie restent locales.',
+        'Rouvrir une copie XLSX');
+      if(!agreed||!live())return false;
+      const {openLocalWorkbook}=await import('./sheet-launcher-v2526.mjs');
+      if(live())openLocalWorkbook({current:live});
+      return true;
+    };
+    let result;
+    try{result=await cdqV19Gs('obtenirSnapshotGoogleSheetHorsLigne',[id,clientId]);}
+    catch(error){
+      if(!live())return false;
+      if(shortcut&&['SHEET_TYPE_UNSUPPORTED','DRIVE_FILE_TYPE_UNSUPPORTED'].includes(error?.code||error?.message))
+        return explainShortcut();
+      throw error;
+    }
     if(!live())return false;
     // Repli explicite pour une copie trop grande, seulement si le serveur a
     // confirmé le fichier et le client. Aucun renvoi sur erreur de droits.
     if(cdqEditableSheetV2980(file)&&file.id===id&&file.cdqNode===node&&result?.id===id&&result.clientId===clientId&&result.lectureSeule===true&&
         (result.complete===false||result.onglets?.length>20||result.onglets?.some?.(t=>t?.tronque===true))){
+      if(shortcut)return explainShortcut();
       // Une ancienne ligne du dossier peut ne contenir que l’identifiant métier.
       // Seules les métadonnées relues pour ce client peuvent fournir la cible.
       if(!node){
         const meta=await cdqV19Gs('obtenirMetaFichier',[id,clientId]);
         if(!live())return false;
-        if(meta?.id!==id||!meta.cdqNode||!cdqEditableSheetV2980(meta))throw Error('Classeur non confirmé.');
+        if(!cdqSheetMatches3087(meta,id,clientId))throw Error('Classeur non confirmé.');
         file=meta;
       }
       return cdqOfferDriveCopy3065(file,live,'Le lecteur CDQ ne peut pas afficher tout le classeur. ');
     }
     const tabs=readSheetTabs(result,id,clientId);
-    return showSheet({name:String(result.nom||'Classeur CDQ').slice(0,300),tabs},live,deadline,{id,clientId,node});
+    // Le type GOOGLE_SHEETS désigne aussi certains XLSX stockés chez CDQ.
+    // Ni ce type, ni l'identifiant métier ne donnent accès à un original Google.
+    const name=String(result.nom||'Classeur CDQ').slice(0,300);
+    const gsheet=shortcut||/\.gsheet$/i.test(name.trim());
+    const xlsx=!gsheet&&(/\.xlsx$/i.test(name.trim())||String(file?.cdqMime||file?.mimeType||'').toLowerCase()==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const allowVersion=!!file&&file.id===id&&file.inClientTree!==false&&file.readOnly!==true&&
+      file.lectureSeule!==true&&file.canEdit!==false&&file.canWrite!==false&&
+      !String(file.nom||file.name||'').trim().toLowerCase().endsWith('.gsheet');
+    return showSheet({name,tabs},live,deadline,{id,clientId,node,xlsx,gsheet,name,dateModification:result.dateModification,allowVersion});
   }
   async function prepareSheetV2863(file,j){
     checkJob(j);
@@ -22094,6 +22063,82 @@ const cdqOffline24 = (() => {
     document.getElementById('cdqOfflineSheetViewerV2863')?.remove();
     return showSheet(snapshot,authorized,deadline);
   }
+  // Le portail CDQ Drive est seul à gérer les versions. Une date identique
+  // ne vaut ni verrou ni reçu. Le portail refait son contrôle de révision au dépôt.
+  function guideVersionXlsx3086(box,online,active){
+    const {id,clientId,name,node,dateModification}=online;
+    const drive=window.cdqDriveEntryV2632;
+    const access=drive?.offlineGrantV3025?.();
+    const authorized=()=>access?.canWrite===true&&access.role==='admin'&&!access.provisionalV3042&&
+      access===drive?.offlineGrantV3025?.()&&drive?.isSessionAdmin?.()===true;
+    if(!authorized()||!online.xlsx||!online.allowVersion||!/\.xlsx$/i.test(name))return null;
+    const guide=el('details','','cdq-xlsx-version-3086');
+    guide.style.cssText='max-height:32%;overflow:auto;flex:none;line-height:1.35';
+    const summary=el('summary','Déposer une version modifiée dans CDQ Drive');
+    summary.style.cssText='cursor:pointer;padding:7px 0;font-weight:bold';
+    const note=el('p','','cdq-offline-sheet-notice-v2863');
+    note.setAttribute('role','status');
+    const buttons=el('div','','cdq-sheet-actions-3065');
+    guide.append(summary,note,buttons);
+    box.append(guide);
+    let blocked=false,ticket=0;
+    function stop(message){
+      ticket++;
+      blocked=true;
+      buttons.replaceChildren();
+      note.textContent=message+' Garde ta copie et vérifie l’original dans son dossier avant tout dépôt.';
+    }
+    const reference=typeof dateModification==='string'?Date.parse(dateModification):NaN;
+    if(!Number.isFinite(reference)){
+      stop('Date de l’original indisponible.');
+      return null;
+    }
+    note.textContent='Utilise uniquement une copie de « '+name+' » que tu viens de télécharger. Le dépôt exige un compte administrateur dans CDQ Drive.';
+    const verify=button(buttons,'Vérifier l’original',async()=>{
+      if(!active()||!authorized()||blocked||verify.disabled)return;
+      const token=++ticket;
+      proceed.hidden=true;
+      verify.disabled=true;
+      note.textContent='Vérification du fichier dans le dossier client…';
+      try{
+        const meta=await cdqV19Gs('obtenirMetaFichier',[id,clientId]);
+        if(!active()||!authorized()||blocked||token!==ticket)return;
+        if(!cdqSheetMatches3087(meta,id,clientId,{node})||
+          meta.readOnly===true||meta.lectureSeule===true||meta.canWrite===false||meta.canEdit===false){
+          stop('Fichier ou accès non confirmé.');return;
+        }
+        if(meta.nom!==name||Date.parse(meta.dateModification)!==reference){
+          stop('Le nom ou la date du classeur a changé.');return;
+        }
+        const target=meta.cdqNode;
+        window.CDQStorage.url('f',target);
+        const expiry=Date.now()+60000;
+        note.textContent='Même nom et même date. Vérifie ton compte et le fichier dans CDQ Drive. Ferme son aperçu, ouvre le menu du fichier, puis « Historique des versions » → « Ajouter une version ». Choisis le XLSX modifié. En cas de changement, conserve ta copie et compare les versions.';
+        proceed.hidden=false;
+        proceed.onclick=()=>{
+          if(!active()||!authorized()||blocked||token!==ticket)return;
+          proceed.hidden=true;
+          ticket++;
+          if(Date.now()>=expiry){note.textContent='Vérifie de nouveau la date du fichier avant de continuer.';return;}
+          try{cdqOpenDriveTarget3065(target);}
+          catch{note.textContent='Ouverture de CDQ Drive impossible. Ta copie reste sur cet appareil.';return;}
+          note.textContent='Dans CDQ Drive, ferme l’aperçu puis ouvre le menu de « '+name+' » → « Historique des versions » → « Ajouter une version ». Après confirmation dans Drive, reviens ici et choisis « Actualiser ».';
+        };
+      }catch{
+        if(active()&&token===ticket)note.textContent='Vérification impossible. Ta copie reste sur cet appareil. Réessaie avant tout dépôt.';
+      }finally{verify.disabled=false;}
+    });
+    const proceed=button(buttons,'Continuer dans CDQ Drive',()=>{});
+    proceed.hidden=true;
+    return updated=>{
+      if(blocked)return;
+      ++ticket;
+      proceed.hidden=true;
+      if(updated.nom!==name||Date.parse(updated.dateModification)!==reference)
+        stop('Le fichier affiché a changé depuis l’ouverture.');
+      else note.textContent='Aperçu actualisé. Vérifie l’original avant de déposer une copie modifiée dans CDQ Drive.';
+    };
+  }
   function showSheet(snapshot,authorized,deadline,online){
     if(!authorized())return false;
     const panel=el('div','','cdq-offline-sheet-overlay-v2863');panel.id='cdqOfflineSheetViewerV2863';
@@ -22131,17 +22176,26 @@ const cdqOffline24 = (() => {
     if(online){
       const actions=el('div','','cdq-sheet-actions-3065');box.append(actions);
       const edit=window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite===true;
-      button(actions,'Ouvrir dans CDQ Drive',async()=>{
-        if(!check())return;
-        let node=online.node;
-        if(!node){
-          const meta=await cdqV19Gs('obtenirMetaFichier',[online.id,online.clientId]);
-          if(!check())return;
-          if(meta?.id!==online.id||!cdqEditableSheetV2980(meta))throw Error('Classeur non confirmé.');
-          node=meta.cdqNode;
-        }
-        cdqOpenDriveTarget3065(node);
-      });
+      if(!online.gsheet){
+        const source=button(actions,'Ouvrir dans CDQ Drive',async()=>{
+          if(!check()||source.disabled||refresh.disabled)return;
+          if(online.node)window.CDQStorage.url('f',online.node);
+          source.disabled=refresh.disabled=true;
+          notice.textContent='Vérification du classeur dans le dossier client…';
+          try{
+            const meta=await cdqV19Gs('obtenirMetaFichier',[online.id,online.clientId]);
+            if(!check())return;
+            if(!cdqSheetMatches3087(meta,online.id,online.clientId,{name:title.textContent,node:online.node})){
+              notice.textContent='Le classeur ou son accès a changé. Rouvre le fichier depuis le dossier du client.';
+              return;
+            }
+            cdqOpenDriveTarget3065(meta.cdqNode);
+            notice.textContent='De retour dans CDQ, choisis « Actualiser » pour relire l’original. Une copie modifiée sur ton appareil reste séparée.';
+          }catch{
+            if(check())notice.textContent='Ouverture de l’original impossible. Vérifie la connexion et rouvre le fichier depuis son dossier.';
+          }finally{source.disabled=refresh.disabled=false;}
+        });
+      }
       button(actions,'Rouvrir une copie XLSX',async()=>{
         if(!check())return;
         try{
@@ -22151,6 +22205,7 @@ const cdqOffline24 = (() => {
           if(check())notice.textContent='Lecteur XLSX indisponible. Réessayez après avoir rouvert CDQ.';
         }
       });
+      let versionGuide;
       const refresh=button(actions,'Actualiser',async()=>{
         if(!check()||refresh.disabled)return;
         refresh.disabled=true;
@@ -22159,6 +22214,7 @@ const cdqOffline24 = (() => {
           const result=await cdqV19Gs('obtenirSnapshotGoogleSheetHorsLigne',[online.id,online.clientId]);
           if(!check())return;
           const updated=readSheetTabs(result,online.id,online.clientId);
+          versionGuide?.(result);
           const selected=snapshot.tabs[tabIndex].name;
           snapshot.tabs=updated;
           if(result.nom)title.textContent=String(result.nom).slice(0,300);
@@ -22170,9 +22226,13 @@ const cdqOffline24 = (() => {
           if(check())notice.textContent='Actualisation impossible. Les valeurs affichées sont celles de la dernière lecture.';
         }finally{refresh.disabled=false;}
       });
-      const tip=edit?'Télécharge le XLSX dans CDQ Drive, puis rouvre ta copie ici. Pour les classeurs en lecture seule, utilise un tableur. La copie ne se synchronise pas automatiquement.':
-        'Dans CDQ Drive, utilise Télécharger pour obtenir une copie. L’original est en lecture seule.';
-      box.append(el('p',tip,'cdq-offline-sheet-notice-v2863'));
+      const tip=(online.xlsx?'Pour voir la mise en page et les formules, choisis « Ouvrir dans CDQ Drive », puis « Télécharger le fichier original ». Ouvre le XLSX depuis Téléchargements avec ton tableur.':
+        'CDQ affiche les valeurs. Pour ouvrir la feuille dans Google Sheets, utilise son lien d’origine si tu y as accès. Un raccourci .gsheet ne contient pas le classeur. Pour retrouver la mise en page, télécharge une copie Microsoft Excel (.xlsx) depuis Google Sheets.')+
+        (edit?' Ta copie XLSX ne se synchronise pas automatiquement avec CDQ.':' L’original est en lecture seule dans CDQ.');
+      const help=el('p',tip,'cdq-offline-sheet-notice-v2863');
+      box.append(help);
+      versionGuide=guideVersionXlsx3086(box,online,check);
+      if(online.xlsx&&edit&&!versionGuide)help.textContent+=' Seul un administrateur de CDQ Drive peut y déposer une nouvelle version.';
     }
     const tabs=el('nav','','cdq-offline-sheet-tabs-v2863');box.append(tabs);
     const area=el('div','','cdq-offline-sheet-content-v2863');box.append(area);
@@ -23498,7 +23558,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.85-pc-production";
+const CDQ_V20_BUILD = "30.87-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -24351,7 +24411,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.85-pc-production";
+const CDQ_V21_BUILD = "30.87-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -27565,7 +27625,8 @@ html.android #cdqTopDisplayButtonV2204>span:last-child,html.mobile-device #cdqTo
   function kind(m) {
     const type = String(m.type || '').toUpperCase();
     if (type === 'PDF' || /\.pdf$/i.test(m.name || '')) return 'pdf';
-    if (type.includes('SHEET') || cdqEditableSheetV2980(m)) return 'sheet';
+    // meta() fournit le nom et le type dans cette fermeture, y compris pour les lignes EXCEL.
+    if (type.includes('SHEET') || /\.(?:xlsx|gsheet)$/i.test(String(m.name || '').trim())) return 'sheet';
     if (type === 'TEXT' || type === 'TXT' || type === 'TEXT/PLAIN' || /\.txt$/i.test(m.name || '')) return 'note';
     return '';
   }
@@ -28835,7 +28896,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.85-pc-production';
+const BUILD='30.87-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -29157,7 +29218,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     overlay.innerHTML='<div class="cdq-report-sheet-v2578"><header><button type="button" data-report-back hidden aria-label="Retour">←</button><img alt="" src="'+ICON+'"><div><h2 id="cdqReportTitleV2578">Rapport</h2></div><button type="button" data-report-close aria-label="Fermer">✕</button></header><div class="m5-report-body"><div class="cdq-context-3011" data-report-context></div><main data-report-body></main><p class="cdq-report-status-v2578" data-report-status role="status" aria-live="polite"></p></div></div>';
     document.body.append(overlay);
     overlay.querySelector('[data-report-close]').onclick=close;
-    overlay.querySelector('[data-report-back]').onclick=renderRoot;
+    overlay.querySelector('[data-report-back]').onclick=()=>overlay.querySelector('.cdq-silo-grid-3086')?renderIntermediate():renderRoot();
     overlay.addEventListener('click',function(e){if(e.target===overlay&&!busy)close();});
     return overlay;
   }
@@ -29190,19 +29251,76 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     body.replaceChildren();
     const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-root-v2578';
     grid.append(
-      button('Balance','12 types de rapports',renderIntermediate),
+      button('Balance',(INTERMEDIATE.length+1)+' types de rapports',renderIntermediate),
+      button('Balance légale','8 fiches d’examen',renderExams),
       button('Poids étalons','Certificat d’étalonnage',showWeights),
       button('Coordonnées du client','Adresse et sites',renderContacts)
     );
     body.append(grid);status('Choisissez une catégorie.',false);setBusy(false);
+  }
+  function renderExams(){return renderTemplateChoices3086(false);}
+  function renderSilos(){return renderTemplateChoices3086(true);}
+  async function renderTemplateChoices3086(silo){
+    if(busy)return;
+    const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),client=companyId(),epoch=creationEpoch;
+    let destination;
+    try{destination=destinationId();}catch(error){status(error.message,true);return;}
+    const current=()=>{
+      try{return epoch===creationEpoch&&!d.hidden&&client===companyId()&&destination===destinationId();}
+      catch{return false;}
+    };
+    const offline=()=>navigator.onLine===false||!!window.cdqOfflineProvisionalV3025;
+    const reconnect='Connectez-vous à Internet pour créer le rapport de silo.';
+    const back=d.querySelector('[data-report-back]');
+    back.hidden=false;
+    d.querySelector('#cdqReportTitleV2578').textContent=silo?'Balance à silo':'Balance légale';
+    window.cdqPcTrail?.report(d,silo?renderRoot:null);
+    d.querySelector('[data-report-context]').textContent=silo?'Choisissez le nombre de pattes. Le bris de sceau intégré nécessite une connexion à CDQ Drive.':'Choisissez la fiche d’examen';
+    const grid=document.createElement('div');
+    grid.className='cdq-report-grid-v2578 cdq-report-models-v2578 '+(silo?'cdq-silo-grid-3086':'cdq-exam-grid-3086');
+    body.replaceChildren(grid);
+    if(!d.querySelector('[data-pc-parent]')){
+      const previous=silo?button('Retour à Balance','',renderIntermediate):button('Retour aux catégories','',renderRoot);
+      previous.classList.add('cdq-exam-return-3086');body.append(previous);
+    }
+    status(silo?'Chargement des modèles de silo…':'Chargement des fiches…',false);
+    async function create(model){
+      if(busy||!grid.isConnected)return;
+      if(!current()){status('Le dossier a changé. Rouvrez Nouveau rapport.',true);return;}
+      if(silo&&offline()){status(reconnect,true);return;}
+      setBusy(true);status('Création de « '+model.name+' »…',false);
+      try{
+        const start=silo?window.cdqCreateSilo3086:window.cdqCreateExam3086;
+        await start(model.id,client,destination);
+        if(epoch===creationEpoch){setBusy(false);close();}
+      }catch(error){
+        if(epoch===creationEpoch){setBusy(false);status(silo&&offline()?reconnect:error?.message||'Création non confirmée. Réessayez ce modèle.',true);}
+      }
+    }
+    try{
+      const choices=silo?(await import('./silos-cdq-v3086.mjs')).silos:(await import('./examens-cdq-v3086.mjs')).examens;
+      if(!grid.isConnected||d.hidden)return;
+      if(!current())throw Error('Le dossier a changé. Rouvrez Nouveau rapport.');
+      for(const model of choices){
+        const item=button(model.label,silo?'Créer le rapport':'Fiche d’examen · '+model.name.slice(-6,-4),()=>create(model));
+        item.title=model.name;item.dataset[silo?'silo3086':'exam3086']=model.id;item.setAttribute('aria-label',model.name);
+        grid.append(item);
+      }
+      if(silo&&offline())status(reconnect,true);
+      else status(silo?'Le choix du nombre de pattes crée un rapport vierge dans le dossier du client.':'Un toucher crée une fiche vierge dans le dossier du client.',false);
+    }catch(error){if(grid.isConnected&&!d.hidden)status(silo&&offline()?reconnect:error?.message||'Modèles indisponibles.',true);}
   }
   function renderIntermediate(){
     if(busy)return;
     const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),back=d.querySelector('[data-report-back]');
     back.hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Balance';window.cdqPcTrail?.report(d);d.querySelector('[data-report-context]').textContent='Choisissez le type de rapport';
     body.replaceChildren();const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-models-v2578';
-    INTERMEDIATE.forEach(key=>{const m=MODELS[key];grid.append(button(m.label,'Créer dans le dossier client',()=>createReport(key)));});
-    body.append(grid);status('Un toucher crée immédiatement une copie du modèle choisi.',false);setBusy(false);
+    INTERMEDIATE.forEach(key=>{
+      const m=MODELS[key];
+      grid.append(button(m.label,'Créer dans le dossier client',()=>createReport(key)));
+      if(key==='cuve4')grid.append(button('Balance à silo','Choisir de 3 à 8 pattes',renderSilos));
+    });
+    body.append(grid);status('Choisissez un modèle pour créer le rapport. Pour un silo, précisez ensuite le nombre de pattes.',false);setBusy(false);
   }
   async function showWeights(){
     if(busy)return;
@@ -29272,9 +29390,9 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     const client=companyId(),actions=document.getElementById('cdqClientActionsV2640');if(!actions)return;
     try{if(window.parent!==window)window.parent.postMessage({type:'CDQ_PREWARM_READER_V2554'},location.origin);}catch(_){}
     const menu=document.createElement('div');menu.dataset.newReportMenu='';menu.setAttribute('aria-label','Nouveau rapport');
-    for(const [label,key]of [['Balance','balance'],['Poids étalons','poids'],['Coordonnées du client','coordonnees']]){
+    for(const [label,key]of [['Balance','balance'],['Balance légale','examens'],['Poids étalons','poids'],['Coordonnées du client','coordonnees']]){
       const b=document.createElement('button');b.type='button';b.textContent=label;
-      b.onclick=()=>{closeMenuV2660();if(client!==companyId())return;show();if(key==='balance')renderIntermediate();else if(key==='poids')showWeights();else renderContacts();};menu.append(b);
+      b.onclick=()=>{closeMenuV2660();if(client!==companyId())return;show();if(key==='balance')renderIntermediate();else if(key==='examens')renderExams();else if(key==='poids')showWeights();else renderContacts();};menu.append(b);
     }
     actions.insertBefore(menu, actions.querySelector(':scope > #cdqSendPendingRowV2892'));actions.querySelector('[data-client-report]')?.setAttribute('aria-expanded','true');
   }
@@ -29417,6 +29535,11 @@ html:is(.android,.ios,.mobile-device) body .bottom-nav{
 </script>
 
 <style id="cdq-v2863-sheet-snapshot-viewer">
+#filesContainer .file-name .cdq-xlsx-source-3086{pointer-events:auto!important;display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;margin-inline-start:auto;min-height:34px;padding:3px 8px;font-family:inherit;font-size:12px;font-weight:600;color:inherit;background:var(--cdq-raised,#14233a);border:1px solid currentColor;border-radius:9px;cursor:pointer}
+body.selection-active .cdq-xlsx-source-3086,#filesContainer .file-row:is(.cdq-swiped-left,.cdq-swiped-right) .cdq-xlsx-source-3086{display:none!important}
+#cdqOfflineSheetViewerV2863 .cdq-offline-sheet-panel-v2863{overflow:auto}
+#cdqOfflineSheetViewerV2863 .cdq-offline-sheet-content-v2863{min-height:88px}
+#cdqOfflineSheetViewerV2863 :is(.cdq-offline-sheet-notice-v2863,.cdq-sheet-actions-3065){overflow-wrap:anywhere;flex-shrink:0}
 .cdq-offline-sheet-overlay-v2863{position:fixed;inset:0;box-sizing:border-box;z-index:2147483100;background:#05080bf2;color:#f4f7fa;padding:calc(8px + env(safe-area-inset-top)) 7px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:stretch}
 .cdq-offline-sheet-panel-v2863{box-sizing:border-box;border:1px solid #617681;border-radius:12px;background:#10171c;width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:9px}
 .cdq-offline-sheet-header-v2863{display:flex;gap:8px;justify-content:space-between;align-items:center;min-height:40px}
@@ -29946,7 +30069,16 @@ html[data-cdq-palette=light] #cdqInvoicePageV2590 :is(input[type=date],select){c
     if (force || !canRead()) return check(!!force);
     return originalClients?.call(this, false, ...args);
   };
-  window.cdqDriveEntryV2632 = Object.freeze({ version: '29.24', confirmed, canRead, isSessionAdmin, offlineGrantV3025, refreshAdminSettings:()=>syncAdminSettings(isSessionAdmin()), status: () => accessStatus, refresh: () => check(true), approvedEmail: () => canRead() ? allowed : '' });
+  // Une mutation confirmée ne doit pas réinitialiser la session et effacer le reçu de restauration.
+  async function refreshCompanies(){
+    if(!canRead()||!confirmed()||!isSessionAdmin())return;
+    const account=email(),stamp=epoch;
+    const result=await originalClients?.call(window,true);
+    if(stamp!==epoch||account!==email()||!canRead()||!isSessionAdmin()||result?.superseded)return;
+    if(result?.ok&&!result.stale&&document.getElementById('companyMenu')?.style.display==='block')
+      window.filtrerCompagnies();
+  }
+  window.cdqDriveEntryV2632 = Object.freeze({ version: '29.24', confirmed, canRead, isSessionAdmin, refreshCompanies, offlineGrantV3025, refreshAdminSettings:()=>syncAdminSettings(isSessionAdmin()), status: () => accessStatus, refresh: () => check(true), approvedEmail: () => canRead() ? allowed : '' });
   // Tant que la carte d’accès est affichée, l’accès se revérifie tout seul au
   // retour du focus et au retour du réseau; le bouton reste un secours.
   // La première pression donne le focus au cadre avant l’événement click.
@@ -31408,6 +31540,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 import {installCompanyControlsV2760} from './company-controls-v2760.mjs';
 const previousOpenV2760=window.ouvrirCreationDossier,previousCloseV2760=window.fermerCreationDossier,previousConfirmV2760=window.confirmerCreationDossier;
 const readCreationV2760=()=>({name:document.getElementById('createFolderInput')?.value||'',parentId:String(compagnieSelectionnee||''),bulk:!!(estProprietairePrincipalInterface()&&document.getElementById('bulkFolderMode')?.checked),visible:document.getElementById('createFolderModalOverlay')?.style.display==='flex'});
+function directoryChangedV2760(){
+  // Une ancienne lecture ne doit pas rétablir une compagnie placée à la corbeille.
+  cdqCompanyListMutation++;cdqListSuperseded2972?.();cdqListSuperseded2972=null;
+}
 const companyControlsV2760=installCompanyControlsV2760({window,document,
  getOwner:()=>utilisateurCourantEmail,
  canCreate:()=>cdqAccessState==='ready'&&['admin','technicien'].includes(String(utilisateurCourantRole||'')),
@@ -31418,18 +31554,21 @@ const companyControlsV2760=installCompanyControlsV2760({window,document,
   const byId=new Map((toutesLesCompagnies||[]).filter(c=>c&&c.id).map(c=>[String(c.id),c]));
   const company={...byId.get(String(result.id)),id:String(result.id),nom:result.nom};
   byId.set(company.id,company);
-  cdqCompanyListMutation++;cdqListSuperseded2972?.();cdqListSuperseded2972=null;toutesLesCompagnies=[...byId.values()].sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr',{sensitivity:'base'}));
+  directoryChangedV2760();toutesLesCompagnies=[...byId.values()].sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr',{sensitivity:'base'}));
   previousCloseV2760();const query=document.getElementById('companySearch');if(query)query.value='';
   remplirListeCompagnies();window.choisirCompagnie(company);
   try{Promise.resolve(sauvegarderCachePersistantCompagnies(toutesLesCompagnies)).catch(()=>{});}catch{}
  },
  onTrashed:ids=>{
+  directoryChangedV2760();
   const confirmed=new Set(ids);toutesLesCompagnies=(toutesLesCompagnies||[]).filter(c=>!confirmed.has(String(c.id)));
   if(confirmed.has(String(compagnieSelectionnee||'')))window.deselectionnerCompagnie();
   window.filtrerCompagnies();try{Promise.resolve(sauvegarderCachePersistantCompagnies(toutesLesCompagnies)).catch(()=>{});}catch{}
-  planifierTravailSilencieux(()=>chargerClients(true));
  },
- onRestored:()=>{planifierTravailSilencieux(()=>chargerClients(true));},
+ onRestored:()=>{
+  directoryChangedV2760();
+  window.cdqDriveEntryV2632.refreshCompanies().catch(error=>window.afficherErreur(error));
+ },
  onError:error=>window.afficherErreur(error),onMessage:(message,success)=>window.afficherMessage(message,success)
 });
 window.ouvrirCreationDossier=function(){if(companyControlsV2760.busy())return;return previousOpenV2760.apply(this,arguments);};
@@ -32274,7 +32413,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
   function localTasks(){
     const background=window.cdqDriveBackgroundV2746,state=background?.status?.();
     if(!state?.authorized||normalized(state.owner)!==normalized(utilisateurCourantEmail))return [];
-    const details=[...detailTasksV2933(),...(window.cdqPendingSendRows2967?.()||[]),...(window.cdqInvoiceTasks3011?.()||[])];
+    const details=[...detailTasksV2933(),...(window.cdqPendingSendRows2967?.()||[]),...(window.cdqPastSendRows2967?.()||[]),...(window.cdqInvoiceTasks3011?.()||[])];
     details.push(...window.cdqSyncDetailsV2679.taskExtras3026(details,normalized(state.owner)));
     const items=details.map(task=>{
       const name=pendingCompanyLabel3011(task)||'Compagnie non identifiée';
@@ -32330,6 +32469,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
         },'refresh');
         actions.append(verify);
       }
+      if(item.task.source==='send-history')actions.append(button('Classer après vérification',()=>window.cdqClasserEnvoi2967(item.task)));
       if(item.task.source==='sync-detail')actions.append(button('Synchronisation',()=>window.cdqSyncDetailsV2679.open()));
       const listWaitV3021=slot.wait;
       if(listWaitV3021?.waiting){const recV3021=button('Vérifier la liste',()=>reconcileListWaitV3021(item.task));recV3021.disabled=!listWaitV3021.canReconcile;recV3021.dataset.cdqReconcileV3021='';actions.append(recV3021);if(recV3021.disabled){const whyV3042=reconcileBlockWhyV3042(listWaitV3021);recV3021.title=whyV3042;const whyElV3042=document.createElement('span');whyElV3042.className='cdq-pending-meta';whyElV3042.textContent=whyV3042;actions.append(whyElV3042);}if(listWaitV3021.canDropWaits)actions.append(button('Retirer ce suivi',()=>dropListWaitV3021(item.task),'caution'));}if(item.task.source==='send-request')actions.append(button('Ouvrir le dossier et reprendre',()=>{close();return window.cdqOpenPendingSend2967(item.task);}));if(item.task.canCancel&&String(item.task.clientId)===String(clientId))actions.append(button(cancelLabel3053(item.task),
@@ -32734,14 +32874,7 @@ html #accessOverlay .cdqActivation3013::before,html #accessOverlay .cdqActivatio
 
 
 <style id="delivery-dialog-style">
-#modalOverlay .delivery-choices label[hidden], #modalOverlay #cdqBrisBox3013 [hidden], #modalOverlay #cdqBrisBox3013[hidden]{display:none}
-#modalOverlay .delivery-choices label:last-child{grid-column:1/-1}
-#modalOverlay #cdqBrisBox3013{margin-top:8px;overflow-wrap:anywhere}
-#modalOverlay .bris-head-3013, #modalOverlay #cdqBrisPieces3013 label{display:flex;align-items:center;gap:9px;min-height:44px}
-#modalOverlay .bris-head-3013{justify-content:space-between}
-#modalOverlay #cdqBrisRefresh3013{width:auto;flex:none;min-height:40px;border:0;background:transparent;color:var(--cdq-accent,#83cce7);font:inherit;font-size:.9em;text-decoration:underline;cursor:pointer}
-#modalOverlay #cdqBrisPieces3013 label{border-top:1px solid var(--cdq-line,#52616e);padding:6px 0;line-height:1.3;font-size:.93em;cursor:pointer}
-#modalOverlay #cdqBrisPieces3013 small{display:block}
+#modalOverlay .delivery-choices label[hidden]{display:none}
 
 #modalOverlay {
   position: fixed;
@@ -33262,12 +33395,14 @@ html.cdq-desktop-v2676 #cdqPcFileMenu {
     return $('[data-pc-parent]', nav);
   }
 
-  function report(page) {
+  function report(page, fromBalance) {
     const host = $('.m5-report-body', page), back = $('[data-report-back]', page);
     $('.cdq-pc-trail', host)?.remove();
-    if (!back.hidden) render(host, [
-      ['Nouveau rapport', () => back.click()], [$('#cdqReportTitleV2578', page).textContent]
-    ]);
+    if (!back.hidden) {
+      const steps = [['Nouveau rapport', fromBalance || (() => back.click())]];
+      if (fromBalance) steps.push(['Balance', () => back.click()]);
+      render(host, [...steps, [$('#cdqReportTitleV2578', page).textContent]]);
+    }
   }
 
   // Retain the visited read-only inventory levels, never an edit or a stock action.

@@ -1366,7 +1366,10 @@ function fail(id,stamp,error){
  const attemptsByScope=prior?.stamp===stamp?prior.attemptsByScope||new Map():new Map(),attempts=(attemptsByScope.get(scope)||0)+1;
  attemptsByScope.set(scope,attempts);
  const retryAt=transient&&attempts<3?Date.now()+Math.max(attempts===1?2000:8000,retryAfterMs||0):0;
- const failure={stamp,attempts,transient,retryAt,attemptsByScope,accessNotice:listAccessFailureNoticeV2891(error),message:error?.listNotice3069||''};failed.set(k,failure);if(retryAt)scheduleClient(id,retryAt-Date.now());return failure;
+ const accessNotice=listAccessFailureNoticeV2891(error);
+ const message=error?.listNotice3069||(!retryAt&&error?.code==='LIST_SOURCE_READ_FAILED'
+   ? accessNotice||'Un rapport n’a pas pu être vérifié. Ouvrez « Tâches en cours » pour réconcilier la liste.' : '');
+ const failure={stamp,attempts,transient,retryAt,attemptsByScope,accessNotice,message};failed.set(k,failure);if(retryAt)scheduleClient(id,retryAt-Date.now());return failure;
 }
 const busyReads2919 = new Map();
 function isBusyPublication2919(error){
@@ -1427,7 +1430,9 @@ const scheduledSaveReceipts = new Map();
 function firstListReceipt(k, file, token, revision, name) {
   if (!file || revision == null || revision === '') return true;
   const receipt = JSON.stringify([k, String(file), String(revision), name || '']);
-  const save = String(token || '');
+  // Le moteur annonce l’UUID, la copie locale fields_<UUID>. Les deux
+  // accusés concernent déjà le même compte, fichier, nom et révision Drive.
+  const save = String(token || '').replace(/^fields_(?=[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$)/i,'');
   if (scheduledSaveReceipts.has(receipt)) {
     const previous = scheduledSaveReceipts.get(receipt);
     // Older copy confirmations sometimes omit saveId. A precise Drive

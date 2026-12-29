@@ -142,7 +142,7 @@ export function openLocalWorkbook({current}) {
           if(!fresh())return;
           try{
             const file=await shelf.file(row);
-            if(fresh()){saved.open=false;await showFile(file);}
+            if(fresh()){saved.open=false;await showFile(file,true);}
           }catch{if(fresh())message.textContent='Cette copie ne peut pas être relue.';}
         });
         button(item,'Supprimer',async()=>{
@@ -154,7 +154,7 @@ export function openLocalWorkbook({current}) {
     }catch{if(fresh())message.textContent='La liste des copies locales est indisponible.';}
   };
   saved.ontoggle=()=>{if(saved.open)redraw();};
-  async function showFile(file){
+  async function showFile(file,fromShelf=false){
     if (!file || !valid()) return;
     // Une sélection annulée, illisible ou dépassée ne doit jamais remplacer
     // la grille en cours ni abandonner les changements du technicien.
@@ -243,12 +243,19 @@ export function openLocalWorkbook({current}) {
           if(live()&&shelf){
             const row=element(container,'div');
             row.className='cdq-sheet-actions-3065';
-            let activeFile;
+            let activeFile,detached;
             external=(copy=file)=>{
               if(!live()||copy===activeFile)return;
               activeFile=copy;
               row.replaceChildren();
-              if(copy)offerFile(row,copy,()=>live()&&activeFile===copy);
+              if(!copy)return;
+              // Le fichier choisi peut rester lié au disque et son type MIME
+              // peut manquer. Ne remettre que les octets vérifiés à la lecture.
+              if(copy===file&&!detached&&(fromShelf||typeof navigator.share==='function'&&typeof navigator.canShare==='function')){
+                const name=filename.replace(/(?:-copie)?\.xlsx$/i,'-copie.xlsx');
+                detached=new File([bytes],name,{type:xlsx});
+              }
+              offerFile(row,copy===file?detached:copy,()=>live()&&activeFile===copy,fromShelf&&copy===file);
             };
             external();
           }

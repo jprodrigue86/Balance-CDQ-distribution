@@ -33,6 +33,7 @@ async function open(){
  close();const stamp=epoch,id=client(),owner=identity().email;
  if(!id||!owner||!permitted()||!window.cdqDriveEntryV2632?.canRead())return;
  const valid=()=>stamp===epoch&&id===client()&&owner===identity().email&&permitted()&&window.cdqDriveEntryV2632?.canRead();
+ const session=window.cdqReaderWorkspaceV2767?.()?.sessionId;
  const dlg=document.createElement('dialog');dlg.className='cdq-portal-dialog-v2793';
  returnFocus=document.activeElement;currentDialog=dlg;dialogClient=id;dialogOwner=owner;dlg.setAttribute('aria-labelledby','cdqPortalTitleV2815');
  const head=document.createElement('header');head.className='cdq-portal-head-v2793';
@@ -42,6 +43,20 @@ async function open(){
  const context=document.createElement('p');context.className='cdq-portal-context-v2815';context.textContent=clientName();body.append(context);
  const status=document.createElement('p');status.className='cdq-portal-status-v2793';status.setAttribute('role','status');status.textContent='Lecture du lien privé…';
  const actions=document.createElement('div');actions.className='cdq-portal-actions-v2793';
+ // La fiche interne fonctionne indépendamment du partage et ne fait jamais partie du lien.
+ const profile=button('Fiche du client',()=>{
+   if(!valid())return;
+   const host=window.cdqTerrainHost;
+   if(!host?.canOpenProfile?.(id,session)){
+     status.textContent='Ouverture impossible. Vérifie le client, tes affectations et la synchronisation dans Sauvegardes.';
+     return;
+   }
+   close();
+   host.showProfile(id,session);
+ });
+ profile.dataset.clientProfile='';
+ const attachProfile=()=>{if(session&&window.cdqTerrainHost?.showProfile)actions.append(profile)};
+ attachProfile();
  const linkSection=document.createElement('section');linkSection.className='cdq-portal-group-v2815';
  const linkTitle=document.createElement('h3');linkTitle.textContent='Partager la page';linkSection.append(linkTitle,status,actions);
  body.append(linkSection);dlg.append(head,body);document.body.append(dlg);
@@ -49,6 +64,10 @@ async function open(){
  window.dispatchEvent(new CustomEvent('cdq:portal-timing-v2866',{detail:{phase:'menu-visible',ms:performance.now()-openedAt}}));
  dlg.addEventListener('click',event=>{if(event.target===dlg){const r=dlg.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
  // App-only controls appear immediately. The private link can load in parallel.
+ if(capabilityCache?.owner===owner&&capabilityCache.unsupported&&Date.now()<capabilityCache.until){
+   status.textContent='Le partage de documents est indisponible.';
+   return;
+ }
  const manage=button('Gérer la page client',async()=>{
   if(!valid())return;
   manage.disabled=true;
@@ -71,7 +90,7 @@ async function open(){
  publicationHelp.textContent='La publication utilise les rapports sélectionnés dans le dossier du client. Aucun courriel ne sera envoyé.';
  management.append(managementTitle,choices,publicationHelp);body.append(management);
  const retryRead=button('Réessayer la lecture',()=>{if(valid())open()});retryRead.hidden=true;linkSection.append(retryRead);
- const showRetryRead=()=>{actions.append(retryRead);retryRead.hidden=false;};
+ const showRetryRead=()=>{actions.append(retryRead);retryRead.hidden=false;attachProfile()};
  function showVerified(response){
   if(response?.clientId!=null&&String(response.clientId)!==id)throw Error('Le lien reçu concerne un autre dossier. Actualise la page.');
   const url=safeUrl(response.url);
@@ -102,6 +121,7 @@ async function open(){
     }catch(error){if(valid())status.textContent=error.message}
    })
   );
+  attachProfile();
   const retry=button('Reprendre les copies en attente',async()=>{
    if(!valid()||retry.disabled)return;
    if(!window.confirm('Reprendre les copies en attente de ce client ? Aucun courriel ne sera renvoyé.'))return;
@@ -116,7 +136,7 @@ async function open(){
   const info=document.createElement('p');info.textContent='Le lien cessera de fonctionner. Les PDF resteront conservés.';
   const confirm=button('Confirmer la révocation',async()=>{
    if(!valid())return;confirm.disabled=true;
-   try{const receipt=await calibrationRpc('cdqReportEngineV2754','portalRevoke',{clientId:id});if(receipt?.ok!==true)throw Error('La révocation n’a pas été confirmée.');if(valid()){forgetPrivateLink();input.value='';actions.replaceChildren();advanced.remove();body.querySelector('[data-cdq-qr-v2793]')?.remove();status.textContent='Lien révoqué.'}}
+   try{const receipt=await calibrationRpc('cdqReportEngineV2754','portalRevoke',{clientId:id});if(receipt?.ok!==true)throw Error('La révocation n’a pas été confirmée.');if(valid()){forgetPrivateLink();input.value='';actions.replaceChildren();attachProfile();advanced.remove();body.querySelector('[data-cdq-qr-v2793]')?.remove();status.textContent='Lien révoqué.'}}
    catch(error){if(valid())status.textContent=error.message;confirm.disabled=false}
   });
   danger.append(summary,info,confirm);advanced.append(danger);
@@ -169,7 +189,7 @@ async function open(){
        unavailable.title='Lecture du lien privé requise';
        actions.append(unavailable);
      }
-     actions.append(retryRead);
+     attachProfile();actions.append(retryRead);
      return;
    }
    if(/PORTAL_REVOKED/.test(reason))
@@ -211,7 +231,10 @@ async function install(){
  if(!b||!id||!owner||!permitted())return;
  const capability=await portalCapabilities(owner);
  if(seq!==qualification||id!==client()||owner!==identity().email)return;
- b.disabled=capability?.clientPortalProtocol!==1;b.title=b.disabled?'Portail indisponible':'Ouvrir la page client';
+ const unsupported=capability!=null&&capability.clientPortalProtocol!==1;
+ if(capabilityCache?.owner===owner)capabilityCache.unsupported=unsupported;
+ b.disabled=unsupported&&!window.cdqTerrainHost?.showProfile;
+ b.title=b.disabled?'Portail indisponible':'Ouvrir la page client';
 }
 function schedule(){if(currentDialog&&(dialogClient!==client()||dialogOwner!==identity().email||!permitted()||!window.cdqDriveEntryV2632?.canRead()))close();place();install().catch(()=>{})}
 window.addEventListener('cdq:client-content-ready-v2745',()=>{if(currentDialog&&dialogClient!==client())close();schedule()});
