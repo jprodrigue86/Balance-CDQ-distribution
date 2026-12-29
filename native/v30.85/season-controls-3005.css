@@ -1,0 +1,54 @@
+@media screen {
+ :root[data-cdq-season] {--cdq-edge-detail:var(--season-wing);--cdq-edge-size:12px 7px}
+ :root[data-cdq-season=halloween] {--cdq-edge-detail:var(--cdq-web-art,url('./assets/themes/home-3003/silk-actions.webp'))}
+ :root[data-cdq-season=christmas] {--cdq-edge-detail:url('./assets/themes/home-3002/frost-corner.webp');--cdq-edge-size:17px 5px}
+ [data-cdq-season] [data-season-position] {position:relative}
+ [data-cdq-season] [data-season-edge=before]::before,
+ [data-cdq-season] [data-season-edge=after]::after {
+   content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+   width:auto;height:auto;box-sizing:border-box;
+   background:var(--cdq-edge-detail) left top / var(--cdq-edge-size) no-repeat,
+              var(--cdq-edge-detail) right bottom / var(--cdq-edge-size) no-repeat;
+ }
+ [data-cdq-season=christmas] [data-season-edge=before]::before,
+ [data-cdq-season=christmas] [data-season-edge=after]::after {
+   background:none;border:3px solid transparent;
+   border-image:url('./assets/themes/home-3003/tasks.webp') 13 16 / 3px stretch;
+ }
+ [data-cdq-season] [data-season-edge=corners] {
+   background-image:var(--cdq-edge-detail),var(--cdq-edge-detail);
+   background-position:2px 1px,calc(100% - 2px) calc(100% - 1px);
+   background-repeat:no-repeat;background-size:var(--cdq-edge-size);
+ }
+ html[data-cdq-season=christmas] :is(button svg,h3 svg,button img[src*="theme-blue-2965"],.cdq-invoice-art,[data-cdq-heading-icon-v2675],[data-cdq-secondary-icon],[data-interface-artwork],.cdq-icon-host-v2514):not(.bottom-nav *,#appHeader *,#cdqTopActionsV2204 *,#cdqClientActionsV2640 *,[data-cdq-ice-art],.cdq-landscape-3000 *,#viewer *) {
+   filter:drop-shadow(0 -.8px .3px #d9f2ff) drop-shadow(.4px .6px .3px #79b5d5);
+ }
+}
+@layer cdqPersonalColors {
+ html body #cdqSettingsModalV2294 .cdq-settings-tabs>button[aria-selected=true] {
+   border-color:var(--cdq-personal-frame,var(--cdq-line,var(--cdq-accent)))!important;
+   box-shadow:inset 0 -4px var(--cdq-personal-frame,var(--cdq-line,var(--cdq-accent)))!important;
+ }
+ html body #cdqInvoicePageV2590 :is([data-inv-take],[data-inv-save],[data-inv-import]) {
+   background:var(--cdq-raised,#202328)!important;box-shadow:none!important;
+ }
+ .cdq-invoice-art {display:none}
+ html[data-cdq-icon-style=metal-music] #cdqInvoicePageV2590 .cdq-invoice-art {
+   display:inline-block!important;object-fit:contain;width:23px;height:23px;flex:none;
+ }
+ html[data-cdq-icon-style=metal-music] #cdqInvoicePageV2590 :is([data-inv-take]>svg,[data-inv-clear]>.cdq-clear-glyph) {display:none!important}
+}
+
+@media screen {
+ /* Task updates still run. The hidden home buttons and progress indicator
+    do not need painting behind an opaque report. Keep the live dock and
+    the banner in place for navigation and for the native reader insets. */
+ html.cdq-workspace-reader-open :is(.company-wrapper,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqSendPendingOpenV20261112,#filesContainer,.brand-footer,.cdq-silk-network,.cdq-season-underlay) {
+   visibility:hidden!important;
+ }
+ html.cdq-workspace-reader-open :is(#cdqSendPendingOpenV20261112,.cdq-season-scroll,#appHeader) *,
+ html.cdq-workspace-reader-open .bottom-nav :is([data-cdq-christmas-overlay],.cdq-banner-flake-v2989) {
+   animation-play-state:paused!important;
+ }
+ html.cdq-workspace-reader-open :is(.bottom-nav,#appHeader) {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}

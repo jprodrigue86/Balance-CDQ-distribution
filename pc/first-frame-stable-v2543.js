@@ -113,11 +113,32 @@
     const keyOf=button=>button.matches('button[data-open-deadlines]') && !button.dataset.workspaceRoute
       ? 'deadlines' : button.dataset.workspaceRoute;
     if(nav.some(button=>button.dataset.workspaceRoute==='settings'))expected.set('settings','Réglages');
-    const ready=nav.length===expected.size
+    // Le refus Drive garde les commandes dans le DOM pour pouvoir les
+    // rétablir. Vérifier leur absence visuelle et les trois commandes utiles.
+    const restricted=document.documentElement.hasAttribute?.('data-cdq-drive-restricted')
+      &&cdqAccessState==='ready'&&window.cdqDriveEntryV2632?.canRead()===false
+      &&['denied','error'].includes(window.cdqDriveEntryV2632.status());
+    const terrain=document.querySelector?.('.bottom-nav')?.dataset.cdqMenuRole==='terrain';
+    function available(button){
+      const key=keyOf(button);
+      if((restricted&&!['home','calcul','settings'].includes(key))||(terrain&&key==='opportunities')){
+        return !laidOut(button);
+      }
+      return shown(button)&&shown(button.querySelector('small'))&&(!restricted||!button.disabled);
+    }
+    function restrictedReady(){
+      if(!restricted)return true;
+      const card=document.getElementById('cdqDriveStatusV2632');
+      const retry=card?.querySelector('button');
+      const settings=nav.find(b=>keyOf(b)==='settings')||document.getElementById('cdqPcSettingsNavV2871');
+      return shown(card)&&shown(retry)&&!retry.disabled&&shown(settings)&&!settings.disabled
+        &&shown(settings.querySelector('small'))&&settings.querySelector('small').textContent.trim()==='Réglages';
+    }
+    const ready=nav.length===expected.size&&restrictedReady()
       &&new Set(nav.map(keyOf)).size===nav.length
       &&nav.every(button=>expected.has(keyOf(button))
-        &&shown(button)&&shown(button.querySelector('small'))
-        &&button.querySelector('small').textContent.trim()===expected.get(keyOf(button))
+        &&available(button)
+        &&button.querySelector('small')?.textContent.trim()===expected.get(keyOf(button))
         &&button.querySelector(':scope > span'))
       &&(() => {
         const topActions=[...document.querySelectorAll('#cdqTopActionsV2204 > button')];

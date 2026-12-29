@@ -97,7 +97,16 @@ export function contexteBris3013(data,prepared,workspace,technicians){
     if(local)repriseIntermediaire(c,copy,engine);
     for(const r of baseRevision>0&&c.request?[baseRevision,baseRevision-1]:[baseRevision]){
       const ids=idsBris({...c,baseRevision:r});
-      const ref=JSON.parse(localStorage.getItem('cdq-bris-index-3013:'+JSON.stringify([owner,...ids]))||'null');
+      let ref=JSON.parse(localStorage.getItem('cdq-bris-index-3013:'+JSON.stringify([owner,...ids]))||'null');
+    // Coupure entre l’écriture de la copie stable et celle du nouvel index.
+    // Retrouver la date initiale même si le lecteur redémarre le lendemain.
+    // Seule la révision courante de cette copie locale peut servir de référence.
+    if(!ref&&local&&c.request&&r===baseRevision&&r>0){
+      const raw=localStorage.getItem('cdq-reader-draft-v2767:'+JSON.stringify([owner,data.fileId]));
+      const saved=raw&&JSON.parse(raw),ctx=saved?.context;
+      if(ctx?.revision===JSON.stringify([c.reportId,r,''])&&saved?.interventionCDQ?.localRevision)
+        ref=ctx;
+    }
       if(!ref||ref.owner!==owner||ref.clientId!==c.clientId||ref.fileId!==data.fileId||
           ref.localCopy!==local||!ref.sessionId)continue;
       const old=indexedDraftV2767(ref);

@@ -1,5 +1,6 @@
 import './deadline-focus-2992.mjs';
 import {indexedRows,localDay,periodGroups,pageOfClients,contactNumber} from './deadline-model.mjs';
+import {reportDate} from './dates-echeance.mjs';
 import {selectedSite} from './creation-contact.mjs';
 import {calibrationRpc} from './calibration-feedback-v2566.mjs';
 
@@ -369,7 +370,23 @@ function clientHeading(box,id,rows,agenda,healthy,visit){
 }
 
 const visitDate=new Intl.DateTimeFormat('fr-CA',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
-function appointmentState(agenda,id,entry,healthy){
+// L'horaire donne le nombre de balances du bon, sans dire quelle visite
+// couvre chaque balance. Comparer les dates de la période affichée seulement.
+function appointmentTiming3065(times,rows){
+  let late=false,uncertain=!rows?.length;
+  for(const row of rows||[]){
+    const due=row.due?.date||reportDate(row.prochaineDate);
+    if(!due){uncertain=true;continue;}
+    const partial=due.length===7;
+    const first=times[0].date.slice(0,due.length),last=times.at(-1).date.slice(0,due.length);
+    if(first>due)late=true;
+    else if(last>due||partial&&last===due)uncertain=true;
+  }
+  if(late)return 'Visite après échéance';
+  if(uncertain)return 'Couverture de l’échéance à vérifier';
+  return '';
+}
+function appointmentState(agenda,id,entry,healthy,rows=entry?.rows){
   const jobs=agenda.clients.get(id)||[];
   const times=jobs.flatMap(job=>job.visits).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   const total=entry?.rows?.length||0;
@@ -381,6 +398,9 @@ function appointmentState(agenda,id,entry,healthy){
       agenda.role==='terrain'?'À planifier · Aucun rendez-vous visible':'À planifier';
     return {message:state,kind:missed?'review':'open',complete:false};
   }
+  if(times.some(t=>!t.date||reportDate(t.date,false)!==t.date))
+    return {message:'Date de visite à vérifier',kind:'review',complete:false};
+  const timing=appointmentTiming3065(times,rows);
   const first=times[0];
   const date=visitDate.format(new Date(first.date+'T12:00:00Z'));
   const tech=first.tech?' · '+first.tech:'';
@@ -394,9 +414,9 @@ function appointmentState(agenda,id,entry,healthy){
   const label=ready&&known&&count<total?'Planifié en partie':'Planifié';
   const more=times.length>1?' · +'+(times.length-1)+' autre'+(times.length>2?'s':''):'';
   const history=missed?' · Visite passée à vérifier':'';
-  return {message:label+' · '+date+' à '+first.start.replace(':',' h ')+tech+' · '+quantity+more+history,
-    kind:missed?'review':label==='Planifié en partie'?'partial':'planned',
-    complete:!!(ready&&known&&jobs.length===1&&count===total&&!missed&&!jobs[0].completed)};
+  return {message:(timing?timing+' · ':'')+label+' · '+date+' à '+first.start.replace(':',' h ')+tech+' · '+quantity+more+history,
+    kind:missed||timing?'review':label==='Planifié en partie'?'partial':'planned',
+    complete:!!(ready&&known&&jobs.length===1&&count===total&&!timing&&!missed&&!jobs[0].completed)};
 }
 let lastAgenda,agendaTimer;
 function readSchedule(){
@@ -454,8 +474,8 @@ function render(){
  const view=scrollView(),top=view.scrollTop,open=new Set([...area.querySelectorAll(':scope > details[open]')].map(el=>el.dataset.client));area.replaceChildren();
  if(restorePosition&&sheetReturn)for(const id of sheetReturn.groups)open.add(id);
  const visits=new Map();
- const entries=[...groups.get(mode)].filter(([id])=>{
-   const visit=agenda&&appointmentState(agenda,id,records.get(id),healthy);
+ const entries=[...groups.get(mode)].filter(([id,rows])=>{
+   const visit=agenda&&appointmentState(agenda,id,records.get(id),healthy,rows);
    visits.set(id,visit);
    return !(hidePlanned.checked&&visit?.complete);
  });

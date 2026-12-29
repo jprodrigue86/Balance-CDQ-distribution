@@ -164,7 +164,37 @@ export function resumptionIdentityV2933(copy){
   return {...r,email:copy.email,localId:copy.id,clientId:copy.destination?.clientId,pending:pendingCopyWork(copy),preserved:true};
 }
 
+// Un reçu de données autorise seulement une lecture de statut pour cette même révision.
+export function acceptedPublication3065(copy) {
+  const a=copy?.engineAcceptedV2757,p=copy?.reportPayloadV2754;
+  return !!(a&&p?.requestId&&p.reportId&&p.clientId&&copy.reportSnapshotV2754&&
+    !copy.removed&&!copy.remoteDeletedV2784&&!copy.unresolvedAncestorV20261103&&
+    !taskCancellationInfoV2933(copy)&&copy.uploadId!==copy.syncedUploadId&&
+    a.uploadId===copy.uploadId&&a.uploadId==='fields_'+p.requestId&&a.requestId===p.requestId&&
+    p.reportId===copy.reportEngineV2754?.reportId&&p.clientId===copy.destination?.clientId&&
+    Number.isSafeInteger(a.revision)&&a.revision>0&&a.revision===p.baseRevision+1&&
+    a.revision===copy.reportRevisionV2754);
+}
+// Ancienne tentative sans accusé local. Une lecture peut la rapprocher,
+// mais ne doit jamais faire partir les champs ou le PDF de la copie.
+export function lostReceipt3073(copy){
+  const p=copy?.reportPayloadV2754,m=copy?.reportEngineV2754,a=copy?.engineAcceptedV2757;
+  return !!(p?.requestId&&p.reportId&&p.clientId&&p.destinationId&&p.fields&&copy.reportSnapshotV2754&&
+    !copy.removed&&!copy.remoteDeletedV2784&&!copy.unresolvedAncestorV20261103&&!taskCancellationInfoV2933(copy)&&
+    copy.sendStartedRequestIdV2816===p.requestId&&copy.uploadId==='fields_'+p.requestId&&copy.uploadId!==copy.syncedUploadId&&
+    p.reportId===m?.reportId&&p.clientId===m.clientId&&p.destinationId===m.destinationId&&p.clientId===copy.destination?.clientId&&
+    Number.isSafeInteger(p.baseRevision)&&p.baseRevision>=0&&Number(copy.reportRevisionV2754||0)<=p.baseRevision&&
+    (!a||a.requestId!==p.requestId&&a.uploadId!==copy.uploadId));
+}
+export function receiptRead3073(copy){
+  if(!lostReceipt3073(copy)||recordTokenV2816(copy.reportSnapshotV2754)!==recordTokenV2816(copy.reportPayloadV2754.fields))
+    throw Object.assign(Error('La copie et la tentative ne correspondent plus. Rouvrez le rapport.'),{code:'INVALID_REPORT_RECEIPT'});
+  const {preparedPdfV2759,...payload}=copy.reportPayloadV2754;
+  return {type:'CDQ_REPORT_ENGINE_SAVE_V2754',requestId:copy.id,uploadId:copy.uploadId,payload,
+    statusOnlyV2757:true,receiptProbe3065:true,recoverMissing3073:true,acceptedRevisionV2757:payload.baseRevision+1};
+}
 export function nextSync(copy,protocol=0) {
+  if(copy?.receiptHold3073&&copy.receiptHold3073===copy.uploadId&&lostReceipt3073(copy))return null;
   if(unsubmittedReport(copy))return null;
   if(taskCancellationInfoV2933(copy))return null;
   if(copy.remoteDeletedV2784)return null;
@@ -180,7 +210,16 @@ export function nextSync(copy,protocol=0) {
     }
     const accepted=copy.engineAcceptedV2757;
     const statusOnly=accepted?.uploadId===copy.uploadId&&accepted.requestId===copy.reportPayloadV2754.requestId&&Number.isSafeInteger(accepted.revision)&&accepted.revision>0;
-    return {type:'CDQ_REPORT_ENGINE_SAVE_V2754',requestId:copy.id,uploadId:copy.uploadId,payload:copy.reportPayloadV2754,...(statusOnly?{statusOnlyV2757:true,acceptedRevisionV2757:accepted.revision}:{})};
+    if(accepted&&(accepted.uploadId===copy.uploadId||accepted.requestId===copy.reportPayloadV2754.requestId)&&(!statusOnly||
+      (copy.destination?.clientId&&copy.reportPayloadV2754.clientId&&copy.destination.clientId!==copy.reportPayloadV2754.clientId)||
+      (copy.reportPayloadV2754.reportId&&copy.reportEngineV2754.reportId!==copy.reportPayloadV2754.reportId)||
+      (Number.isSafeInteger(copy.reportRevisionV2754)&&copy.reportRevisionV2754>accepted.revision)||
+      (Number.isSafeInteger(copy.reportPayloadV2754.baseRevision)&&accepted.revision!==copy.reportPayloadV2754.baseRevision+1)))
+      throw Object.assign(Error('Le reçu de données ne correspond pas à cette révision. Copie conservée.'),{code:'INVALID_REPORT_RECEIPT'});
+    // La vérification du reçu ne transporte jamais les mégaoctets du PDF local.
+    let payload=copy.reportPayloadV2754;
+    if(statusOnly&&payload.preparedPdfV2759){payload={...payload};delete payload.preparedPdfV2759;}
+    return {type:'CDQ_REPORT_ENGINE_SAVE_V2754',requestId:copy.id,uploadId:copy.uploadId,payload,...(statusOnly?{statusOnlyV2757:true,acceptedRevisionV2757:accepted.revision}:{})};
   }
   if(copy.initialValues&&Object.keys(copy.initialValues).length)return null;
   if(copy.kind==='sheet')return null;
@@ -206,8 +245,8 @@ function engineUnavailable(data){
 export function retryableOfflineFailureV2792(data){
   const code=String(data?.code||'');
   if(/conflict|revision|forbidden|unauthorized|access|^INVALID_|^SCOPE_MISMATCH$|^IDEMPOTENCY_|^REPORT_DELETED$/i.test(code))return false;
-  if(code==='REPORT_PUBLICATION_PENDING'||data?.retryable===true)return true;
   if(data?.retryable===false)return false;
+  if(code==='REPORT_PUBLICATION_PENDING'||data?.retryable===true)return true;
   if(engineUnavailable(data))return true;
   return /répond pas|temporair|réessay|timeout|réseau|connexion interrompue|indisponible|quota|surcharg/i.test(String(data?.message||''));
 }
@@ -216,7 +255,7 @@ export function applyResult(copy,data) {
   const c={...copy};
   if(data.type==='CDQ_REPORT_ENGINE_SAVE_V2754_RESULT'){
     if(data.reportId&&data.reportId!==c.reportEngineV2754?.reportId||data.uploadId!==c.uploadId)return copy;
-    if(!data.ok){if(isDeletedReportV2784(data)){c.remoteDeletedV2784=true;c.error=DELETED_REPORT_MESSAGE_V2784;}else c.error=data.message||'La publication du PDF reste en attente.';return c;}
+    if(!data.ok){if(isDeletedReportV2784(data)){c.remoteDeletedV2784=true;c.error=DELETED_REPORT_MESSAGE_V2784;}else if(acceptedPublication3065(c)&&retryableOfflineFailureV2792(data))c.error='';else c.error=data.message||'La publication du PDF reste en attente.';return c;}
     if(!validEngineReceiptV2755(copy,data))return copy;
     c.driveId=data.id;c.filledDriveId=data.id;c.revision=data.revision||'';c.reportRevisionV2754=data.reportRevision;
     c.reportEngineV2754={...c.reportEngineV2754,fileId:data.id,baseRevision:data.reportRevision,...(data.revision?{expectedDriveRevision:data.revision}:{})};
@@ -367,15 +406,15 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       status.textContent=note;reportSyncFailureV2740(id,note,uploadId).catch(()=>{});return;
     }
     if(keepTrying){
-      const info=keepTrying==='publishing'?'Confirmation Drive en attente': 'Rapport enregistré sur cet appareil. Le service PDF est temporairement indisponible. La synchronisation reprendra automatiquement.';
+      const info=keepTrying==='receipt'?'Données enregistrées. Vérification automatique du PDF dans Drive en cours.':keepTrying==='publishing'?'Confirmation Drive en attente': 'Rapport enregistré sur cet appareil. Le service PDF est temporairement indisponible. La synchronisation reprendra automatiquement.';
       status.textContent=info;
-      if(count===1&&keepTrying!=='publishing')reportSyncFailureV2740(id,info,uploadId).catch(()=>{});
+      if(count===1&&keepTrying===true)reportSyncFailureV2740(id,info,uploadId).catch(()=>{});
     }
     if(count>2&&!keepTrying){pausedSyncV2740.add(id);status.textContent=message||'Envoi Drive non confirmé. Le PDF reste conservé dans les rapports locaux. Réessayez la synchronisation.';reportSyncFailureV2740(id,status.textContent,uploadId).catch(()=>{});return;}
     const delay=keepTrying?engineRetryDelayV2967(count):(count===1?2000:8000);
     retryDeadlinesV2967.schedule(id,delay,()=>{
       if(epoch!==stamp||session?.email!==owner||!session?.canWrite)return;
-      sync(false,id).catch(error=>{status.textContent=error?.message||String(error);});
+      sync(false,id,keepTrying==='receipt'?uploadId:'').catch(error=>{status.textContent=error?.message||String(error);});
     });
   }
   const localReaderSessionsV2761=createLocalReaderSessionsV2761({open:openPdfDirect,currentOwner:()=>session?.email||localEmail});
@@ -490,9 +529,12 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     // Only the receipt for this editor's own preceding request may advance it.
     if(ownReceiptAdvanceV20261103(editor.expectedReceiptV20261103,copyReceiptRecordV20261103(copy))){editor.context=structuredClone(copy.reportEngineV2754);editor.basis=copyEditBasisV2816(copy);editor.expectedReceiptV20261103=structuredClone(copyReceiptRecordV20261103(copy));}
     const snapshot=reportFieldsV2754(fields),form={getFields:()=>Object.entries(snapshot).map(([field,state])=>({getName:()=>field,getText:()=>String(state.value??''),getSelected:()=>Array.isArray(state.value)?state.value:[String(state.value??'')],isChecked:()=>state.value===true||state.value==='Yes'}))};
-    const reportName=identificationReportName(reportFieldValueV2819(snapshot,'identification_balance'))||name||copy.name;
     const requestKey=String(readerRequestId).replace(/^save-/,'');
-    const payload=reportPayloadV2754(editor.payloads.get(requestKey)?.context||editor.context,snapshot,readerRequestId,reportName);
+    const context=editor.payloads.get(requestKey)?.context||editor.context;
+    // Seul le reçu de publication fournit à la copie son fichier et sa révision Drive.
+    const keepName=session.grant.role==='technicien'&&context.fileId&&context.expectedDriveRevision;
+    const reportName=keepName&&editor.expectedName?editor.expectedName:identificationReportName(reportFieldValueV2819(snapshot,'identification_balance'))||name||copy.name;
+    const payload=reportPayloadV2754(context,snapshot,readerRequestId,reportName);
     if(preparedPdf)payload.preparedPdfV2759=await prepareReportPdfV2759(payload,preparedPdf);
     const record={key:email+'|'+payload.reportId,account:email,context:reportContextV2754(payload),payload,fields:payload.fields,name:reportName};
     const kept=await journalV2816.preserve(record,editor.id);
@@ -715,7 +757,31 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       resumeUserCopyV2967(saved,canSave);refresh().catch(()=>{});return {queued:true};
     },true);
   }
-  async function sync(initializingSession=false,targetId='') {
+  // Un renouvellement de droits du même compte remplace l'objet session.
+  // Son ancien minuteur ne doit pas bloquer la lecture du reçu après suspension.
+  function releaseExpiredReport3073(copy){
+    const job=inflight.get(copy?.id);
+    if(!job||job.type!=='CDQ_REPORT_ENGINE_SAVE_V2754'||job.epoch!==epoch||job.owner3073!==session?.email||
+       copy.email!==session.email||job.uploadId!==copy.uploadId||!(job.due3073<=Date.now())||
+       (!acceptedPublication3065(copy)&&!lostReceipt3073(copy))||cancelledV2933(copy))return false;
+    clearTimeout(job.timer);inflight.delete(copy.id);
+    if(lostReceipt3073(copy)){
+      pausedSyncV2740.add(copy.id);blockedSyncV2819.add(copy.id);
+      status.textContent='Réception du rapport à vérifier. Utilisez Vérifier le reçu PDF dans les tâches.';
+    }
+    return true;
+  }
+  // Après suspension, un changement de droits du même compte peut rendre
+  // caduc le minuteur d'origine. Seule la même suppression peut reprendre.
+  function expiredDeletion3077(job){
+    return job?.type==='CDQ_REPORT_ENGINE_DELETE_V2754'&&job.epoch===epoch&&
+      job.owner3077===session?.email&&job.due3077<=Date.now();
+  }
+  function deletionKey3077(copy){
+    const r=copy?.reportEngineV2754;
+    return JSON.stringify([copy?.id,copy?.email,r?.reportId,r?.clientId,r?.destinationId,r?.fileId,r?.baseRevision,r?.expectedDriveRevision]);
+  }
+  async function sync(initializingSession=false,targetId='',receiptUpload3065='',missing3073=false) {
     const current=session,stamp=epoch,accessVersion=readAccessVersion;
     const currentSync=()=>stamp===epoch&&session===current&&accessVersion===readAccessVersion&&(!pendingAccessTransitions||initializingSession&&pendingAccessTransitions===1)&&current?.canWrite;
     if(navigator.onLine===false||!currentSync())return;
@@ -727,13 +793,36 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     if(!targetId){pendingWork.clear();for(const copy of copies)notePending(copy);send({type:'CDQ_DRIVE_PENDING_V2746',email:current.email,count:pendingWork.size});}
     for(let c of copies){
       try {
+      if(c?.email===current.email&&inflight.has(c.id))releaseExpiredReport3073(c);
+      if(receiptUpload3065&&(c?.uploadId!==receiptUpload3065||!(missing3073?lostReceipt3073(c):acceptedPublication3065(c))))continue;
       if(unsubmittedReport(c)||cancelledV2933(c))continue;
       if(c.email===current.email)retryDeadlinesV2967.expire(c.id);
       if(c.removed&&c.engineDeletionV2754&&!c.engineDeleteConfirmedV2754&&c.email===current.email){
-        if(inflight.has(c.id)||retryTimersV2740.has(c.id))continue;
-        const message=nextSync(c,current.protocol);if(!message)continue;
-        const job={type:message.type,uploadId:message.uploadId,epoch:stamp};inflight.set(c.id,job);
-        const retry=()=>{if(!currentSync()||inflight.get(c.id)!==job)return;inflight.delete(c.id);sync(false,c.id).catch(()=>{});};
+        const previous=inflight.get(c.id);
+        if(previous){
+          if(!expiredDeletion3077(previous))continue;
+          // Relire la copie et son accusé avant de reprendre le même journal.
+          const latest=await get('copies',c.id);
+          if(!currentSync())return;
+          if(inflight.get(c.id)!==previous||!latest?.removed||!latest.engineDeletionV2754||
+             latest.engineDeleteConfirmedV2754||latest.email!==current.email||cancelledV2933(latest)||
+             deletionKey3077(latest)!==previous.key3077)continue;
+          c=latest;
+        }
+        if(!currentSync()||retryTimersV2740.has(c.id))continue;
+        const message=nextSync(c,current.protocol);
+        if(message?.type!=='CDQ_REPORT_ENGINE_DELETE_V2754'||previous&&message.uploadId!==previous.uploadId)continue;
+        try{if(window.BalanceCDQBackgroundV2746?.isQueueOwner?.(current.email)===false)return;}catch{return;}
+        if(previous)clearTimeout(previous.timer);
+        const job={type:message.type,uploadId:message.uploadId,epoch:stamp,owner3077:current.email,
+          key3077:deletionKey3077(c),due3077:Date.now()+70000};
+        inflight.set(c.id,job);
+        const retry=()=>{
+          if(inflight.get(c.id)!==job||epoch!==stamp||session?.email!==job.owner3077)return;
+          job.due3077=0;
+          // sync contrôle la session actuelle, les droits, le réseau et la file.
+          sync(false,c.id).catch(()=>{});
+        };
         job.timer=setTimeout(retry,70000);try{send({...message,email:current.email});}catch{clearTimeout(job.timer);inflight.delete(c.id);}
         continue;
       }
@@ -802,19 +891,33 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       // Another targeted resume (for example save followed by close) can win
       // while creation bytes are being frozen through the per-copy queue.
       if(!currentSync()||cancelledV2933(c)||inflight.has(c.id)||retryTimersV2740.has(c.id)||pausedSyncV2740.has(c.id))continue;
-      const message=nextSync(c,current.protocol);if(!message)continue;
+      const message=missing3073?receiptRead3073(c):nextSync(c,current.protocol);if(!message)continue;
+      if(receiptUpload3065&&(!message.statusOnlyV2757||message.uploadId!==receiptUpload3065))continue;
+      if(message.statusOnlyV2757&&retryCountsV2740.get(c.id))message.receiptProbe3065=true;
       if(message.type==='CDQ_REPORT_ENGINE_SAVE_V2754'&&!message.statusOnlyV2757){
+       message.firstSend3072=!!(message.payload.preparedPdfV2759&&!message.ancestorRecoveryV20261103&&
+         c.draftKeyV2816&&c.sendStartedRequestIdV2816!==message.payload.requestId);
        const marked=message.ancestorRecoveryV20261103?c:{...c,sendStartedRequestIdV2816:c.reportPayloadV2754.requestId};if(marked!==c)await put('copies',marked);c=marked;
-       if((c.draftKeyV2816||message.ancestorRecoveryV20261103)&&!await journalV2816.bindWire({key:c.email+'|'+c.reportEngineV2754.reportId,payload:message.payload}))throw Object.assign(Error('La sauvegarde a changé après son premier envoi. Ses réponses restent conservées.'),{code:'IDEMPOTENCY_LOCAL_CONFLICT'});
+       if((c.draftKeyV2816||message.ancestorRecoveryV20261103)&&!await journalV2816.bindWire({key:c.email+'|'+c.reportEngineV2754.reportId,payload:message.payload,stagePrepared3072:message.firstSend3072}))throw Object.assign(Error('La sauvegarde a changé après son premier envoi. Ses réponses restent conservées.'),{code:'IDEMPOTENCY_LOCAL_CONFLICT'});
        if(!currentSync())return;
       }
       // Journal/storage awaits above can overlap another reconnect. Reserve
       // this flight only if no other resume won while our durable write ran.
       if(!currentSync()||cancelledV2933(c)||inflight.has(c.id)||retryTimersV2740.has(c.id)||pausedSyncV2740.has(c.id))continue;
       try{if(window.BalanceCDQBackgroundV2746?.isQueueOwner?.(current.email)===false)return;}catch{return;}
-      const job={type:message.type,uploadId:message.uploadId||'',driveId:message.driveId||'',clientId:c.destination?.clientId,epoch:stamp};inflight.set(c.id,job);sentJobsV2740.set(c.id,job);
+      const job={type:message.type,uploadId:message.uploadId||'',driveId:message.driveId||'',clientId:c.destination?.clientId,epoch:stamp,
+        owner3073:current.email,due3073:Date.now()+70000};inflight.set(c.id,job);sentJobsV2740.set(c.id,job);
       job.timer=setTimeout(()=>{
         if(inflight.get(c.id)!==job)return;
+        if(job.type==='CDQ_REPORT_ENGINE_SAVE_V2754'&&(session!==current||missing3073)){
+          serialCopy(c.id,async()=>{
+            const latest=await get('copies',c.id);
+            if(inflight.get(c.id)!==job||!releaseExpiredReport3073(latest))return;
+            if(acceptedPublication3065(latest))sync(false,c.id,job.uploadId).catch(()=>{});
+            else refresh().catch(()=>{});
+          },true).catch(()=>{});
+          return;
+        }
         const reason='Aucune confirmation Drive reçue. Rapport conservé sur cet appareil.';
         // The timeout joins the same copy queue as reader saves and receipts.
         // It must not write an older snapshot over newer durable PDF answers.
@@ -829,7 +932,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           status.textContent=reason;
           const updated={...latest,status:'pending',error:reason};await put('copies',updated);
           if(epoch!==stamp||session!==current)return;
-          notifyDocument(updated);refresh().catch(()=>{});retrySyncV2740(c.id,stamp,current.email,reason,job.uploadId);
+          notifyDocument(updated);refresh().catch(()=>{});retrySyncV2740(c.id,stamp,current.email,reason,job.uploadId,acceptedPublication3065(updated)?'receipt':false);
         },true).catch(()=>{});
       },70000);
       try{if(c.error)notifyDocument({...c,error:''});if(!(retryCountsV2740.get(c.id)||0))reportProgressV2749(c,'sending','Envoi du rapport vers Drive…');send({...message,email:current.email});}catch(e){
@@ -840,7 +943,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           const latest=await get('copies',c.id);if(taskCancellationInfoV2933(latest)){await finishCancellationV2933(latest,'unconfirmed');return;}if(!currentSync()||!latest||latest.removed||latest.email!==current.email||job.uploadId&&latest.syncedUploadId===job.uploadId||await confirmedDeletionV2749(latest)||!currentSync())return;
           if(job.uploadId&&job.uploadId!==latest.uploadId&&!latest.unresolvedAncestorV20261103)return;
           const updated={...latest,status:'pending',error:reason};await put('copies',updated);
-          if(currentSync()){notifyDocument(updated);retrySyncV2740(c.id,stamp,current.email,reason,job.uploadId);}
+          if(currentSync()){notifyDocument(updated);retrySyncV2740(c.id,stamp,current.email,reason,job.uploadId,acceptedPublication3065(updated)?'receipt':false);}
         },true).catch(()=>{});
       }
       } catch(error) {
@@ -941,6 +1044,9 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       const tasks=relevant.slice(0,100).map(c=>({source:'offline',owner:current.email,jobId:String(c.id),cancelVersion:revisionAnnulation(c),
         clientId:String(c.destination?.clientId||''),clientName:String(c.destination?.name||'').trim().slice(0,180),
         folderId:String(c.destination?.folderId||'').slice(0,160),fileName:String(c.name||'PDF local').slice(0,180),count:1,createdAt:Number(c.createdAt)||0,
+        canVerifyReceipt3070:!!current.canWrite&&(acceptedPublication3065(c)||lostReceipt3073(c)),
+        recoverMissing3073:lostReceipt3073(c),dataSaved:acceptedPublication3065(c),
+        reportRevision:acceptedPublication3065(c)?c.reportRevisionV2754:lostReceipt3073(c)?c.reportPayloadV2754.baseRevision+1:0,
         status:taskCancellationInfoV2933(c)?'arret_demande':c.error?'bloque':inflight.has(c.id)?'en_cours':'en_attente',
         description:taskCancellationInfoV2933(c)?'Relances arrêtées; attente de la requête déjà engagée.':String(c.error||'Confirmation Drive en attente').slice(0,180),
         canCancel:!!(current.canWrite&&!taskCancellationInfoV2933(c)&&c.kind!=='sheet'&&identifier(c.destination?.clientId)),canResume:false}));
@@ -977,6 +1083,42 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         send({type:'CDQ_REPORT_ENGINE_SEND_STATE_V2754_RESULT',email:current.email,requestId:data.requestId,clientId:data.clientId,ok:true,records});
         const selected=new Set(data.resumeReportIds);for(const copy of copies)if(selected.has(copy.reportEngineV2754.reportId))sync(false,copy.id).catch(()=>{});
       }catch(error){if(stamp===epoch&&current===session)send({type:'CDQ_REPORT_ENGINE_SEND_STATE_V2754_RESULT',email:current.email,requestId:data.requestId,clientId:data.clientId,ok:false,message:error.message});}return;
+    }
+    if(data.type==='CDQ_OFFLINE_VERIFY_RECEIPT_V3070'){
+      const access=readAccessVersion;
+      const active=()=>stamp===epoch&&session===current&&current.canWrite&&data.email===current.email&&
+        !pendingAccessTransitions&&access===readAccessVersion&&navigator.onLine!==false;
+      const reply=ok=>{if(stamp===epoch&&session===current)send({type:'CDQ_OFFLINE_VERIFY_RECEIPT_V3070_RESULT',
+        email:current.email,requestId:data.requestId,clientId:data.clientId,localId:data.localId,ok});};
+      if(!active()||!identifier(data.clientId)||typeof data.requestId!=='string'||!/^receipt-[a-f0-9-]{36}$/i.test(data.requestId)||
+         typeof data.localId!=='string'||!data.localId||data.localId.length>500)return;
+      try{
+        const sent=await serialCopy(data.localId,async()=>{
+          const copy=await get('copies',data.localId);
+          const missing=data.recoverMissing3073===true;
+          if(!active()||!(missing?lostReceipt3073(copy):acceptedPublication3065(copy))||copy.email!==current.email||copy.destination.clientId!==data.clientId||
+             (missing?copy.reportPayloadV2754.baseRevision+1:copy.reportRevisionV2754)!==data.reportRevision||revisionAnnulation(copy)!==data.expectedVersion)return false;
+          if(inflight.get(copy.id)?.due3073)releaseExpiredReport3073(copy);
+          if(
+             cancelledV2933(copy)||inflight.has(copy.id)||await confirmedDeletionV2749(copy)||!active())return false;
+          // Cibler une seule copie et sa révision déjà acquittée. Ne pas réarmer les autres tâches.
+          if(inflight.has(copy.id)||cancelledV2933(copy)||window.BalanceCDQBackgroundV2746?.isQueueOwner?.(current.email)===false)return false;
+          if(missing){
+            // Une vérification demandée ne devient pas un envoi automatique
+            // si le lecteur est suspendu ou si sa réponse se perd.
+            receiptRead3073(copy);
+            await put('copies',{...copy,receiptHold3073:copy.uploadId});
+            if(!active()||cancelledV2933(copy)||inflight.has(copy.id))return false;
+          }
+          clearRetryV2740(copy.id);
+          retryCountsV2740.set(copy.id,1);
+          if(missing)await sync(false,copy.id,copy.uploadId,true);
+          else await sync(false,copy.id,copy.uploadId);
+          return active()&&inflight.get(copy.id)?.uploadId===copy.uploadId;
+        },true);
+        reply(!!sent);
+      }catch{reply(false);}
+      return;
     }
     if(data.type==='CDQ_OFFLINE_RETRY_SYNC_V2741'){
       if(!current.canWrite)return;
@@ -1225,7 +1367,9 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     }
     if(data.type==='CDQ_REPORT_ENGINE_DELETE_V2754_RESULT'){
       const job=inflight.get(data.requestId),copy=await get('copies',data.requestId);
-      if(!job||job.type!=='CDQ_REPORT_ENGINE_DELETE_V2754'||job.epoch!==stamp||job.uploadId!==data.uploadId||!copy?.removed||!copy.engineDeletionV2754||copy.email!==current.email||stamp!==epoch||session!==current)return;
+      if(!job||inflight.get(data.requestId)!==job||job.type!=='CDQ_REPORT_ENGINE_DELETE_V2754'||job.epoch!==stamp||
+         job.uploadId!==data.uploadId||!copy?.removed||!copy.engineDeletionV2754||copy.engineDeleteConfirmedV2754||
+         job.key3077!==deletionKey3077(copy)||copy.email!==current.email||stamp!==epoch||session!==current)return;
       clearTimeout(job.timer);inflight.delete(data.requestId);
       const confirmed=data.ok===true&&data.deleted===true&&data.drivePending===false&&data.reportId===copy.reportEngineV2754.reportId;
       await put('copies',{...copy,engineDeleteConfirmedV2754:confirmed,error:confirmed?'':String(data.message||'Suppression Drive en attente.')});
@@ -1299,7 +1443,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
        sync(false,data.requestId).catch(()=>{});return;
       }
       const updated=applyResult(copy,data);await put('copies',updated);
-      if(data.type==='CDQ_REPORT_ENGINE_SAVE_V2754_RESULT')await journalV2816.mark(copy.draftKeyV2816,data.ok?'confirmed':'conflict',data.message||'');
+      if(data.type==='CDQ_REPORT_ENGINE_SAVE_V2754_RESULT')await journalV2816.mark(copy.draftKeyV2816,data.ok?'confirmed':retryableOfflineFailureV2792(data)?'unconfirmed':'conflict',data.message||'');
       if(stamp!==epoch||session!==current||!validReadStamp(readStamp))return;
       if(await confirmedDeletionV2749(updated)){if(stamp===epoch&&session===current)await retireCopyV2714(updated,'deleted');return;}
       if(stamp!==epoch||session!==current)return;
@@ -1314,7 +1458,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
           // Only transient failures retry automatically. Permission, missing
           // client/folder and invalid PDF errors require user attention.
           if(retryableOfflineFailureV2792(data))
-            retrySyncV2740(data.requestId,stamp,current.email,reason,job.uploadId,engineUnavailable(data)||(!!job.uploadId&&data.code==='REPORT_PUBLICATION_PENDING'?'publishing':false));
+            retrySyncV2740(data.requestId,stamp,current.email,reason,job.uploadId,acceptedPublication3065(updated)?'receipt':engineUnavailable(data)||(!!job.uploadId&&data.code==='REPORT_PUBLICATION_PENDING'?'publishing':false));
           else{pausedSyncV2740.add(data.requestId);blockedSyncV2819.add(data.requestId);reportSyncFailureV2740(data.requestId,reason,job.uploadId).catch(()=>{});}
         }
       }
@@ -1324,7 +1468,18 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
   launch.onclick=()=>{showPanelV2815();refresh().catch(e=>{status.textContent=e.message;});};
   // Start the guarded queue immediately; rendering and other local reads run
   // independently. Each copy keeps its existing flight and durable request ID.
-  const resume=()=>resumeOfflineWorkV2819(sync,refresh);
+  // Focus, visibilité et retour en ligne peuvent arriver dans le même tour.
+  // Un changement d'accès ou de connectivité impose une nouvelle lecture.
+  let resumeFlight3072;
+  function resume(){
+    const scope=JSON.stringify([epoch,readAccessVersion,session?.email,!!session?.canWrite,navigator.onLine]);
+    if(resumeFlight3072?.scope===scope&&Date.now()-resumeFlight3072.at<3000)return resumeFlight3072.promise;
+    const promise=resumeOfflineWorkV2819(sync,refresh).finally(()=>{
+      if(resumeFlight3072?.promise===promise)resumeFlight3072=null;
+    });
+    resumeFlight3072={scope,promise,at:Date.now()};
+    return promise;
+  }
   window.addEventListener('online',()=>{
     const current=session,stamp=epoch;
     if(current?.canWrite)all('copies').then(rows=>{
@@ -1334,6 +1489,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
    });
   window.addEventListener('online',()=>{resetRetriesV2740({transientOnly:true});return resume();});window.addEventListener('focus',resume);
   document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)resume();});
+  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
   window.addEventListener('offline',()=>serial(refresh).catch(()=>{}));
   refresh().catch(()=>{});
   return {handle(data){
@@ -1356,7 +1512,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       if(data.type==='CDQ_OFFLINE_TASK_CANCEL_V2933'){
         const accessVersion=readAccessVersion;
         job=serialCopy(String(data.localId||''),()=>{if(stamp!==epoch||accessVersion!==readAccessVersion){cancelFencesV2933.delete(data.localId);return;}return handleNow(data,stamp);},true);
-      }else if(['CDQ_OFFLINE_RETRY_SYNC_V2741','CDQ_OFFLINE_FLUSH_BACKGROUND_V2746','CDQ_REPORT_ENGINE_SEND_STATE_V2754','CDQ_OFFLINE_REMOVE_SCOPE_V2755'].includes(data.type)){
+      }else if(['CDQ_OFFLINE_VERIFY_RECEIPT_V3070','CDQ_OFFLINE_RETRY_SYNC_V2741','CDQ_OFFLINE_FLUSH_BACKGROUND_V2746','CDQ_REPORT_ENGINE_SEND_STATE_V2754','CDQ_OFFLINE_REMOVE_SCOPE_V2755'].includes(data.type)){
         job=handleNow(data,stamp);
       }else if(['CDQ_OFFLINE_CREATE_LOCAL','CDQ_OFFLINE_PREFILL_V2642','CDQ_OFFLINE_COPY_RESULT','CDQ_OFFLINE_SAVE_RESULT','CDQ_OFFLINE_SYNC_PENDING_V2746','CDQ_REPORT_ENGINE_SAVE_V2754_RESULT','CDQ_REPORT_ENGINE_DATA_SAVED_V2754'].includes(data.type)){
         const accessVersion=readAccessVersion,foreground=session&&appliedSession===session&&!pendingAccessTransitions;

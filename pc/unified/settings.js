@@ -24,12 +24,24 @@
       }
       const jobs = window.cdqDriveBackgroundV2746.status();
       if (jobs.authorized && jobs.owner !== owner) return changed;
-      if (jobs.running || jobs.activeCount || jobs.pendingCount || jobs.nativeActiveCount ||
-          jobs.nativeQueuedCount || jobs.nativeError || window.cdqDriveWritesPendingV2746() ||
-          window.cdqFieldWorkV2729?.state?.()?.active || window.cdqPendingSendRows2967?.().length ||
-          window.cdqInvoiceTasks3011?.().length || document.documentElement.classList.contains('cdq-workspace-reader-open')) {
-        return 'Une opération est en cours ou en attente. Vérifiez « Tâches en cours » avant de vous déconnecter.';
+      if (document.documentElement.classList.contains('cdq-workspace-reader-open')) {
+        return 'Un rapport est ouvert. Enregistrez-le ou quittez le lecteur avant de vous déconnecter.';
       }
+      if (window.cdqFieldWorkV2729?.state?.()?.active) {
+        return 'Un travail est actif dans Étalonnage. Revenez au dossier ouvert pour le terminer.';
+      }
+      const invoices = window.cdqInvoiceTasks3011?.().length || 0;
+      const sends = window.cdqPendingSendRows2967?.().length || 0;
+      const pending = [];
+      if (jobs.nativeError) pending.push('Erreur de transfert sur cet appareil.');
+      if (jobs.running || jobs.activeCount || jobs.nativeActiveCount || window.cdqDriveWritesPendingV2746()) {
+        pending.push('Enregistrement ou transfert en cours dans CDQ Drive.');
+      }
+      if (jobs.pendingCount) pending.push('Opérations Drive en attente · ' + jobs.pendingCount + '.');
+      if (jobs.nativeQueuedCount) pending.push('En attente sur cet appareil · ' + jobs.nativeQueuedCount + '.');
+      if (sends) pending.push('Envois en attente · ' + sends + '.');
+      if (invoices) pending.push('Factures en attente · ' + invoices + '.');
+      if (pending.length) return pending.join(' ') + ' La session reste ouverte pour protéger vos données.';
       return '';
     } catch {
       return 'Impossible de vérifier les tâches en cours. Réessayez dans un instant.';
@@ -55,10 +67,34 @@
     const [cancel, confirm] = confirmation.querySelectorAll('button');
     const message = confirmation.querySelector('p');
     let source;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Revérifier';
+    const tasks = document.createElement('button');
+    tasks.type = 'button';
+    tasks.textContent = 'Voir les tâches en cours';
+    const sameSession = () => !!owner && owner === account() && epoch === accessEpoch() && cdqAccessState === 'ready';
+    const canShowTasks = () => sameSession() && typeof window.cdqPendingTasksV20261112?.open === 'function' &&
+      (typeof compagnieSelectionnee !== 'undefined' && !!compagnieSelectionnee ||
+       typeof window.cdqPendingTasksV20261112.openHistory === 'function');
+    function help(warning) {
+      retry.hidden = !warning;
+      tasks.hidden = !warning || !canShowTasks() || !warning.includes('La session reste ouverte');
+      if (warning && tasks.hidden && warning.includes('La session reste ouverte')) {
+        return warning + ' Dans Étalonnage, choisissez le client puis ouvrez Tâches en cours.';
+      }
+      return warning;
+    }
+    confirm.parentNode.append(tasks,retry);
+    retry.onclick = () => { if (check()) confirm.focus(); };
+    tasks.onclick = () => {
+      if (check() || tasks.hidden || !canShowTasks()) return;
+      window.cdqPendingTasksV20261112.open();
+    };
     function check() {
       const warning = logoutBlock(owner, epoch);
-      message.textContent = warning || 'Fermer la session CDQ sur cet appareil ? Les brouillons enregistrés resteront sur cet appareil.';
-      confirm.disabled = !!warning;
+      message.textContent = help(warning) || 'Fermer la session CDQ sur cet appareil ? Les brouillons enregistrés resteront sur cet appareil.';
+      confirm.hidden = confirm.disabled = !!warning;
       return !warning;
     }
     function ask(event) {
@@ -78,7 +114,15 @@
       if (!confirm.isConnected || confirm.disabled || confirmation.hidden ||
           logout.disabled || files.hidden || !visible(modal) || !check()) return;
       logout.disabled = confirm.disabled = cancel.disabled = true;
-      window.cdqAccountV2647.logout();
+      const recover = () => {
+        if (!confirm.isConnected || !sameSession() || !visible(modal)) return;
+        logout.disabled = cancel.disabled = false;
+        if (check()) message.textContent = 'La session est toujours ouverte. Réessayez la déconnexion.';
+      };
+      try {
+        const leaving = window.cdqAccountV2647.logout();
+        Promise.resolve(leaving).then(() => setTimeout(recover, 2500), recover);
+      } catch { recover(); }
     };
     const old = logout.parentElement;
     const change = modal.querySelector('#cdqChangeAccount3013');
@@ -94,6 +138,19 @@
           event.stopImmediatePropagation();
           const alert = box.querySelector('[role=alert]');
           alert.textContent = warning;
+          if (warning.includes('La session reste ouverte')) {
+            if (canShowTasks()) {
+              const link = document.createElement('button');
+              link.type = 'button';
+              link.textContent = 'Voir les tâches en cours';
+              link.onclick = () => {
+                if (canShowTasks() && logoutBlock(owner,epoch).includes('La session reste ouverte')) {
+                  window.cdqPendingTasksV20261112.open();
+                }
+              };
+              alert.append(link);
+            } else alert.append(' Dans Étalonnage, choisissez le client puis ouvrez Tâches en cours.');
+          }
           alert.hidden = false;
         }, true);
       });

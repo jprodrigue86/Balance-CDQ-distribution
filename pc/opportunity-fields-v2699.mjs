@@ -24,13 +24,16 @@ export function encodeOpportunityV2699(item,{existing=false}={}){
  return {...p,etape:legacy[stage],notes};
 }
 export function driveFileKindV2699(item){
- const mime=String(item.mimeType||''),name=String(item.nom||'');
+ const mime=String(item.cdqMime||item.mimeType||'').toLowerCase(),name=String(item.nom||item.name||'').trim();
  if(item.kind==='folder'||mime==='application/vnd.google-apps.folder')return {key:'folder',label:'Dossier'};
  if(mime==='application/pdf'||/\.pdf$/i.test(name))return {key:'pdf',label:'PDF'};
- if(/spreadsheet|excel/.test(mime)||/\.xlsx?$/i.test(name))return {key:'sheet',label:mime.includes('google-apps')?'Sheets':'Excel'};
+ if(/\.(csv|tsv)$/i.test(name)||mime==='text/csv'||mime==='text/tab-separated-values')return {key:'sheet',label:/\.tsv$/i.test(name)||mime==='text/tab-separated-values'?'TSV':'CSV'};
+ if(/\.ods$/i.test(name)||mime==='application/vnd.oasis.opendocument.spreadsheet')return {key:'sheet',label:'Classeur ODS'};
+ if(/spreadsheet|excel/.test(mime)||/\.xls[xm]?$/i.test(name))return {key:'sheet',label:mime.includes('google-apps')&&!/\.xlsx$/i.test(name)?'Sheets':'Excel'};
+ if(/\.(zip|rar|7z)$/i.test(name))return {key:'file',label:'Archive '+name.split('.').pop().toUpperCase()};
  if(/google-apps.document|word|opendocument.text/.test(mime)||/\.(docx?|odt)$/i.test(name))return {key:'doc',label:mime.includes('google-apps')?'Docs':'Word'};
  if(/presentation|powerpoint/.test(mime)||/\.pptx?$/i.test(name))return {key:'slides',label:'Présentation'};
- if(mime.startsWith('image/')||/\.(png|jpe?g|webp|heic)$/i.test(name))return {key:'gallery',label:'Photo'};
+ if(mime.startsWith('image/')||/\.(png|jpe?g|webp|heic|heif|tiff?|gif|bmp|avif)$/i.test(name))return {key:'gallery',label:'Photo'};
  return {key:'file',label:'Fichier'};
 }
 

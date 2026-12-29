@@ -301,8 +301,12 @@ window.addEventListener('cdq:calibration-data-ready',()=>{
   if(state.view==='loading')openLibrary(state.options);
   else if(state.view==='root')refreshDetectedView();
 });document.addEventListener('click',()=>setTimeout(schedule,0),true);
-  window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data||event.data.type!=='CDQ_CALIBRATION_OPEN_V2565')return;openFor(event.data.manufacturer,event.data.model,event.data.category);});
 }
-window.cdqCalibrationV2565={prepareNavigation:()=>{installStyles();ensureNav();},open:openLibrary,openFor,find:findCalibration,refresh:schedule,indicatorSvg,recordSaved:recordSavedCalibration,discovery:()=>discovery.snapshot(),scanStatus:()=>clientScan.snapshot()};
+// Le lecteur consulte uniquement le catalogue déjà chargé dans le sélecteur.
+function readerMethod(manufacturer,model){
+  if(!window.cdqDriveEntryV2632?.canRead()||calibrationDataState.status!=='ready')return undefined;
+  return findVerifiedCalibration(manufacturer,model)?.method||null;
+}
+window.cdqCalibrationV2565={readerMethod,prepareNavigation:()=>{installStyles();ensureNav();},open:openLibrary,openFor,find:findCalibration,refresh:schedule,indicatorSvg,recordSaved:recordSavedCalibration,discovery:()=>discovery.snapshot(),scanStatus:()=>clientScan.snapshot()};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 

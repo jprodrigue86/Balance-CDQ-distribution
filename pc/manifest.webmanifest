@@ -6,73 +6,73 @@
     {
       "purpose": "any",
       "sizes": "16x16",
-      "src": "./icons/cdq-bureau-16.png?v=d980c72b32c901ea",
+      "src": "./icons/cdq-bureau-16.png?v=0b8c046bac300c91",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "20x20",
-      "src": "./icons/cdq-bureau-20.png?v=21491159c8c2b527",
+      "src": "./icons/cdq-bureau-20.png?v=eff97e93aefe309c",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "24x24",
-      "src": "./icons/cdq-bureau-24.png?v=fd4a2724551c5328",
+      "src": "./icons/cdq-bureau-24.png?v=b5503b527bb1bb07",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "32x32",
-      "src": "./icons/cdq-bureau-32.png?v=dbf4208769cd6fa5",
+      "src": "./icons/cdq-bureau-32.png?v=be5e43a134105365",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "40x40",
-      "src": "./icons/cdq-bureau-40.png?v=9c0d740f3908b5c0",
+      "src": "./icons/cdq-bureau-40.png?v=3d7a81e726789835",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "48x48",
-      "src": "./icons/cdq-bureau-48.png?v=76f7d66abe22b48f",
+      "src": "./icons/cdq-bureau-48.png?v=8d56a62d188e041a",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "64x64",
-      "src": "./icons/cdq-bureau-64.png?v=25824635f20238d1",
+      "src": "./icons/cdq-bureau-64.png?v=99fc1a95080bf9a6",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "96x96",
-      "src": "./icons/cdq-bureau-96.png?v=805dabafb8cbf38d",
+      "src": "./icons/cdq-bureau-96.png?v=21f28a631184fdca",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "128x128",
-      "src": "./icons/cdq-bureau-128.png?v=63b3cb3c0573e305",
+      "src": "./icons/cdq-bureau-128.png?v=20998788ae156511",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "192x192",
-      "src": "./icons/cdq-bureau-192.png?v=df7d8cfdcec5b6e4",
+      "src": "./icons/cdq-bureau-192.png?v=7b8765cff49b17b5",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "256x256",
-      "src": "./icons/cdq-bureau-256.png?v=9c21215474757560",
+      "src": "./icons/cdq-bureau-256.png?v=380af12d6b0ace80",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "./icons/cdq-bureau-512.png?v=3a7bc0250b3e95c8",
+      "src": "./icons/cdq-bureau-512.png?v=42e06fdb59794f22",
       "type": "image/png"
     }
   ],

@@ -10,11 +10,11 @@
     ['orders', 'Bons', 'select-all', 'Bons de travail']
   ];
   const shared = [
-    ['catalog', 'Pièces', 'etiquette', 'Pièces et services'],
     ['quotes', 'Soumissions', 'price'],
     ['queue', 'Sauvegardes', 'offline']
   ];
   const office = [
+    ['catalog', 'Pièces', 'etiquette', 'Pièces et services'],
     ['ops', 'Opérations', 'portal'],
     ['approvals', 'Approbations', 'protect'],
     ['invoices', 'Facturation', 'invoices', 'Facturation des bons']
@@ -277,6 +277,7 @@
       if (saved.heading) saved.heading.textContent = 'Accueil';
       row.scrollLeft = row.scrollTop = 0;
     }
+    if (row) delete row.dataset.cdqMenuRole;
     row = actions = current = home = saved = null;
     desktop = bureau = false;
     window.cdqInterfaceV2708?.applyOrder?.();
@@ -301,6 +302,7 @@
     actions = callbacks;
     desktop = nav.dataset.cdqPlatform === 'pc';
     bureau = callbacks.role === 'bureau';
+    row.dataset.cdqMenuRole = callbacks.role;
     home = original;
     const small = home.querySelector('small');
     saved = {icon: home.firstElementChild, caption: small.textContent,
@@ -391,5 +393,5 @@
     actions.go('quotes',undefined,info);
     return true;
   }
-  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount, requestQuote});
+  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount, requestQuote, role:()=>actions?.role});
 })();

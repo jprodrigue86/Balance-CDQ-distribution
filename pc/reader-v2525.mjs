@@ -61,7 +61,7 @@ import {LAYOUT2940} from './working-layout-2940.mjs';
 import {authoredUniformTrialTextSpecV2935} from './reader-authored-text-v2935.mjs';
 import {LAYOUT2935} from './working-layout-2935.mjs';
 const authoredTemplateSHAsV2935=new Set([...Object.values(LAYOUT2950),...Object.values(LAYOUT2949),...Object.values(LAYOUT2946),...Object.values(LAYOUT2940),...Object.values(LAYOUT2935)].map(meta=>meta.sha256));
-import {measurementDisplayV2871,problemLocksV2871} from './reader-ne-v2871.mjs';
+import {measurementDisplayV2871,problemLocksV2871,calculatedOpeningFields,problemHistory3065} from './reader-ne-v2871.mjs';
 let fieldFontNamesV2871=new Map();
 import {installWeightsControlsV2871,weightsDateParts} from './reader-weights-v2871.mjs';
 import {isWeightCreationFieldV2872,isWeightCreationDraftV2872} from './weights-catalog-v2872.mjs';
@@ -428,6 +428,9 @@ function cdqFieldDefinitionsV2581(name){
   const raw=fieldDefinitions instanceof Map?fieldDefinitions.get(name):fieldDefinitions?.[name];
   return raw?Array.isArray(raw)?raw:[raw]:[];
 }
+function useProblemHistory3065(){
+  return !readOnly&&!staticDocumentV2788&&problemHistory3065(reportEngineV2754,cdqFieldDefinitionsV2581);
+}
 function cdqStoredFieldStateV2581(name){
   const definitions=cdqFieldDefinitionsV2581(name);
   let value='',formattedValue,items,hasValue=false,pdfReadOnly=definitions.length>0;
@@ -450,7 +453,8 @@ function cdqStoredFieldStateV2581(name){
     state.formattedValue=value;
   }
   const precision=name==='tolerance_excentricite'&&cdqFieldDefinitionsV2581('type_plateau').length>0&&cdqFieldDefinitionsV2581('charge_point_7_charge_utilisee').length>0;
-  const display=measurementDisplayV2871(name,precisionToleranceDisplayV2726(name,state,precision));
+  const display=measurementDisplayV2871(name,precisionToleranceDisplayV2726(name,state,precision),
+    state.formattedValue===''&&isCorrectionReadingV2736(name)&&useProblemHistory3065());
   if(display!==state)for(const definition of definitions)if(definition?.id){
     // Persist the repaired format too: PDF.js uses it for the saved AP stream.
     doc.annotationStorage.setValue(definition.id,{formattedValue:display.formattedValue});
@@ -775,6 +779,7 @@ function resetDocumentFieldsV2730(){qaFirstPaintOwnerV2731=null;qaFirstPageLease
   readerEquipmentV2746.reset();readerSaveProgressV2758.reset();readerSaveProgressRequestV2759='';
   tableColumnV2737?.dispose();tableColumnV2737=null;visualRefreshV2730.reset();choices?.cancel();form?.reset();touch?.reset();zoomSchedulerV2809.reset();cdqKeyboardFieldV2550(false);menu(true);
   documentPaintV2730?.dispose();documentPaintV2730=null;
+  readerCalibration?.dispose?.();
   doc=null;documentTask=null;fieldDefinitions=null;staticDocumentV2788=false;staticSourceBlobV2788=null;readerCalibration=null;formattedFields.clear();fieldTypography.clear();touchedIdentity.clear();lateIdentity=null;
   cdqPerfFinish3025('cancel');
   editingBuffer3011=null;lastAttempt=null;pending=null;dirty=false;version=0;savedVersion=0;cleanSignatureV2782=null;mustSaveV2782=false;userEditedV2783=false;closeAfterSave=false;initialAppliedV2730=false;initialUpdatesV2730=[];
@@ -819,6 +824,7 @@ function validateEchelonV22(field){
 }
 
 async function requestClose(finaliser3013=false){
+  if(readerCalibration?.dismiss?.()){tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});return;}
   if(bris3013?.visible()){await bris3013.back();return;}
   if(saving){status('');return;}
   if((finaliser3013===true||bris3013?.intermediate()&&!hasChangesV2782())&&bris3013&&doc&&!opening&&!closed&&!pending&&!readOnly){
@@ -928,7 +934,7 @@ function capturePreparedReaderFieldsV2759(){
 // Keep only changed field records for each edit, never an extra PDF or canvas.
 const reportHistory = (() => {
   let owner = null, baseline = null, field = '', inputKind = '', pendingEdit = false, applying = false;
-  let provenance3013=null;
+  let provenance3013=null, groupingProblem=false;
   let past = [], future = [], settleTimer, activeSandbox = null;
   const queued = new Map();
   const surface = $('viewer'), undo = $('undoEdit'), redo = $('redoEdit');
@@ -954,6 +960,11 @@ const reportHistory = (() => {
   }
   function collect() {
     if (!pendingEdit || !baseline || !available() || applying) return;
+    // Les événements PDF de la liste sont différés. Finir leur validation avant
+    // de figer le détail, les mesures affectées, les voyants et le bilan.
+    if(field==='essai_cdq_probleme_constate'&&useProblemHistory3065()){
+      for (const [run, sandbox] of queued) if (sandbox === activeSandbox) run();
+    }
     const current = capturePreparedReaderFieldsV2759(), before = Object.create(null), after = Object.create(null);
     for (const name of Object.keys(current)) {
       if (JSON.stringify(baseline[name]) === JSON.stringify(current[name])) continue;
@@ -966,7 +977,7 @@ const reportHistory = (() => {
     baseline = null; field = ''; inputKind = ''; pendingEdit = false; controls();
   }
   function begin(event) {
-    if (!available() || saving || applying) return;
+    if (!available() || saving || applying || groupingProblem) return;
     const target = event.target.closest?.('input,textarea,select,button,[data-element-id]');
     if (!target || target.disabled || target.readOnly) return;
     const name = target.name || target.getAttribute('data-element-id') || '';
@@ -1015,6 +1026,37 @@ const reportHistory = (() => {
       queueMicrotask(() => { if (queued.has(run)) setTimeout(run, 0); });
     });
   }
+  // La validation du choix peut aussi effacer Précisions. Il s’agit d’un
+  // seul geste, même si la boîte rend le focus avant le prochain tour.
+  function commitProblem(select, commit) {
+    if (!available() || saving || applying || !useProblemHistory3065()) return commit();
+    clearTimeout(settleTimer);
+    collect();
+    field = select.name;
+    baseline = capturePreparedReaderFieldsV2759();
+    provenance3013 = bris3013?.measure(field);
+    pendingEdit = groupingProblem = true;
+    try { commit(); }
+    finally { groupingProblem = false; collect(); }
+  }
+  function replayProblem(definition, primary, target, previous) {
+    // La validation PDF de cette liste lit la sélection interne. Un simple
+    // Keystroke avec willCommit ne renseigne pas changeEx dans PDF.js.
+    const selected = [].concat(primary.value ?? []).map(String);
+    const id = definition.id;
+    activeSandbox.dispatchEvent({id, name:'Keystroke', value:previous.essai_cdq_probleme_constate?.value ?? [],
+      change:selected, changeEx:selected, willCommit:false, commitKey:1, keyDown:false});
+    activeSandbox.dispatchEvent({id, name:'Validate', value:selected[0] ?? ''});
+    // Le changement de défaut réinitialise certains essais dans le moteur.
+    // Rétablir les saisies de ce geste aussi dans le moteur pour que le
+    // prochain calcul utilise les mêmes valeurs que la surface du lecteur.
+    for (const [name, state] of Object.entries(target)) {
+      if (!isCorrectionReadingV2736(name) && name !== 'essai_cdq_precisions' && name !== 'essai_cdq_historique_mesures') continue;
+      if (state.value === previous[name]?.value || state.value === 'N/É') continue;
+      const widget = cdqFieldDefinitionsV2581(name).find(item => item.id);
+      if (widget) activeSandbox.dispatchEvent({id:widget.id, name:'Validate', value:state.value});
+    }
+  }
   function move(forward) {
     if (!available() || saving || applying) return;
     clearTimeout(settleTimer);
@@ -1029,7 +1071,9 @@ const reportHistory = (() => {
       applying = true;
       const primary = all[edit.field];
       const definition = cdqFieldDefinitionsV2581(edit.field).find(widget => widget.id && !widget.readOnly);
-      if (primary && definition && activeSandbox) {
+      if (primary && definition && activeSandbox && edit.field === 'essai_cdq_probleme_constate' && definition.type === 'listbox' && useProblemHistory3065()) {
+        replayProblem(definition, primary, all, forward ? edit.before : edit.after);
+      } else if (primary && definition && activeSandbox) {
         activeSandbox.dispatchEvent({id:definition.id, name:'Keystroke',
           value:primary.value, willCommit:true, commitKey:1, selStart:0, selEnd:String(primary.value ?? '').length});
       }
@@ -1067,7 +1111,7 @@ const reportHistory = (() => {
   }
   undo.onclick = () => move(false);
   redo.onclick = () => move(true);
-  return {reset, controls, dispatch};
+  return {reset, controls, dispatch, commitProblem};
 })();
 
 let savePreparationTimerV20261103=null;
@@ -1253,7 +1297,7 @@ async function open(data){
   let generation=++documentGenerationV2730;
   const checkLease=()=>{if(!readerOpeningLeaseIsCurrentV2730({generation,currentGeneration:documentGenerationV2730,epoch:workEpoch,currentEpoch:work.stats().epoch,closed}))throw Error('Le compte ou le rapport a changé pendant son ouverture.');if(reuse&&(!sameReaderViewportV2730(retained?.viewport,readerViewportV2730(viewer))||!readerCanvasGeometryMatchesV2730(retained?.artwork,viewer.getPageView(0))))throw Error('Les dimensions du lecteur ont changé.');};
   visualRefreshV2730.reset();delete $('viewer').dataset.cdqFamily;delete $('viewer').dataset.cdqTemplatePaintV2753;opening=true;closed=false;autoReportName=data.autoReportName===true;
-  $('viewer').inert=true;$('viewer').style.opacity='0';name=String(data.name||name);fileId=String(data.fileId||'');readOnly=!!data.readOnly;
+  $('viewer').inert=true;$('viewer').style.opacity='0';name=String(data.name||'Rapport.pdf');fileId=String(data.fileId||'');readOnly=!!data.readOnly;
   reportEngineV2754=reportContextV2754(data.reportEngineV2754);reportSnapshotV2754=data.reportSnapshotV2754?reportFieldsV2754(data.reportSnapshotV2754):null;snapshotUpdatesV2754=[];engineDefaultsAppliedV2754=false;
   resumeContextV2767=data.resumeContextV2767||null;
   resumeSavedV2767=resumeContextV2767?resumeJournalV2767.restore(resumeContextV2767):null;
@@ -1375,7 +1419,7 @@ async function open(data){
         if(cdqFieldDefinitionsV2581('identification_balance').length)autoReportName=true;
         for(const [field,size] of typography)fieldTypography.set(field,size);
         applyFieldTypography();cdqApplyConstraintDefaultsV2583();
-        readerCalibration=installReaderCalibration({surface:$('viewer'),doc,fields,tell});
+        readerCalibration=installReaderCalibration({surface:$('viewer'),doc,fields,requestId:technicianReaderId});
         cleanupWeightsV2871();cleanupWeightsV2871=installWeightsControlsV2871({surface:$('viewer'),doc,fields,writeReference:(name,value)=>{
           for(const definition of cdqFieldDefinitionsV2581(name)){
             if(!definition.id||readOnly||definition.readOnly)continue;
@@ -1396,7 +1440,10 @@ async function open(data){
         if(reuse&&(fields?.size||fields&&Object.keys(fields).length||actions)&&!scripting.ready)throw Error('Les calculs du PDF n’ont pas pu redémarrer.');
         if(fields?.size||fields&&Object.keys(fields).length||actions){const deadline=Date.now()+12000;while(!scripting.ready){checkLease();if(Date.now()>deadline)throw Error('Les calculs du PDF n’ont pas pu démarrer. Fermez le document puis réessayez.');await new Promise(r=>setTimeout(r,25));}await awaitReaderPageActionsV2731(scripting,viewer.currentPageNumber,{pdfjsVersion:api.version,checkLease});}
         if(initialAppliedV2730){restoreInitialIdentityV2730();dirty=true;version++;}
-        if(reportSnapshotV2754||engineDefaultsAppliedV2754)restoreSnapshotV2754();
+        if(reportSnapshotV2754||engineDefaultsAppliedV2754){
+          const activeResults=reportEngineV2754&&useProblemHistory3065();
+          restoreSnapshotV2754(activeResults?calculatedOpeningFields(snapshotUpdatesV2754,doc.annotationStorage):snapshotUpdatesV2754);
+        }
         else if(reportEngineV2754?.family==='multitete'&&authoredTemplateV2935){
           // Use PDF.js's existing disabled text widgets for these fixed numbers.
           // Unlike identity defaults, this display update never marks a new entry.
@@ -1636,7 +1683,7 @@ try{
   $('container').addEventListener('scroll',()=>cdqHoldRenderedLayersV2556(900),{passive:true});
   touch=installTouchNavigation({container:$('container'),surface:$('viewer'),getViewer:()=>viewer,zoom:zoomSchedulerV2809,onIdle:()=>visualRefreshV2730.schedule()});
   nativeInput=installNativeTextInput($('viewer'));
-  choices=installReaderChoices({surface:$('viewer'),isReadOnly:()=>readOnly,
+  choices=installReaderChoices({surface:$('viewer'),isReadOnly:()=>readOnly,commitProblem:reportHistory.commitProblem,problemWarning:useProblemHistory3065,
     onConfirm:(field,selection)=>{
       if(field.name===reportFieldNameV2819(fieldDefinitions,'client_technicien'))touchedIdentity.add('client_technicien');
       if(!selection?.problem){form.advance(field);return;}

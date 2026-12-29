@@ -38,7 +38,6 @@
   }
   function set(el,props){if(!el)return;for(const [key,value] of Object.entries(props))if(el.style.getPropertyValue(key)!==value||el.style.getPropertyPriority(key)!=='important')el.style.setProperty(key,value,'important');}
   function text(el,value){if(el&&el.textContent!==value)el.textContent=value;}
-  function identity(){let email='',name='';try{email=String(utilisateurCourantEmail||'');name=String(utilisateurCourantNomRapport||'').replace(/\s*[-–—]\s*\d{4}\s*$/,'');}catch(_){}return {email,name};}
   function scale(axis,low,high){
     // Pendant le geste, Icônes n'est enregistré qu'au relâchement par bindDisplayScale3007.
     const preview=axis==='Icon'&&window.__cdqDisplaySliderDraggingV2217
@@ -165,24 +164,21 @@
     filterFiles();
     modeTogglePcV3045(accountBlockPcV3045());
   }
-  /* Bloc compte (nom + En ligne - PC, bas a gauche). Fonction propre,
-     appelable hors home() : le montage cdq-one reconstruit la barre de
-     navigation a son attache et peut emporter le bloc cree trop tot;
-     l'evenement 'cdq:mode-state' (publie juste apres l'attache) le
-     recree alors a coup sur (correctif controles 30.45). */
+  // Pied de navigation. La session reste consultable dans Réglages > Compte.
+  // Le conteneur accueille aussi l’avis de mise à jour de pc-update.js.
   function accountBlockPcV3045(){
     let account=$('#cdqPcAccount');
-    if(!account){account=document.createElement('div');account.id='cdqPcAccount';account.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29v-5a11 11 0 0 1 22 0v5"/></svg><div><strong></strong><span data-pc-online></span></div>';const nav=$('.bottom-nav');nav?.append(account);}
-    const nav=$('.bottom-nav');if(nav&&account.parentElement!==nav)nav.append(account);
-    const user=identity();account.title=(user.name||user.email||'Connexion CDQ')+' · PC '+root.dataset.cdqPcVersion;text(account.querySelector('strong'),user.name||user.email||'Connexion CDQ');text(account.querySelector('[data-pc-online]'),navigator.onLine?'En ligne':'Hors ligne');account.dataset.online=String(navigator.onLine);
-    let version=$('#cdqPcVersion');if(!version){version=document.createElement('div');version.id='cdqPcVersion';account.querySelector('div').append(version);}if(version.parentElement!==account.querySelector('div'))account.querySelector('div').append(version);text(version,'PC '+root.dataset.cdqPcVersion);
+    if(!account){
+      account=document.createElement('div');
+      account.id='cdqPcAccount';
+      account.innerHTML='<div><span data-pc-online></span></div>';
+    }
+    const nav=$('.bottom-nav');
+    if(nav&&account.parentElement!==nav)nav.append(account);
+    text(account.querySelector('[data-pc-online]'),navigator.onLine?'En ligne':'Hors ligne');
+    account.dataset.online=String(navigator.onLine);
     return account;
   }
-  /* Lot 9 (30.45) : interrupteur a bascule bleu Bureau/Terrain, a cote du
-     compte (nom + En ligne - PC, bas a gauche). Le montage cdq-one expose
-     l'etat (cdqTerrainHost.modeState) et la bascule (switchMode); l'etat se
-     repeint sur l'evenement 'cdq:mode-state' et a chaque home(). Aucun
-     affichage si le compte n'a pas les deux modes. */
   function modeTogglePcV3045(account){
     let toggle=document.getElementById('cdqPcModeToggleV3045');
     const state=window.cdqTerrainHost?.modeState?.();

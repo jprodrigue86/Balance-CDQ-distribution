@@ -82,6 +82,22 @@ function readByFile(account,fileId){
    if(Array.isArray(reportIds))read([...new Set(reportIds)].map(id=>account+'|'+id));
    else{const request=tx.objectStore('outbox').getAllKeys(ownerRange(account));request.onsuccess=()=>read(request.result);}
   }),
+  // Si le rapport ne figurait pas en local avant le clic, seule la tentative
+  // refusée doit disparaître. La comparaison et les deux retraits sont atomiques.
+  discardRefusedDeletion3084:expected=>withRetirementWrite(expected.account,async()=>{
+   if(!expected.deleted||expected.deleteAck||!expected.pending||!expected.blocked||expected.fields||
+      expected.beforeDelete3084?.record!==null||expected.beforeDelete3084.requestId!==expected.payload?.requestId||
+      expected.uncertainDeletion3084||!['ROLE_FORBIDDEN','CDQ_ACCESS_DENIED'].includes(expected.errorDetailsV2979?.code||expected.blockedCodeV378))
+     throw conflictV2816();
+   const removed=await transaction(['reports','outbox'],'readwrite',(tx,done)=>{
+    const table=tx.objectStore('reports'),request=table.get(expected.key);
+    request.onsuccess=()=>{
+     if(recordTokenV2816(request.result)!==recordTokenV2816(expected)){done(false);return;}
+     table.delete(expected.key);tx.objectStore('outbox').delete(expected.key);done(true);
+    };
+   });
+   if(!removed)throw conflictV2816();
+  }),
   commit:(record,pending=true,expected)=>withRetirementWrite(record.account,async()=>{
    if(expected===undefined)throw conflictV2816('La révision locale à remplacer est manquante. Le rapport reste ouvert.');
    const token=recordTokenV2816(expected),result=await transaction(['reports','outbox'],'readwrite',(tx,done)=>{

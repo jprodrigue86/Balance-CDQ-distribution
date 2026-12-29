@@ -366,3 +366,8 @@ html body .bottom-nav > .cdq-terrain-link:focus-visible {
   html:not(.cdq-desktop-v2676) body.selection-active #cdqNoticeBell {display:none!important}
   @media print {html body #cdqNoticeBell {display:none!important}}
 }
+/* Le suivi des opportunités appartient au Bureau. Le technicien garde ses demandes. */
+@layer cdqRoleVisibility {
+  html body .bottom-nav[data-cdq-menu-role="terrain"] [data-workspace-route="opportunities"],
+  html body .bottom-nav[data-cdq-menu-role="terrain"] [data-workspace-route="opportunityBoard"] {display:none!important}
+}

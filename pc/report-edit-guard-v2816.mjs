@@ -50,15 +50,78 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
    store.put(next);done(next);};});
  }
  const list=account=>tx(['drafts'],'readonly',(t,done)=>{const r=t.objectStore('drafts').getAll();r.onsuccess=()=>done(r.result.filter(row=>row.account===account&&row.state!=='confirmed').sort((a,b)=>b.at-a.at));});
- async function claim(reportKey,requestId,owner,ttl=90000){return tx(['leases'],'readwrite',(t,done)=>{const store=t.objectStore('leases'),r=store.get(reportKey);r.onsuccess=()=>{if(r.result&&r.result.until>now()&&r.result.owner!==owner){done(false);return;}store.put({key:reportKey,requestId,owner,until:now()+ttl});done(true);};});}
- async function release(reportKey,owner){return tx(['leases'],'readwrite',(t,done)=>{const store=t.objectStore('leases'),r=store.get(reportKey);r.onsuccess=()=>{if(r.result?.owner===owner)store.delete(reportKey);done(true);};});}
+ // Le bail IndexedDB reste le mécanisme de compatibilité. Sur PC, Chrome
+ // détient aussi un verrou exclusif jusqu'à la fin de l'envoi ou la destruction
+ // de la page. Un onglet masqué ou suspendu ne cède pas le verrou sur minuterie.
+ const held=new Map();
+ async function lockWriter(reportKey){
+  const manager=globalThis.navigator?.locks;
+  if(typeof manager?.request!=='function')return null;
+  // Ne pas exposer le compte ni le rapport dans les noms de verrous du navigateur.
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([name,reportKey])));
+  const id='cdq-report-writer-v3083|'+[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return new Promise((resolve,reject)=>{
+   manager.request(id,{mode:'exclusive',ifAvailable:true},lock=>{
+    if(!lock){resolve(false);return;}
+    return new Promise(unlock=>resolve(unlock));
+   }).catch(reject);
+  });
+ }
+ function writeLease(reportKey,requestId,owner,ttl,protectedByLock,renew){
+  return tx(['leases'],'readwrite',(t,done)=>{
+   const store=t.objectStore('leases'),r=store.get(reportKey);
+   r.onsuccess=()=>{
+    const old=r.result;
+    // Un renouvellement tardif ne peut jamais recréer le bail déjà libéré.
+    if(renew&&(old?.owner!==owner||old.requestId!==requestId)){done(false);return;}
+    // Seule l'acquisition du même verrou exclusif prouve la disparition du
+    // détenteur précédent. Garder les 90 s des baux anciens ou sans Web Locks.
+    if(old&&old.until>now()&&old.owner!==owner&&!(protectedByLock&&old.webLockV3083===true)){done(false);return;}
+    store.put({key:reportKey,requestId,owner,until:now()+ttl,...(protectedByLock?{webLockV3083:true}:{})});
+    done(true);
+   };
+  });
+ }
+ async function claim(reportKey,requestId,owner,ttl=90000){
+  const active=held.get(reportKey);
+  if(active){
+   if(active.closing||active.owner!==owner||active.requestId!==requestId)return false;
+   return writeLease(reportKey,requestId,owner,ttl,true,true);
+  }
+  const unlock=await lockWriter(reportKey);
+  if(unlock===false)return false;
+  let claimed=false;
+  try{
+   claimed=await writeLease(reportKey,requestId,owner,ttl,!!unlock,false);
+   if(claimed&&unlock)held.set(reportKey,{owner,requestId,unlock});
+   return claimed;
+  }finally{if(!claimed)unlock?.();}
+ }
+ async function release(reportKey,owner){
+  const active=held.get(reportKey);
+  if(active){
+   if(active.owner!==owner||active.closing)return false;
+   active.closing=true;
+  }
+  try{
+   return await tx(['leases'],'readwrite',(t,done)=>{
+    const store=t.objectStore('leases'),r=store.get(reportKey);
+    r.onsuccess=()=>{if(r.result?.owner===owner)store.delete(reportKey);done(true);};
+   });
+  }finally{
+   if(active){held.delete(reportKey);active.unlock();}
+  }
+ }
  async function bindWire(record){
   const key=record.key+'|'+record.payload.requestId,digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalV2816(record.payload))))].map(n=>n.toString(16).padStart(2,'0')).join('');
-  return tx(['requests'],'readwrite',(t,done)=>{const store=t.objectStore('requests'),r=store.get(key);r.onsuccess=()=>{if(r.result?.wireDigest&&r.result.wireDigest!==digest){done(false);return;}store.put({...r.result,key,wireDigest:digest});done(true);};});
+  return tx(['requests'],'readwrite',(t,done)=>{const store=t.objectStore('requests'),r=store.get(key);r.onsuccess=()=>{if(r.result?.wireDigest&&r.result.wireDigest!==digest){done(false);return;}// La PWA lie les octets avant de remettre la demande au sélecteur.
+    // Cette marque est consommée une seule fois, avant le premier RPC.
+    const staged=record.stagePrepared3072===true&&!r.result?.wireDigest;
+    store.put({...r.result,key,wireDigest:digest,...(staged?{stagedPrepared3072:true}:{})});done(true);};});
  }
  async function markRequest(reportKey,requestId,state,message=''){const key=await tx(['requests'],'readonly',(t,done)=>{const r=t.objectStore('requests').get(reportKey+'|'+requestId);r.onsuccess=()=>done(r.result?.draftKey);});return mark(key,state,message);}
  const get=(key,account)=>tx(['drafts'],'readonly',(t,done)=>{const r=t.objectStore('drafts').get(key);r.onsuccess=()=>done(r.result?.account===account?r.result:null);});
- async function preparedModeV378(record,select=false){
+ async function preparedModeV378(record,select=false,preferSnapshot3072=false){
   const key=record.key+'|'+record.payload.requestId;
   const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalV2816(record.payload))))].map(n=>n.toString(16).padStart(2,'0')).join('');
   const mode=await tx(['requests'],'readwrite',(t,done)=>{
@@ -66,8 +129,12 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
    r.onsuccess=()=>{
     const old=r.result;
     if(old?.wireDigest && old.wireDigest!==digest){done('conflict');return;}
-    const snapshot=select || old?.serverRenderV378===true;
-    if(!old?.wireDigest || select && !old.serverRenderV378)store.put({...old,key,wireDigest:digest,serverRenderV378:snapshot});
+    // Une préférence de session ne change jamais le mode d'un envoi ambigu.
+    // Seul un refus explicite de ce PDF autorise ensuite le passage au rendu serveur.
+    const first=!old?.wireDigest||old.stagedPrepared3072===true;
+    const snapshot=select || old?.serverRenderV378===true || first&&preferSnapshot3072===true;
+    if(first || select && !old.serverRenderV378)
+      store.put({...old,key,wireDigest:digest,serverRenderV378:snapshot,stagedPrepared3072:false});
     done(snapshot?'snapshot':'prepared');
    };
   });
@@ -76,7 +143,7 @@ export function createEditJournalV2816({factory=globalThis.indexedDB,name='cdq-r
  }
  return {preserve,mark,markRequest,list,get,claim,release,
   bindWire:record=>timed('verification',()=>bindWire(record)),
-  preparedModeV378:(record,select)=>timed('verification',()=>preparedModeV378(record,select))
+  preparedModeV378:(record,select,prefer)=>timed('verification',()=>preparedModeV378(record,select,prefer))
  };
 }
 

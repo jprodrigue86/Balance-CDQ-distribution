@@ -38,7 +38,9 @@ function dates(f,due){
  }
  return candidates.length&&candidates.every(v=>v!==null&&v===candidates[0])?candidates[0]:null;
 }
-export function nativeMetadata(fields){
+// Les motifs servent uniquement à guider la vérification dans le bon.
+// La lecture de conformité et les métadonnées conservées gardent leur format.
+export function reportConclusion3080(fields){
  const f=fields||{},get=n=>value(f[n]);
  const modern=f.essai_cdq_probleme_constate!=null&&f.essai_cdq__recalcul!=null&&f.essai_cdq_statut_global!=null;
  const status=norm(get(modern?'essai_cdq_statut_global':'Statut_conformite'));
@@ -55,6 +57,14 @@ export function nativeMetadata(fields){
  // Only actual final choices count. Fill colors and point indicators are ignored.
  const active=selected.flatMap((yes,i)=>yes?[labels[i]]:[]);
  const conformity=active.length>1||active.length===1&&status&&active[0]!==parsed?'unknown':active.length===1?active[0]:parsed;
+ const issue=conformity!=='unknown'?'':active.length>1?'multiple':
+  active.length===1&&status&&active[0]!==parsed?'mismatch':
+  active.length?'unfinished':status?'unrecognized':'missing';
+ return {conformity,issue};
+}
+export function nativeMetadata(fields){
+ const f=fields||{},get=n=>value(f[n]);
+ const {conformity}=reportConclusion3080(f);
  return {...pdfHeaderColumns(f),numeroSerie:pdfSerialV2876(f),identification:clean(get('identification_balance'))||clean(get('essai_cdq_identification_balance'))||clean(get('identification')),
   type:clean(get('type_balance'))||clean(get('essai_cdq_type_balance')),conformity,reportDate:dates(f,false),nextDate:dates(f,true)};
 }

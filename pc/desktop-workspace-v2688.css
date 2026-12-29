@@ -15,8 +15,14 @@ html.cdq-desktop-v2676 #appHeader :is(.app-header-copy,.header-actions,.cdq-head
    Seul le statut porte un voyant. Une mise à jour garde sa propre ligne. */
 @layer cdqPersonalColors {
   html.cdq-desktop-v2676 body #cdqPcAccount {
+    & >div {
+      display:flex!important;flex-wrap:wrap;align-items:center;
+      gap:4px;justify-content:space-between;
+      @container cdqAccount (max-width:200px) {justify-content:center}
+    }
+    & #cdqUpdateBanner.show {flex-basis:100%;text-align:center}
     & #cdqPcModeToggleV3045 {
-      grid-area:2/3;justify-self:end;min-height:28px;
+      justify-self:end;min-height:28px;
       padding:0;margin:0;gap:4px;color:inherit;
       & b {font:700 11px/1.2 Arial,sans-serif}
       &[aria-checked=true] b:first-child,&[aria-checked=false] b:last-child {opacity:.74}
@@ -27,21 +33,10 @@ html.cdq-desktop-v2676 #appHeader :is(.app-header-copy,.header-actions,.cdq-head
     }
     & >div:has(>#cdqPcModeToggleV3045) {
       & #cdqUpdateBanner.show {grid-column:1/-1;grid-row:auto;padding:0!important;justify-self:center}
-      @container cdqAccount (max-width:236px) {
-        grid-template-columns:max-content minmax(0,1fr);
-        grid-template-rows:auto auto auto;
-        & #cdqPcVersion {grid-column:1;grid-row:3}
-        & #cdqPcVersion::before {content:none}
-        & #cdqPcModeToggleV3045 {grid-area:2/2/4/3}
-      }
       @container cdqAccount (max-width:186px) {
         & #cdqPcModeToggleV3045 {gap:3px}
         & #cdqPcModeToggleV3045 b {font-size:10px}
         & #cdqPcModeToggleV3045 .cdq-mode-track-v3045 {width:32px}
-      }
-      @container cdqAccount (max-width:163px) {
-        grid-template-columns:100%;justify-items:center;
-        & #cdqPcModeToggleV3045 {grid-area:4/1;justify-self:center}
       }
       @container cdqAccount (max-width:115px) {
         & #cdqPcModeToggleV3045 {display:grid;grid-template-columns:repeat(2,1fr);justify-items:center}

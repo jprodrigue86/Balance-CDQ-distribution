@@ -104,6 +104,8 @@ export async function downloadRecoveryCopyV2792({read,download,owner,isCurrent=(
 // not a second edit. An unknown outcome never authorizes changing the request.
 export function preparedRefusalV378(error) {
   if (error?.acceptedEvidence || error?.dataSaved || error?.revision != null || error?.pdf != null) return false;
+  const status=error?.httpStatus??error?.status??error?.statusCode;
+  if (status!=null && status!==400) return false;
   if (error?.code === 'INVALID_PREPARED_PDF') return true;
   // The legacy GAS adapter can parse the wrapper itself as the code, e.g.
   // Error: INVALID_PREPARED_PDF without the trailing colon it expects.
@@ -125,15 +127,89 @@ async function verifyLocalBinding(payload) {
   const [pdfHash, fieldsHash] = await Promise.all([digest(bytes), digest(fields)]);
   if (p.sha256 !== pdfHash || p.fieldsSha256 !== fieldsHash) throw bindingError();
 }
-export async function savePreparedV378({payload, account, current, save, journal}) {
+// Indice limité à l'instance du sélecteur et à la session d'accès. Aucun
+// champ, identifiant de rapport ou octet du PDF n'est mis en cache ici.
+function renderKey3072(account,scope,payload){
+  const {family,template,engine,preparedPdfV2759:prepared}=payload;
+  if(engine!==2754||template?.version!==2754||!family||family!==template.modeleId||
+     /pr[eé]cision/i.test(family)||!/^[a-f0-9]{64}$/i.test(template.sha256))return '';
+  let format;
+  try{format=atob(prepared.base64.slice(0,12)).slice(0,8);}catch{return '';}
+  if(!/^%PDF-\d\.\d$/.test(format))return '';
+  return JSON.stringify([account,scope,engine,family,template.version,template.sha256,format]);
+}
+// Le premier PDF de ces quatre gabarits a été refusé pour sa structure
+// sur le moteur de référence et son successeur. Utiliser le rendu du
+// serveur pour les saisies complètes, y compris une nouvelle modification
+// dont le fichier et la révision Drive sont connus. Conserver le mode
+// déjà journalisé dès qu'une requête a pu partir.
+// Si le modèle change, reprendre la négociation habituelle.
+const serverTemplates3077=new Map([
+  ['8236caa452f984b6e66937fae706ecff87996a0c5b040f138b14c324892bf81b',['plancher',185]],
+  ['9400c2a3937e94e26f4609ab07c3f182ac1546bb35ec4d69a521b1a3fc8856ec',['plancher',185]],
+  ['babc84eb417ee61286ed416d2eb0bdec9d42c5e00883808c30c1bfa1aee66554',['table',257]],
+  ['ff10601998267e84a050151d80760437c217bf88e64b4299e42b150abc90aa4d',['table',257]]
+]);
+function completeTemplate3077(p){
+  const known=serverTemplates3077.get(p.template.sha256);
+  return !!known&&known[0]===p.family&&Object.keys(p.fields||{}).length===known[1];
+}
+function serverFirst3077(p){
+  if(!completeTemplate3077(p))return false;
+  if(p.baseRevision===0)return !p.fileId&&!p.expectedDriveRevision;
+  return Number.isSafeInteger(p.baseRevision)&&p.baseRevision>0&&
+    typeof p.fileId==='string'&&!!p.fileId.trim()&&
+    typeof p.expectedDriveRevision==='string'&&!!p.expectedDriveRevision.trim();
+}
+// Entre la création et sa publication, la première révision peut déjà être
+// acceptée sans identifiant Drive. Un indice de session propre à ce seul
+// rapport évite de généraliser ce choix à tous les PDF du même modèle.
+function pendingIdentity3083(hint,scope,p){
+  if(!Number.isSafeInteger(scope)||scope<0||(p.baseRevision!==0&&p.baseRevision!==1)||
+     !completeTemplate3077(p)||![p.fileId,p.expectedDriveRevision].every(v=>v===undefined||v==='')||
+     ![p.requestId,p.reportId,p.clientId,p.destinationId].every(v=>typeof v==='string'&&v.trim()))return '';
+  return JSON.stringify([hint,p.reportId,p.clientId,p.destinationId]);
+}
+function firstPending3083(result,p){
+  return p.baseRevision===0&&savedSnapshot3072(result,p)&&result.engine===2754&&
+    ['requestId','clientId','destinationId'].every(k=>result[k]===undefined||result[k]===p[k])&&
+    result.currentRevision===1&&result.row?.revision===1&&result.row.reportId===p.reportId&&
+    result.row.clientId===p.clientId&&result.pdf.revision===0&&
+    result.pdf.fileId===''&&result.pdf.driveRevision===''&&['pending','running'].includes(result.pdf.status);
+}
+function savedSnapshot3072(result,p){
+  return result?.ok===true&&result.dataSaved===true&&!result.deleted&&result.reportId===p.reportId&&
+    Number.isSafeInteger(p.baseRevision)&&p.baseRevision>=0&&result.revision===p.baseRevision+1&&
+    (result.currentRevision==null||result.currentRevision===result.revision)&&
+    (!result.requestId||result.requestId===p.requestId)&&(!result.clientId||result.clientId===p.clientId)&&
+    (!result.row?.clientId||result.row.clientId===p.clientId)&&(!result.row?.reportId||result.row.reportId===p.reportId)&&
+    (!result.destinationId||result.destinationId===p.destinationId)&&
+    (['pending','running'].includes(result.pdf?.status)||result.pdf?.status==='confirmed'&&
+     result.pdf.revision===result.revision&&result.pdf.driveRevision&&result.pdf.fileId&&
+     (!p.fileId||result.pdf.fileId===p.fileId));
+}
+export async function savePreparedV378({payload, account, current, save, journal,renderHints3072,scope3072,firstSend3072=false}) {
   const guard = () => { if (!account || !current()) throw Object.assign(Error('Le compte ou l’accès a changé.'), {code:'ACCESS_CHANGED'}); };
   guard();
   if (!payload.preparedPdfV2759) return save(payload);
   const key = account + '|' + payload.reportId;
   journal ??= (await import('./report-edit-guard-v2816.mjs')).createEditJournalV2816();
   guard();
-  const renderMode = await journal.preparedModeV378({key,payload});
+  const hint=renderHints3072&&renderKey3072(account,scope3072,payload);
+  const fresh=!!hint&&firstSend3072===true;
+  const identity=fresh&&pendingIdentity3083(hint,scope3072,payload);
+  const pendingKey=identity?'pending-1:'+await digest(new TextEncoder().encode(identity)):'';
+  if(pendingKey){
+    guard();
+    if(hint!==renderKey3072(account,scope3072,payload)||identity!==pendingIdentity3083(hint,scope3072,payload))throw bindingError();
+  }
+  const second=!!pendingKey&&payload.baseRevision===1&&renderHints3072.has(pendingKey);
+  const prefer=fresh&&(second||renderHints3072.has(hint)||serverFirst3077(payload));
+  if(prefer){await verifyLocalBinding(payload);guard();}
+  const renderMode = await journal.preparedModeV378({key,payload},false,prefer);
+  let refused=false;
   guard();
+  if(second&&renderMode==='snapshot')renderHints3072.delete(pendingKey);
   if (renderMode !== 'snapshot') {
     let result;
     try { result = await save(payload); }
@@ -142,10 +218,14 @@ export async function savePreparedV378({payload, account, current, save, journal
     guard();
     // No fall-through for a damaged/misbound local copy or a different intent.
     await verifyLocalBinding(payload); guard();
+    refused=true;
     await journal.preparedModeV378({key,payload}, true); guard();
   }
   // Only the server renders this variant, from the approved master. Never
   // publish local bytes through the historical Drive writer. No retry here.
   const {preparedPdfV2759, ...snapshot} = payload;
-  return save(snapshot);
+  const result=await save(snapshot);
+  if(pendingKey&&!refused&&current()&&firstPending3083(result,payload))renderHints3072.add(pendingKey);
+  if(hint&&refused&&current()&&savedSnapshot3072(result,payload))renderHints3072.add(hint);
+  return result;
 }

@@ -199,8 +199,9 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
           resultValue=await savePreparedV378({account:email,payload,save:p=>call('save',p),current:()=>valid(email,stamp)&&canWrite(),journal:preparedJournal});
         }
         let result=receipt(resultValue,true);
-        for(let n=0;n<50&&result.pdf?.status!=='confirmed';n++){
-          if(['conflict','error'].includes(result.pdf?.status))throw Object.assign(Error(result.pdf.message||result.pdf.error||'La publication du PDF doit être reprise.'),{code:result.pdf.status==='conflict'?'revision_conflict':''});
+        for(let n=0;result.pdf?.status!=='confirmed';n++){
+          if(['conflict','error'].includes(result.pdf?.status))throw Object.assign(Error(result.pdf.message||result.pdf.error||'La publication du PDF doit être reprise.'),{code:result.pdf.status==='conflict'?'revision_conflict':'REPORT_PDF_ERROR',retryable:false});
+          if(n>=(data.statusOnlyV2757&&data.receiptProbe3065===true?0:50))break;
           await new Promise(resolve=>setTimeout(resolve,1200));if(!valid(email,stamp))return true;
           result=receipt(await call('status',{reportId:payload.reportId,clientId:payload.clientId}));
         }

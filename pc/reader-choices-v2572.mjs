@@ -85,7 +85,7 @@ export function cdqFitTrialDomTextV4(value,element,spec,scale){
   return {...nativeFit,size,width,height,padding};
 }
 
-export function installReaderChoices({surface,onConfirm,onOpen=()=>{},onClose=()=>{},isReadOnly=()=>false}){
+export function installReaderChoices({surface,onConfirm,commitProblem,problemWarning=()=>false,onOpen=()=>{},onClose=()=>{},isReadOnly=()=>false}){
   const entries=new Map();let current=null,draft=new Set(),problemMode=false,problemMultiple=false;
   const dialog=document.createElement('dialog');dialog.id='choiceDialog';dialog.setAttribute('aria-labelledby','choiceTitle');
   const title=document.createElement('h2');title.id='choiceTitle';
@@ -203,6 +203,12 @@ export function installReaderChoices({surface,onConfirm,onOpen=()=>{},onClose=()
   function entryFor(button){return entries.get(button?.dataset?.cdqChoiceKey||button?.name);}
   function renderOptions(){
     const choices=Array.from(list.querySelectorAll('button[data-value]')).filter(button=>!button.closest('[hidden]'));
+    if(problemMultiple&&current){
+      const affected=values=>JSON.stringify([...values].filter(v=>v!=='aucun'&&v.replace(/_corrige$/,'')!=='niveau').sort());
+      help.textContent=problemWarning()&&affected(selected(current))!==affected(draft)?
+        'Ce changement peut obliger à reprendre les essais aux coins. Vérifiez les lectures après correction.':
+        'Plusieurs problèmes possibles. Un seul état par ligne.';
+    }
     const focused=problemMultiple&&choices.includes(document.activeElement)?document.activeElement:null;
     const tabStop=focused||choices.find(row=>draft.has(row.dataset.value))||choices[0];
     for(const row of choices){
@@ -279,7 +285,10 @@ export function installReaderChoices({surface,onConfirm,onOpen=()=>{},onClose=()
   function close(commitChanges){
     if(!current)return;
     const entry=current,wasProblem=problemMode,hasProblems=Array.from(draft).some(value=>value!=='aucun');
-    if(commitChanges)commit(entry);
+    if(commitChanges){
+      if(commitProblem&&problemMultiple&&nameOf(entry)==='essai_cdq_probleme_constate')commitProblem(entry.select,()=>commit(entry));
+      else commit(entry);
+    }
     current=null;
     draft.clear();entry.button.setAttribute('aria-expanded','false');
     dialog.close();dialog.classList.remove('choice-problems','choice-problems-multiple');
