@@ -1,3 +1,6 @@
+import {installerSections3090,originalSections3090} from './reader-sections-v3090.mjs';
+import {alignerTremie3090} from './reader-tremie-v3090.mjs';
+import {alignerFlechesConvoyeur3090} from './reader-convoyeur-v3090.mjs';
 import {saveHeaderInk} from './reader-header-ink.mjs';
 import {applyAuthoredTableGeometryV2935} from './reader-authored-table-geometry-v2935.mjs';
 import {fitBacklogStatusCaptionsV2868} from './footer-status-fit-v2868.mjs';
@@ -98,6 +101,30 @@ function preserveSiloFrames3086(pdf,L){
     pdf.context.assign(ref,L.PDFRawStream.of(stream.dict.clone(),next));
   }
 }
+// Les six modèles approuvés portent le même titre dans le formulaire
+// graphique du bloc 2. Modifier ce seul opérateur, sans recouvrir le PDF.
+function titreSilo3090(pdf,L){
+  const N=L.PDFName.of, ctx=pdf.context;
+  const before='BT/F2+0 9.5 Tf 282.7191 530.5699 TD (Pattes)Tj ET';
+  // Police F2+0 d’origine, largeur de « Points de test » 52,7417 pt, centre x=295.
+  const after='BT/F2+0 9.5 Tf 268.62915 530.5699 TD (Points de test)Tj ET';
+  for(const [ref,obj] of ctx.enumerateIndirectObjects()){
+    if(!(obj instanceof L.PDFRawStream)||obj.dict.get(N('Subtype'))!==N('Form')||
+       obj.dict.get(N('Filter'))!==N('FlateDecode')||obj.dict.has(N('DecodeParms'))||
+       !obj.dict.lookupMaybe(N('Resources'),L.PDFDict)?.lookupMaybe(N('Font'),L.PDFDict)?.has(N('F2+0')))continue;
+    const raw=L.decodePDFRawStream(obj).decode();
+    if(raw.length>4096||raw.some(b=>b>127))continue;
+    const content=String.fromCharCode(...raw);
+    if(!content.includes(before))continue;
+    const stream=ctx.flateStream(content.replace(before,after));
+    for(const [k,v] of obj.dict.entries())if(k!==N('Length')&&k!==N('Filter'))stream.dict.set(k,v);
+    ctx.assign(ref,stream);
+    pdf.getForm().getField('points_test').acroField.dict.set(N('TU'),L.PDFString.of('Nombre de points de test'));
+    if(/^Balance à silo [3-8] pattes$/.test(pdf.getTitle()||''))pdf.setTitle('Balance à silo');
+    return true;
+  }
+  return false;
+}
 function isSilo3086(pdf,L){
   const count=pdf.catalog.lookupMaybe(L.PDFName.of('CDQSilo3086'),L.PDFNumber)?.asNumber();
   if(!Number.isInteger(count)||count<3||count>8)return false;
@@ -129,11 +156,19 @@ export async function normalizeEditableFormOnOpen(bytes,providedLibrary,onPrepar
   const L=providedLibrary||await pdfLibrary();
   const {PDFDocument,PDFName}=L;
   const pdf=await PDFDocument.load(data,{updateMetadata:false});
-  if(isExam3086(pdf)||isSilo3086(pdf,L))return keepExam3086(pdf,data,onPrepared);
+  if(isExam3086(pdf))return keepExam3086(pdf,data,onPrepared);
+  if(isSilo3086(pdf,L)){
+    if(!titreSilo3090(pdf,L))return keepExam3086(pdf,data,onPrepared);
+    if(typeof onPrepared==='function')await onPrepared(pdf);
+    return pdf.save({updateFieldAppearances:false,useObjectStreams:true});
+  }
   // Observe this exact repaired document before choosing original bytes or
   // serialization. Only a verified palette-restoration marker forces a save.
   const prepared=async changed=>{const camionChanged=repairLegacyCamionDisplayGeometryV2741(pdf,L);changed=camionChanged||changed;const captions=pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871?false:fitBacklogStatusCaptionsV2868(pdf,L);changed=normalizeConformityV2823(pdf,L)||captions||changed;const observed=typeof onPrepared==='function'?await onPrepared(pdf):null;return changed||observed?.nativeWidgetPaletteRestoredV2755===true?pdf.save({updateFieldAppearances:false,useObjectStreams:true}):data;};
-  if(pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871)return prepared(false);
+  if(pdf.catalog.lookupMaybe(PDFName.of('CDQGeometryV2871'),L.PDFNumber)?.asNumber()===2871){
+    if(await originalSections3090(data))return prepared(await installerSections3090(pdf,L,data));
+    return prepared(alignerFlechesConvoyeur3090(pdf,L)||alignerTremie3090(pdf,L));
+  }
   if(pdf.catalog.lookupMaybe(PDFName.of('CDQWeightsV2871'),L.PDFNumber)?.asNumber()===2871&&pdf.getForm().getFieldMaybe('poids_14_06')&&pdf.getForm().getFieldMaybe('classe'))return prepared(false);
   if(pdf.catalog.has(PDFName.of('AcroForm'))&&nativeV34Form(pdf.getForm())||t05Family(pdf,L))return prepared(false);
   const correctedFamilyV2736=approvedReportFamilyV2735(pdf,L);
@@ -175,6 +210,8 @@ export async function saveEditableFormAppearance(bytes,providedLibrary,onPrepare
   const {PDFDocument,PDFName,PDFArray,StandardFonts}=L;
   const pdf=await PDFDocument.load(bytes,{updateMetadata:false});
   if(isExam3086(pdf))return keepExam3086(pdf,bytes,onPrepared);
+  alignerFlechesConvoyeur3090(pdf,L);
+  alignerTremie3090(pdf,L);
   const form=pdf.getForm();
   // Extract save metadata from this already-loaded, repaired document. The
   // observer may restore only the authenticated native widget MK palette.
@@ -190,6 +227,7 @@ export async function saveEditableFormAppearance(bytes,providedLibrary,onPrepare
     if(missing.length)technician.addOptions(missing);
   }
   if(isSilo3086(pdf,L)){
+    titreSilo3090(pdf,L);
     preserveSiloFrames3086(pdf,L);
     if(typeof onPrepared==='function')await onPrepared(pdf);
     return pdf.save({updateFieldAppearances:false,useObjectStreams:true});

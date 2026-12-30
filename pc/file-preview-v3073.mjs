@@ -203,20 +203,22 @@ async function wordDocument(bytes,live){
 }
 
 const docxMime='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-export function openPreview({current,xlsmOnly=false,docxOnly=false,file:source}){
+export function openPreview({current,xlsmOnly=false,docxOnly=false,pdfOnly=false,file:source}){
   const id='cdq-file-preview-3073',session=window.cdqAppSessionV2661?.id;
   const grant=()=>window.cdqDriveEntryV2632?.offlineGrantV3025?.();
   const access=grant();
+  if(pdfOnly&&!source)return false;
   if(typeof current!=='function'||!current()||!access||document.getElementById(id))return false;
   const dialog=el(document.body,'dialog',null,'overlay');
   dialog.id=id;
-  dialog.setAttribute('aria-label','Aperçu local');
+  dialog.setAttribute('aria-label',pdfOnly?'Visualiser le PDF':'Aperçu local');
   Object.assign(dialog.style,{width:'100%',height:'100%',maxWidth:'100%',maxHeight:'100%',border:'0',margin:'0'});
   const panel=el(dialog,'section',null,'panel');
   const head=el(panel,'header',null,'header');
   const title=el(head,'div','Aperçu sur cet appareil','title');
   const actions=el(panel,'div');
   actions.className='cdq-sheet-actions-3065';
+  if(pdfOnly)actions.style.display='none';
   const pick=el(actions,'input');
   pick.type='file';
   const xlsmMime='application/vnd.ms-excel.sheet.macroEnabled.12';
@@ -438,6 +440,7 @@ export function openPreview({current,xlsmOnly=false,docxOnly=false,file:source})
     zip=null;
     const live=start(file.name,false),type=suffix(file.name);
     try{
+      if(pdfOnly)check(type==='pdf','Un document PDF est requis.');
       if(docxOnly)check(type==='docx','Sélectionne un fichier .docx sans le renommer.');
       if(xlsmOnly)check(type==='xlsm','Sélectionne un fichier .xlsm sans le renommer.');
       check(type==='zip'||supported.includes(type),unsupported);
@@ -448,7 +451,7 @@ export function openPreview({current,xlsmOnly=false,docxOnly=false,file:source})
       else await preview(bytes,type,live);
     }catch(e){if(live())fail(e);}
   }
-  button(head,'Fermer',close);
+  const closeButton=button(head,'Fermer',close);
   dialog.addEventListener('cancel',e=>{
     e.preventDefault();
     if(member&&valid())list();else close();
@@ -459,7 +462,7 @@ export function openPreview({current,xlsmOnly=false,docxOnly=false,file:source})
   for(const name of ['focus','pageshow','cdq:access-state-v2527','cdq:drive-ready-v2632'])
     window.addEventListener(name,valid,{signal:events.signal});
   document.addEventListener('visibilitychange',valid,{signal:events.signal});
-  try{dialog.showModal();select.focus();}catch(error){close();throw error;}
-  if(docxOnly&&source)display(source);
+  try{dialog.showModal();(pdfOnly?closeButton:select).focus();}catch(error){close();throw error;}
+  if((docxOnly||pdfOnly)&&source)display(source);
   return true;
 }

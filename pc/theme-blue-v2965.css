@@ -520,6 +520,14 @@ html[data-cdq-palette] {
         #cdqTopActionsV2204>button,#cdqClientActionsV2640>button):active:not(:disabled,[aria-disabled=true]) {
       box-shadow:inset 0 0 0 100vmax #2675de55!important;
     }
+    &.cdq-desktop-v2676[data-cdq-skin=degrade] #companyMenu {
+      /* Le pilote du sélecteur écrit son fond en ligne avec --cdq-surface. */
+      --cdq-surface:var(--cdq-pc-wide-back,var(--skin-panel))!important;
+      background:var(--cdq-surface)!important;
+      & #companyList .company-item:not(.selected,[aria-selected=true],[data-selected=true],[data-error]) {
+        background:var(--cdq-pc-wide-panel,var(--skin-row))!important;
+      }
+    }
     & #companyList .company-item[aria-selected=true] {
       box-shadow:inset 3px 0 var(--skin-mark)!important;
     }

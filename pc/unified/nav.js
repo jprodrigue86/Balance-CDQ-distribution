@@ -10,10 +10,10 @@
     ['orders', 'Bons', 'select-all', 'Bons de travail']
   ];
   const shared = [
-    ['quotes', 'Soumissions', 'price'],
-    ['queue', 'Sauvegardes', 'offline']
+    ['quotes', 'Soumissions', 'price']
   ];
   const office = [
+    ['queue', 'Sauvegardes', 'offline'],
     ['catalog', 'Pièces', 'etiquette', 'Pièces et services'],
     ['ops', 'Opérations', 'portal'],
     ['approvals', 'Approbations', 'protect'],

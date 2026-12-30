@@ -63,14 +63,15 @@ export function createExam(options){
   return createTemplate(examens.find(m=>m.id===options.id),false,options);
 }
 export async function createSilo(options){
-  const {silos}=await import('./silos-cdq-v3086.mjs');
-  return createTemplate(silos.find(m=>m.id===options.id),true,options);
+  const {silos,siloGenerique}=await import('./silos-cdq-v3086.mjs');
+  const choices=options.genericSilo===true?[siloGenerique]:silos;
+  return createTemplate(choices.find(m=>m.id===options.id),true,options);
 }
 
 // Une réponse perdue doit reprendre exactement le même envoi, y compris son nom
 // même si la première création est déjà visible. Ne garder ni PDF ni client en clair.
 async function createTemplate(model,silo,{owner,client,guard:check,destination,readFolder,encode,upload,open,storage=localStorage,read=fetch,preflight,timeoutMs=35000}){
-  if(!model||!owner||!client)throw Error(silo?'Sélectionnez une compagnie et un silo de 3 à 8 pattes.':'Sélectionnez une compagnie et une fiche valide.');
+  if(!model||!owner||!client)throw Error(silo?'Sélectionnez une compagnie et un modèle de silo valide.':'Sélectionnez une compagnie et une fiche valide.');
   const stage=preparation3088(check,timeoutMs),guard=stage.guard;
   let saved;
   try{
@@ -86,7 +87,10 @@ async function createTemplate(model,silo,{owner,client,guard:check,destination,r
     const folder=await destination(model.family);
     guard();
     if(!folder?.id||folder.id===client||folder.kind!=='report')throw Error('Dossier de rapports introuvable.');
-    const slot=(silo?'cdq.silo.create.3086.':'cdq.exam.create.3086.')+await hash(JSON.stringify([owner,client,folder.id,model.family,model.sha256]));
+    // Une demande sans réponse de l’ancien « 4 pattes » doit conserver
+    // exactement son nom et sa clé, même après l’arrivée du modèle générique.
+    const prefix=!silo?'cdq.exam.create.3086.':model.genericSilo?'cdq.silo.create.3090.':'cdq.silo.create.3086.';
+    const slot=prefix+await hash(JSON.stringify([owner,client,folder.id,model.family,model.sha256]));
     guard();
     const files=checkDestination(await readFolder(folder.id,client),folder.id,client);
     guard();
@@ -113,7 +117,7 @@ async function createTemplate(model,silo,{owner,client,guard:check,destination,r
     if(!result?.ok||!result.id||!result.revision||result.clientId!==client||result.destinationId!==folder.id||
         typeof result.nom!=='string'||!result.nom.endsWith('.pdf')||
         (silo&&(result.ok!==true||(result.family!==undefined&&result.family!==model.family)||result.nom!==name)))
-      throw Error(silo?'Création non confirmée. Réessayez le même nombre de pattes pour reprendre cette demande.':
+      throw Error(silo?'Création non confirmée. Réessayez le même modèle de silo pour reprendre cette demande.':
         'Création non confirmée. Réessayez la même fiche pour reprendre cette demande.');
     return async function reopen(){
       check();

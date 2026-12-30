@@ -85,7 +85,7 @@ export function cdqFitTrialDomTextV4(value,element,spec,scale){
   return {...nativeFit,size,width,height,padding};
 }
 
-export function installReaderChoices({surface,onConfirm,commitProblem,problemWarning=()=>false,onOpen=()=>{},onClose=()=>{},isReadOnly=()=>false}){
+export function installReaderChoices({surface,onConfirm,siloPoints=null,sections=null,commitProblem,problemWarning=()=>false,onOpen=()=>{},onClose=()=>{},isReadOnly=()=>false}){
   const entries=new Map();let current=null,draft=new Set(),problemMode=false,problemMultiple=false;
   const dialog=document.createElement('dialog');dialog.id='choiceDialog';dialog.setAttribute('aria-labelledby','choiceTitle');
   const title=document.createElement('h2');title.id='choiceTitle';
@@ -98,10 +98,12 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
   footer.append(cancel,done);dialog.append(title,help,list,footer);document.body.append(dialog);
   const nameOf=entry=>entry.select?.name||entry.input?.name||entry.button?.name||'';
   const multipleOf=entry=>(entry.kind==='kit-text'||entry.kind==='kit-native')||!!entry.select?.multiple;
-  const disabledOf=entry=>entry.kind==='kit-native'||entry.kind==='kit-text'?false:!!(entry.select?.disabled||entry.input?.disabled);
+  const disabledOf=entry=>entry.quantity||entry.kind==='kit-native'||entry.kind==='kit-text'?false:!!(entry.select?.disabled||entry.input?.disabled);
   const sourceOf=entry=>entry.select||entry.input;
+  const titleOf=entry=>entry.quantity?.title||TITLES[nameOf(entry)]||sourceOf(entry)?.title||nameOf(entry);
 
   function selected(entry){
+    if(entry.quantity)return [String(entry.count)];
     if((entry.kind==='kit-text'||entry.kind==='kit-native')){
       const text=String(entry.input?.value||'').trim();
       return text?text.split(/\s*\+\s*/).map(x=>x.trim()).filter(Boolean):[];
@@ -113,6 +115,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
   const frequencyNames=new Set(['frequence','frequence_etalonnage','essai_cdq_frequence_etalonnage']);
   const inMonths=label=>label==='1 an'?'12 mois':label==='2 ans'?'24 mois':label;
   function options(entry){
+    if(entry.quantity)return entry.quantity.values.map(n=>({value:String(n),label:entry.quantity.label(n)}));
     if((entry.kind==='kit-text'||entry.kind==='kit-native'))return CDQ_STANDARD_KITS.map(value=>({value,label:value}));
     const all=Array.from(entry.select.options)
       .filter(option=>option.value.trim())
@@ -149,6 +152,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     return normalized;
   }
   function labels(entry){
+    if(entry.quantity)return [String(entry.count)];
     if((entry.kind==='kit-text'||entry.kind==='kit-native'))return selected(entry);
     return Array.from(entry.select.selectedOptions).map(o=>o.textContent.trim()).filter(Boolean);
   }
@@ -175,9 +179,10 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
       const count=Array.from(problemDraft(selected(entry),pairs)).filter(value=>value!==pairs.none.value).length;
       display=count>1?'Plusieurs problèmes constatés':count?plainLabel(currentLabels[0]).replace(/ \(corrigé\)$/,''):'Aucun problème constaté';
     }
+    if(entry.quantity)currentLabels=[entry.quantity.label(entry.count)];
     if(entry.label)entry.label.textContent=display;
     entry.button.title=currentLabels.join(' ; ');
-    entry.button.setAttribute('aria-label',(TITLES[nameOf(entry)]||sourceOf(entry)?.title||nameOf(entry))+(currentLabels.length?' : '+currentLabels.join(', '):''));
+    entry.button.setAttribute('aria-label',titleOf(entry)+(currentLabels.length?' : '+currentLabels.join(', '):''));
     entry.button.disabled=disabledOf(entry)||isReadOnly();
   }
   function commit(entry){
@@ -287,7 +292,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     dialog.classList.toggle('choice-problems-multiple',problemMultiple);
     help.hidden=!problemMultiple;
     if(problemMultiple)dialog.setAttribute('aria-describedby','choiceHelp');else dialog.removeAttribute('aria-describedby');
-    title.textContent=problemMode?'Problèmes constatés':TITLES[nameOf(entry)]||sourceOf(entry)?.title||nameOf(entry);
+    title.textContent=problemMode?'Problèmes constatés':titleOf(entry);
     list.replaceChildren();list.setAttribute('role',multipleOf(entry)?'group':'radiogroup');list.setAttribute('aria-label',title.textContent);
     if(pairs){
       const none=choiceButton(entry,pairs.none,{label:plainLabel(pairs.none.label)});none.classList.add('choice-problem-none');list.append(none);
@@ -320,7 +325,8 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
   function close(commitChanges){
     if(!current)return;
     const entry=current,wasProblem=problemMode,hasProblems=Array.from(draft).some(value=>value!=='aucun');
-    if(commitChanges){
+    const count=entry.quantity?Number([...draft][0]):null;
+    if(commitChanges&&!entry.quantity){
       if(commitProblem&&problemMultiple&&nameOf(entry)==='essai_cdq_probleme_constate')commitProblem(entry.select,()=>commit(entry));
       else commit(entry);
     }
@@ -329,6 +335,10 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     dialog.close();dialog.classList.remove('choice-problems','choice-problems-multiple');
     document.body.classList.remove('cdq-choice-open');onClose(entry.button);
     entry.button.focus({preventScroll:true});
+    if(commitChanges&&entry.quantity){
+      if(count!==entry.count&&entry.quantity.values.includes(count))entry.quantity.control.change(count);
+      return;
+    }
     if(commitChanges)onConfirm(entry.button,{problem:wasProblem,hasProblems});
   }
   cancel.addEventListener('click',()=>close(false));done.addEventListener('click',()=>close(true));
@@ -381,6 +391,29 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
       for(const mirror of mirrors.get('_cdq_affichage_'+select.name)||[])mirror.closest('section')?.classList.add('cdq-choice-mirror');
     }
   }
+  const quantities=[
+    {name:'points_test',control:siloPoints,title:'Nombre de points de test',values:[3,4,5,6,7,8],label:n=>n+' points'},
+    {name:'section',control:sections,title:'Nombre de sections',values:[1,2,3,4,5,6],label:n=>n===1?'1 section':n+' sections'}
+  ];
+  function refreshQuantity(quantity){
+    const {name,control,values}=quantity,count=control?.current();
+    if(!values.includes(count)||isReadOnly())return;
+    const input=surface.querySelector('.textWidgetAnnotation input[name="'+name+'"]');
+    if(!input)return;
+    let entry=entries.get(name);
+    if(entry?.input!==input||!entry.button.isConnected){
+      entry?.button.remove();
+      entry={kind:'quantity',quantity,input,...makeButton(name,input,'quantity')};
+      input.title=quantity.title;
+      entry.button.style.visibility='visible';
+      // Dans le silo le chiffre fait déjà partie du dessin. Pour les
+      // sections, le bouton remplace le texte du champ masqué par PDF.js.
+      if(name==='points_test')entry.label.style.opacity='0';
+      entries.set(name,entry);
+    }
+    entry.count=count;
+    paint(entry);
+  }
   function refreshKitText(){
     // Micro-correction: use the PDF's own full-width Acrobat opener.
     // Do not create, resize or paint any rectangle over the PDF.
@@ -417,6 +450,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
   },{capture:true});
   function refresh(){
     refreshNativeSelects();
+    for(const quantity of quantities)refreshQuantity(quantity);
     refreshKitText();
   }
   return {refresh,open,isOpen:()=>!!current,cancel:()=>close(false)};

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.89" data-cdq-pc-release="27cdc74406cc6bbcdd1026144485eaaa62e105b4e021bca0c5270b5bd2136b4e">
+<html data-cdq-pc-version="30.91" data-cdq-pc-release="6e8bcfd941fe90215bd64d98f178e357fa43ab0af037816eca1a32da81f5b8e1">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -1245,7 +1245,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.89-pc-production">
+<meta name="cdq-package-build" content="30.91-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1300,7 +1300,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.89-pc-production'
+    build:'30.91-pc-production'
   });
 }
 
@@ -1313,7 +1313,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.89-pc-production'
+        build:'30.91-pc-production'
       });
     }
   } catch(e) {}
@@ -6228,10 +6228,9 @@ html.cdq-workspace-reader-open #appHeader{background:var(--cdq-bg,#000)!importan
 #cdqInvoicePageV2590 .cdq-invoice-close{position:static;flex:0 0 40px;display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:24px;border-radius:10px;transform:none}
 </style>
 <style id="cdqWorkflowV2660">#cdqClientActionsV2640 [data-new-report-menu]{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#cdqReportOverlayV2578 :is(.cdq-exam-grid-3086,.cdq-silo-grid-3086){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#cdqReportOverlayV2578 .cdq-exam-grid-3086{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #cdqReportOverlayV2578 .cdq-exam-return-3086{min-height:44px;margin-top:10px;padding:7px 12px}
 @media (min-width:1000px){
-  #cdqReportOverlayV2578 .cdq-silo-grid-3086{grid-template-columns:repeat(3,minmax(0,1fr))!important}
   #cdqClientActionsV2640 [data-new-report-menu],#cdqReportOverlayV2578 .cdq-exam-grid-3086{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 #cdqClientActionsV2640 [data-new-report-menu],#cdqReportOverlayV2578 .cdq-report-grid-v2578.cdq-report-root-v2578{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch;gap:6px}
@@ -11662,7 +11661,7 @@ function cdqDateLocaleCle(dateValeur){
 const cdqFailedOpenings3088=new Set();
 window.addEventListener('cdq:drive-cleared-v2632',()=>cdqFailedOpenings3088.clear());
 function cdqGeneratedForm3088(name){
-  return /^(?:Balance à silo [3-8] pattes|Fiche examen balance .+ CDQ\s+V\d+)(?: \(\d+\))?\.pdf$/iu.test(String(name||'').normalize('NFC'));
+  return /^(?:Balance à silo(?: [3-8] pattes)?|Fiche examen balance .+ CDQ\s+V\d+)(?: \(\d+\))?\.pdf$/iu.test(String(name||'').normalize('NFC'));
 }
 function cdqRenderToday3088(badge,file,id,hidden){
   const failed=cdqFailedOpenings3088.has(String(id));
@@ -13983,7 +13982,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.89-pc-production";
+  const CDQ_BUILD = "30.91-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -17450,7 +17449,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.89-pc-production";
+const CDQ_V19_BUILD = "30.91-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -17483,7 +17482,7 @@ window.cdqActionBris3013=async function(owner,clientId,reportId,action,payload,b
        typeof payload.driveRevision!=='string'||!Number.isFinite(Date.parse(payload.driveRevision))||
        window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite!==true||window.cdqOfflineProvisionalV3025)
       throw Error('Le silo doit être ouvert depuis son dossier avec un accès en écriture.');
-    const context=await cdqV19Gs('cdqBrisLecteurV3013',[clientId,action,{clientId,fileId:reportId,driveRevision:payload.driveRevision}]);
+    const context=await cdqV19Gs('cdqBrisLecteurV3013',[clientId,action,{clientId,fileId:reportId,driveRevision:payload.driveRevision,...(payload.points3090===true?{points3090:true}:{})}]);
     check();
     if(clientId!==String(compagnieSelectionnee||'')||window.cdqDriveEntryV2632?.offlineGrantV3025?.()?.canWrite!==true||
        window.cdqOfflineProvisionalV3025||context?.ok!==true)throw Error('Le silo ne peut pas être confirmé.');
@@ -18567,8 +18566,8 @@ function reportRuntimeV2636(){
     return confirmed;
   };
   window.cdqCreateExam3086=(id,client,folder)=>createFromTemplate3086(id,client,folder,false);
-  window.cdqCreateSilo3086=(id,client,folder)=>createFromTemplate3086(id,client,folder,true);
-  async function createFromTemplate3086(id,client,requestedFolder,silo){
+  window.cdqCreateSilo3086=(id,client,folder,genericSilo=false)=>createFromTemplate3086(id,client,folder,true,genericSilo);
+  async function createFromTemplate3086(id,client,requestedFolder,silo,genericSilo=false){
     const email=cdqReaderOwnerV2520(),epoch=accessEpoch,choice=cdqChoiceEpochField;
     const check=()=>{
       guard(email,epoch);
@@ -18580,7 +18579,7 @@ function reportRuntimeV2636(){
     check();
     const [{createExam,createSilo,verifierFormulaire3088},{calibrationRpc}]=await Promise.all([import('./examens-cdq-v3086.mjs'),import('./calibration-feedback-v2566.mjs')]);
     const create=silo?createSilo:createExam;
-    return create({id,client,owner:email,guard:check,encode,
+    return create({id,client,genericSilo,owner:email,guard:check,encode,
       preflight:async blob=>{
         check();
         const [lib,service]=await Promise.all([window.cdqPreparePdfLibV2684(),cdqReportEngineSelectorV2754.capabilities()]);
@@ -19955,7 +19954,7 @@ async function cdqReaderProcessSaveBaseV2680(a){
   }).catch(error=>console.warn('PDF enregistré; actualisation locale différée.',error));
   return {...r,owner:email,...(r.sha256Encoding==='hex-bytes-v1'?{byteSha256,uploadId:a.id}:{dataHashV2691:r.dataHashV2691||dataHashV2691})};
 }
-const READER_EQUIPMENT_FIELDS_V2746=Object.freeze(["base_balance_fabricant","base_balance_modele","base_balance_numero_serie","indicateur_fabricant","indicateur_modele","indicateur_numero_serie","capacite_maximale","echelon","unite_mesure","identification_balance","Statut_conformite","Bouton_Conforme","Bouton_NonConforme","indicateur_numero_am","base_balance_numero_am","imprimante_fabricant","imprimante_modele","imprimante_numero_serie","type_balance","type_plateau","resolution","etendue_verifiee","legal_pour_commerce","etalon_utilise","frequence_etalonnage"]);
+const READER_EQUIPMENT_FIELDS_V2746=Object.freeze(["base_balance_fabricant","base_balance_modele","base_balance_numero_serie","indicateur_fabricant","indicateur_modele","indicateur_numero_serie","capacite_maximale","echelon","unite_mesure","identification_balance","Statut_conformite","Bouton_Conforme","Bouton_NonConforme","indicateur_numero_am","base_balance_numero_am","imprimante_fabricant","imprimante_modele","imprimante_numero_serie","type_balance","type_plateau","resolution","etendue_verifiee","legal_pour_commerce","etalon_utilise","frequence_etalonnage","colonne"]);
 function validateReaderEquipmentValuesV2746(values){
  const names=READER_EQUIPMENT_FIELDS_V2746;
  if(!values||typeof values!=='object'||Array.isArray(values)||Object.keys(values).length!==names.length||Object.keys(values).some(name=>!names.includes(name)))return null;
@@ -20500,6 +20499,8 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
         }
         let result=receipt(resultValue,true);
         while(result.pdf?.status!=='confirmed'){
+          if(result.pdf?.errorCode==='CONFLICT_PUBLICATION_UNCONFIRMED')throw Object.assign(Error('CDQ Drive n’a pas pu confirmer le PDF après quatre tentatives. Votre copie est conservée. Vérifiez le dossier client avant de reprendre l’envoi.'),{code:result.pdf.errorCode,retryable:false});
+          if(result.pdf?.errorCode==='CONFLICT_PUBLICATION_CONTENT')throw Object.assign(Error('Le contenu du fichier dans CDQ Drive ne correspond pas au PDF envoyé. Votre copie est conservée. Vérifiez les deux versions.'),{code:result.pdf.errorCode,retryable:false});
           if(result.pdf?.errorCode==='CONFLICT_REPORT_NAME')throw Object.assign(Error('Un autre rapport porte ce nom dans le dossier du client. Votre copie est conservée. Vérifiez les deux rapports avant de renommer le vôtre.'),{code:'CONFLICT_REPORT_NAME',retryable:false});
           if(['conflict','error'].includes(result.pdf?.status))throw Object.assign(Error(result.pdf.message||result.pdf.error||'La publication du PDF doit être reprise.'),{code:result.pdf.status==='conflict'?'revision_conflict':'REPORT_PDF_ERROR',retryable:false});
           if(statusReadsAN>=statusLimitAN)break;
@@ -23824,7 +23825,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.89-pc-production";
+const CDQ_V20_BUILD = "30.91-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -24677,7 +24678,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.89-pc-production";
+const CDQ_V21_BUILD = "30.91-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -29163,7 +29164,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.89-pc-production';
+const BUILD='30.91-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -29502,7 +29503,7 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     overlay.innerHTML='<div class="cdq-report-sheet-v2578"><header><button type="button" data-report-back hidden aria-label="Retour">←</button><img alt="" src="'+ICON+'"><div><h2 id="cdqReportTitleV2578">Rapport</h2></div><button type="button" data-report-close aria-label="Fermer">✕</button></header><div class="m5-report-body"><div class="cdq-context-3011" data-report-context></div><main data-report-body></main><p class="cdq-report-status-v2578" data-report-status role="status" aria-live="polite"></p></div></div>';
     document.body.append(overlay);
     overlay.querySelector('[data-report-close]').onclick=close;
-    overlay.querySelector('[data-report-back]').onclick=()=>overlay.querySelector('.cdq-silo-grid-3086')?renderIntermediate():renderRoot();
+    overlay.querySelector('[data-report-back]').onclick=renderRoot;
     overlay.addEventListener('click',function(e){if(e.target===overlay&&!busy)close();});
     return overlay;
   }
@@ -29541,10 +29542,9 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     );
     body.append(grid);status('Choisissez une catégorie.',false);setBusy(false);
   }
-  function renderExams(){return renderTemplateChoices3086(false);}
-  function renderSilos(){return renderTemplateChoices3086(true);}
-  async function renderTemplateChoices3086(silo){
-    if(busy)return;
+  // Les examens et le silo utilisent le même reçu, sans recréer une copie
+  // si seul le lecteur a échoué. Figer le dossier quand la grille s’affiche.
+  function templateActions3086(grid,silo){
     const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),client=companyId(),epoch=creationEpoch;
     let destination;
     try{destination=destinationId();}catch(error){status(error.message,true);return;}
@@ -29554,19 +29554,6 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
     };
     const offline=()=>navigator.onLine===false||!!window.cdqOfflineProvisionalV3025;
     const reconnect='Connectez-vous à Internet pour créer le rapport de silo.';
-    const back=d.querySelector('[data-report-back]');
-    back.hidden=false;
-    d.querySelector('#cdqReportTitleV2578').textContent=silo?'Balance à silo':'Fiches d’examen';
-    window.cdqPcTrail?.report(d,silo?renderRoot:null);
-    d.querySelector('[data-report-context]').textContent=silo?'Choisissez le nombre de pattes. Le bris de sceau intégré nécessite une connexion à CDQ Drive.':'Choisissez la fiche d’examen';
-    const grid=document.createElement('div');
-    grid.className='cdq-report-grid-v2578 cdq-report-models-v2578 '+(silo?'cdq-silo-grid-3086':'cdq-exam-grid-3086');
-    body.replaceChildren(grid);
-    if(!d.querySelector('[data-pc-parent]')){
-      const previous=silo?button('Retour à Balance','',renderIntermediate):button('Retour aux catégories','',renderRoot);
-      previous.classList.add('cdq-exam-return-3086');body.append(previous);
-    }
-    status(silo?'Chargement des modèles de silo…':'Chargement des fiches…',false);
     async function create(model,retry=null){
       if(busy||!grid.isConnected)return;
       if(!current()){status('Le dossier a changé. Rouvrez Nouveau rapport.',true);return;}
@@ -29574,8 +29561,9 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
       body.querySelector('[data-retry-opening]')?.remove();
       setBusy(true);status((retry?'Ouverture de « ':'Création de « ')+model.name+' »…',false);
       try{
-        const start=silo?window.cdqCreateSilo3086:window.cdqCreateExam3086;
-        if(retry)await retry();else await start(model.id,client,destination);
+        if(retry)await retry();
+        else if(silo)await window.cdqCreateSilo3086(model.id,client,destination,true);
+        else await window.cdqCreateExam3086(model.id,client,destination);
         if(epoch===creationEpoch){setBusy(false);close();}
       }catch(error){
         if(epoch===creationEpoch){
@@ -29587,30 +29575,55 @@ html:is(.android,.ios,.mobile-device) .bottom-nav > .bottom-nav-item{box-shadow:
         }
       }
     }
+    return {create,current};
+  }
+  async function renderExams(){
+    if(busy)return;
+    const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),grid=document.createElement('div');
+    const actions=templateActions3086(grid,false);
+    if(!actions)return;
+    d.querySelector('[data-report-back]').hidden=false;
+    d.querySelector('#cdqReportTitleV2578').textContent='Fiches d’examen';
+    window.cdqPcTrail?.report(d,null);
+    d.querySelector('[data-report-context]').textContent='Choisissez la fiche d’examen';
+    grid.className='cdq-report-grid-v2578 cdq-report-models-v2578 cdq-exam-grid-3086';
+    body.replaceChildren(grid);
+    if(!d.querySelector('[data-pc-parent]')){
+      const previous=button('Retour aux catégories','',renderRoot);
+      previous.classList.add('cdq-exam-return-3086');body.append(previous);
+    }
+    status('Chargement des fiches…',false);
     try{
-      const choices=silo?(await import('./silos-cdq-v3086.mjs')).silos:(await import('./examens-cdq-v3086.mjs')).examens;
+      const {examens}=await import('./examens-cdq-v3086.mjs');
       if(!grid.isConnected||d.hidden)return;
-      if(!current())throw Error('Le dossier a changé. Rouvrez Nouveau rapport.');
-      for(const model of choices){
-        const item=button(model.label,silo?'Créer le rapport':'Fiche d’examen · '+model.name.slice(-6,-4),()=>create(model));
-        item.title=model.name;item.dataset[silo?'silo3086':'exam3086']=model.id;item.setAttribute('aria-label',model.name);
+      if(!actions.current())throw Error('Le dossier a changé. Rouvrez Nouveau rapport.');
+      for(const model of examens){
+        const item=button(model.label,'Fiche d’examen · '+model.name.slice(-6,-4),()=>actions.create(model));
+        item.title=model.name;item.dataset.exam3086=model.id;item.setAttribute('aria-label',model.name);
         grid.append(item);
       }
-      if(silo&&offline())status(reconnect,true);
-      else status(silo?'Le choix du nombre de pattes crée un rapport vierge dans le dossier du client.':'Un toucher crée une fiche vierge dans le dossier du client.',false);
-    }catch(error){if(grid.isConnected&&!d.hidden)status(silo&&offline()?reconnect:error?.message||'Modèles indisponibles.',true);}
+      status('Un toucher crée une fiche vierge dans le dossier du client.',false);
+    }catch(error){if(grid.isConnected&&!d.hidden)status(error?.message||'Modèles indisponibles.',true);}
   }
   function renderIntermediate(){
     if(busy)return;
     const d=ensureOverlay(),body=d.querySelector('[data-report-body]'),back=d.querySelector('[data-report-back]');
     back.hidden=false;d.querySelector('#cdqReportTitleV2578').textContent='Balance';window.cdqPcTrail?.report(d);d.querySelector('[data-report-context]').textContent='Choisissez le type de rapport';
-    body.replaceChildren();const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-models-v2578';
+    const grid=document.createElement('div');grid.className='cdq-report-grid-v2578 cdq-report-models-v2578';
+    const actions=templateActions3086(grid,true);
+    if(!actions)return;
+    body.replaceChildren();
     INTERMEDIATE.forEach(key=>{
       const m=MODELS[key];
       grid.append(button(m.label,'Créer dans le dossier client',()=>createReport(key)));
-      if(key==='cuve4')grid.append(button('Balance à silo','Choisir de 3 à 8 pattes',renderSilos));
+      if(key==='cuve4'){
+        const model={id:'silo-4',label:'Balance à silo',name:'Balance à silo.pdf'};
+        const item=button(model.label,'Créer dans le dossier client',()=>actions.create(model));
+        item.dataset.silo3086=model.id;item.title=model.name;
+        grid.append(item);
+      }
     });
-    body.append(grid);status('Choisissez un modèle pour créer le rapport. Pour un silo, précisez ensuite le nombre de pattes.',false);setBusy(false);
+    body.append(grid);status('Choisissez un modèle pour créer le rapport.',false);setBusy(false);
   }
   async function showWeights(){
     if(busy)return;

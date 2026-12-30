@@ -190,17 +190,47 @@ async function workbook(read) {
   check(list.length, 'XLSX_SHEET');
   return { list, date1904 };
 }
-function sharedStrings(xml) {
+// Une chaîne enrichie peut servir à plusieurs titres. Ne retenir que des
+// attributs bornés, jamais le balisage d'origine. Même sans rendu détaillé,
+// la présence des segments protège la cellule contre une réécriture à plat.
+function richTag(owner,tag,raw) {
+  if (tag==='r') {
+    const runs=owner.runs??=[];
+    owner.run=runs.length<32?{text:'',style:{}}:null;
+    if(owner.run)runs.push(owner.run);
+    return;
+  }
+  if(!owner.run || !['b','i','u','sz','color'].includes(tag))return;
+  const style=owner.run.style,a=attrs(raw);
+  const on=!['0','false','none'].includes(a.val);
+  if(tag==='b')style.fontWeight=on?'bold':'normal';
+  if(tag==='i')style.fontStyle=on?'italic':'normal';
+  if(tag==='u')style.textDecoration=on?'underline':'none';
+  if(tag==='sz'&&Number(a.val)>=7&&Number(a.val)<=26)style.fontSize=Number(a.val)+'pt';
+  if(tag==='color'&&/^(?:[a-f0-9]{2})?[a-f0-9]{6}$/i.test(a.rgb))style.color='#'+a.rgb.slice(-6);
+}
+function sharedStrings(xml, rich) {
   const result = [];
   if (!xml) return result;
-  let phonetic = false, s = null;
-  parse(xml, 'sst', tag => {
-    if (tag === 'si') s = '';
+  let phonetic = false, s = null, owner;
+  parse(xml, 'sst', (tag,raw) => {
+    if (tag === 'si') {s = '';owner={};}
+    if (s!==null && !phonetic) richTag(owner,tag,raw);
     if (tag === 'rPh') phonetic = true;
   }, (tag, text) => {
     if (tag === 'rPh') phonetic = false;
-    if (tag === 't' && s !== null && !phonetic) { s += decode(text); limit(s.length <= 32768); }
-    if (tag === 'si') { limit(result.length < 100000); result.push(s); s = null; }
+    if (tag === 'r' && owner) owner.run=null;
+    if (tag === 't' && s !== null && !phonetic) {
+      const value=decode(text);
+      s += value;
+      if(owner.run)owner.run.text+=value;
+      limit(s.length <= 32768);
+    }
+    if (tag === 'si') {
+      limit(result.length < 100000);
+      if(owner.runs)rich.set(result.length,owner.runs);
+      result.push(s); s = null;
+    }
   });
   return result;
 }
@@ -300,6 +330,7 @@ function sheetRows(xml, state) {
       x = pos.x;
       cell = { a, value:null, formula:null };
     } else if (tag === 'rPh') phonetic = true;
+    else if (cell?.a.t==='inlineStr' && !phonetic) richTag(cell,tag,raw);
   }, (tag, text) => {
     if (tag === 'rPh') phonetic = false;
     if (tag === 'row') {
@@ -308,13 +339,16 @@ function sheetRows(xml, state) {
       current = null;
     }
     if (!cell) return;
+    if (tag === 'r') cell.run=null;
     if (tag === 'f') {
       check(cell.formula === null, 'XLSX_CELL');
       cell.formula = decode(text);
       limit(cell.formula.length <= 32768);
     } else if (tag === 'v') cell.value = decode(text);
     else if (tag === 't' && cell.a.t === 'inlineStr' && !phonetic) {
-      cell.value = (cell.value || '') + decode(text);
+      const value=decode(text);
+      cell.value = (cell.value || '') + value;
+      if(cell.run)cell.run.text+=value;
       limit(cell.value.length <= 32768);
     } else if (tag === 'c') {
       const {formula, value:raw} = cell, type = cell.a.t || 'n';
@@ -323,7 +357,8 @@ function sheetRows(xml, state) {
         const value = display(cell, state);
         const cached = raw !== null && (raw !== '' || type === 'str');
         limit(--state.cells >= 0 && (state.chars -= value.length + (formula?.length || 0)) >= 0);
-        current.cells.push({address:address(x,y),column:x,type,raw,value,formula,hasFormula,cached});
+        const runs=type==='s'?state.rich.get(+raw):cell.runs;
+        current.cells.push({address:address(x,y),column:x,type,raw,value,formula,hasFormula,cached,...(runs?{runs}:{})});
       }
       cell = null;
     }
@@ -345,8 +380,9 @@ export async function readXlsmValues(bytes) {
 }
 async function readSheets(read) {
   const {list,date1904} = await workbook(read);
-  const state = {date1904, cells:120000, chars:3 * MiB,
-    strings:sharedStrings(await read('xl/sharedStrings.xml', true)),
+  const rich=new Map();
+  const state = {date1904, cells:120000, chars:3 * MiB,rich,
+    strings:sharedStrings(await read('xl/sharedStrings.xml', true),rich),
     styles:numberFormats(await read('xl/styles.xml', true))};
   const sheets = [];
   for (const sheet of list) {
@@ -616,6 +652,7 @@ export function renderGrid3088(area,layout,sheet,decorate,scale){
  Object.assign(line.cells[0].style,{position:'sticky',left:'0'});
  width.forEach((w,x)=>{const th=header(line,columnLabel(axisX[x])||'…');if(!w)th.textContent='';});
  const body=add(table,'tbody'),trList=[];
+ let richBudget=12000;
  for(let y=1;y<=height.length;y++){
    const tr=add(body,'tr');trList.push(tr);tr.style.height=height[y-1]+'px';
    if(!height[y-1]){tr.style.visibility='collapse';continue;}
@@ -636,6 +673,11 @@ export function renderGrid3088(area,layout,sheet,decorate,scale){
      td.dataset.address=c.address;
      td.textContent=c.hasFormula&&!c.cached?'À recalculer':c.value;
      td.title=c.address+' · '+(c.hasFormula?'='+c.formula:c.value);
+     if(!c.hasFormula&&c.runs&&c.runs.length<=richBudget&&c.runs.map(r=>r.text).join('')===c.value){
+       richBudget-=c.runs.length;
+       td.replaceChildren();
+       for(const run of c.runs)Object.assign(add(td,'span',run.text).style,run.style);
+     }
      if(c.type==='b'&&!c.hasFormula&&/^[01]$/.test(c.raw)){
        td.textContent='';
        const check=add(td,'input');

@@ -485,6 +485,16 @@ function mountPages(panel,platform,authority,action,selected){
     }
     .cdq-unified-root[data-platform=pc] #mast .notify svg {width:28px;height:28px;pointer-events:none}
     .cdq-unified-root[data-platform=pc] #mast .notify em {right:-1px;top:-2px;font:700 11px/17px Arial,sans-serif}
+    @media (forced-colors:none) {
+      /* Le dégradé PC reste dans le panneau courant. Les boutons, les
+         avertissements et les états sélectionnés gardent leurs propres couleurs. */
+      .cdq-unified-root[data-platform=pc][data-cdq-native-gradient]
+        #content:has(.ops-overview,#order-search,.order-links,#plAddress,#plDirectory) {
+        --panelbg:var(--cdq-pc-wide-panel,var(--skin-panel));
+        & .empty {background:var(--cdq-pc-wide-back,var(--panelbg))}
+        & .slot.featured:has(.order-links) {background:var(--panelbg)}
+      }
+    }
     /* Horaire Bureau. Garder les quatre vues ensemble et les deux actions côte à côte.
        Les autres barres pl-split et le mode Terrain gardent leur disposition. */
     #plPlan > .pl-split:has(> .pl-actions > :nth-child(2)) {
@@ -726,6 +736,13 @@ function forfaitRecu(line){
  const row=remote.original?.billingLines?.find(x=>x.id===line.id&&x.ref==='CDQ-CAL-FLAT')
  if(!row||!['orderId','visitId','clientId','price','extraPrice','included','at','by'].every(k=>line[k]===row[k]))return null
  return {revision:remote.base,at:remote.at}
+}
+// remote ne change qu’après lecture ou validation de la transaction IndexedDB.
+// Vérifier la demande refusée sans cloner les pièces du profil courant.
+function storedRequest(id,scope){
+ return !!(id&&scope&&!crash&&!persisting&&!switching&&remote.dirty&&
+  remote.pending?.requestId===id&&remote.scope?.actor===scope.actor&&
+  remote.scope?.role===scope.role&&remote.scope?.space===scope.space)
 }
 const db=()=>data, who=()=>One.team.account(data,remote.scope)
 const office=()=>who().role==='bureau'
@@ -1183,7 +1200,7 @@ async function saveTeam(next,draft){
    // une sauvegarde confirmée en échec ni inviter à un double enregistrement.
    if(!lifetime.signal.aborted){
     try{One.team.announce();One.team.wake()}
-    catch{toast('Enregistré sur cet appareil. Vérifie la synchronisation dans Sauvegardes.','error')}
+    catch{toast('Enregistré sur cet appareil. Rouvre l’application pour reprendre la synchronisation.','error')}
    }
    return
   }catch(e){if(!e.concurrent)throw e}
@@ -1198,7 +1215,7 @@ async function saveTeam(next,draft){
  }
  await storage.commit(first,null,false,null,'draft')
  One.team.announce()
- throw Object.assign(Error('Une autre fenêtre a modifié ce dossier. Ta saisie est conservée dans Sauvegardes, sous « Saisies en conflit ».'),{concurrent:true})
+ throw Object.assign(Error(!office()?'Une autre fenêtre a modifié ce dossier. Ta saisie est conservée sur cet appareil. Préviens le Bureau.':'Une autre fenêtre a modifié ce dossier. Ta saisie est conservée dans Sauvegardes, sous « Saisies en conflit ».'),{concurrent:true})
 }
 async function save(label='Mise à jour',options={}){
  if(persisting||crash)throw Error('Enregistrement en cours. Réessaie dans un instant.')
@@ -1225,7 +1242,7 @@ async function save(label='Mise à jour',options={}){
    // première erreur par une deuxième tentative de lecture.
    if(baseline)data=copy(baseline)
   }
-  if(e.concurrent&&!lifetime.signal.aborted)go('queue')
+  if(e.concurrent&&!lifetime.signal.aborted&&office())go('queue')
   throw e
  }finally{persisting=false}
 }
@@ -1447,7 +1464,7 @@ function render(navigate=false){
  }
  const def=routes.get(p.name)
  const main=$('#content')
- const authPages=['teamSettings','ops','team','approvals','seals','invoices','finances','admin','newItem','opportunities']
+ const authPages=['queue','teamSettings','ops','team','approvals','seals','invoices','finances','admin','newItem','opportunities']
  const forbidden=(authPages.includes(p.name)&&!office())||(p.params.order&&!canSee(p.params.order))||
   (p.params.visit&&(!visit(p.params.visit)||!canSee(visit(p.params.visit).orderId)||(p.params.order&&visit(p.params.visit).orderId!==p.params.order)))
  callbacks.length=0
@@ -1469,6 +1486,14 @@ function render(navigate=false){
   element.setAttribute('aria-label',page.title)
   One.chrome(page,p)
   main.innerHTML='<div class="body-wrap">'+page.view(p.params)+'</div>'
+  if(One.team.active&&One.team.paintIssue&&p.name!=='queue'&&!forbidden){
+   const issue=document.createElement('aside')
+   issue.id='team-issue';issue.hidden=true;issue.className='card'
+   issue.setAttribute('role','status')
+   issue.innerHTML='<p></p><button type="button" class="btn small" hidden>Réessayer maintenant</button>'
+   main.firstElementChild.prepend(issue)
+   One.team.paintIssue()
+  }
   const piedV3044=brandFooterV3044()
   if(piedV3044)main.firstElementChild.append(piedV3044)
   let limite=false
@@ -1530,7 +1555,7 @@ async function init(){
   crash=true;throw e
  }
 }
-window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:form=>draftStates.get(form)?.discard(),busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,prepareDateInputs,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
+window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:form=>draftStates.get(form)?.discard(),busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,prepareDateInputs,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
 })()
 
 ;One=window.One;
@@ -2372,6 +2397,9 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     return {actor,space}
   }
 
+  const teamPath='/cdq-one/qualification/team'
+  const unconfirmedReceipt=()=>Object.assign(Error('Accusé de réception incomplet.'),
+    {status:502,code:'ONE_TEAM_RECEIPT_UNCONFIRMED'})
   async function request(body,expected,path=endpoint,needs) {
     const auth = await authorization()
     checkSession(auth,expected,needs)
@@ -2395,13 +2423,17 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     }
     if (!response.ok && !body && response.status===409 && response.code==='ONE_COMPANY_CHANGED')
       throw Object.assign(Error('Répertoire des clients à synchroniser.'),{status:409,code:response.code})
-    if (!response.ok && response.status===422 && response.code==='ONE_TEAM_UPGRADE_REQUIRED')
-      throw Object.assign(Error('Mise à jour de l’équipe requise.'),{status:422,code:response.code})
-    if (!response.ok && response.status===422 && response.code==='ONE_CALIBRATION_RECHECK')
-      throw Object.assign(Error('Rapport à vérifier.'),{status:422,code:response.code})
+    // Seul le refus explicite de l'écriture d'équipe autorise la reprise
+    // corrigée. Ni une pièce refusée ni un accusé invalide ne la prouvent.
+    const teamWrite=!!body&&path===teamPath
+    if (!response.ok && response.status===422 && teamWrite) {
+      const code=['ONE_TEAM_UPGRADE_REQUIRED','ONE_CALIBRATION_RECHECK'].includes(response.code)?response.code:'ONE_422'
+      throw Object.assign(Error(messages[422]),{status:422,code,teamWriteRefused:true})
+    }
     if (!response.ok) reject(messages[response.status] || 'Échange de qualification refusé.',response.status)
-    valid(data?.stage === 'cdq-one-v1' && data.space === auth.space &&
-      data.actor === auth.actor && integer(data.rev),'Réponse du serveur non reconnue.')
+    const recognized=data?.stage==='cdq-one-v1'&&data.space===auth.space&&data.actor===auth.actor&&integer(data.rev)
+    if(!recognized&&teamWrite)throw unconfirmedReceipt()
+    valid(recognized,'Réponse du serveur non reconnue.')
     return data
   }
 
@@ -2542,7 +2574,7 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     valid(reply.role===expected.role && reply.signaled===true)
   }
   async function exchange(expected,op,since,original){
-    const path='/cdq-one/qualification/team'
+    const path=teamPath
     const needs=op&&requiredServices(op.value,original)
     if(op&&separateFiles()){
       // Ne déposer aucune pièce pour une opération incompatible.
@@ -2561,10 +2593,10 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       if(op && e.status===503 && !e.transportInterrupted){deposited.clear();cache.clear()}
       throw e
     }
-    valid(d.role===expected.role,'Le profil de la session a changé.')
+    if(!op)valid(d.role===expected.role,'Le profil de la session a changé.')
     if(op){
-      valid(d.rev===op.base+1 && d.requestId===op.requestId &&
-        d.digest===await checksum(JSON.stringify(op.value)), 'Accusé de réception incomplet.')
+      if(d.role!==expected.role||d.rev!==op.base+1||d.requestId!==op.requestId||
+        d.digest!==await checksum(JSON.stringify(op.value)))throw unconfirmedReceipt()
       deposited.clear()
     }else if(d.unchanged)valid(since>0 && d.rev===since)
     else if(d.rev){
@@ -2781,21 +2813,25 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
   if(!O){if(typeof module!=='undefined')module.exports={merge};return}
 
   let scope,running=false,again=false,timer,state='starting',wait=0,detail=''
-  let tabs,tabChanged=false
+  let tabs,tabChanged=false,refusedRequest='',retryAfterRead=false
   const active=()=>!!scope || globalThis.CDQOneQualification?.team===true
   const remoteState=()=>O.remoteState?.()||O.remote()
   const labels={starting:'Connexion',pending:'En attente',synced:'À jour',editing:'Saisie en cours',
     offline:'Hors ligne',retrying:'Nouvel essai prévu',conflict:'Conflit',blocked:'À vérifier',denied:'Accès refusé'}
   const recheck='Un rapport d’étalonnage a changé ou sa publication reste à confirmer. Vérifie le rapport avec le Bureau.'
-  const upgrade='Mise à jour de l’équipe requise. Ta saisie reste sur cet appareil. Réessaie dès que le Bureau confirme la mise à jour.'
+  const upgrade='Mise à jour de l’équipe requise. Le serveur a refusé cet envoi. La saisie reste dans ce profil sur cet appareil. Réessaie après la mise à jour.'
   const reviewQuantity='Dans Pièces et services, vérifie et enregistre la quantité de la ligne '
-  const problem=e=>e?.code==='ONE_QUANTITY_REVIEW'?
+  const problem=e=>e?.code==='ONE_TEAM_RECEIPT_UNCONFIRMED'?
+    'Confirmation de l’envoi incomplète. Ta copie reste sur cet appareil. Utilise « Réessayer maintenant » pour vérifier le même envoi.':
+    e?.code==='ONE_QUANTITY_REVIEW'?
     reviewQuantity+e.reference+
-      '. Reviens ensuite dans Sauvegardes et choisis « Réessayer maintenant ».':
+      '. Puis choisis « Réessayer maintenant ».':
     e?.code==='ONE_SERVICE_UNAVAILABLE'&&O.sync.serviceMessage?.(e.feature)?
     O.sync.serviceMessage(e.feature)+' La copie locale reste en attente. Réessayez après rétablissement du service.':
     e?.code==='ONE_TEAM_UPGRADE_REQUIRED'?upgrade:
-    e?.code==='ONE_CALIBRATION_RECHECK'?recheck:({
+    e?.code==='ONE_CALIBRATION_RECHECK'?recheck:
+    e?.teamWriteRefused?'Envoi refusé par le serveur (422). '+(e.context||'')+
+      'Vérifie ta dernière saisie, enregistre la correction puis utilise « Réessayer maintenant ». Ta copie locale est conservée.':({
     401:'Session expirée. Reconnecte-toi depuis Étalonnage.',
     403:'Accès refusé. Vérifie le compte, son rôle et l’affectation auprès du bureau.',
     409:'Deux personnes ont modifié la même fiche. Tes saisies restent sur cet appareil.',
@@ -2806,7 +2842,7 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
   const status=()=>state
   const when=()=>new Date().toISOString()
   // Une alerte est indépendante du bon et ne peut jamais en tenir lieu.
-  let alerts=[],truncated=false,unavailable=false,reported='',reporting=''
+  let alerts=[],truncated=false,unavailable=false,reported='',reporting='',issue=''
   function readAlerts(response){
     if(scope?.role!=='bureau')return
     const list=response.deliveryAlerts
@@ -2867,11 +2903,10 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
   async function reportBlock(){
     if(scope?.role!=='terrain'||!['conflict','blocked'].includes(state)||reporting)return
     const reason=state, m=O.remote(), id=m.pending?.requestId
-    if(!id||id===reported)return
-    const qtyService=O.sync.serviceMessage?.('confirmQuantity')
-    const quantity=detail.startsWith(reviewQuantity)||!!qtyService&&detail.startsWith(qtyService)
-    const prefix=quantity?detail.split(' Envoi bloqué.')[0]+' ':
-      detail.startsWith(upgrade)?upgrade+' ':detail.startsWith(recheck)?recheck+' ':''
+    if(!id||id!==refusedRequest||id===reported)return
+    // Le reçu de l'alerte complète le diagnostic, sans le remplacer ni
+    // accumuler les messages si plusieurs essais sont nécessaires.
+    const prefix=issue?issue+' ':''
     reporting=id
     try{
       const row=await O.storage.read('document')
@@ -2879,19 +2914,52 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       await O.sync.signal(scope,id,reason,affectedOrder(m.original,row.data))
       reported=id
       if(state===reason && O.remote().pending?.requestId===id){
-        detail=prefix+'Alerte transmise au Bureau.'+(quantity||prefix.startsWith(upgrade)?'':' Le travail reste sur cet appareil. Après correction, utilise « Réessayer maintenant ».')
+        detail=prefix+'Alerte transmise au Bureau.'
         paint()
       }
     }catch{
       // Sans reçu, réessayer au prochain contrôle de connexion de la file.
-      if(state===reason){
+      if(state===reason&&O.remote().pending?.requestId===id){
         detail=prefix+'Envoi bloqué. Alerte au Bureau non confirmée. Conserve la copie locale.'
         paint()
       }
     }finally{reporting=''}
   }
+  // Une réponse de lecture, une panne ou un envoi encore en cours ne
+  // constituent jamais la preuve du refus de cette écriture.
+  function mayLeaveRefusal(profile){
+    return (state==='blocked'||state==='conflict')&&!!refusedRequest&&
+      scope?.actor===profile?.actor&&scope?.role===profile?.role&&scope?.space===profile?.space&&
+      O.storedRequest(refusedRequest,scope)
+  }
+  function retry(){
+    if(!paused()||state==='denied')return
+    if(running){retryAfterRead=true;paint();return}
+    show('pending');schedule(0)
+  }
+  function paintIssue(){
+    const pane=document.querySelector('#team-issue')
+    const fields=document.querySelector('#plSite')
+    if(!pane&&!fields)return
+    const m=remoteState()
+    if(fields)fields.disabled=paused()||m.reload
+    if(!pane)return
+    const waiting=queued(m)&&(state==='offline'||state==='retrying')
+    pane.hidden=!paused()&&!waiting&&!(fields&&m.reload)
+    if(pane.hidden)return
+    const text=state==='offline'?'Hors ligne. Les saisies enregistrées seront synchronisées au retour du réseau.':
+      state==='retrying'?detail+' Nouvel essai automatique.':paused()?detail:'Actualisation de la fiche en cours.'
+    const line=pane.querySelector('p')
+    const info=(fields&&fields.disabled?'Fiche en lecture seule. ':'')+text
+    if(line.textContent!==info)line.textContent=info
+    const button=pane.querySelector('button')
+    button.hidden=!paused()||state==='denied'
+    button.disabled=retryAfterRead
+    button.onclick=retry
+  }
   function paint(){
     if(!active())return
+    paintIssue()
     paintAlerts()
     O.paintRequest?.()
     O.paintFlatReceipt?.()
@@ -2904,27 +2972,34 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     if(!mast)return
     const local=mast.querySelector('.local')
     if(local){
+      if(scope?.role!=='bureau')local.removeAttribute?.('href')
       local.innerHTML='<i></i>'+label
       local.title=detail
       local.querySelector('i').style.background=state==='synced'&&!suffix?'#51d8ae':'#ff976c'
     }
     const mobile=mast.querySelector('.mobile-mode')
     if(mobile){
-      mobile.href='#queue'
+      if(scope?.role==='bureau')mobile.href='#queue'
+      else mobile.removeAttribute?.('href')
       mobile.textContent=label
       mobile.hidden=state==='synced'&&!suffix
       mobile.title=detail
-      mobile.setAttribute('aria-label','Sauvegardes · '+label)
+      mobile.setAttribute('aria-label','Synchronisation · '+label)
     }
     const line=document.querySelector('#team-state')
     if(line){
       line.textContent=label+(detail?' · '+detail:'')
-      document.querySelector('#team-resolve').hidden=!['blocked','conflict','denied'].includes(state)
-      const retry=document.querySelector('#team-refresh');if(retry)retry.hidden=!['blocked','conflict'].includes(state)
+      document.querySelector('#team-resolve').hidden=scope.role!=='bureau'||!['blocked','conflict'].includes(state)||detail.startsWith(upgrade)
+      const refresh=document.querySelector('#team-refresh')
+      if(refresh){refresh.hidden=!['blocked','conflict'].includes(state);refresh.disabled=retryAfterRead}
       document.querySelector('#team-base').textContent='Version reçue · '+remoteState().base
     }
   }
-  function show(s,message=''){state=s;detail=message;paint()}
+  function show(s,message=''){
+    state=s;detail=message;issue=paused()?message:''
+    if(!paused())refusedRequest=''
+    paint()
+  }
   async function database(){
     scope=await O.sync.teamScope()
     const key='cdq-one-integrated-v1:'+JSON.stringify([scope.space,scope.actor,scope.role])
@@ -3081,10 +3156,25 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     }
   }
   // CDQ_EXCESS_END
-  async function retryQuantity3088(m){
+  const sections={orders:'Bons de travail',visits:'Horaire',hours:'Heures',daySheets:'Journée',
+    lines:'Pièces et services',attachments:'Pièces jointes',reports:'Rapports de service',
+    billingLines:'Facturation',quotes:'Soumissions',stock:'Stock'}
+  async function retryCorrected(m,refusal){
     const row=await O.storage.read('document')
     if(follow(row))return
     if(row.remote.serial!==m.serial||row.remote.pending?.requestId!==m.pending.requestId){again=true;return}
+    if(refusal){
+      const sent=m.pending.value
+      const keys=Object.keys(sections).filter(k=>!same(m.original[k],sent[k]))
+      const id=affectedOrder(m.original,sent)
+      const number=id&&(sent.orders||[]).find(o=>o.id===id)?.number
+      const labels=keys.slice(0,3).map(k=>sections[k])
+      if(/^BT-\d{1,10}$/.test(number))labels.unshift(number)
+      if(labels.length)refusal.context='Envoi concerné · '+labels.join(' · ')+'. '
+      // L'ajout d'une entrée au journal ou une modification étrangère
+      // au lot refusé ne suffit pas pour remplacer l'instantané.
+      if(!(row.data.revision>sent.revision)||!keys.some(k=>!same(sent[k],row.data[k])))throw refusal
+    }
     const stale=quantityReview3088(m.original,row.data)
     if(stale)throw Object.assign(Error(),{status:422,code:'ONE_QUANTITY_REVIEW',
       reference:/^[PS]\d{3}$/.test(stale.ref)?stale.ref:'du bon'})
@@ -3098,7 +3188,7 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       const marker=m.pending.requestId.split('_retry_')[0]+'_retry_'+pending.requestId
       if(marker.length<=128)pending.requestId=marker
     }
-    if(await O.acceptTeam(m.serial,{...m,dirty:true,pending},null,false,row))show('pending')
+    if(await O.acceptTeam(m.serial,{...m,dirty:true,pending},null,refusal?'rebase':false,row))show('pending')
     again=true
   }
   async function tick(){
@@ -3123,8 +3213,13 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       let ack
       try{ack=await O.sync.exchange(scope,m.pending,undefined,m.original)}
       catch(e){
-        if(e.status===422&&e.code==='ONE_TEAM_UPGRADE_REQUIRED'&&m.original&&
-           quantityReview3088(m.original,m.pending.value))return retryQuantity3088(m)
+        if([403,409,413,426].includes(e.status)||e.status===422&&
+           (e.teamWriteRefused||e.code==='ONE_TEAM_UPGRADE_REQUIRED'||e.code==='ONE_CALIBRATION_RECHECK'))refusedRequest=m.pending.requestId
+        if(e.status===422&&m.original){
+          if(e.code==='ONE_TEAM_UPGRADE_REQUIRED'){
+            if(quantityReview3088(m.original,m.pending.value))return retryCorrected(m)
+          }else if(e.teamWriteRefused)return retryCorrected(m,e)
+        }
         if(e.status!==409)throw e
         const r=await O.sync.exchange(scope)
         const row=await O.storage.read('document')
@@ -3206,7 +3301,7 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       // Une sonde non confirmée ou un service occupé ne prouve pas une panne réseau.
       const offline=typeof navigator!=='undefined'&&navigator.onLine===false
       let flag=e.status===409?'conflict':e.status===401||e.status===403?'denied':
-        e.status===422||e.status===413||e.status===426?'blocked':offline?'offline':'retrying'
+        e.status===422||e.status===413||e.status===426||e.code==='ONE_TEAM_RECEIPT_UNCONFIRMED'?'blocked':offline?'offline':'retrying'
       if(e.status===403 && remoteState().pending && !paused()){
         try{
           // Un refus d'une opération ne signifie pas toujours une révocation.
@@ -3225,7 +3320,13 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       wait=Math.min(30000,Math.max(450,wait*2))
     }finally{
       running=false
-      if(state!=='denied')schedule(again?25:(wait||(Date.now()<burstUntil?350:1900)))
+      // Une demande explicite pendant une sonde ne doit pas être perdue.
+      // Un refus métier n’est pas une coupure réseau. Espacer les lectures
+      // et ne jamais renvoyer en boucle une écriture refusée.
+      const requested=retryAfterRead
+      retryAfterRead=false
+      if(requested&&paused()&&state!=='denied')retry()
+      else if(state!=='denied')schedule(again?25:paused()?30000:(wait||(Date.now()<burstUntil?350:1900)))
     }
   }
   function start(){
@@ -3245,10 +3346,10 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
     wake()
   }
   async function resolve(){
-    if(running||!paused())return
+    if(running||scope.role!=='bureau'||!paused()||detail.startsWith(upgrade)||state==='denied')return
     if(!await O.confirmAsk('Reprendre la version de l’équipe ?',
       'La saisie locale restera dans une copie de récupération sur cet appareil. Elle ne sera plus envoyée automatiquement.'))return
-    if(running||!paused())return
+    if(running||!paused()||detail.startsWith(upgrade)||state==='denied')return
     running=true
     try{
       const m=O.remote(),r=await O.sync.exchange(scope)
@@ -3262,8 +3363,8 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
   // Le profil Terrain et la WebView ne doivent pas recevoir de copie JSON.
   // Conserver les données de récupération sur leur appareil d’origine.
   function officeExport(){
-    return scope?.role==='bureau' && !O.androidHost && state!=='denied' &&
-      O.current().name==='queue' && same(O.remote().scope,scope) && O.office()
+    return scope?.role==='bureau' && !O.androidHost && O.canExportTeam?.()===true && state!=='denied' &&
+      O.current().name==='queue' && same(O.remoteScope(),scope) && O.office()
   }
   async function exportRecovery(button,read,name,revision){
     if(!button.isConnected || button.disabled || !officeExport())return
@@ -3359,24 +3460,25 @@ window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:fo
       const userAction=(name,fn)=>document.querySelector('#team-'+name).onclick=async()=>{
         try{await fn()}catch(e){O.toast(problem(e),'error')}
       }
-      userAction('refresh',()=>{if(!running && state!=='denied'){show('pending');schedule(0)}})
+      userAction('refresh',retry)
       userAction('resolve',resolve)
     })
     return '<div class="stack">'+deliveryBox()+'<section class="card stack"><h2>Échanges de l’équipe</h2>'+
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
-      '<p>La synchronisation reprend automatiquement au retour du réseau. En cas de conflit, la reprise conserve la version locale dans une copie de récupération.</p>'+
+      '<p>La synchronisation est automatique. En cas de conflit, vérifie les changements avant de reprendre la version de l’équipe.</p>'+
       '<div class="row"><button type="button" class="btn" id="team-refresh" hidden>'+O.icon('refresh')+'Réessayer maintenant</button>'+
       '<button type="button" class="btn" id="team-resolve" hidden>Reprendre la version de l’équipe</button></div></section>'+
-      local+(bureau?'<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
+      (bureau?'<details class="card"><summary>Outils avancés de l’administration</summary>'+local+
+      '<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
       '<p>Une copie de la dernière version synchronisée avec les rapports, les signatures, les factures et les pièces jointes. Conserve ce fichier lisible en clair dans un emplacement privé.</p>'+
       '<div class="row"><button type="button" class="btn" id="team-export">'+O.icon('download')+'Exporter le dossier complet</button></div>'+
       '<span class="muted" id="team-export-status" role="status">Pour le relire, utilise un Bureau local sans connexion à l’équipe.</span></section>'+
       '<section class="card stack"><h2>Récupération locale</h2>'+
       '<p>Une copie contient les données du dossier en clair. Conserve-la dans un endroit privé.</p>'+
       '<button type="button" class="btn" id="team-copy">'+O.icon('download')+'Exporter la dernière copie de récupération</button>'+
-      '<div class="stack" id="team-collisions" hidden></div></section>':'')+'</div>'
+      '<div class="stack" id="team-collisions" hidden></div></section></details>':'')+'</div>'
   }
-  O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,panel,deliveryBox,combine,announce,checkTabs})
+  O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,paintIssue,mayLeaveRefusal,panel,deliveryBox,combine,announce,checkTabs})
 })()
 
 ;
@@ -4394,7 +4496,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!status)return
     const ok=teamConfirmed()
     status.textContent=ok?(office()?'Version synchronisée avec l’équipe.':'Demande déposée au Bureau.') :
-      ['blocked','conflict','denied'].includes(O.team.status())?'Transmission à vérifier dans Sauvegardes. La copie locale est conservée.':
+      ['blocked','conflict','denied'].includes(O.team.status())?'Transmission à vérifier. La copie reste sur cet appareil.':
         'Enregistré sur cet appareil. Confirmation de l’équipe en attente.'
     const exportButton=field('clientPDF')
     if(exportButton)exportButton.disabled=!ok
@@ -4474,7 +4576,7 @@ globalThis.CDQPrices = Object.freeze([]);
       if(!r)return blocked()
       const client=identity(r),job=requestOrder(r),visit=assignedVisit(job,requestOrigin(r)?.visit)
       O.after(()=>O.paintRequest())
-      return wrap(row((job?visitLink(job,visit):'')+link('Soumissions','quotes',job?{order:job.id,...(visit?{visit:visit.id}:{})}:{},'small','back')+link('Sauvegardes','queue',{},'small','save'))+
+      return wrap(row((job?visitLink(job,visit):'')+link('Soumissions','quotes',job?{order:job.id,...(visit?{visit:visit.id}:{})}:{},'small','back')+(office()?link('Sauvegardes','queue',{},'small','save'):''))+
         '<div id="cat-receipt" class="muted" role="status"></div>'+grid(box(h(client.name)+
         (visit?sub('Visite · '+visitTag(visit)):'')+sub([client.site,client.address].filter(Boolean).join(' · '))+
         split(badge(category(r)),badge(requestState(r)))+
@@ -7703,7 +7805,7 @@ globalThis.CDQPrices = Object.freeze([]);
       (base?.[k]?'placeholder="Par défaut · '+esc(base[k])+'" ':'')+(
       k==='contact'?'rows="1" style="min-height:46px"':
       (k==='address'||k==='billAddress'?'rows="2" style="min-height:64px"':'')));
-    return card('<div id="plSite" class="stack"><h3>Coordonnées</h3>'+
+    return card('<fieldset id="plSite" class="stack" style="border:0;margin:0;padding:0;min-width:0"><h3>Coordonnées</h3>'+
       input('address','Rue et numéro ou adresse complète',location.street,'textarea','rows="2" style="min-height:64px"')+
       '<div class="pl-three">'+input('siteCity','Ville',location.city)+
       input('siteProvince','Province',location.province,'text','placeholder="QC"')+
@@ -7714,7 +7816,7 @@ globalThis.CDQPrices = Object.freeze([]);
       ['site',...notes].map(field).join('')+
       select('poRequired','Commande (PO)',[['','À confirmer'],['yes','Obligatoire'],['no','Facultative']],
         info.poRequired===true?'yes':info.poRequired===false?'no':'')+'</div></details>'+
-      button('Enregistrer la fiche','plSiteSave',{client:c.id},'','save')+'</div>');
+      button('Enregistrer la fiche','plSiteSave',{client:c.id},'','save')+'</fieldset>');
   }
   act('plSiteSave',async el=>{
     const id=el.dataset.client, c=client(id),form=document.getElementById('plSite');
@@ -7792,17 +7894,24 @@ globalThis.CDQPrices = Object.freeze([]);
   // Seul le dernier lot relu exclut les sites fermés et les fiches laissées en attente.
   const approvedSites='db5ac0e89ce15e978772ae40021af6b125c098e00561b13e9d1585052b6ef77c';
   function serviceSites(data,sites){
-    const clients=new Map(),used=new Set((data.siteInstructions||[]).map(s=>s.id));
+    const clients=new Map(),previous=new Map(),used=new Set();
+    for(const row of data.siteInstructions||[]){
+      if(previous.has(row.id))throw Error('Deux fiches ont le même identifiant. Vérifie le répertoire.');
+      previous.set(row.id,row);
+    }
     for(const c of data.clients){
       if(clients.has(c.id))throw Error('Deux compagnies ont le même identifiant. Vérifie le répertoire.');
       clients.set(c.id,c);
     }
     const rows=[];
     for(const {id,name,address} of sites){
-      const c=clients.get(id);
-      if(!c||c.name!==name||used.has(id)||c.address?.trim())continue;
+      const c=clients.get(id),before=previous.get(id);
+      if(!c||c.name!==name||used.has(id)||c.address?.trim()||before?.address?.trim())continue;
+      // Les consignes et les contacts ne remplacent pas une adresse.
+      // Un établissement explicitement différent demande une vérification.
+      if(before?.site?.trim()&&before.site.trim()!==c.site?.trim())continue;
       used.add(id);
-      rows.push({id,address});
+      rows.push({...before,id,address});
     }
     return rows;
   }
@@ -7813,7 +7922,7 @@ globalThis.CDQPrices = Object.freeze([]);
   function siteImportCard(){
     if(!siteImportOpen())return '';
     return '<details id="plSitesImport"><summary>Importer des adresses de service vérifiées</summary><div class="stack">'+
-      soft('Choisis le fichier CDQ approuvé. Les fiches déjà renseignées et les adresses de facturation seront conservées.')+
+      soft('Choisis le fichier CDQ approuvé. Seules les adresses de service manquantes seront ajoutées. Les contacts, les consignes et la facturation sont conservés.')+
       '<label>Fichier des adresses<input type="file" id="plSitesFile" accept=".json,application/json"></label>'+
       button('Vérifier le lot','plSitesLoad',{},'','save')+'</div></details>';
   }
@@ -7838,7 +7947,9 @@ globalThis.CDQPrices = Object.freeze([]);
         (sites.length-rows.length)+' fiches du lot laissées intactes. Les coordonnées de facturation ne changent pas.'))return;
       if(!current()||JSON.stringify(serviceSites(data,sites))!==JSON.stringify(rows))return changed();
       const prior=data.siteInstructions;
-      const next=[...(prior||[]),...rows];
+      const merged=new Map((prior||[]).map(row=>[row.id,row]));
+      for(const row of rows)merged.set(row.id,row);
+      const next=Array.from(merged.values());
       data.siteInstructions=next;
       try{await save('Adresses de service · '+rows.length+' ajouts vérifiés')}
       catch(err){
@@ -8336,7 +8447,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(recipients.length)notify('Bon annulé · '+o.number,'order',{order:o.id},recipients)
     await save('Bon annulé · '+o.number)
     redraw()
-    toast('Annulation enregistrée. Vérifie la confirmation de l’équipe dans Sauvegardes.')
+    toast('Annulation enregistrée sur cet appareil. Confirmation de l’équipe en attente.')
   })
 })()
 
@@ -9183,8 +9294,8 @@ globalThis.CDQPrices = Object.freeze([]);
     notify(c.o.number+' · Journée de '+name(user)+' terminée', 'dayEnd', {...c.ids,user}, []);
     if (s.next && !s.followVisitId) notify(c.o.number+' · Relance du '+fmtDate(s.reminder)+' · '+s.next, 'plan',{order:c.o.id,date:s.nextDate||s.reminder}, s.owner?[s.owner]:[]);
     await save(c.o.number+' · Journée du '+c.v.date+' terminée pour '+name(user),{form:el.closest('[data-hr]')});
-    go('order',c.ids);
-    toast('Journée enregistrée. Le bon reste ouvert.');
+    go('order',{...c.ids,handoff:'1'});
+    toast('Journée enregistrée. Vérifie les étapes de transmission au Bureau.');
   });
 
   const decisions = {pending:'À approuver',approved:'Approuvée',returned:'À corriger',revised:'Modifiée depuis la demande'};
@@ -10407,10 +10518,17 @@ globalThis.CDQPrices = Object.freeze([]);
         try {
           const results=await Promise.all(checked.map(v=>O.calibrations.linkedChecks3078(v)));
           if (!form.isConnected || who().id!==actor) return;
-          const stale=results.flat().find(x=>x.state==='deleted'||x.state==='newer');
-          if (stale) return error(stale.scaleId+(stale.state==='deleted'?
-            ' · Rapport supprimé. Restaure le rapport dans Étalonnage, puis actualise les résultats sur le bon.':
-            ' · Une révision plus récente est disponible. Actualise les résultats sur le bon avant de confirmer.'));
+          const obsolete=row=>row.state==='deleted'||row.state==='newer';
+          const index=results.findIndex(rows=>rows.some(obsolete));
+          if (index>=0) {
+            const stale=results[index].find(obsolete);
+            error(stale.scaleId+(stale.state==='deleted'?
+              ' · Rapport supprimé. Restaure le rapport dans Étalonnage, puis actualise les résultats sur le bon.':
+              ' · Une révision plus récente est disponible. Actualise les résultats sur le bon avant de confirmer.'));
+            if (count===undefined) alert.insertAdjacentHTML('beforeend',link('Vérifier les résultats sur le bon',
+              'order',{order:oid,visit:checked[index].id,balances:'1',receipts:'1'},'small','list'));
+            return;
+          }
           if (!checkCount()) return error('Vérifie le nombre de balances de cette visite.');
         } finally {busy=false;action.disabled=false;}
       }
@@ -10445,7 +10563,7 @@ globalThis.CDQPrices = Object.freeze([]);
         await save(record.number + ' · ' + stateName[record.status]);
         if (!form.isConnected) return;
         delete form.dataset.dirty;
-        go(approved?'report':'order',approved?target:{order:oid,visit:ids[0]});
+        go(approved?'report':'order',approved?target:{order:oid,visit:ids[0],handoff:'1'});
         toast(approved?'Original enregistré.':'Rapport conservé. Termine tes heures et transmets le bon au Bureau.');
       } catch (err) { error(err.message); }
       finally { busy = false; action.disabled = false; }
@@ -10465,7 +10583,7 @@ globalThis.CDQPrices = Object.freeze([]);
         </label>
         <small>Inscris 0 si aucune. Après la signature, tu ne pourras plus ajouter de résultat à cette visite.</small>
         <small data-count-note role="status" class="warn"></small>
-        ${link('Vérifier les résultats sur le bon','order',{order:oid,visit:s.days[0].id},'small','pdf')}
+        ${link('Vérifier les résultats sur le bon','order',{order:oid,visit:s.days[0].id,balances:'1',receipts:'1'},'small','pdf')}
         <fieldset data-signatures disabled hidden style="border:0;margin:0;padding:0;min-width:0"><div class="rep-col">`}
       <h3>Signatures</h3>
       <label>Présence du client<select name="status">
@@ -11481,7 +11599,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function flatReceipt(line){
     const state=O.team?.status?.()
-    if(['denied','blocked','conflict'].includes(state))return 'Forfait à vérifier dans Sauvegardes. Copie locale conservée.'
+    if(['denied','blocked','conflict'].includes(state))return 'Forfait à vérifier. Copie locale conservée.'
     const ack=O.forfaitRecu?.(line)
     if(!ack)return 'Forfait enregistré ici · confirmation du serveur en attente.'
     const at=new Date(ack.at)
@@ -11676,6 +11794,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!input?.value){input?.focus();return toast('Choisis un rapport de la visite avant de vérifier le résultat.','error')}
     const id=input.value, rev=Number(input.selectedOptions[0].dataset.revision)
     const note=field('receipt-issue'),search=field('receipt-search')
+    const invalid=message=>Object.assign(Error(message),{code:'CDQ_RECEIPT_INVALID'})
     if(search)search.disabled=true
     if(note){note.hidden=true;note.textContent=''}
     input.disabled=true
@@ -11686,19 +11805,19 @@ globalThis.CDQPrices = Object.freeze([]);
       // Les quatre références forment un seul contrôle avant la confirmation.
       if(!r||r.clientId!==o.clientId||r.reportId!==id||r.revision!==rev||r.date!==v.date){
         if(!r||r.clientId!==o.clientId||r.reportId!==id)
-          throw Error('Reçu du PDF indisponible. Relis les résultats de cette visite.')
-        if(r.revision!==rev)throw Error('La révision '+rev+' a changé. Relis les résultats avant de confirmer.')
-        throw Error('La date du rapport ne correspond pas à la visite.')
+          throw invalid('Reçu du PDF indisponible. Relis les résultats de cette visite.')
+        if(r.revision!==rev)throw invalid('La révision '+rev+' a changé. Relis les résultats avant de confirmer.')
+        throw invalid('La date du rapport ne correspond pas à la visite.')
       }
       if(deferred(o).some(x=>x.scaleId===r.scaleId||x.scaleId===r.serial))
-        throw Error('Cette balance est reportée. Clique sur Reprendre avant de la confirmer.')
+        throw invalid('Cette balance est reportée. Clique sur Reprendre avant de la confirmer.')
       const previous=sheets(o).find(s=>s.reportId===id)
       if(previous&&(previous.visitId!==v.id||previous.scaleId!==r.scaleId||previous.serial!==r.serial))
-        throw Error('Le rapport est déjà inscrit. Vérifie sa visite et son repère avec le Bureau.')
+        throw invalid('Le rapport est déjà inscrit. Vérifie sa visite et son repère avec le Bureau.')
       if(previous&&previous.revision>=rev){redraw();return toast('Cette révision est déjà comptée.')}
       if(db().visits.some(other=>other.orderId!==o.id&&other.calibrations?.some(c=>c.reportId===id)) ||
          sheets(o).some(s=>s.reportId!==id&&(s.scaleId===r.scaleId||r.serial&&s.serial===r.serial)))
-        throw Error('Cette balance ou ce rapport est déjà enregistré. Les deux dossiers sont conservés.')
+        throw invalid('Cette balance ou ce rapport est déjà enregistré. Les deux dossiers sont conservés.')
       if(!await confirmAsk(previous?'Actualiser le résultat sans recompter la balance ?':'Confirmer cette balance ?',
         [orderLabel(o),O.fmtDate(v.date),r.scaleId,r.serial,status(r),'rév. '+rev].filter(Boolean).join(' · ')))return
       const check=await receipts(v,id)
@@ -11711,7 +11830,7 @@ globalThis.CDQPrices = Object.freeze([]);
       redraw()
       toast('Résultat enregistré sur ce bon.')
     }catch(error){
-      if(!['CDQ_CONCLUSION_UNKNOWN','CDQ_RECEIPT_CHANGED'].includes(error?.code)||!note)throw error
+      if(!['CDQ_CONCLUSION_UNKNOWN','CDQ_RECEIPT_CHANGED','CDQ_RECEIPT_INVALID'].includes(error?.code)||!note)throw error
       if(!valid(o,v,actor,el)||field('receipt')!==input||input.value!==id)return
       note.textContent=error.message
       note.hidden=false
@@ -12064,8 +12183,12 @@ globalThis.CDQPrices = Object.freeze([]);
    if(!pending.has(t.visitId))pending.set(t.visitId,[])
    pending.get(t.visitId).push(t)
   }
-  return visits(o.id).map(v=>{
-   if(!desk&&!v.userIds.includes(me))return ''
+  let otherTeam=false
+  const stepsByVisit=visits(o.id).map(v=>{
+   if(!desk&&!v.userIds.includes(me)){
+    if(!O.signed(o.id,v.id)||pending.has(v.id)||v.userIds.some(id=>!O.visitDone(v.id,id)))otherTeam=true
+    return ''
+   }
    const target={order:o.id,visit:v.id}, steps=[]
    const missing=v.userIds.filter(u=>!O.visitDone(v.id,u))
    for(const t of pending.get(v.id)||[]){
@@ -12087,6 +12210,7 @@ globalThis.CDQPrices = Object.freeze([]);
    if(!steps.length)return ''
    return '<div class="stack" data-visit-check="'+esc(v.id)+'"><strong>'+esc(fmtDate(v.date)+' · '+visitTime(v))+'</strong>'+steps.join('')+'</div>'
   }).join('')
+  return stepsByVisit+(otherTeam?'<small>Une autre équipe doit terminer sa visite avant la transmission du bon.</small>':'')
  }
  // Les visites restent terminées avec la signature du technicien. Seul le
  // Bureau peut consigner l'envoi, le retour ou la décision de facturer.
@@ -12128,7 +12252,7 @@ globalThis.CDQPrices = Object.freeze([]);
  }
  act('recordSignature',async el=>{
   const o=order(el.dataset.id),root=el.closest('[data-follow]'),actor=who().id
-  if(!o||!canSee(o.id)||!followAllowed()||!root)return
+  if(!o||!canSee(o.id)||!followAllowed()||!root)return toast('Suivi indisponible. Rouvre le bon au Bureau.','error')
   const r=pendingReports(o).find(x=>x.id===el.dataset.report)
   const value=name=>root.querySelector('[name='+name+']')?.value.trim()||''
   const kind=value('follow-kind'),note=value('follow-note'),before=r&&latestFollow(o,r),status=o.status
@@ -12169,12 +12293,13 @@ globalThis.CDQPrices = Object.freeze([]);
  }
  act('transition',async el=>{
   const {id,key}=el.dataset,o=order(id)
-  if(!o||!canSee(id))return
+  if(!o||!canSee(id))return toast('Ce bon n’est plus disponible. Rouvre la liste des bons.','error')
   const sent=key==='review'&&o.status==='open'
   const accept=key==='approved'&&o.status==='review'&&office()
   const undo=key==='open'&&['review','approved'].includes(o.status)&&office()&&!db().invoices.some(x=>x.orderId===id)
-  if(!(sent||accept||undo))return
-  if(!undo&&checks(id).length)return toast('Vérifie les éléments manquants.','error')
+  if(!(sent||accept||undo))return toast('Cette action n’est plus disponible. Rouvre le bon.','error')
+  const issues=undo?[]:checks(id)
+  if(issues.length){showHandoff();return toast(issues[0],'error')}
   const reason=$('#review-note')?.value.trim()||''
   if(accept&&waiting(o))return toast('Consigne le retour du PDF signé ou la décision de facturer sans signature.','error')
   if(undo&&o.status==='review'&&!reason)return toast('Précise le motif du retour.','error')
@@ -12220,10 +12345,11 @@ globalThis.CDQPrices = Object.freeze([]);
    link(step.label,step.route,{...args,...step.extra},'primary',step.ic)
   return '<div class="row">'+back+action+'</div>'
  }
- act('showHandoff',()=>{
+ function showHandoff(){
   const control=$('#one-handoff')
   if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'start'})}
- })
+ }
+ act('showHandoff',showHandoff)
  function showBalances(){
   const panel=$('#one-mandate')
   if(!panel)return
@@ -12242,7 +12368,8 @@ globalThis.CDQPrices = Object.freeze([]);
    link('Retour aux bons','orders',{},'','back')+'</section>'
   const access=v&&(office()||v.userIds.includes(who().id))
   const day=v&&O.totals(id,v.id)
-  if(access&&p.balances==='1'&&o.kind==='calibration')after(()=>{
+  if(access&&p.handoff==='1'&&p.visit===v.id)after(showHandoff)
+  else if(access&&p.balances==='1'&&o.kind==='calibration')after(()=>{
    const panel=$('#one-mandate')
    if(panel?.dataset.visit===v.id)showBalances()
   })
@@ -12319,7 +12446,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const o=order(p.order)
   const menu='<p class="muted">Documents des bons de travail.</p>'+
     (o?button('Étalonnage du client','oneCompany',{},'','etal'):button('Choisir une compagnie','hostReturn',{},'','folder'))
-  if(!o)return '<div class="stack">'+menu+visible().map(o=>task(addr(o).name,orderLabel(o)+' · '+o.title,'folder','drive',{order:o.id})).join('')+task('Sauvegardes','Ouvrir ou transférer une copie','save','queue')+'</div>'
+  if(!o)return '<div class="stack">'+menu+visible().map(o=>task(addr(o).name,orderLabel(o)+' · '+o.title,'folder','drive',{order:o.id})).join('')+(office()?task('Sauvegardes','Vérifier les échanges de l’équipe','save','queue'):'')+'</div>'
   const files=db().attachments.filter(a=>a.orderId===o.id),reports=db().reports.filter(a=>a.orderId===o.id)
   return '<div class="stack">'+section(orderLabel(o)+' · '+addr(o).name,link('Ouvrir le bon','order',{order:o.id,visit:p.visit},'','bon'))+menu+
    section('Rapports de service')+(reports.map(r=>task(r.number,fmtDate(r.created),'report','report',{order:o.id,id:r.id})).join('')||empty('Aucun rapport enregistré.'))+
@@ -12574,14 +12701,17 @@ globalThis.CDQPrices = Object.freeze([]);
     return first;
   }
   let switchingMode=false,modeRequest;
-  function sessionBusy(){
+  function sessionBusy(forMode=false){
     if(!workspace)return false;
     const w=workspace, one=w.window.One;
     if(!w.ready||w.busy())return true;
     // Le profil peut contenir des PDF et des photos en attente. La garde
     // lit seulement les mêmes indicateurs, y compris avant la validation.
     const remote=one.remoteState?.()??one.remote();
-    return !!(remote?.dirty||remote?.pending||remote?.reload||guardPanel()||
+    // Une écriture explicitement refusée reste dans la base du profil
+    // d’origine. On ne relâche ni la garde de sortie ni celle des formulaires.
+    const parked=forMode&&one.team?.mayLeaveRefusal?.(active);
+    return !!(!parked&&(remote?.dirty||remote?.pending||remote?.reload)||guardPanel()||
       w.document.querySelector('#plOrder,#plAppointment,[data-dirty]'));
   }
   // This read-only projection only exists while the signed-in account has the
@@ -12843,14 +12973,15 @@ globalThis.CDQPrices = Object.freeze([]);
     if(scope?.actor!==active.actor||scope.role!==active.role||scope.space!==active.space||
        !one.team.active||one.team.status()==='denied')
       return {message:'Le profil actif ne donne plus accès à cette fiche. Vérifie le compte dans Réglages.'};
-    if(['blocked','conflict'].includes(one.team.status())||one.remoteState().reload)
-      return {message:'Une synchronisation de l’équipe est à vérifier avant d’ouvrir la fiche.',backups:true};
+    // Cette lecture exige toujours une correspondance unique avec Drive.
+    // En cas de refus, le formulaire commun reste en consultation seulement.
+    const backups=active.role==='bureau'&&window.cdqTerrainNav.routes().includes('queue');
     const c=one.client(id);
     if(!c)return {message:active.role==='terrain'?
       'La fiche n’est pas disponible dans ce profil Terrain. Vérifie la synchronisation et l’affectation de la visite.':
-      'La fiche manque au répertoire du Bureau. Vérifie la synchronisation du répertoire.',backups:true};
+      'La fiche manque au répertoire du Bureau. Vérifie la synchronisation du répertoire.',backups};
     if(!profileMatches(directory,c))
-      return {message:'Le nom du dossier ne correspond pas à une fiche unique. Vérifie la synchronisation du répertoire.',backups:true};
+      return {message:'Le nom du dossier ne correspond pas à une fiche unique. Vérifie la synchronisation du répertoire.',backups};
     return null;
   }
   function canOpenProfile(id,session){
@@ -12971,7 +13102,7 @@ globalThis.CDQPrices = Object.freeze([]);
   // A mode change may originate on a native screen, even before the team
   // panel has been mounted. Keep completed selections and protect edits.
   function unsafeModeChange(){
-    if(sessionBusy()||blocked()||document.hidden)return true;
+    if(sessionBusy(true)||blocked()||document.hidden)return true;
     if(visible)return false;
     return Array.from(document.querySelectorAll('input:not([type=hidden]),textarea,[contenteditable=true]'))
       .some(el=>el.getClientRects().length&&!el.disabled&&!el.readOnly&&
@@ -12997,10 +13128,11 @@ globalThis.CDQPrices = Object.freeze([]);
   async function switchView(settings){
     if(switchingMode||!valid()||active.modes.length!==2)return;
     if(unsafeModeChange()){
-      const state=workspace?.window.One.remoteState?.();
-      showDirectoryNotice(state?.dirty||state?.pending||state?.reload?
-        'Un changement reste à synchroniser. Ouvre Sauvegardes avant de changer de mode.':
-        'Termine ta saisie et attends la sauvegarde avant de changer de mode.');return;
+      const one=workspace?.window.One,state=one?.remoteState?.();
+      const pending=(state?.dirty||state?.pending||state?.reload)&&!one.team?.mayLeaveRefusal?.(active);
+      showDirectoryNotice(!pending?'Termine ta saisie et attends la sauvegarde avant de changer de mode.':
+        !navigator.onLine?'Hors ligne. Rétablis la connexion pour confirmer tes changements avant de changer de mode.':
+        'Un changement reste à synchroniser. Vérifie son état dans Ma journée avant de changer de mode.');return;
     }
     const old=active,previousView=visible,route=attempt;
     switchingMode=true;
@@ -13173,9 +13305,10 @@ globalThis.CDQPrices = Object.freeze([]);
       if(!ok(r) || r.context.reportId!==reportId)return null;
       const meta=nativeMetadata(r.fields), key=s=>String(s||'').trim().normalize('NFC').toUpperCase();
       const ref='Rév. '+r.serverRevision+' · '+(key(meta.identification)||'repère absent')+' · '+(key(meta.numeroSerie)||'série absente')+' · '
-      if(meta.reportDate!==visit.date)throw Error(ref+'date du rapport '+(meta.reportDate||'absente')+', visite du '+visit.date+'.')
+      if(meta.reportDate!==visit.date)throw Object.assign(Error(ref+'date du rapport '+(meta.reportDate||'absente')+
+        ', visite du '+visit.date+'. Choisis le rapport ou la visite correspondante.'),{code:'CDQ_RECEIPT_INVALID'})
       if(!key(meta.identification)||key(meta.identification).length>160||key(meta.numeroSerie).length>160)
-        throw Error(ref+'vérifie le repère et le numéro de série dans Étalonnage.')
+        throw Object.assign(Error(ref+'vérifie le repère et le numéro de série dans Étalonnage.'),{code:'CDQ_RECEIPT_INVALID'})
       if(!['conforming','nonconforming'].includes(meta.conformity)){
         const issue=reportConclusion3080?.(r.fields)?.issue
         const reason={
@@ -13421,6 +13554,8 @@ globalThis.CDQPrices = Object.freeze([]);
       if(w===workspace&&pinned===active&&valid())window.cdqTerrainNav.teamIndicator?.(state,label,alert);
     };
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
+    w.window.One.canExportTeam=()=>platform==='pc'&&w===workspace&&pinned===active&&
+      !switchingMode&&canManageUsers()&&window.cdqDriveEntryV2632?.isSessionAdmin?.()===true;
     w.window.One.canReadSeals=()=>w===workspace&&pinned===active&&sealAdmin();
     w.window.One.openSeals=async holder=>{
       const one=w.window.One;
@@ -13428,19 +13563,19 @@ globalThis.CDQPrices = Object.freeze([]);
         w===workspace&&pinned===active&&one.current().name==='seals'&&one.office()&&sealAdmin()&&
         one.team?.active&&one.team.status()!=='denied'&&one.remoteScope()?.actor===pinned.actor;
       const rpc=async(action,payload)=>{
-        if(!here()||!['list','download','markSent','reopen'].includes(action)||!navigator.onLine)throw gate();
+        if(!here()||!['list','download','markSent','reopen','trash','restore'].includes(action)||!navigator.onLine)throw gate();
         const reply=await window.cdqAppelServeur('cdqBrisBureauV1',[action,payload]);
         if(!here())throw gate();
         return reply;
       };
       try{
         const {monterBris}=await import(new URL('./bris-bureau.mjs',document.baseURI).href);
-        const telecharger=async pdf=>{
+        const lire=async(pdf,apercu)=>{
           const {telechargerBris}=await import(new URL('./bris-bureau-telecharger.mjs',document.baseURI).href);
           if(!here())throw gate();
-          return telechargerBris(pdf,here);
+          return telechargerBris(pdf,here,apercu);
         };
-        if(here())monterBris(holder,{actif:here,rpc,telecharger});
+        if(here())monterBris(holder,{actif:here,rpc,telecharger:pdf=>lire(pdf,false),visualiser:pdf=>lire(pdf,true)});
         else if(holder?.isConnected)holder.textContent='Accès au bureau à confirmer.';
       }catch{
         if(here())holder.textContent='Ouverture impossible. Sélectionnez à nouveau Bris de sceau.';

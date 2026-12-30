@@ -23,7 +23,7 @@
     try {
       if (!owner || owner !== account() || epoch !== accessEpoch() || cdqAccessState !== 'ready') return changed;
       if (window.cdqTerrainHost?.sessionBusy?.()) {
-        return 'Terminez votre saisie et vérifiez la synchronisation dans Sauvegardes avant de vous déconnecter.';
+        return 'Terminez votre saisie ou vérifiez la synchronisation dans Ma journée avant de vous déconnecter.';
       }
       const invoice = document.getElementById('cdqInvoicePageV2590');
       if (invoice?.querySelector('[data-inv-clear]:enabled, [data-inv-take]:disabled') ||
@@ -405,7 +405,6 @@
       shortcut('Journal des activités', 'Consulter les actions de l’équipe, leur auteur et leur date.', 'Voir le journal', 'audit');
       shortcut('Suggestions de l’équipe', 'Lire les idées reçues et répondre aux techniciens.', 'Voir les suggestions', 'feedback');
     } else {
-      shortcut('Sauvegardes', 'Vérifier les envois en attente et les dernières sauvegardes.', 'Voir les sauvegardes', 'queue');
       shortcut('Mon historique', 'Consulter les actions enregistrées à mon nom.', 'Voir mon historique', 'audit');
       shortcut('Mes suggestions', 'Proposer une amélioration et consulter les réponses du bureau.', 'Voir mes suggestions', 'feedback');
     }

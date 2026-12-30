@@ -1,3 +1,5 @@
+import {nombreSections3090,verifierSections3090,adapterSections3090} from './reader-sections-v3090.mjs';
+import {nombrePattes3090,transfererSilo3090,modelePattes3090,verifierOrigine3090,liaisonPattes3090} from './reader-silo-points-v3090.mjs';
 import {protegerSiloSansPreuve} from './bris-silo-v3087.mjs';
 import {displayHeaderInk} from './reader-header-ink.mjs';
 import {suivreBris3013,repriseBris3013} from './bris-3013.mjs';
@@ -847,7 +849,7 @@ let cleanSignatureV2782=null,mustSaveV2782=false,userEditedV2783=false;
 function hasChangesV2782(snapshot){if(staticDocumentV2788||readOnly)return false;return mustSaveV2782||(userEditedV2783&&(cleanSignatureV2782===null?dirty:reportValueSignatureV2782(snapshot??capturePreparedReaderFieldsV2759())!==cleanSignatureV2782));}
 function modified(){if(!readOnly&&!opening){userEditedV2783=true;dirty=true;version++;status('');clearSavePreparationV20261103();scheduleSavePreparationV20261103();}}
 function resetDocumentFieldsV2730(){qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};
-  clearSavePreparationV20261103();
+  actifSilo3090=null;actifPont3090=null;clearSavePreparationV20261103();
   readerEquipmentV2746.reset();readerSaveProgressV2758.reset();readerSaveProgressRequestV2759='';
   tableColumnV2737?.dispose();tableColumnV2737=null;visualRefreshV2730.reset();choices?.cancel();form?.reset();touch?.reset();zoomSchedulerV2809.reset();cdqKeyboardFieldV2550(false);menu(true);
   documentPaintV2730?.dispose();documentPaintV2730=null;
@@ -904,6 +906,7 @@ function validateEchelonV22(field){
 }
 
 async function requestClose(finaliser3013=false){
+  if(changementSilo3090)return;
   if(readerCalibration?.dismiss?.()){tell({type:'CDQ_READER_CLOSE_CANCELLED_V2640'});return;}
   if(bris3013?.visible()){await bris3013.back();return;}
   if(saving){status('');return;}
@@ -1400,7 +1403,74 @@ async function save(external=false){
     }
   }
 }
-async function open(data){
+const liaisonSilo3090=liaisonPattes3090(tell);
+let actifSilo3090=null,actifPont3090=null,changementSilo3090=false;
+async function changerPattes3090(n,pont=false){
+  const cible=pont?actifPont3090:actifSilo3090;
+  if(!cible||!doc||opening||closed||saving||readOnly||pending||changementSilo3090)return;
+  const source=cible,owner=doc,epoch=pdfWorkV2729().stats().epoch;
+  const check=()=>{
+    if(doc!==owner||closed||pdfWorkV2729().stats().epoch!==epoch)throw Error('Le dossier du rapport a changé.');
+    verifyReaderDraft3013();
+    if(resumeSavedV2767?.conflict||lastAttempt||bris3013?.tracked()||bris3013?.intermediate()||bris3013?.receipt())
+      throw Error('Terminez l’enregistrement ou le bris de sceau en cours et rouvrez ce rapport avant de modifier la grille.');
+  };
+  changementSilo3090=true;busy(true);
+  try{
+    check();
+    const {reportSnapshotV2754:fields}=await outputSnapshotV2754();check();
+    let values,blob,liaison;
+    if(pont){
+      if(n===nombreSections3090(fields))return;
+      verifierSections3090(fields,n);
+      const bytes=await owner.getData();check();
+      const variante=await adapterSections3090(bytes,n);check();
+      blob=new Blob([variante],{type:'application/pdf'});
+      values={...fields,section:{value:String(n),readOnly:true}};
+      // Le PDF commande la visibilité des mesures. Ne pas recopier les
+      // indicateurs noView de la grille précédente dans la nouvelle.
+      for(const [name,field] of Object.entries(values)){
+        if(!/^(?:B4_|_cdq_visual_p)/.test(name)||!field.widgets)continue;
+        values[name]={...field,widgets:field.widgets.map(({noView,noPrint,...widget})=>widget)};
+      }
+    }else{
+      if(n===nombrePattes3090(fields))return;
+      values=transfererSilo3090(fields,n);
+      if(protectionSilo3087)protectionSilo3087.verifier(fields);
+      if(await verifierOrigine3090(source.blob)!==nombrePattes3090(fields))throw Error('Le modèle ouvert a changé.');
+      check();
+      blob=await modelePattes3090(n);check();
+      liaison=await liaisonSilo3090.prepare(source,n);check();
+    }
+    if(resumeContextV2767&&!rememberReaderV2767())throw Error('La copie locale du rapport ne peut pas être protégée. Réessayez.');
+    const viewport={scale:viewer.currentScale,page:viewer.currentPageNumber,left:$('container').scrollLeft,top:$('container').scrollTop};
+    const next={...source,blob,bris3013:pont?source.bris3013:liaison.context,readerPreparedVersion:undefined,readerNormalizedV2730:false,
+      preparedBlob:null,staticArtworkV2753:null,initialValues:null};
+    // Aucun message de fermeture, aucune création et aucun envoi : on remplace
+    // seulement le document PDF.js dans la même session du même fichier.
+    clearTimeout(resumeTimerV2767);opening=true;documentGenerationV2730++;
+    bris3013?.detach();bris3013=null;protectionSilo3087?.detach();protectionSilo3087=null;
+    releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};
+    reportHistory.reset(null);clearReaderTemplatePaintV2753();canvasCandidateV2730=null;
+    await destroyReaderDocumentV2730();
+    resetDocumentFieldsV2730();opening=false;documentTiret3086=null;documentReprise3088=null;
+    if(closed||pdfWorkV2729().stats().epoch!==epoch)return;
+    try{
+      await open(next,{fields:values,viewport,liaison});
+    }catch(error){
+      // Garder une voie de retour même si le nouveau rendu échoue.
+      if(!closed&&!doc&&pdfWorkV2729().stats().epoch===epoch)
+        await open(source,{fields,viewport});
+      throw error;
+    }
+  }catch(error){
+    if(!closed&&pdfWorkV2729().stats().epoch===epoch)fail(error);
+  }finally{
+    changementSilo3090=false;
+    if(!closed&&pdfWorkV2729().stats().epoch===epoch)busy(false);
+  }
+}
+async function open(data,transfer=null){
   const work=pdfWorkV2729(),workEpoch=work.stats().epoch;
   await resetPromiseV2730;
   if(work.stats().epoch!==workEpoch)throw Error('Le compte a changé pendant l’ouverture du rapport.');
@@ -1408,7 +1478,7 @@ async function open(data){
   applyReaderTheme(data.theme);
   if(data.desktop===true){document.body.classList.add('cdq-reader-pc');document.body.classList.remove('cdq-reader-mobile');$('readerTop').append($('name'));$('readerNameBar')?.remove();}
   else{document.body.classList.add('cdq-reader-mobile');document.body.classList.remove('cdq-reader-pc');$('readerTop').append($('name'));}
-  const blob=data.blob;
+  let blob=data.blob;
   if(!(blob instanceof Blob)||blob.size>32*1024*1024||(await blob.slice(0,5).text())!=='%PDF-')throw Error('PDF invalide (32 Mo maximum).');
   if(work.stats().epoch!==workEpoch)throw Error('Le compte a changé pendant l’ouverture du rapport.');
   if(doc||opening)return; // A repeated OPEN must never erase current answers.
@@ -1454,6 +1524,22 @@ async function open(data){
     if(closed||generation!==documentGenerationV2730){release();return;}
     releaseRetirementReaderV186=release;
     openingPhaseV2979('verifying','Vérification du document…');
+    if(transfer){
+      resumeSavedV2767={fields:transfer.fields,viewport:transfer.viewport,dirty:true};
+    }else if(!readOnly&&!reportEngineV2754&&resumeSavedV2767?.dirty){
+      // Une coupure après le changement laisse le PDF Drive dans son ancienne
+      // variante. Recréer d'abord la grille du brouillon, avant sa restauration.
+      const n=nombrePattes3090(resumeSavedV2767.fields);
+      if(n&&await verifierOrigine3090(blob)!==n){
+        checkLease();
+        const liaison=await liaisonSilo3090.prepare(data,n);checkLease();
+        blob=await modelePattes3090(n);checkLease();
+        preparedBlob=null;staticArtworkV2753=null;
+        data={...data,blob,bris3013:liaison.context,preparedBlob:null,staticArtworkV2753:null,
+          readerPreparedVersion:undefined,readerNormalizedV2730:false,initialValues:null};
+        liaison.commit?.();
+      }
+    }
     const masterCDQ={"table":"ce964649208565076b24239866ff8b079a069e68d67ef2a8366b841080da6930","precision":"1bec07a4f5d3f64d4e841b004366c4e13682ccaff58f344657183ff33aa6adef","multitete":"c357a5dc830195dce68db3aff4f36edd47c7ee93db12806485a0ed11abf988f6"};
     const refCDQ=reportEngineV2754?.template;
     if(refCDQ?.version===2754&&Object.hasOwn(masterCDQ,refCDQ.modeleId)&&
@@ -1464,7 +1550,17 @@ async function open(data){
       staticArtworkV2753=null;
       data={...data,readerNormalizedV2730:false};
     }
-    sourceBytes=await readReaderOpeningBytesV2753({blob,preparedBlob,readerPreparedVersion:data.readerPreparedVersion,readerNormalizedV2730:data.readerNormalizedV2730,preparedEpoch:data.preparedEpoch,work,epoch:workEpoch,checkCurrent:checkLease,onPrepared:preparedInfoV2753});
+    const sectionsReprises=nombreSections3090((!readOnly&&resumeSavedV2767?.fields)||reportSnapshotV2754);
+    const ouvrirSource3090=async()=>{
+      const bytes=await readReaderOpeningBytesV2753({blob,preparedBlob,readerPreparedVersion:data.readerPreparedVersion,readerNormalizedV2730:data.readerNormalizedV2730,preparedEpoch:data.preparedEpoch,work,epoch:workEpoch,checkCurrent:checkLease,onPrepared:preparedInfoV2753});
+      checkLease();
+      if(!sectionsReprises||transfer)return bytes;
+      const version=await adapterSections3090(bytes,sectionsReprises);
+      checkLease();
+      if(version!==bytes)staticArtworkV2753=null;
+      return version;
+    };
+    sourceBytes=await ouvrirSource3090();
     checkLease();
     const sourceLength=sourceBytes.byteLength,cacheSource={...data,bytes:sourceLength};
     const paintDigest3011=await readerSourceKeyV2730(sourceBytes);checkLease();
@@ -1603,11 +1699,25 @@ async function open(data){
         if(!readOnly&&!staticDocumentV2788&&!reportEngineV2754&&!bris3013&&doc===documentTiret3086){
           protectionSilo3087=protegerSiloSansPreuve(capturePreparedReaderFieldsV2759(),$('viewer'),!!resumeSavedV2767?.dirty);
         }
+        if(!readOnly&&!staticDocumentV2788&&cdqFieldDefinitionsV2581('section').length&&nombreSections3090(capturePreparedReaderFieldsV2759())){
+          actifPont3090=data;
+          choices.refresh();form.refresh();
+          if(transfer){mustSaveV2782=true;dirty=true;userEditedV2783=true;version++;}
+        }else if(!readOnly&&!reportEngineV2754&&doc===documentTiret3086){
+          actifSilo3090=data;
+          choices.refresh();form.refresh();
+          if(transfer){
+            if(!nombrePattes3090(capturePreparedReaderFieldsV2759()))throw Error('Le nouveau silo ne peut pas être relu.');
+            mustSaveV2782=true;dirty=true;userEditedV2783=true;version++;
+            transfer.liaison?.commit?.();
+          }
+        }else if(transfer)throw Error('La nouvelle grille de silo n’a pas été reconnue.');
         identifierChampsMesure3013();opening=false;reportHistory.reset(doc);busy(false);$('viewer').style.opacity='';$('viewer').dataset.ready='true';openingPhaseV2979('ready','');
         cdqScheduleWidthFitV2753();applyLateIdentity();
         if(resumeSavedV2767?.viewport){const v=resumeSavedV2767.viewport;if(Number.isFinite(v.scale)&&v.scale>=.35&&v.scale<=4)viewer.currentScale=v.scale;viewer.currentPageNumber=Math.max(1,Math.min(viewer.pagesCount,Number(v.page)||1));$('container').scrollLeft=Math.max(0,Number(v.left)||0);$('container').scrollTop=Math.max(0,Number(v.top)||0);}
         if(resumeSavedV2767?.conflict)status('Une version plus récente existe. Votre brouillon local est conservé séparément.');else rememberReaderV2767();
-        tell({type:'CDQ_READER_OPENED',readerRequestId:data.readerRequestId,reportEngineV2754});scheduleSavePreparationV20261103();prepareFirstSave3007(work,workEpoch,generation);return;
+        if(!transfer)tell({type:'CDQ_READER_OPENED',readerRequestId:data.readerRequestId,reportEngineV2754});
+        scheduleSavePreparationV20261103();prepareFirstSave3007(work,workEpoch,generation);return;
       }catch(error){
         if(generation!==documentGenerationV2730)return;
         if(!reuse||attempt!==0||work.stats().epoch!==workEpoch)throw error;
@@ -1616,7 +1726,7 @@ async function open(data){
         // before parsing the immutable source again (getDocument transfers it).
         generation=++documentGenerationV2730;reuse=false;retained=null;await destroyReaderDocumentV2730(attemptTask);checkLease();
         resetDocumentFieldsV2730();canvasCandidateV2730=null;
-        sourceBytes=await readReaderOpeningBytesV2753({blob,preparedBlob,readerPreparedVersion:data.readerPreparedVersion,readerNormalizedV2730:data.readerNormalizedV2730,preparedEpoch:data.preparedEpoch,work,epoch:workEpoch,checkCurrent:checkLease,onPrepared:preparedInfoV2753});checkLease();
+        sourceBytes=await ouvrirSource3090();checkLease();
       }
     }
   }catch(error){
@@ -1731,6 +1841,7 @@ $('file').onchange=()=>{if(doc){status('Fermez le PDF actuel avant d’en ouvrir
 window.addEventListener('message',async e=>{
   if(!hosted||e.source!==parent||!parentOrigin||e.origin!==parentOrigin)return;
   const d=e.data||{};
+  if(d.type==='CDQ_SILO_RESULT_3090'){liaisonSilo3090.receive(d);return;}
   if(d.type==='CDQ_READER_BRIS_RESULT_3013'){bris3013?.receive(d);return;}
   if(d.type==='CDQ_READER_TECHNICIANS_V2767'){
     if(d.readerRequestId!==technicianReaderId || closed)return;
@@ -1831,7 +1942,10 @@ try{
   $('container').addEventListener('scroll',()=>cdqHoldRenderedLayersV2556(900),{passive:true});
   touch=installTouchNavigation({container:$('container'),surface:$('viewer'),getViewer:()=>viewer,zoom:zoomSchedulerV2809,onIdle:()=>visualRefreshV2730.schedule()});
   nativeInput=installNativeTextInput($('viewer'));
-  choices=installReaderChoices({surface:$('viewer'),isReadOnly:()=>readOnly,commitProblem:reportHistory.commitProblem,problemWarning:useProblemHistory3065,
+  choices=installReaderChoices({
+    sections:{current:()=>actifPont3090?Number(cdqStoredFieldStateV2581('section').value):0,change:n=>changerPattes3090(n,true)},
+    siloPoints:{current:()=>actifSilo3090?Number(cdqStoredFieldStateV2581('points_test').value):0,change:changerPattes3090},
+    surface:$('viewer'),isReadOnly:()=>readOnly,commitProblem:reportHistory.commitProblem,problemWarning:useProblemHistory3065,
     onConfirm:(field,selection)=>{
       // Le choix demandé par Terminer reprend la fermeture, sans ouvrir le champ suivant.
       if(choixStatutBris3013){

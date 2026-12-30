@@ -10,9 +10,30 @@ const backlogNames=(names,entry,family)=>exact(names,[...entry.fieldNames,...bac
 const backlogMetadataNamesV2935=(names,entry,family)=>backlogNames(names,entry,family)||
   family==='precision'&&!names.includes('_cdq_precision12_last_focus')&&
   backlogNames([...names,'_cdq_precision12_last_focus'].sort(),entry,family);
+// Le train à sections reçoit le même cadran que le camion. Leur inventaire
+// devient identique. Le type d'origine doit donc aussi correspondre.
+const sectionNames3090=names=>backlogNames(names.filter(n=>n!=='section'),FAMILIES.camion,'camion');
+function sectionFamily3090(pdf,L,family,names){
+   const N=L.PDFName.of;
+   if(!['train','camion'].includes(family)||pdf.catalog.lookupMaybe(N('CDQSections3090'),L.PDFNumber)?.asNumber()!==3090||
+      pdf.catalog.lookupMaybe(N('CDQBacklog2864'),L.PDFBool)?.asBoolean()!==true||!sectionNames3090(names))return null;
+   const form=pdf.getForm(),section=form.getTextField('section'),kind=form.getTextField('type_balance');
+   return section.isReadOnly()&&/^[1-6]$/.test(section.getText())&&kind.isReadOnly()&&kind.getText()==='Balance à '+family&&
+    form.getTextField('_cdq_camion_indicateur_v2741').isReadOnly()?family:null;
+}
+function sectionMetadata3090(fields,names){
+ const value=key=>{
+  const field=fields instanceof Map?fields.get(key):fields[key];
+  return (Array.isArray(field)?field[0]:field)?.value;
+ };
+ const kind=value('type_balance');
+ if(!/^[1-6]$/.test(value('section'))||!sectionNames3090(names))return null;
+ return kind==='Balance à train'?'train':kind==='Balance à camion'?'camion':null;
+}
 export function v34FamilyMetadataV2819(fields){
  const names=(fields instanceof Map?[...fields.keys()]:Object.keys(fields||{})).sort();
  if(!names.includes('essai_cdq_probleme_constate')||names.includes('essai_cdq_client_nom'))return null;
+ if(names.includes('section'))return sectionMetadata3090(fields,names);
  for(const [family,entry]of Object.entries(FAMILIES))if(backlogMetadataNamesV2935(names,entry,family)||exact(names.filter(n=>n!=='essai_cdq__recalcul'&&n!=='_cdq_precision12_last_focus'),entry.fieldNames.filter(n=>n!=='essai_cdq__recalcul'&&n!=='_cdq_precision12_last_focus')))return alias(family);
  return null;
 }
@@ -23,6 +44,7 @@ export function v34FamilyBridgeV2819(pdf,L){
   if(!entry||m.lookupMaybe(N('Revision'),L.PDFNumber)?.asNumber()!==2819||m.lookupMaybe(N('SourceSHA256'),L.PDFString)?.decodeText()!==entry.sourceSha256||pdf.getPageCount()!==1)return null;
   const page=pdf.getPage(0);if(Math.abs(page.getWidth()-entry.width)>.0001||Math.abs(page.getHeight()-entry.height)>.0001||Math.abs(m.lookupMaybe(N('Offset'),L.PDFNumber)?.asNumber()-entry.offset)>.0001)return null;
   const names=pdf.getForm().getFields().map(f=>f.getName()).sort();
+  if(names.includes('section')||pdf.catalog.has(N('CDQSections3090')))return sectionFamily3090(pdf,L,family,names);
   return (exact(names,entry.fieldNames)||pdf.catalog.lookupMaybe(N('CDQBacklog2864'),L.PDFBool)?.asBoolean()===true&&backlogNames(names,entry,family))?alias(family):null;
  }catch{return null;}
 }

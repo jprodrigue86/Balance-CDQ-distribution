@@ -22,8 +22,10 @@ export function equipmentValuesV2697(form){
  // 6 à 21 portent le reste du tableau d'équipement et du bloc d'identification.
  // L'ancien format à 6 valeurs reste accepté à la lecture (completeSignature)
  // et il est recalculé au format courant à la prochaine lecture vérifiée.
- return JSON.stringify([value('indicateur_fabricant')||value('base_balance_fabricant'),value('indicateur_modele')||value('base_balance_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),value('identification_balance'),pdfReportConformityV2727(form),
-  value('indicateur_numero_serie'),value('indicateur_numero_am'),
+ const sans=value('colonne')==='Sans'||value('type_balance')==='Balance compteuse';
+ const visible=n=>sans?'':value('indicateur_'+n);
+ return JSON.stringify([visible('fabricant')||value('base_balance_fabricant'),visible('modele')||value('base_balance_modele'),cap+(cap&&unit?' '+unit:''),inc+(inc&&unit?' '+unit:''),value('identification_balance'),pdfReportConformityV2727(form),
+  sans&&value('base_balance_numero_serie')?'':value('indicateur_numero_serie'),visible('numero_am'),
   value('base_balance_fabricant'),value('base_balance_modele'),value('base_balance_numero_serie'),value('base_balance_numero_am'),
   value('imprimante_fabricant'),value('imprimante_modele'),value('imprimante_numero_serie'),
   value('type_balance'),value('type_plateau'),value('resolution'),value('etendue_verifiee'),value('legal_pour_commerce'),value('etalon_utilise'),value('frequence_etalonnage')]);

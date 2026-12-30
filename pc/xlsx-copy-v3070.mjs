@@ -42,7 +42,7 @@ async function pack(parts) {
 }
 
 function source(c) {
-  if (c.hasFormula) return null;
+  if (c.hasFormula || c.runs) return null;
   if (c.blank) return '';
   if (c.type==='b') return /^[01]$/.test(c.raw)?c.raw:null;
   if (c.type==='n') return c.raw===c.value && /^-?\d+(\.\d+)?$/.test(c.raw)?c.raw:null;
@@ -96,8 +96,8 @@ async function contents(bytes) {
       }
       requireSimple(spans.size>0&&spans.size===anchors.size);
     }
-    if (name==='xl/sharedStrings.xml' || name.startsWith('xl/worksheets/'))
-      requireSimple(!doc.getElementsByTagNameNS('*','r').length);
+    // Les titres enrichis restent intacts. Le lecteur les identifie et
+    // source() les exclut de la saisie et de la réécriture de la copie.
     parts.set(name,text);
   }
   return parts;
@@ -136,6 +136,7 @@ async function change(parts,book,edits,layouts) {
       requireSimple(!sheet.hidden && node && !children(node,'f').length &&
         !node.hasAttribute('cm') && !node.hasAttribute('vm') &&
         [...node.children].every(n=>['v','is'].includes(n.localName)));
+      requireSimple(!descendants(node,'r').length);
       if(c.blank)requireSimple(!node.childElementCount&&node.hasAttribute('s'));
       const value = writtenCell(c,edits.get(id));
       expected.set(id,value);

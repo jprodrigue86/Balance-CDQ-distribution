@@ -26,7 +26,7 @@ async function nomLocal(name,scale){
   return court+'.pdf'
 }
 
-export async function telechargerBris({name,scale,sha256,pdfBase64},actif=()=>true){
+export async function telechargerBris({name,scale,sha256,pdfBase64},actif=()=>true,apercu=false){
   function verifier(){
     if(!actif())throw new DOMException('Le dossier du bris de sceau a changé.','AbortError')
   }
@@ -44,6 +44,13 @@ export async function telechargerBris({name,scale,sha256,pdfBase64},actif=()=>tr
   if(hex!==sha256.toLowerCase())throw Error('Le PDF ne correspond pas au bris de sceau sélectionné.')
   const fichier=await nomLocal(name,scale)
   verifier()
+  if(apercu){
+    const {openPreview}=await import('./file-preview-v3073.mjs')
+    verifier()
+    const file=new File([bytes],fichier,{type:'application/pdf'})
+    if(!openPreview({current:actif,pdfOnly:true,file}))throw Error('Aperçu indisponible.')
+    return ''
+  }
   await downloadPdf(new Blob([bytes],{type:'application/pdf'}),fichier,verifier)
   return 'Téléchargement demandé.'
 }

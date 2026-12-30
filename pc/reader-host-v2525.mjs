@@ -109,7 +109,7 @@ async function openReaderInternal(data,context){
     guardContext();
   }
   let bris3013=null,brisPending3013=false,brisArchived3013=false,intermediate3013=null;
-  let brisSiloErreur='',siloSave3087='',siloProof3087=null;
+  let brisSiloErreur='',siloSave3087='',siloProof3087=null,pointsEnAttente3090=null;
   const technicianSourceV2767=data.workspaceSource||document.getElementById('app')?.contentWindow;
   const workspaceContextV2767=()=>{try{return technicianSourceV2767?.cdqReaderWorkspaceV2767?.()||null;}catch{return null;}};
   const technicianContextV2767=()=>{try{return technicianSourceV2767?.cdqTechniciansV2767?.()||null;}catch{return null;}};
@@ -281,6 +281,27 @@ async function openReaderInternal(data,context){
       tell({type:'CDQ_READER_OPEN',readerRequestId:marker,bris3013,brisSiloErreur,readerPhaseV2757:data.readerPhaseV2757||0,saveProgressOwnerV2758:data.saveProgressOwnerV2758,blob:sourceBlob,preparedBlob:result?.blob,readerPreparedVersion:result?.preparedVersion===2730?2730:undefined,readerNormalizedV2730:result?.normalized===true,preparedEpoch:workEpoch,staticArtworkV2753:result?.staticArtworkV2753,resumeContextV2767:(()=>{const c=workspaceContextV2767();return c?.ready?{owner:c.owner,sessionId:c.sessionId,clientId:data.reportEngineV2754?.clientId||data.editCopyV2756?.destination?.clientId||c.clientId,fileId:String(data.fileId||''),fileName:typeof data.name==='string'?data.name.trim():'',localCopy:!!data.editCopyV2756,revision:JSON.stringify([data.reportEngineV2754?.reportId||'',data.reportEngineV2754?.baseRevision??null,data.sourceRevisionV2767||''])}:null;})(),techniciansV2767:technicianContextV2767(),initialValues:data.initialValues,modeleId:data.modeleId,reportEngineV2754:data.reportEngineV2754,reportEngineImportV2754:typeof data.onSaveSnapshot==='function'?data.reportEngineImportV2754:null,reportSnapshotV2754:data.reportSnapshotV2754,name:data.name,theme:data.theme,fileId:data.onSave||data.onSaveSnapshot?String(data.fileId||'local-copy'):'',readOnly:!!data.readOnly,autoReportName:data.autoReportName===true,desktop:!!data.workspaceSource?.document.documentElement.classList.contains('cdq-desktop-v2676')});
     }
     if(m.type==='CDQ_READER_OPENED'&&m.readerRequestId===marker){opened=true;clearTimeout(timer);if(pendingTechnicianDirectory)techniciansChangedV2767();if(data.reportEngineImportV2754&&m.reportEngineV2754){const imported=reportContextV2754(m.reportEngineV2754),candidate=data.reportEngineImportV2754;if(imported&&imported.reportId===candidate.reportId&&imported.fileId===candidate.fileId&&imported.clientId===candidate.clientId&&imported.destinationId===candidate.destinationId)data.reportEngineV2754=imported;}data.onOpened?.({reportEngineV2754:data.reportEngineV2754});if(prefillValues)tell({type:'CDQ_READER_PREFILL_V2642',fileId:String(data.fileId||''),values:prefillValues});if(pendingClose)requestClose();prepareSecondEngineV2731(handle,frame,valid);}
+    if(m.type==='CDQ_SILO_PREPARE_3090'&&m.readerRequestId===marker){
+      const response={type:'CDQ_SILO_RESULT_3090',readerRequestId:marker,requestId:m.requestId};
+      const current=bris3013;
+      const alive=()=>!closed&&valid()&&current===bris3013&&current?.silo&&!data.readOnly&&
+        !current.confirmOnly&&!brisPending3013&&!brisArchived3013&&!siloSave3087&&!intermediate3013;
+      try{
+        if(!alive())throw Error('Terminez l’enregistrement ou le bris de sceau et rouvrez le rapport avant de modifier le nombre de points de test.');
+        const {changerPointsSilo3090}=await import('./bris-3013-host.mjs');
+        const context=await changerPointsSilo3090(current,m.count,technicianSourceV2767,alive);
+        if(!alive())throw Error('La révision du silo a changé.');
+        pointsEnAttente3090={requestId:m.requestId,context,alive};
+        tell({...response,context});
+      }catch(error){if(!closed)tell({...response,error:error.message});}
+      return;
+    }
+    if(m.type==='CDQ_SILO_APPLY_3090'&&m.readerRequestId===marker){
+      if(pointsEnAttente3090?.requestId===m.requestId&&pointsEnAttente3090?.alive()){
+        bris3013=pointsEnAttente3090.context;pointsEnAttente3090=null;
+      }
+      return;
+    }
     if(m.type==='CDQ_READER_BRIS_3013'&&opened&&m.readerRequestId===marker&&bris3013){
       const response={type:'CDQ_READER_BRIS_RESULT_3013',readerRequestId:marker,requestId:m.requestId};
       try{
@@ -301,6 +322,7 @@ async function openReaderInternal(data,context){
             const proof=await intermediaireSilo3087(current,saveId,technicianSourceV2767,()=>same()&&bris3013===current);
             if(!same()||bris3013!==current)throw Error(retry);
             bris3013={...current,baseRevision:proof.revision,driveRevision:proof.driveRevision,request:'',confirmOnly:false};
+            delete bris3013.modeleAvantPoints3090;delete bris3013.revisionAvantPoints3090;
             intermediate3013=null;siloSave3087='';siloProof3087=null;
             tell({...response,result:proof});
             return;
@@ -350,6 +372,7 @@ async function openReaderInternal(data,context){
           brisPending3013=false;brisArchived3013=false;
           if(bris3013.silo){
             bris3013={...bris3013,driveRevision:siloProof3087.driveRevision,siloArchived:false};
+            delete bris3013.modeleAvantPoints3090;delete bris3013.revisionAvantPoints3090;
             siloSave3087='';siloProof3087=null;intermediate3013=null;
           }
           bris3013={...bris3013,baseRevision:bris3013.baseRevision+1,fresh:false,request:'',confirmOnly:false};

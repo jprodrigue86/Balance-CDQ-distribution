@@ -1,3 +1,6 @@
+import {originalSections3090} from './reader-sections-v3090.mjs';
+import {originalTremie3090} from './reader-tremie-v3090.mjs';
+import {originalConvoyeur3090} from './reader-convoyeur-v3090.mjs';
 const bundledSizes3011=new Set([263281,356188,849273,1018826,1049821,1065524,1083004,1103222,1122758,1124546,1214760,1302342,2018305]);
 let editions3011;
 async function prepareDirect3011(blob,work,epoch,guard){
@@ -24,6 +27,11 @@ export async function readReaderOpeningBytesV2753({blob,preparedBlob,readerNorma
       preparedBlob=edition.blob;
       direct=true;
     }
+  }
+  // Le catalogue atteste l'original. Même en ouverture directe, ses
+  // flèches doivent passer par la réparation du lecteur avant le rendu.
+  if(direct&&(await originalConvoyeur3090(preparedBlob)||await originalTremie3090(preparedBlob)||await originalSections3090(preparedBlob))){
+    guard();blob=preparedBlob;direct=false;
   }
   if(!direct){
     const result=await work.requestBlob('open',blob,{summary:false},{epoch,valid:()=>{guard();return true;}});

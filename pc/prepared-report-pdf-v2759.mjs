@@ -1,3 +1,4 @@
+import {v34FamilyMetadataV2819} from './reader-v34-family-provenance-v2819.mjs';
 function decodeReport3007(base64){
   if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(base64);
   const raw=atob(base64),bytes=new Uint8Array(raw.length);
@@ -145,6 +146,22 @@ function renderKey3072(account,scope,payload){
 // déjà journalisé dès qu'une requête a pu partir.
 // Si le modèle change, reprendre la négociation habituelle.
 const serverTemplates3077=new Map([
+  ['529d3553db44953562b86f77cb6d28d80515b467aa562d886e38c5733e43a33f',['chariot',204]],
+  ['317ef6c5d5ba8980451c9939c2a532a89f4c0e96817860347a79665581895315',['chariot',204]],
+  ['a8e946898a0b539845c96d461859989f0a9ad1e7479cd5e6608f5f1927b90fd9',['suspendue',165]],
+  ['35f8bc39637e9d16a57ca64154c27a4e579f4e8346fb8710d02da3492ba0087d',['suspendue',165]],
+  ['4a19cf7997e3bc28cf4812ba602e59b5a548b294a989785127b1d9e497f4cfaa',['trackscale',201]],
+  ['1c1e2a2e4823bfaacaffaba2420deefed9fbeda15a758ef87b6b5e0205d91a63',['trackscale',201]],
+  ['f7b549ea6c9927e7cd93393df90a090be6e6362a0259afe6c5caabf7ac05347e',['multitete',483]],
+  ['0e48108aa73a687213fd9bd9ac1a4a07a939e743a441271c391044bcf4ed8149',['multitete',483]],
+  // Les deux gabarits à sections ont 280 champs, cadran compris. Les
+  // trains sans section déjà enregistrés sont vérifiés à part ci-dessous.
+  ['c319909155d96972ffbb2f91038b3d87b720bccd15f75a843c08c681d87e37e6',['camion',280]],
+  ['7a5874409611057f2fb1f4a8cacf4a4b27c523324660b408e2fb23ae09f7582a',['camion',280]],
+  ['c42e9d423535ac38b1bd530b941a16c9863571ae9b260414656a89ee98311515',['train',280]],
+  ['e83ccdd88150d62c018b873204cebe883a3f9682389abffba91cf1afc26881a7',['train',280]],
+  ['c7dca275e0d65584db8fa54d0f2cd8a9b0de09383b00619fb83cc52711ad7705',['convoyeur',204]],
+  ['62d33e7873d24322124f4eaaafbe29f928e80ff32709192ce1190fb5a3789b26',['convoyeur',204]],
   ['af20e897adbcf5e79251883af674488716b329a23d67c9fa4d4ad2fe6261b1cb',['cuve4',249]],
   ['1c88057ef8d315a35d99d1393465cb7f03c0361af268550e6691c56e6aaaa65d',['tremie4',249]],
   ['2a5d33d53f390e85ce91b18c3c515b4527910effdbad2b9ba71da4032bff389e',['cuve4',249]],
@@ -156,10 +173,20 @@ const serverTemplates3077=new Map([
 ]);
 function completeTemplate3077(p){
   const known=serverTemplates3077.get(p.template.sha256);
+  if((p.family==='camion'||p.family==='train')&&
+     (!/^[1-6]$/.test(p.fields?.section?.value)||p.fields?.type_balance?.value!=='Balance à '+p.family))return false;
   return !!known&&known[0]===p.family&&Object.keys(p.fields||{}).length===known[1];
 }
 function serverFirst3077(p){
-  if(!completeTemplate3077(p))return false;
+  // Sur un train de 278 champs déjà publié, le moteur refuse le PDF
+  // préparé puis accepte les champs. Exiger le gabarit exact et la
+  // révision Drive. Ni création ni reprise de journal ne changent de mode.
+  const legacyTrain=p.family==='train'&&p.baseRevision>0&&
+    serverTemplates3077.get(p.template.sha256)?.[0]==='train'&&
+    p.fields?.type_balance?.value==='Balance à train'&&
+    !Object.hasOwn(p.fields,'section')&&Object.keys(p.fields).length===278&&
+    v34FamilyMetadataV2819(p.fields)==='train';
+  if(!legacyTrain&&!completeTemplate3077(p))return false;
   if(p.baseRevision===0)return !p.fileId&&!p.expectedDriveRevision;
   return Number.isSafeInteger(p.baseRevision)&&p.baseRevision>0&&
     typeof p.fileId==='string'&&!!p.fileId.trim()&&

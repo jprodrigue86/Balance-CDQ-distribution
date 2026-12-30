@@ -34,3 +34,8 @@ const definitions = [
 export const silos=Object.freeze(definitions.map(([id,name,sha256],i)=>Object.freeze({
   id,name,sha256,family:id,label:String(i+3)+' pattes'
 })));
+// Ne pas renommer les variantes historiques. Le fichier de départ reste le
+// modèle approuvé à quatre points, le nombre se règle ensuite dans le rapport.
+export const siloGenerique=Object.freeze({
+  ...silos.find(m=>m.id==='silo-4'),genericSilo:true,name:'Balance à silo.pdf',label:'Balance à silo'
+});

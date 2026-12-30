@@ -16,7 +16,7 @@ export function date(value,month=false){
  if(!/^20\d\d-\d\d-\d\d$/.test(s))return null;
  const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s?(month?s.slice(0,7):s):null;
 }
-const fieldNames=[...['','essai_cdq_'].flatMap(p=>['fabricant','marque','modele'].map(k=>p+'indicateur_'+k)),'indicateur_fabricant','essai_cdq_indicateur_fabricant','indicateur_modele','essai_cdq_indicateur_modele',
+const fieldNames=['colonne','essai_cdq_colonne',...['','essai_cdq_'].flatMap(p=>['fabricant','marque','modele'].map(k=>p+'indicateur_'+k)),'indicateur_fabricant','essai_cdq_indicateur_fabricant','indicateur_modele','essai_cdq_indicateur_modele',
  'base_balance_numero_serie','essai_cdq_base_balance_numero_serie','indicateur_numero_serie','essai_cdq_indicateur_numero_serie',
  'identification_balance','identification','essai_cdq_identification_balance','type_balance','essai_cdq_type_balance',
  'Statut_conformite','essai_cdq_statut_global','Bouton_Conforme','Bouton_NonConforme','Bouton_ACompleter',

@@ -151,7 +151,10 @@ export async function actionBris3013(ctx,message,source,alive){
       (action!=='archive'&&row.date!==ctx.date)||row.revision!==String(ctx.baseRevision||0)))throw Error('Le rapport de départ a changé.');
   };
   check();
-  const result=await source.cdqActionBris3013(ctx.owner,ctx.clientId,ctx.reportId,action,payload,ctx.baseRevision||0);
+  const changement=ctx.silo&&ctx.modeleAvantPoints3090&&ctx.revisionAvantPoints3090===ctx.driveRevision;
+  const send=changement&&payload.report?{...payload,report:{...payload.report,
+    modeleAvantPoints3090:ctx.modeleAvantPoints3090,revisionAvantPoints3090:ctx.revisionAvantPoints3090}}:payload;
+  const result=await source.cdqActionBris3013(ctx.owner,ctx.clientId,ctx.reportId,action,send,ctx.baseRevision||0);
   if(ctx.silo&&result?.ok!==true)throw Error(attenteSilo3087);
   const seal=result?.draft?.record||result?.record;
   if(seal&&(!seal.saved||!seal.completed||seal.kind!=='seal'||!seal.driveId||!seal.driveRevision||
@@ -221,17 +224,33 @@ async function modeleSilo3087(blob){
   for(const side of ['avant','apres'])for(let p=1;p<=n;p++)if(!fields.has('excentricite_'+side+'_p'+p))return;
   return (await import('./silos-cdq-v3086.mjs')).silos.find(model=>model.id==='silo-'+n);
 }
-async function attesterSilo3087(c,source,alive,driveRevision){
+async function attesterSilo3087(c,source,alive,driveRevision,points3090=false){
   gardeSilo3087(c,source,alive);
   if(!isoSilo3087(driveRevision))throw Error(absentSilo3087);
   const {clientId,fileId}=c;
-  const r=await source.cdqActionBris3013(c.owner,clientId,fileId,'siloContext',{clientId,fileId,driveRevision});
+  const r=await source.cdqActionBris3013(c.owner,clientId,fileId,'siloContext',
+    {clientId,fileId,driveRevision,...(points3090?{points3090:true}:{})});
   gardeSilo3087(c,source,alive);
-  if(r?.ok!==true||r.reportId!==fileId||r.clientId!==clientId||r.fileId!==fileId||r.driveRevision!==driveRevision||
+  if(r?.ok!==true||points3090&&r.points3090!==true||r.reportId!==fileId||r.clientId!==clientId||r.fileId!==fileId||r.driveRevision!==driveRevision||
       r.model!==c.model||r.templateSha256!==c.templateSha256||
       !Number.isSafeInteger(r.baseRevision)||r.baseRevision<1||r.baseRevision>=Number.MAX_SAFE_INTEGER)
     throw Error(absentSilo3087);
   return r.baseRevision;
+}
+export async function changerPointsSilo3090(c,n,source,alive){
+  if(!c?.silo||c.confirmOnly||c.siloArchived||c.request||!['number','string'].includes(typeof n)||!/^[3-8]$/.test(String(n)))throw Error(absentSilo3087);
+  gardeSilo3087(c,source,alive);
+  const {silos}=await import('./silos-cdq-v3086.mjs');
+  const prior=c.revisionAvantPoints3090===c.driveRevision?c.modeleAvantPoints3090:c.model;
+  const origin=silos.find(pin=>pin.id===prior),target=silos.find(pin=>pin.id==='silo-'+n);
+  if(!origin||!target)throw Error(absentSilo3087);
+  const base={...c,model:origin.id,templateSha256:origin.sha256,sourceSha256:origin.sha256};
+  if(await attesterSilo3087(base,source,alive,c.driveRevision,true)!==c.baseRevision)throw Error(absentSilo3087);
+  delete base.modeleAvantPoints3090;
+  delete base.revisionAvantPoints3090;
+  if(origin===target)return base;
+  return {...base,model:target.id,templateSha256:target.sha256,sourceSha256:target.sha256,
+    modeleAvantPoints3090:origin.id,revisionAvantPoints3090:c.driveRevision};
 }
 export async function preuveSilo3087(c,requestId,source,alive){
   if(!c?.silo||!saveSilo3087(requestId))throw Error(attenteSilo3087);
@@ -263,13 +282,17 @@ async function repriseSilo3087(c,data,source,alive){
     const version=JSON.parse(ref.revision);
     if(ref.owner!==c.owner||!ref.sessionId||ref.fileId!==c.fileId||ref.clientId!==c.clientId||ref.localCopy!==false||
         !isoSilo3087(version?.[2])||ref.revision!==JSON.stringify(['',null,version[2]])||
-        trace.key!==JSON.stringify(ids)||trace.technicianId!==c.owner||trace.model!==c.model||!trace.localRevision||
+        trace.key!==JSON.stringify(ids)||trace.technicianId!==c.owner||!trace.localRevision||
         !/^20\d\d-\d\d-\d\d$/.test(trace.date))throw Error(absentSilo3087);
     const final=!!trace.archived&&!!trace.sealId&&saveSilo3087(trace.requestId);
     const intermediate=!trace.archived&&!trace.sealId&&!trace.requestId&&!trace.values&&saveSilo3087(trace.intermediateSave);
     const request=final?trace.requestId:intermediate?trace.intermediateSave:'';
     if(base===r){
       if(version[2]!==c.driveRevision)throw Error(absentSilo3087);
+      if(trace.model!==c.model){
+        if(!/^silo-[3-8]$/.test(trace.model))throw Error(absentSilo3087);
+        Object.assign(c,await changerPointsSilo3090(c,Number(trace.model.at(-1)),source,alive));
+      }
       c.date=trace.date;
       if(trace.archived&&trace.sealId)c.siloArchived=true;
       if(intermediate||final&&(trace.acknowledged||request===data.siloPending3087))c.request=request;
@@ -277,7 +300,7 @@ async function repriseSilo3087(c,data,source,alive){
     }
     // Le dossier a évolué pendant la fermeture. Seul le reçu de CE transfert
     // autorise une reprise. Ne pas réappliquer les champs d'une archive.
-    if(!request)throw Error(absentSilo3087);
+    if(!request||trace.model!==c.model)throw Error(absentSilo3087);
     const old={...prior,driveRevision:version[2]};
     const proof=await preuveSilo3087(old,request,source,alive);
     if(proof.driveRevision!==c.driveRevision||proof.revision!==r)throw Error(absentSilo3087);

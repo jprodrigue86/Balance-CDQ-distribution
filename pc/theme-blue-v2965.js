@@ -638,6 +638,14 @@
     function rule(sel,styles){rules.push(sel+'{'+styles+'}');}
     const desktop=!reader&&root.classList.contains('cdq-desktop-v2676');
     if(desktop){
+      // Les grands panneaux PC atténuent le bleu plus tôt que les petites
+      // commandes. Ne jamais remplacer un fond ou une opacité choisis.
+      if(look?.skin==='degrade'&&look.decor==='current'&&!Object.keys(look.colors||{}).length&&
+         !Object.keys(look.opacity||{}).length){
+        rule('html:root[data-cdq-skin=degrade]:not([data-cdq-season],[data-cdq-pc-scene])',
+          '--cdq-pc-wide-panel:linear-gradient(124deg,#0b1c36,#050e1c 38%,#01040a 85%);'+
+          '--cdq-pc-wide-back:linear-gradient(124deg,#061125,#01040a 54%,#000)');
+      }
       // Publish one set of values. A local choice replaces its inherited value.
       const frame=c.frame||'#1639c6';
       const palette={frame,banner:c.banner||frame,files:c.files||frame,nav:c.nav||frame,

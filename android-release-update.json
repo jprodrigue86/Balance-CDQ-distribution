@@ -1,12 +1,12 @@
 {
-  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.89/Balance-CDQ-Android.apk",
+  "apkUrl": "https://github.com/jprodrigue86/Balance-CDQ-distribution/releases/download/v30.91/Balance-CDQ-Android.apk",
   "authenticatedDriveTested": false,
   "baseProvenance": {
-    "productSha256": "29259a0784720b8cec78d934085f1fe7b929f6dac1c62b66409c66dd4407dcdf",
-    "version": "30.88"
+    "productSha256": "8dfa11ba8653f1ed3d8d553bcd74a3b6ef04216dbf8252754c8370ff52f768ba",
+    "version": "30.89"
   },
-  "buildRunId": 52700664468,
-  "bytes": 169354260,
+  "buildRunId": 52834808086,
+  "bytes": 175826672,
   "channel": "stable",
   "compatibleReleaseIdentityFrom": "25.15",
   "fieldFollowUp": [
@@ -17,27 +17,27 @@
   ],
   "mandatory": false,
   "nativeWeb": {
-    "files": 1407,
-    "manifestSha256": "a55043179905f41de80c2ae1a4c6fbc6fba491c05d335cdfb6623833b6e449a5",
-    "path": "native/v30.89/",
+    "files": 1415,
+    "manifestSha256": "2586ce1aa52683be54b7e40d806a2af81d90b86faf0c2a5deeccf7ab28f0bcd9",
+    "path": "native/v30.91/",
     "role": "distribution-mirror",
     "sourceFromSignedApk": true
   },
-  "publicationCommit": "2f68287cef110fec8446123826c66aa8ce4fb3eb",
+  "publicationCommit": "c36d032cd3fd110315bcaf32259819c9e4f649e0",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "a11cdb7325cea750145bf3bfce16533a01b6ac966e2a0556ba0e0bc6e41e96f2",
+    "ownerDecisionSha256": "d9dbf0c71c5187f0962a6c83eed79ecd92e0814047c4637e412fc479d6f50496",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
   "scope": [
-    "CDQ Terrain et Bureau 30.89"
+    "CDQ Terrain et Bureau 30.91"
   ],
-  "sha256": "8dfa11ba8653f1ed3d8d553bcd74a3b6ef04216dbf8252754c8370ff52f768ba",
+  "sha256": "6a9df6b428c2fe4e0f422a2626613349e2742ecd3620224fbe4dc488ca120234",
   "signingCertificateSha256": "496030d9cd10e81ff4e9486c38491bc15389112c0c295c61c295981c101c4436",
-  "sourceCommit": "7bd1db1bd49976a8b5f7a5f4f4363b672849137d",
-  "versionCode": 3089,
-  "versionName": "30.89"
+  "sourceCommit": "90a1d77a1efc3cfe202a0c1ac718e5d2cd3ecb17",
+  "versionCode": 3091,
+  "versionName": "30.91"
 }

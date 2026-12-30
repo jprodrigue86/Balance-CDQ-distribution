@@ -711,7 +711,7 @@ function checkListImport3069(clientName,sources,rows){
  const labels={source:'nom du rapport',fabricant:'fabricant',modele:'modèle',identification:'identification',capacite:'capacité',echelon:'échelon',type:'type',numeroSerie:'numéro de série',dateEtalonnage:'date d’étalonnage',prochaineDate:'prochaine date',conformite:'conformité',conformity:'conformité'};
  for(const row of rows){
   if(!row||!revisions.has(row.id)||revisions.get(row.id)!==row.revision)
-    stop('LIST_ROW_REVISION','Une ligne ne correspond plus à sa source. Actualisez la liste.');
+    stop('LIST_ROW_REVISION','Un rapport a changé. Fermez puis rouvrez la liste pour afficher sa dernière version.');
   if(seen.has(row.id))stop('LIST_ROW_DUPLICATE','Une ligne figure deux fois dans le relevé.');
   seen.add(row.id);
   for(const [field,label] of Object.entries(labels))checkText(row[field],label);

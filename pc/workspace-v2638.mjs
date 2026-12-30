@@ -455,8 +455,88 @@ function openTrash() {
     else if(e?.httpStatus===403||e?.httpStatus===401||/SESSION_|ROLE_FORBIDDEN|CDQ_ACCESS_DENIED|CDQ_MEMBER_REQUIRED/.test(code))
       message='Votre accès à la corbeille n’est plus confirmé.';
     // In case the account has lost its access, do not keep old metadata visible.
+    setEmptyAvailable(false);
     list.replaceChildren();next=null;more.hidden=true;status(p,message,true);
     if(writing)window.cdqActivityStatusV2745?.announce?.(message,false);
+  }
+  // L'annonce du serveur est requise même pour un compte administrateur.
+  let emptyButton=null;
+  const mayEmpty=()=>current()&&calibrationIdentity().email===owner&&calibrationIdentity().role==='admin';
+  function setEmptyAvailable(allowed){
+    if(allowed&&mayEmpty()){
+      if(!emptyButton){
+        emptyButton=action('Vider la corbeille',()=>emptyTrash());
+        bar.append(emptyButton);
+      }
+    }else if(emptyButton){
+      emptyButton.remove();
+      emptyButton=null;
+    }
+  }
+  const elements=n=>n+(n===1?' élément':' éléments');
+  async function emptyTrash(preview=null){
+    if(!mayEmpty()||busy||!emptyButton?.isConnected)return;
+    cancelConfirmation?.();
+    lock(true);
+    let result;
+    try{
+      status(p,preview?'Retrait en cours…':'Vérification des éléments de la corbeille…');
+      const request=preview?{action:'empty',owner,...preview}:{action:'previewEmpty',owner};
+      result=await rpc('cdqTrashV3026',request);
+      if(!mayEmpty())return;
+      if(result?.ok!==true||result.owner!==owner||!Number.isSafeInteger(result.retained)||result.retained<0||
+         typeof result.more!=='boolean'||!/^[0-9a-f]{64}$/.test(result.stamp))throw Error('CDQ_TRASH_UNAVAILABLE');
+      if(!preview){
+        const {count,stamp,issued,retained,more}=result;
+        if(!Number.isSafeInteger(count)||count<0||count>100||!Number.isSafeInteger(issued))throw Error('CDQ_TRASH_UNAVAILABLE');
+        if(!count){
+          status(p,more?'Aucun élément admissible dans la partie vérifiée.':'Aucun élément ne peut être retiré en toute sécurité.');
+          return;
+        }
+        const panel=make('section','cdq-workspace-actions');
+        panel.style.cssText='flex:1 1 100%;min-width:0;margin:0';
+        const prompt='Retirer définitivement '+elements(count)+' de la corbeille de CDQ One ?';
+        panel.setAttribute('role','group');
+        panel.setAttribute('aria-label',prompt);
+        const explanation=make('p','','La restauration dans CDQ One ne sera plus possible. Les sauvegardes sont conservées.'+
+          (retained?' Éléments protégés ou à vérifier laissés en place · '+retained+'.':'')+
+          (more?' Les autres éléments devront être vérifiés dans un autre lot.':''));
+        explanation.style.cssText='flex:1 1 100%;margin:0';
+        const cancel=()=>{
+          cancelConfirmation=null;
+          panel.remove();
+          status(p,elements(list.childElementCount));
+        };
+        cancelConfirmation=cancel;
+        const back=action('Annuler',()=>{
+          if(cancelConfirmation!==cancel||busy||!current())return;
+          cancel();
+          emptyButton?.focus?.({preventScroll:true});
+        });
+        const confirm=action('Retirer définitivement ('+count+')',()=>{
+          if(cancelConfirmation!==cancel||!panel.isConnected||busy||!mayEmpty())return;
+          return emptyTrash({count,issued,stamp});
+        });
+        status(p,prompt);
+        panel.append(explanation,back,confirm);
+        bar.append(panel);
+        back.focus?.({preventScroll:true});
+        return;
+      }
+      if(result.stamp!==preview.stamp||![result.removed,result.skipped].every(n=>Number.isSafeInteger(n)&&n>=0)||
+         result.removed+result.skipped!==preview.count)throw Error('CDQ_TRASH_UNAVAILABLE');
+    }catch(e){
+      if(!current())return;
+      failure(e,false);
+      if(preview&&!/SESSION_|ROLE_|ACCESS_|MEMBER_|CHANGED|CONFLICT/.test(e?.code||e?.message||''))
+        status(p,'Retrait non confirmé. Actualisez la corbeille pour vérifier le résultat.',true);
+      return;
+    }finally{if(current())lock(false)}
+    // Le reçu est acquis. Une actualisation en échec ne doit pas rejouer le retrait.
+    const message='Éléments retirés · '+result.removed+'.'+(result.skipped?' Éléments modifiés et conservés · '+result.skipped+'.':'')+
+      (result.retained?' Protégés ou à vérifier · '+result.retained+'.':'')+(result.more?' Autres éléments à vérifier.':'');
+    window.cdqActivityStatusV2745?.announce?.(message,!result.skipped);
+    if(await load(null)&&mayEmpty())status(p,message,!!result.skipped);
   }
   async function restore(item,committed=null){
     if(!current()||busy||!item.restore||calibrationIdentity().role!=='admin')return;
@@ -592,7 +672,8 @@ function openTrash() {
   }
   async function load(cursor){
     if(!current()||busy)return;
-    if(cursor===null){cancelConfirmation=null;list.replaceChildren();}
+    cancelConfirmation?.();
+    if(cursor===null)list.replaceChildren();
     more.hidden=true;lock(true);
     status(p,'Chargement de la corbeille…');
     try{
@@ -602,9 +683,11 @@ function openTrash() {
         throw Error('CDQ_TRASH_UNAVAILABLE');
       for(const item of result.items)render(item);
       next=result.cursor;
+      setEmptyAvailable(result.canEmpty===true&&list.childElementCount>0);
       more.hidden=!next;
       const n=list.childElementCount;
       status(p,n?n+(n===1?' élément':' éléments'):next?'Passez à la page suivante.':'Aucun élément dans votre corbeille.');
+      return true;
     }catch(e){failure(e,false)}
     finally{if(current())lock(false)}
   }

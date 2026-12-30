@@ -10,11 +10,14 @@ function ligne(r,box){
   ['done','archived'].includes(r.state)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&
   texte(r.client,240)&&texte(r.scale,240)&&texte(r.technician,240)&&texte(r.name,1024)&&
   (r.serial==null||typeof r.serial==='string'&&r.serial.length<=512)&&
+  (r.trashVersion==null||nombre(r.trashVersion))&&
+  (box!=='trash'||nombre(r.trashVersion)&&r.trashVersion%2===1&&
+    nombre(r.trashAt)&&r.trashAt>0&&r.trashAt<=8640000000000000&&texte(r.trashBy,512))&&
   r.box===box&&nombre(r.version)&&(r.version===0?
     box==='pending'&&r.changedAt==null&&r.changedBy==null:
     nombre(r.changedAt)&&r.changedAt>0&&r.changedAt<=8640000000000000&&texte(r.changedBy,512))
 }
-export function monterBris(root,{actif,rpc,telecharger}){
+export function monterBris(root,{actif,rpc,telecharger,visualiser}){
  const doc=root.ownerDocument
  const el=(tag,css='',txt='')=>{
   const n=doc.createElement(tag)
@@ -59,7 +62,8 @@ export function monterBris(root,{actif,rpc,telecharger}){
   ' .sceau-filtre button{flex:1 0 auto;padding-inline:8px}',
   ' .sceau-filtre input{flex-basis:100%}',
   ' .sceau-commandes{min-width:0;grid-template-columns:1fr 1fr}',
-  ' .sceau-commandes button{padding-inline:6px;height:100%}'
+  ' .sceau-commandes button{padding-inline:6px;height:100%}',
+  ' .sceau-commandes button:last-child:nth-child(odd),.sceau-nav [data-box=trash]{grid-column:1/-1}'
  ]
  const rules=a=>a.map(s=>'#cdq-bris-bureau'+s).join('\n')
  const style=el('style','',rules(css)+'\n@media(max-width:680px){'+rules(mobile)+'}')
@@ -70,7 +74,8 @@ export function monterBris(root,{actif,rpc,telecharger}){
  const ids=new Set(),cursors=new Set()
  function afficherComptes(total){
   counts=total
-  for(const key of ['pending','sent']){
+  for(const key of ['pending','sent','trash']){
+   if(key==='trash'&&total)tabs[key].hidden=!nombre(total.trash)
    const active=key===box
    tabs[key].setAttribute('aria-pressed',String(active))
    tabs[key].classList.toggle('primary',active)
@@ -79,9 +84,10 @@ export function monterBris(root,{actif,rpc,telecharger}){
  }
  nav.setAttribute('role','group')
  nav.setAttribute('aria-label','Suivi des bris de sceau')
- for(const [key,label] of [['pending','À traiter'],['sent','Archivés']]){
+ for(const [key,label] of [['pending','À traiter'],['sent','Archivés'],['trash','Corbeille']]){
   const b=tabs[key]=bouton(label+' ')
   b.dataset.box=key
+  b.hidden=key==='trash'
   b.append(badges[key]=el('span'))
   b.onclick=()=>{
    if(!actif()||busy||box===key)return
@@ -120,20 +126,23 @@ export function monterBris(root,{actif,rpc,telecharger}){
   if(n&&!query&&!cursor&&counts?.[box]===n){note.textContent='';return}
   note.textContent=n?(n===1?'1 bris affiché':n+' bris affichés'):
    cursor?'Aucun résultat sur cette page.':query?'Aucun bris trouvé pour cette recherche.':
-   box==='pending'?'Aucun bris à traiter.':'Aucun bris archivé.'
+   box==='pending'?'Aucun bris à traiter.':box==='trash'?'La corbeille des bris est vide.':'Aucun bris archivé.'
  }
- async function classer(r,card,status){
+ async function classer(r,card,status,action){
   if(!actif()||busy||!list.contains(card)||box!==r.box)return
-  const sent=box==='pending',destination=sent?'sent':'pending'
+  const sent=box==='pending',deplacement=action==='trash'||action==='restore'
+  const destination=deplacement?(action==='trash'?'trash':'sent'):sent?'sent':'pending'
   lock(true)
   status.textContent='Mise à jour du classement…'
   let relire=false
   try{
-   const answer=await rpc(sent?'markSent':'reopen',{id:r.id,sha256:r.sha256,version:r.version,requestId:crypto.randomUUID()})
+   const answer=deplacement?
+    await rpc(action,{id:r.id,sha256:r.sha256,version:r.version,trashVersion:r.trashVersion,requestId:crypto.randomUUID()}):
+    await rpc(sent?'markSent':'reopen',{id:r.id,sha256:r.sha256,version:r.version,requestId:crypto.randomUUID()})
    if(!actif())return
    const item=answer?.item
    if(answer?.ok!==true||!ligne(item,destination)||item.id!==r.id||item.sha256!==r.sha256||
-      item.version!==r.version+1)throw Error()
+      (deplacement?item.version!==r.version||item.trashVersion!==r.trashVersion+1:item.version!==r.version+1))throw Error()
    fermer?.()
    ids.delete(r.id)
    card.remove()
@@ -141,12 +150,13 @@ export function monterBris(root,{actif,rpc,telecharger}){
    res[box]=Math.max(0,res[box]-1)
    res[destination]++
    afficherComptes(res)
-   annoncer((sent?'Envoi confirmé et bris archivé.':'Bris remis dans « À traiter ».')+' '+r.name)
+   annoncer((action==='trash'?'Bris déplacé dans la corbeille.':action==='restore'?'Bris restauré dans les archives.':
+    sent?'Envoi confirmé et bris archivé.':'Bris remis dans « À traiter ».')+' '+r.name)
    resume()
    relire=ids.size===0
   }catch{
    if(!actif())return
-   annoncer('Classement non confirmé. Vérifiez les deux listes avant de recommencer.',true)
+   annoncer('Classement non confirmé. Vérifiez les listes avant de recommencer.',true)
    relire=true
   }finally{if(actif())lock(false)}
   // Réconcilier au serveur en cas de conflit ou de réponse perdue. Ne jamais
@@ -156,11 +166,13 @@ export function monterBris(root,{actif,rpc,telecharger}){
  function row(r){
   const card=el('article','card'),info=el('div','sceau-meta'),actions=el('div','sceau-commandes')
   card.dataset.id=r.id
-  const sent=r.box==='sent',status=el('span','muted')
+  const trash=r.box==='trash',sent=r.box==='sent',status=el('span','muted')
   status.setAttribute('role','status')
   const download=bouton('Télécharger le PDF','primary')
   download.setAttribute('aria-label','Télécharger le PDF · '+r.name)
-  const move=bouton(sent?'Remettre à traiter':'Marquer comme envoyé','',sent?'reopen':'markSent')
+  const preview=bouton('Visualiser le PDF','','preview')
+  preview.setAttribute('aria-label','Visualiser le PDF · '+r.name)
+  const move=trash?bouton('Restaurer','','restore'):bouton(sent?'Remettre à traiter':'Marquer comme envoyé','',sent?'reopen':'markSent')
   const date=jour.format(new Date(r.date+'T12:00:00Z'))
   info.append(el('small','muted',date+' · '+r.technician),el('h3','',r.client),
    el('p','',r.scale+(r.serial?' · N° '+r.serial:'')))
@@ -170,21 +182,30 @@ export function monterBris(root,{actif,rpc,telecharger}){
    info.append(el('small','muted','Formulaire créé le '+horodatage.format(r.createdAt)))
   download.title=r.name
   info.append(el('small','muted',r.name))
-  if(r.version>0)info.append(el('small',sent?'sceau-transmis':'sceau-attente',
-   (sent?'Envoi confirmé':'Remis à traiter')+' le '+horodatage.format(r.changedAt)+' par '+r.changedBy))
+  if(r.version>0)info.append(el('small',sent||trash?'sceau-transmis':'sceau-attente',
+   (sent||trash?'Envoi confirmé':'Remis à traiter')+' le '+horodatage.format(r.changedAt)+' par '+r.changedBy))
+  if(trash)info.append(el('small','muted','Retiré le '+horodatage.format(r.trashAt)+' par '+r.trashBy))
   if(r.state==='archived')info.append(el('strong','sceau-attente','Lien avec le rapport à confirmer'))
   info.append(status)
+  if(visualiser)actions.append(preview)
   actions.append(download,move)
   card.append(info,actions)
-  move.onclick=()=>{
+  if(sent&&nombre(r.trashVersion)){
+   const remove=bouton('Supprimer','','trash')
+   actions.append(remove)
+   remove.onclick=()=>question(remove,'Déplacer « '+r.name+' » dans la corbeille des bris ? Le PDF et la preuve d’envoi seront conservés.','Mettre à la corbeille')
+  }
+  move.onclick=()=>question(move,trash?'Restaurer « '+r.name+' » dans les archives sans modifier son envoi ?':
+   sent?'Remettre « '+r.name+' » dans « À traiter » ? Le PDF reste disponible.':
+   'Avez-vous déjà transmis « '+r.name+' » à Mesures Canada ? Votre confirmation archive ce bris. CDQ n’envoie aucun fichier.',
+   trash?'Restaurer':sent?'Remettre à traiter':'Confirmer l’envoi')
+  function question(origin,prompt,label){
    if(!actif()||busy||!list.contains(card))return
    fermer?.()
    annoncer('')
    status.textContent=''
    const q=el('div','sceau-question'),buttons=el('div','sceau-reponse')
-   const cancel=bouton('Annuler','','cancel'),confirm=bouton(sent?'Remettre à traiter':'Confirmer l’envoi','primary','confirm')
-   const prompt=sent?'Remettre « '+r.name+' » dans « À traiter » ? Le PDF reste disponible.':
-    'Avez-vous déjà transmis « '+r.name+' » à Mesures Canada ? Votre confirmation archive ce bris. CDQ n’envoie aucun fichier.'
+   const cancel=bouton('Annuler','','cancel'),confirm=bouton(label,'primary','confirm')
    q.setAttribute('role','group')
    q.setAttribute('aria-label',prompt)
    buttons.append(cancel,confirm)
@@ -192,13 +213,15 @@ export function monterBris(root,{actif,rpc,telecharger}){
    actions.hidden=true
    card.append(q)
    fermer=()=>{q.remove();actions.hidden=false;fermer=null}
-   cancel.onclick=()=>{if(!busy){fermer?.();move.focus()}}
-   confirm.onclick=()=>{if(q.isConnected)classer(r,card,status)}
+   cancel.onclick=()=>{if(!busy){fermer?.();origin.focus()}}
+   confirm.onclick=()=>{if(q.isConnected)classer(r,card,status,origin.dataset.action)}
    q.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel.click()}}
    cancel.focus({preventScroll:true})
    q.scrollIntoView({block:'nearest'})
   }
-  download.onclick=async()=>{
+  preview.onclick=()=>lire(true)
+  download.onclick=()=>lire(false)
+  async function lire(apercu){
    if(!actif()||busy||!list.contains(card))return
    fermer?.()
    annoncer('')
@@ -208,10 +231,10 @@ export function monterBris(root,{actif,rpc,telecharger}){
     const pdf=await rpc('download',{id:r.id})
     if(!actif())return
     if(pdf?.ok!==true||pdf.sha256!==r.sha256||pdf.name!==r.name)throw Error()
-    const message=await telecharger({...pdf,scale:r.scale},actif)
-    if(actif())status.textContent=message||'Téléchargement demandé.'
+    const message=await (apercu?visualiser:telecharger)({...pdf,scale:r.scale},actif)
+    if(actif())status.textContent=message||(apercu?'':'Téléchargement demandé.')
    }catch{
-    if(actif())status.textContent='Téléchargement interrompu. Vérifiez la connexion et réessayez.'
+    if(actif())status.textContent=apercu?'Aperçu indisponible. Vérifiez votre accès et réessayez.':'Téléchargement interrompu. Vérifiez la connexion et réessayez.'
    }finally{if(actif())lock(false)}
   }
   return card
@@ -237,6 +260,8 @@ export function monterBris(root,{actif,rpc,telecharger}){
    const rows=data?.items,after=data?.nextCursor,total=data?.counts
    if(data?.ok!==true||!Array.isArray(rows)||rows.length>30||!rows.every(r=>ligne(r,box))||
       !nombre(total?.pending)||!nombre(total?.sent)||
+      (total.trash!=null||box==='trash')&&!nombre(total.trash)||
+      box==='sent'&&rows.some(r=>nombre(r.trashVersion)!==nombre(total.trash))||
       typeof after!=='string'||after.length>80||after&&cursors.has(after))throw Error()
    const nextIds=new Set(ids)
    const cards=rows.map(r=>{

@@ -27,7 +27,7 @@ function cdqTrashRpcV3026({origin,current,settle,fetcher=fetch,deadlineMs=21000}
     const payload=call.args[1]?.[0];
     if(!token||call.args[2]!==token){settle(call.id,false,'SESSION_REQUIRED');return true}
     if(!Array.isArray(call.args[1])||call.args[1].length!==1||
-       !['list','restore'].includes(payload?.action)||!payload.owner){
+       !['list','restore','previewEmpty','empty'].includes(payload?.action)||!payload.owner){
       settle(call.id,false,'INVALID_REQUEST');return true;
     }
     const epoch=current(),abort=new AbortController(),timer=setTimeout(()=>abort.abort(),deadlineMs);

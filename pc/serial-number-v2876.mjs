@@ -13,8 +13,11 @@ export function pdfSerialV2876(fields){
  // V3042 (décision du 2026-12-23) : la Liste décrit l'INDICATEUR. Son numéro de
  // série prime; celui de la base n'est qu'un repli quand l'indicateur est vide.
  const indicator=read(['indicateur_numero_serie','essai_cdq_indicateur_numero_serie']);
+ const base=read(['base_balance_numero_serie','essai_cdq_base_balance_numero_serie']);
+ const sans=read(['colonne','essai_cdq_colonne']).includes('Sans')||read(['type_balance','essai_cdq_type_balance']).includes('Balance compteuse');
+ if(sans&&base.some(v=>cleanSerialV2876(v)))return agreed(base);
  if(indicator.some(v=>cleanSerialV2876(v)))return agreed(indicator);
- return agreed(read(['base_balance_numero_serie','essai_cdq_base_balance_numero_serie']));
+ return agreed(base);
 }
 export function sheetSerialV2876(snapshot){
  const tabs=(snapshot?.onglets||[]).filter(t=>!t.hidden&&!t.masque&&!t.isSheetHidden);

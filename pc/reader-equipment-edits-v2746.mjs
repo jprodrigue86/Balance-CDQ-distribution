@@ -14,7 +14,7 @@ export const READER_EQUIPMENT_FIELDS_V2746=Object.freeze([
  'indicateur_numero_am','base_balance_numero_am',
  'imprimante_fabricant','imprimante_modele','imprimante_numero_serie',
  'type_balance','type_plateau','resolution','etendue_verifiee',
- 'legal_pour_commerce','etalon_utilise','frequence_etalonnage'
+ 'legal_pour_commerce','etalon_utilise','frequence_etalonnage','colonne'
 ]);
 export function validateReaderEquipmentValuesV2746(values){
  const names=READER_EQUIPMENT_FIELDS_V2746;
