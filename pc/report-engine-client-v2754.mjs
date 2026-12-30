@@ -8,6 +8,7 @@ import {prepareReportPdfV2759,savePreparedV378} from './prepared-report-pdf-v275
 export function reportSaveFailureV2979(error,record){
   const raw=String(error?.message||error||''),code=/^[A-Z][A-Z0-9_]{2,70}$/.test(error?.code||'')?error.code:/^[A-Z][A-Z0-9_]{2,70}$/.test(raw)?raw:'';
   const messages={
+    CONFLICT_REPORT_NAME:'Un autre rapport porte ce nom dans le dossier du client. Votre copie est conservée. Vérifiez les deux rapports avant de renommer le vôtre.',
     INVALID_PREPARED_PDF:'Le serveur a refusé le PDF préparé. Les réponses restent sur cet appareil. Vérifiez le reçu PDF dans les tâches avant de rouvrir la copie.',
     TEMPLATE_UNAPPROVED:'Ce modèle de rapport n’est pas encore accepté par le serveur. Vos réponses sont conservées sur cet appareil.',
     TEMPLATE_RETIRED:'Le serveur demande une mise à jour du modèle. Vos réponses sont conservées; le rapport ne doit pas être recréé.',
@@ -18,7 +19,7 @@ export function reportSaveFailureV2979(error,record){
   const details={code:code||'SAVE_UNCONFIRMED',at:Date.now()};
   for(const [key,value] of Object.entries({reportId:record?.context?.reportId,requestId:record?.payload?.requestId,serverRequestId:error?.requestId,cfRay:error?.cfRay}))if(typeof value==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(value))details[key]=value;
   const status=error?.httpStatus??error?.status;if(Number.isInteger(status)&&status>=400&&status<=599)details.httpStatus=status;
-  return {message,code:code||String(error?.code||''),details,blocked:['TEMPLATE_UNAPPROVED','TEMPLATE_RETIRED','TEMPLATE_INTEGRITY'].includes(code)};
+  return {message,code:code||String(error?.code||''),details,blocked:['CONFLICT_REPORT_NAME','TEMPLATE_UNAPPROVED','TEMPLATE_RETIRED','TEMPLATE_INTEGRITY'].includes(code)};
 }
 
 // V27.54: complete field snapshots are the durable source of a CDQ report.
@@ -366,7 +367,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
         await storage.commit(updated,updated.pending,current);notify(updated);
       });
       if(deleting||result.deleted||['conflict','error'].includes(result.pdf?.status))pollSteps3072.delete(record.key);
-      if(['conflict','error'].includes(result.pdf?.status)){await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.payload.requestId!==attempt||current.deleted&&current.deleteAck&&!current.pending)return;const updated={...current,error:result.pdf.message||(current.deleted?'La mise à la corbeille reste à vérifier.':'La publication Drive nécessite une vérification.'),blocked:result.pdf.status==='conflict',...(current.deleted?{blockedCodeV378:result.pdf.errorCode||''}:{}),pending:true};await storage.commit(updated,true,current);notify(updated);if(!current.deleted&&!updated.blocked)schedule(record.key,5000);});}
+      if(['conflict','error'].includes(result.pdf?.status)){await serial(record.key,async()=>{const current=await storage.get(record.key);if(!valid()||!current||current.payload.requestId!==attempt||current.deleted&&current.deleteAck&&!current.pending)return;const updated={...current,error:result.pdf.errorCode==='CONFLICT_REPORT_NAME'?reportSaveFailureV2979({code:result.pdf.errorCode},current).message:result.pdf.message||(current.deleted?'La mise à la corbeille reste à vérifier.':'La publication Drive nécessite une vérification.'),blocked:result.pdf.status==='conflict',...(current.deleted?{blockedCodeV378:result.pdf.errorCode||''}:{}),pending:true};await storage.commit(updated,true,current);notify(updated);if(!current.deleted&&!updated.blocked)schedule(record.key,5000);});}
       else if(deleting||result.deleted){if(!deleting&&result.drivePending!==false)schedule(record.key,1500);}
       else if(result.pdf?.status!=='confirmed'){
         const prior=pollSteps3072.get(record.key);

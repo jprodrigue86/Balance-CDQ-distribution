@@ -8,8 +8,17 @@
   let binding, mounted;
   const accessEpoch = () => typeof cdqDriveAccessEpochV2745 === 'number' ? cdqDriveAccessEpochV2745 : null;
 
+  // Le compteur est une projection. Une ligne locale du compte reste à protéger
+  // même si le dossier n’est plus sélectionné ou si le compteur est déjà revenu à zéro.
+  function listWaits(owner) {
+    return (window.cdqBalanceListV2638?.listTasks?.() || []).filter(row => row.owner === owner);
+  }
+  const selectedClient = () => typeof compagnieSelectionnee === 'undefined' ? '' : String(compagnieSelectionnee || '');
+  const allClients = () => typeof window.cdqPendingTasksV20261112?.openHistory === 'function';
+
   // Vérifier les deux espaces, même si la saisie en cours n’est plus visible.
-  function logoutBlock(owner, epoch) {
+  function logoutBlock(owner, epoch, reading, scope) {
+    scope.hideTasks = false;
     const changed = 'Le compte a changé. Rouvrez les réglages.';
     try {
       if (!owner || owner !== account() || epoch !== accessEpoch() || cdqAccessState !== 'ready') return changed;
@@ -33,11 +42,52 @@
       const invoices = window.cdqInvoiceTasks3011?.().length || 0;
       const sends = window.cdqPendingSendRows2967?.().length || 0;
       const pending = [];
-      if (jobs.nativeError) pending.push('Erreur de transfert sur cet appareil.');
-      if (jobs.running || jobs.activeCount || jobs.nativeActiveCount || window.cdqDriveWritesPendingV2746()) {
+      if (jobs.nativeError === 'local_read' && reading) {
+        reading();
+        return 'Vérification des copies locales sur cet appareil…';
+      }
+      if (jobs.nativeError) {
+        const reason = {
+          authorization:'La connexion à Drive doit être vérifiée.',
+          conflict:'Le PDF a changé dans Drive. Vérifiez les deux versions.',
+          denied:'Drive a refusé la sauvegarde. Vérifiez les droits du compte.',
+          network:'Le réseau est indisponible. Reconnectez cet appareil.',
+          interrupted:'Un transfert a été interrompu. Vérifiez la reprise.',
+          local_read:'Impossible de vérifier la file locale de cet appareil. Réessayez la vérification.',
+          legacy_review:'Une ancienne copie locale est à vérifier avant la sortie.'
+        }[jobs.nativeError];
+        pending.push(reason || 'Erreur de transfert sur cet appareil.');
+      }
+      if (jobs.running || jobs.activeCount || jobs.nativeActiveCount || (!jobs.pendingCount && window.cdqDriveWritesPendingV2746())) {
         pending.push('Enregistrement ou transfert en cours dans CDQ Drive.');
       }
-      if (jobs.pendingCount) pending.push('Opérations Drive en attente · ' + jobs.pendingCount + '.');
+      const lists = listWaits(owner);
+      const count = jobs.pendingCount ? window.cdqDriveBackgroundV2746.pendingFor?.('balance-list') || 0 : 0;
+      const onlyLists = !pending.length && !jobs.nativeQueuedCount && !sends && !invoices && jobs.pendingCount === count;
+      if (jobs.pendingCount) {
+        const scopes = [['report-engine','Rapports d’étalonnage'],['copies','Copies PDF'],['outbox','Sauvegardes'],['balance-list','Listes de balances'],
+          ['deletion','Suppressions'],['server-sends','Envois au serveur'],['send-requests-2967','Demandes d’envoi']];
+        const breakdown = scopes.map(([key,label]) => [label,window.cdqDriveBackgroundV2746.pendingFor?.(key)])
+          .filter(([,count]) => count > 0).map(([label,count]) => label+' · '+count);
+        pending.push((breakdown.length ? breakdown.join(', ') : 'Opérations Drive en attente · ' + jobs.pendingCount)+'.');
+      }
+      if (lists.length) {
+        // Sur PC le panneau est limité au dossier courant. Donner le nom du
+        // bon client sans basculer de dossier ni ouvrir un panneau vide.
+        const active = selectedClient();
+        const row = lists.find(item => String(item.clientId) === active) || lists[0];
+        const known = row.clientId && typeof toutesLesCompagnies !== 'undefined' && Array.isArray(toutesLesCompagnies)
+          ? toutesLesCompagnies.find(item => String(item?.id) === String(row.clientId)) : null;
+        const name = row.clientName || known?.nom || known?.name;
+        pending.push((name ? 'Liste à vérifier chez ' + name : 'Liste de balances à vérifier') + '. ' + (row.phaseLabel || row.phase || ''));
+        if (!allClients() && row.clientId && String(row.clientId) !== active) {
+          scope.hideTasks = onlyLists;
+          pending.push('Dans Étalonnage, choisissez le client concerné puis ouvrez Tâches en cours.');
+        }
+      } else if (count) {
+        scope.hideTasks = onlyLists;
+        pending.push('Le compteur indique une attente sans tâche de liste visible. Utilisez « Revérifier » pour relire les reçus locaux.');
+      }
       if (jobs.nativeQueuedCount) pending.push('En attente sur cet appareil · ' + jobs.nativeQueuedCount + '.');
       if (sends) pending.push('Envois en attente · ' + sends + '.');
       if (invoices) pending.push('Factures en attente · ' + invoices + '.');
@@ -74,25 +124,80 @@
     tasks.type = 'button';
     tasks.textContent = 'Voir les tâches en cours';
     const sameSession = () => !!owner && owner === account() && epoch === accessEpoch() && cdqAccessState === 'ready';
-    const canShowTasks = () => sameSession() && typeof window.cdqPendingTasksV20261112?.open === 'function' &&
-      (typeof compagnieSelectionnee !== 'undefined' && !!compagnieSelectionnee ||
-       typeof window.cdqPendingTasksV20261112.openHistory === 'function');
+    const scope = {};
+    const warningForSession = reading => logoutBlock(owner, epoch, reading, scope);
+    const canShowTasks = () => !scope.hideTasks && sameSession() && typeof window.cdqPendingTasksV20261112?.open === 'function' &&
+      (!!selectedClient() || allClients());
     function help(warning) {
       retry.hidden = !warning;
       tasks.hidden = !warning || !canShowTasks() || !warning.includes('La session reste ouverte');
-      if (warning && tasks.hidden && warning.includes('La session reste ouverte')) {
+      if (!scope.hideTasks && warning && tasks.hidden && warning.includes('La session reste ouverte')) {
         return warning + ' Dans Étalonnage, choisissez le client puis ouvrez Tâches en cours.';
       }
       return warning;
     }
     confirm.parentNode.append(tasks,retry);
-    retry.onclick = () => { if (check()) confirm.focus(); };
+    // Une vérification ne déconnecte jamais et ne relance aucun transfert.
+    async function reviewLists() {
+      if (!sameSession()) return false;
+      const lists = window.cdqBalanceListV2638;
+      const drive = window.cdqDriveBackgroundV2746;
+      let timer;
+      try {
+        if (!lists?.recheckBackground3088 || (!drive?.pendingFor?.('balance-list') && !listWaits(owner).length)) return true;
+        return await Promise.race([lists.recheckBackground3088(),
+          new Promise(done => { timer = setTimeout(() => done(false), 4500); })]) === true;
+      } catch { return false; } finally { clearTimeout(timer); }
+    }
+    const incomplete = 'Vérification incomplète. La session reste ouverte. Réessayez dans un instant.';
+    let readingTimer, generation = 0;
+    function resetCheck() {
+      clearTimeout(readingTimer);
+      generation++;
+    }
+    retry.onclick = async () => {
+      if (retry.disabled) return;
+      resetCheck();
+      if (!sameSession()) { check(); return; }
+      const attempt = generation;
+      retry.disabled = true;
+      tasks.hidden = confirm.disabled = true;
+      message.textContent = 'Vérification des reçus enregistrés sur cet appareil…';
+      const verified = await reviewLists();
+      if (attempt !== generation) return;
+      retry.disabled = false;
+      if (!source?.isConnected || confirmation.hidden || !visible(modal) || files.hidden) return;
+      if (!sameSession()) { check(); return; }
+      if (!verified) {
+        confirm.hidden = confirm.disabled = true;
+        const reason = warningForSession();
+        message.textContent = reason ? 'Vérification incomplète. ' + help(reason) : incomplete;
+        return;
+      }
+      if (check()) confirm.focus();
+    };
     tasks.onclick = () => {
-      if (check() || tasks.hidden || !canShowTasks()) return;
+      if (retry.disabled || check() || tasks.hidden || !canShowTasks()) return;
       window.cdqPendingTasksV20261112.open();
     };
-    function check() {
-      const warning = logoutBlock(owner, epoch);
+    function check(remaining = 8) {
+      // Le pont Android relit l’ancienne file en arrière-plan après 5 s de repos.
+      // Attendre uniquement sa réponse transitoire, jamais un envoi ou une erreur de droits.
+      clearTimeout(readingTimer);
+      const attempt = generation;
+      let reading = false;
+      const warning = warningForSession(remaining ? () => { reading = true; } : null);
+      if (reading) {
+        retry.hidden = tasks.hidden = true;
+        confirm.hidden = confirm.disabled = true;
+        message.textContent = warning;
+        readingTimer = setTimeout(() => {
+          if (generation !== attempt || confirmation.hidden || !source?.isConnected ||
+              !visible(modal) || files.hidden) return;
+          check(remaining - 1);
+        },120);
+        return false;
+      }
       message.textContent = help(warning) || 'Fermer la session CDQ sur cet appareil ? Les brouillons enregistrés resteront sur cet appareil.';
       confirm.hidden = confirm.disabled = !!warning;
       return !warning;
@@ -100,12 +205,15 @@
     function ask(event) {
       source = event.currentTarget;
       if (!source.isConnected || logout.disabled || !visible(modal) || files.hidden) return;
+      resetCheck();
+      retry.disabled = false;
       check();
       actions.hidden = true;
       confirmation.hidden = false;
       cancel.focus();
     }
     cancel.onclick = () => {
+      resetCheck();
       confirmation.hidden = true;
       actions.hidden = false;
       source?.focus();
@@ -130,29 +238,27 @@
       // Le PC garde son dialogue natif et ses outils de transfert et de récupération.
       change.addEventListener('click', () => {
         const box = document.getElementById('cdqSwitch3013');
-        const go = box?.querySelector('footer button:last-child');
-        if (!go) return;
-        go.addEventListener('click', event => {
-          const warning = logoutBlock(owner, epoch);
-          if (!warning) return;
-          event.stopImmediatePropagation();
-          const alert = box.querySelector('[role=alert]');
-          alert.textContent = warning;
-          if (warning.includes('La session reste ouverte')) {
-            if (canShowTasks()) {
-              const link = document.createElement('button');
-              link.type = 'button';
-              link.textContent = 'Voir les tâches en cours';
-              link.onclick = () => {
-                if (canShowTasks() && logoutBlock(owner,epoch).includes('La session reste ouverte')) {
-                  window.cdqPendingTasksV20261112.open();
-                }
-              };
-              alert.append(link);
-            } else alert.append(' Dans Étalonnage, choisissez le client puis ouvrez Tâches en cours.');
+        if (!box?.open || !box.cdqSessionReview3088) return;
+        const controls = {
+          warning: () => help(warningForSession()),
+          reviewLists, incomplete,
+          canShowTasks,
+          showTasks: () => {
+            if (logout.disabled || !warningForSession().includes('La session reste ouverte') || !canShowTasks()) {
+              box.cdqSessionReview3088(controls);
+              return;
+            }
+            window.cdqPendingTasksV20261112.open();
+            // Le panneau PC est dans la page. Un dialogue modal au-dessus
+            // intercepterait ses clics. Ne fermer que si le panneau a été créé.
+            const panel = document.getElementById('cdqSendPendingOverlayV20261112');
+            if (panel) {
+              box.close();
+              panel.querySelector('button')?.focus();
+            }
           }
-          alert.hidden = false;
-        }, true);
+        };
+        box.cdqSessionReview3088(controls);
       });
     }
     modal.querySelector('#cdq-settings-tab-files').textContent = 'Compte';

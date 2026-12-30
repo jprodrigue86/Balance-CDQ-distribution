@@ -9,10 +9,22 @@ const itemOf=row=>{const box=row.querySelector('.file-checkbox');return {id:Stri
 const targets=row=>{const item=itemOf(row),group=selected();return item.kind==='file'&&group.some(x=>x.id===item.id)?group:[item];};
 function close(focus=false){const owner=menu?.owner;menu?.remove();menu=null;if(focus&&owner?.isConnected)owner.focus({preventScroll:true});}
 function rpc(name,args,owner){return new Promise((resolve,reject)=>{cdqApiRun().withSuccessHandler(result=>account()===owner?resolve(result):reject(Error('Le compte a changé.'))).withFailureHandler(reject)[name](...args);});}
-async function duplicate(items){
+// Résoudre le parent depuis l'arbre du client, jamais depuis le dernier dossier ouvert.
+function parentOf3088(id,client){
+ if(!client||typeof cacheContenuCompagnies==='undefined'||typeof trouverFichierDansArbre!=='function')return '';
+ const tree=cacheContenuCompagnies[client],found=tree&&trouverFichierDansArbre(tree,id);
+ if(!found?.noeud)return '';
+ return found.noeud===tree?client:String(found.noeud.id||'');
+}
+async function duplicate(items,openingClient){
  if(busy||!allowed()||items.some(x=>x.kind!=='file'||!x.id))return;
- const owner=account(),destination=String(typeof cdqDestinationCreationId==='function'?cdqDestinationCreationId():typeof compagnieSelectionnee==='undefined'?'':compagnieSelectionnee||'');
- if(!destination)return;
+ const owner=account(),client=String(compagnieSelectionnee||'');
+ if(!client||client!==openingClient)return;
+ const destination=parentOf3088(items[0].id,client);
+ if(!destination||items.some(item=>parentOf3088(item.id,client)!==destination)){
+  window.afficherErreur?.(Error('Sélectionnez les fichiers d’un seul dossier chargé pour les dupliquer. Pour choisir une autre destination, utilisez Copier.'));
+  return;
+ }
  const key='cdqDuplicateV2797:'+owner+':'+destination+':'+items.map(x=>x.id).sort().join(',');
  if(lastDone.key===key&&Date.now()-lastDone.at<1000)return;
  let job;
@@ -23,7 +35,7 @@ async function duplicate(items){
  try{
   for(const item of items){
    if(job.completed().has(item.id))continue;
-   if(!allowed()||account()!==owner)throw Error('Le compte a changé.');
+   if(!allowed()||account()!==owner||String(compagnieSelectionnee||'')!==client||parentOf3088(item.id,client)!==destination)throw Error('Le compte, le client ou le dossier a changé.');
    window.afficherMessage?.('Duplication '+(job.completed().size+1)+' / '+items.length+'…',false);
    const request=job.start(item.id);
    const result=await rpc('copierElementCDQV2522',[item.id,destination,request],owner);
@@ -36,34 +48,52 @@ async function duplicate(items){
 }
 function open(row,point){
  if(!pc())return;close();
- const group=targets(row),folderGroup=window.obtenirDossiersSelectionnes?.()||[];
+ const openingClient=String(typeof compagnieSelectionnee==='undefined'?'':compagnieSelectionnee||'');
+ const drive=row.cdqDriveActions;
+ if(drive&&!drive.current())return;
+ const group=drive?[]:targets(row),folderGroup=drive?[]:window.obtenirDossiersSelectionnes?.()||[];
  const originals=[...row.querySelectorAll(':scope > .cdq-swipe-overlay > button')].filter(b=>!b.hidden);
  menu=document.createElement('div');menu.id='cdqPcFileMenu';menu.owner=row;menu.setAttribute('role','menu');menu.setAttribute('aria-label','Actions du fichier');
  function add(key,label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;
   window.cdqFileActionsV2655.paint(b,key,label);
-  b.setAttribute('role','menuitem');b.onclick=e=>{e.preventDefault();e.stopPropagation();close();fn();};menu.append(b);}
+  b.setAttribute('role','menuitem');b.onclick=e=>{e.preventDefault();e.stopPropagation();if(menu?.owner!==row)return;close();if(!drive||drive.current())fn();};menu.append(b);}
  const files=group.length&&group.every(x=>x.kind==='file');
- if(allowed()){
-  add('duplicate','Dupliquer',()=>duplicate(group),!files||busy||folderGroup.length>0);
+ if(drive){
+  const openButton=row.querySelector('.open'),pin=row.querySelector('.pin');
+  add('open','Ouvrir',()=>openButton.click(),openButton.disabled);
+  add('favorite',pin.getAttribute('aria-label'),()=>pin.click(),pin.disabled);
+ }else if(allowed()){
+  add('duplicate','Dupliquer',()=>duplicate(group,openingClient),!files||busy||folderGroup.length>0);
   add('copy','Copier',()=>window.cdqCopyV2522.open(group,'copy'),busy||folderGroup.length>0);
   add('move','Déplacer',()=>window.cdqCopyV2522.open(group,'move'),busy||folderGroup.length>0);
  }
  const last=[];
  for(const original of originals){
   const key=original.dataset.fileAction||['note','photo','rename','delete','favorite','send','protect','copy','move'].find(k=>original.classList.contains(k));
-  if(key==='copy'||key==='move')continue;
+  if(drive&&key==='favorite')continue;
+  if(drive&&!drive.writable()&&['copy','move','rename','delete','note','photo'].includes(key))continue;
+  if(key==='copy'||key==='move'){
+   // Un bouton d’Étalonnage peut cibler plusieurs éléments. Dossiers agit
+   // strictement sur le fichier ou le dossier sur lequel on a cliqué.
+   if(drive&&allowed())add(key,key==='move'?'Déplacer':'Copier',()=>{
+    if(!drive.writable()||!allowed()||busy)return;
+    window.cdqCopyV2522.open([{id:row.dataset.driveId,nom:row.dataset.fileName,kind:drive.folder?'folder':'file'}],key);
+   },busy||original.disabled);
+   continue;
+  }
   if(key==='delete'){last.push(original);continue;}
   const label=original.querySelector('.cdq-action-label-v2655')?.textContent||original.textContent||original.getAttribute('aria-label');
   add(key,key==='photo'?'Photo':label,()=>original.click(),original.disabled);
  }
- if(document.body.classList.contains('selection-active'))
+ if(!drive&&document.body.classList.contains('selection-active'))
   add('finish','Désélectionner tout',()=>window.quitterModeSelection?.());
  for(const original of last)add('delete','Supprimer',()=>original.click(),original.disabled);
+ if(drive)add('finish','Annuler',()=>row.focus({preventScroll:true}));
  if(!menu.children.length){close();return;}
  document.body.append(menu);const r=point||row.getBoundingClientRect();
  menu.style.left=Math.max(8,Math.min(point?r.x:r.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';
  menu.style.top=Math.max(8,Math.min(point?r.y:r.bottom+6,innerHeight-menu.offsetHeight-8))+'px';
- menu.setAttribute('aria-label',row.matches('.folder-header')?'Actions du dossier':'Actions du fichier');
+ menu.setAttribute('aria-label',(drive?.folder||row.matches('.folder-header'))?'Actions du dossier':'Actions du fichier');
  menu.onfocusout=e=>{if(e.relatedTarget&&menu===e.currentTarget&&!menu.contains(e.relatedTarget))close();};
  menu.onkeydown=e=>{const buttons=[...menu.querySelectorAll('button:not(:disabled)')],i=buttons.indexOf(document.activeElement);if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}};
  menu.querySelector('button:not(:disabled)')?.focus();

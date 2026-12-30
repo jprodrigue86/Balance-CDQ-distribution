@@ -1,12 +1,12 @@
 // Consultation sur sélection explicite. Aucun transfert, téléchargement,
 // lien cliquable, contenu HTML, écriture de fichier ou extraction sur disque.
-import {openArchive,readWorkbook} from './xlsx-reader-v3070.mjs';
+import {openArchive,readWorkbook,readXlsmValues} from './xlsx-reader-v3070.mjs';
 
 const MiB=1024*1024;
 const suffix=name=>/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase()||'';
 const images=['jpg','jpeg','png','webp'];
 const texts=['txt','csv','tsv','log','md','json'];
-const supported=[...texts,...images,'pdf','xlsx'];
+const supported=[...texts,...images,'pdf','xlsx','xlsm','docx'];
 const invalid=message=>{throw Object.assign(Error(message),{preview:true});};
 const check=(ok,message)=>{if(!ok)invalid(message);};
 const tooLarge='Fichier trop volumineux pour cet aperçu.';
@@ -116,7 +116,94 @@ function failure(e){
   return 'Lecture impossible. Vérifie le format et la copie. Les fichiers chiffrés et les macros ne sont pas pris en charge.';
 }
 
-export function openPreview({current}){
+// Uniquement le corps principal WordprocessingML. Aucune résolution des
+// relations, aucun objet importé dans la page, aucun lien ni champ exécuté.
+async function wordDocument(bytes,live){
+  const read=openArchive(bytes);
+  const bad='DOCX illisible ou incompatible. Vérifie la copie avec un traitement de texte.';
+  async function xml(name,max){
+    const size=read.size(name);
+    check(size>0,bad);check(size<=max,tooLarge);
+    const text=await read(name);
+    if(!live())return null;
+    check(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(text),bad);
+    check((text.match(/</g)||[]).length<=40000,tooLarge);
+    const doc=new DOMParser().parseFromString(text,'application/xml');
+    check(!doc.doctype&&!doc.querySelector('parsererror'),bad);
+    return doc.documentElement;
+  }
+  const types=await xml('[Content_Types].xml',128*1024);
+  if(!types)return;
+  const entries=Array.from(types.children).filter(n=>n.namespaceURI===types.namespaceURI&&
+    n.localName==='Override'&&n.getAttribute('PartName')==='/word/document.xml');
+  check(types.namespaceURI==='http://schemas.openxmlformats.org/package/2006/content-types'&&
+    types.localName==='Types'&&entries.length===1&&
+    entries[0].getAttribute('ContentType')===docxMime+'.main+xml',bad);
+  const root=await xml('word/document.xml',2*MiB);
+  if(!root)return;
+  const ns=root.namespaceURI;
+  check(root.localName==='document'&&['http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+    'http://purl.oclc.org/ooxml/wordprocessingml/main'].includes(ns),bad);
+  const children=n=>Array.from(n.children).filter(x=>x.namespaceURI===ns);
+  const child=(n,key)=>n&&children(n).find(x=>x.localName===key);
+  const value=n=>n?.getAttributeNS(ns,'val');
+  const body=child(root,'body');
+  check(body,bad);
+  const article=document.createElement('article');
+  article.style.cssText='max-width:48rem;margin:auto;padding:12px;font:16px/1.5 system-ui,sans-serif;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit';
+  const wrappers=new Set(['sdt','sdtContent','ins','moveTo','smartTag','customXml','hyperlink','fldSimple']);
+  let blocks=0,readable=false;
+  function render(source,into,level=0){
+    check(level<32,tooLarge);
+    for(const n of children(source)){
+      const tag=n.localName;
+      if(wrappers.has(tag)){
+        render(n,into,level+1);
+      }else if(tag==='p'){
+        check(++blocks<=3000,tooLarge);
+        const title=/^(?:Title|Titre|Heading)\s*\d*$/i.test(value(child(child(n,'pPr'),'pStyle'))||'');
+        const line=el(into,title?'h3':'p');
+        line.style.cssText='margin:0 0 .5em;min-height:1em;color:inherit;text-align:left';
+        render(n,line,level+1);
+        if(line.textContent.trim())readable=true;
+      }else if(tag==='r'){
+        const parts=children(n),hidden=child(child(n,'rPr'),'vanish');
+        if(hidden&&!/^(?:0|false|off)$/i.test(value(hidden)))continue;
+        const text=parts.map(part=>{
+          switch(part.localName){
+            case 't':return part.textContent;
+            case 'br':case 'cr':return '\n';
+            case 'tab':return '\t';
+            default:return '';
+          }
+        }).join('');
+        if(text)into.append(document.createTextNode(text));
+      }else if(tag==='tbl'){
+        check(++blocks<=3000,tooLarge);
+        const wrap=el(into,'div');
+        wrap.style.cssText='overflow:auto;margin:.5em 0 1em';
+        const table=el(wrap,'table',null,'table');
+        table.style.fontSize='15px';
+        render(n,el(table,'tbody'),level+1);
+      }else if(tag==='tr'&&into.localName==='tbody'){
+        check(++blocks<=3000,tooLarge);
+        render(n,el(into,'tr'),level+1);
+      }else if(tag==='tc'&&into.localName==='tr'){
+        check(++blocks<=3000,tooLarge);
+        const cell=el(into,'td');
+        const span=value(child(child(n,'tcPr'),'gridSpan'));
+        if(span&&/^[1-9]\d?$/.test(span))cell.colSpan=Number(span);
+        render(n,cell,level+1);
+      }
+    }
+  }
+  render(body,article);
+  check(readable,'Aucun texte lisible dans le corps du document. Ouvre l’original avec un traitement de texte.');
+  return article;
+}
+
+const docxMime='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export function openPreview({current,xlsmOnly=false,docxOnly=false,file:source}){
   const id='cdq-file-preview-3073',session=window.cdqAppSessionV2661?.id;
   const grant=()=>window.cdqDriveEntryV2632?.offlineGrantV3025?.();
   const access=grant();
@@ -132,12 +219,16 @@ export function openPreview({current}){
   actions.className='cdq-sheet-actions-3065';
   const pick=el(actions,'input');
   pick.type='file';
-  pick.accept=['zip',...supported].map(k=>'.'+k).join(',')+
-    ',application/zip,application/x-zip-compressed,text/plain,text/csv,text/tab-separated-values,image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const xlsmMime='application/vnd.ms-excel.sheet.macroEnabled.12';
+  pick.accept=docxOnly?'.docx,'+docxMime:xlsmOnly?'.xlsm,'+xlsmMime:['zip',...supported].map(k=>'.'+k).join(',')+
+    ',application/zip,application/x-zip-compressed,text/plain,text/csv,text/tab-separated-values,image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,'+xlsmMime+','+docxMime;
   pick.hidden=true;
-  const select=button(actions,'Choisir un fichier',()=>{if(valid())pick.click();});
+  const select=button(actions,docxOnly?'Choisir un fichier DOCX':xlsmOnly?'Choisir un fichier XLSM':'Choisir un fichier',()=>{if(valid())pick.click();});
   const back=button(actions,'Retour au ZIP',()=>{if(valid())list();});
-  const note=el(panel,'p','ZIP, PDF, photo JPEG, PNG ou WebP, CSV, TSV, texte ou XLSX. Choisis un fichier déjà téléchargé. Lecture seule, sans envoi.','notice');
+  const note=el(panel,'p',docxOnly?
+    'Sélectionne un DOCX de cet appareil pour lire les paragraphes et tableaux sans envoi.':xlsmOnly?
+    'Sélectionne la copie .xlsm téléchargée sur cet appareil. Lecture seule, sans envoi ni exécution de macros.':
+    'ZIP, PDF, DOCX, photo JPEG, PNG ou WebP, CSV, TSV, texte, XLSX ou XLSM. Choisis un fichier déjà téléchargé. Lecture seule, sans envoi.','notice');
   note.setAttribute('role','status');
   const options=el(panel,'div');
   const area=el(panel,'div',null,'content');
@@ -308,14 +399,23 @@ export function openPreview({current}){
   }
   async function preview(bytes,type,live){
     note.textContent='Copie locale · lecture seule. Aucun envoi à CDQ Drive.';
+    if(type==='docx'){
+      const article=await wordDocument(bytes,live);
+      if(!article||!live())return;
+      note.textContent='DOCX en lecture seule · paragraphes et tableaux du corps. Mise en page simplifiée, sans images, en-têtes ni pieds de page. Liens inactifs.';
+      area.append(article);
+      return;
+    }
     if(type==='pdf')return pdf(bytes,live);
     if(images.includes(type))return photo(bytes,type,canvas());
-    if(type==='xlsx'){
-      const book=await readWorkbook(bytes);
+    if(type==='xlsx'||type==='xlsm'){
+      const book=await (type==='xlsm'?readXlsmValues(bytes):readWorkbook(bytes));
       if(!live())return;
       const sheets=book.sheets.filter(s=>!s.hidden);
       const choice=chooser('Feuille',sheets.map((s,i)=>[i,s.title]));
-      note.textContent='Cellule, valeur enregistrée et formule. Aucun recalcul. Pour modifier une copie, utilise « Rouvrir une copie XLSX ».';
+      note.textContent=type==='xlsm'?
+        'Copie XLSM en lecture seule. Cellule, valeur enregistrée et formule en texte. Sans recalcul ni exécution de macros. Seules les feuilles visibles sont affichées.':
+        'Cellule, valeur enregistrée et formule. Aucun recalcul. Pour modifier une copie, utilise « Rouvrir une copie XLSX ».';
       choice.onchange=()=>{
         if(!live())return;
         const cells=sheets[Number(choice.value)].rows.flatMap(r=>r.cells);
@@ -329,12 +429,17 @@ export function openPreview({current}){
     note.textContent='Texte · '+encoding+' · lecture seule.';
     el(area,'pre',text).style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:10px;color:inherit';
   }
-  pick.onchange=async()=>{
+  pick.onchange=()=>{
     const file=pick.files?.[0];pick.value='';
+    display(file);
+  };
+  async function display(file){
     if(!file||!valid())return;
     zip=null;
     const live=start(file.name,false),type=suffix(file.name);
     try{
+      if(docxOnly)check(type==='docx','Sélectionne un fichier .docx sans le renommer.');
+      if(xlsmOnly)check(type==='xlsm','Sélectionne un fichier .xlsm sans le renommer.');
       check(type==='zip'||supported.includes(type),unsupported);
       check(file.size<=16*MiB,'Sélectionne un fichier de 16 Mo ou moins.');
       const bytes=new Uint8Array(await file.arrayBuffer());
@@ -342,7 +447,7 @@ export function openPreview({current}){
       if(type==='zip')archive(bytes,file.name);
       else await preview(bytes,type,live);
     }catch(e){if(live())fail(e);}
-  };
+  }
   button(head,'Fermer',close);
   dialog.addEventListener('cancel',e=>{
     e.preventDefault();
@@ -355,5 +460,6 @@ export function openPreview({current}){
     window.addEventListener(name,valid,{signal:events.signal});
   document.addEventListener('visibilitychange',valid,{signal:events.signal});
   try{dialog.showModal();select.focus();}catch(error){close();throw error;}
+  if(docxOnly&&source)display(source);
   return true;
 }

@@ -9,7 +9,7 @@ export function pinnedReportTemplateV2788(expected,{family=expected?.modeleId}={
   const sha256 = expected?.sha256;
   if (!model || expected?.modeleId !== key || expected.version !== 2754 ||
       (sha256 !== model.sha256 && modeleJumele(key,sha256) !== model.sha256)) {
-    throw Error('Cette version du formulaire a été retirée. Créez un rapport avec le modèle actuel.');
+    throw Object.assign(Error('Cette version du formulaire a été retirée. Créez un rapport avec le modèle actuel.'),{code:'CDQ_PIN_RETIRED'});
   }
   return Object.freeze({modeleId:key, version:2754, sha256, localSha256:model.sha256, taille:model.taille, path:model.path, url:new URL('./'+model.path,import.meta.url).href});
 }

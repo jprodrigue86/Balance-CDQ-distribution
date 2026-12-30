@@ -2,6 +2,7 @@ import {equipmentSnapshotV2697} from './equipment-list-v2697.mjs';
 import {sheetBalanceValuesV2703} from './balance-data-v2703.mjs';
 import {sheetReportConformityV2727} from './sheet-report-conformity-v2727.mjs';
 import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
+import {presentationListe3088} from './balance-list-index-v2751.mjs';
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 const revision=m=>String(m?.revision||m?.modifiedTime||m?.dateModification||'');
 const marker='CDQBalanceListV2728';
@@ -48,7 +49,7 @@ export async function ensureBalanceListConformityV2728({result,clientId,clientNa
  const previous=old.catalog.get(L.PDFName.of(marker));
  for(let i=0;i<versions.length;i+=3){const settled=await Promise.allSettled(versions.slice(i,i+3).map(async file=>{const meta=await rpc('obtenirMetaFichier',file.id);guard();if(revision(meta)!==file.revision)throw Error('Un rapport a changé pendant la préparation.');}));for(const item of settled)if(item.status==='rejected')throw item.reason;}
  if(previous?.decodeText?.()===digest)return {...result,listRevision:'v2728-client'};
- guard();const bytes=await renderBalanceListV2728(rows,clientName,old.getAuthor()||'',[],L);
+ guard();const bytes=await renderBalanceListV2728(presentationListe3088(rows),clientName,old.getAuthor()||'',[],L);
  const pdf=await L.PDFDocument.load(bytes,{updateMetadata:false});pdf.catalog.set(L.PDFName.of(marker),L.PDFString.of(digest));
  const data=base64(await pdf.save({updateFieldAppearances:false}));guard();
  const saveId='list-v2728-'+crypto.randomUUID();

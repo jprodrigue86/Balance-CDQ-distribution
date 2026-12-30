@@ -20,6 +20,7 @@ import {ensureBalanceListFolderV2731,balanceListLocationV2731,balanceListNeedsPl
 import './field-work-v2729.mjs';
 import {createBalanceListProjectionV2746,projectionReceipt3011} from './balance-list-live-v2746.mjs';
 import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
+import {presentationListe3088} from './balance-list-index-v2751.mjs';
 const readBalanceSheetV2788=createBalanceSheetReaderV2788({rpc:(...args)=>call(...args),identity:()=>calibrationIdentity().email});
 const equipment=createEquipmentTrackerV2697({identity:()=>calibrationIdentity().email,library:async()=>{await window.cdqPreparePdfLibV2684();return window.PDFLib;},loadPdf:(id,revision)=>window.cdqLoadPdfForCalibrationV2668(id,revision,{background:true}),loadSheet:(id,revision,clientId)=>readBalanceSheetV2788(id,clientId||client(),revision)});
 window.cdqEquipmentListV2697=equipment;
@@ -229,12 +230,16 @@ function schedulePublicationRead(id){
  const k=key(id),entry=engineListsV2754.get(k),stamp=epoch,email=calibrationIdentity().email;
  if(publicationReads.has(k)||!listPublicationPendingV2885(entry)||!canRead()||navigator.onLine===false)return;
  const waited=entry.polls?(entry.publicationWaitMs||0):0;
- // Keep the previous total wait budget. Only the visible company's first minute polls faster.
+ // Dans le dossier visible, éviter le saut de 4,5 à 30 secondes après le
+ // cinquième contrôle. Deux lectures au plus en supplément, uniquement si
+ // la publication tarde. Même échéance et même cadence en arrière-plan.
  const remaining=256500-waited;
  const backoff=Math.min(30000,1500*2**Math.min(5,entry.polls||0));
+ const cap=waited<15000?4500:waited<24000?6000:waited<34000?10000:waited<48000?14000:30000;
+ const cadence=visibleListReadV2872(id)?Math.min(cap,backoff):backoff;
  const hold=Number(entry.pdf?.retryAfterMs);
- const delay=Math.min(remaining,Math.max(Number.isFinite(hold)&&hold>0?Math.min(300000,hold+250):0,
-  visibleListReadV2872(id)&&waited<15000?Math.min(4500,backoff):backoff));
+ const pause=Number.isFinite(hold)&&hold>0?hold+250:0;
+ const delay=Math.min(remaining,Math.max(pause,cadence));
  if(remaining<=0){const label='Publication Drive à vérifier. Utilisez Actualiser pour réessayer.';cdqListProgressStepV2778(id,0,label,'error');paint(id,label,true);return;}
  const timer=setTimeout(async()=>{
   if(publicationReads.get(k)!==timer)return;
@@ -245,9 +250,12 @@ function schedulePublicationRead(id){
   if(current.revision!==entry.revision){schedulePublicationRead(id);return;}
   current.publicationWaitMs=(current.polls?(current.publicationWaitMs||0):0)+delay;
   current.polls=(current.polls||0)+1;
+  // Le dernier contrôle est une échéance locale si le serveur a demandé
+  // une pause plus longue. Ne jamais lire avant cette pause.
+  if(pause>remaining){ persistClient(id);schedulePublicationRead(id);return; }
   try{
    const deleting=deletionChecks3053.has(k);
-   const state=await refreshEngineListV2754(id,{deferReady:deleting});
+   const state=await refreshEngineListV2754(id,{deferReady:deleting,publicationProbe3088:!deleting});
    if(stamp!==epoch||calibrationIdentity().email!==email||key(id)!==k)return;
    if(deleting&&confirmedListFormatV2885(state?.engineBaselineV2754)&&canWrite()&&queueOwner()&&needsUpdate(k))scheduleClient(id,0);
    else rememberListCalmV3021(id);
@@ -376,68 +384,74 @@ function resumeJournals3007(){
  };
  setTimeout(proceed,350);
 }
-/* Lot 13 (30.45) — nettoyage à l'installation d'une mise à jour.
-   À la première ouverture d'une version dont le nettoyage n'a pas encore
-   tourné pour ce compte, chaque ligne de rapport encore « en attente » dans
-   les journaux locaux est confrontée au moteur : elle n'est retirée du
-   suivi que si le serveur confirme la sauvegarde (mêmes critères que le
-   reçu du moteur). Tout le reste — ligne absente du serveur, encore en
-   attente, supprimée, bloquée, d'un autre compte ou d'un autre client —
-   est CONSERVÉ tel quel : un travail qui n'existe qu'en local ne part
-   jamais. La décision est une fonction pure (installCleanupDecisionV3045),
-   prouvée au banc; la passe est bornée (un appel metadata par client
-   concerné, aucun vol en boucle) et ne tourne qu'une fois par version. */
-const installCleanupBuildV3045='30.45';
-function installCleanupDecisionV3045(localRow,serverRow,account){
- if(!localRow?.reportId||!serverRow)return 'conserver';
- const ctx=serverRow.context||{};
- if(serverRow.account!==account)return 'conserver';
- if(String(ctx.clientId||'')!==String(localRow.clientId||''))return 'conserver';
- if(String(ctx.reportId||'')!==String(localRow.reportId))return 'conserver';
- if(serverRow.deleted||serverRow.blocked||serverRow.remoteDeletedV2784||serverRow.pending)return 'conserver';
- if(serverRow.dataSaved!==true||serverRow.pdf?.status!=='confirmed'||!serverRow.pdf?.fileId)return 'conserver';
- if(!Number.isSafeInteger(serverRow.serverRevision)||serverRow.serverRevision<1)return 'conserver';
- return 'retirer';
+// Une fermeture peut intervenir entre l’écriture du reçu dans IndexedDB et
+// sa notification au suivi de liste. Le reçu prouve une sauvegarde précise.
+// Le numéro de rapport seul ne distingue pas deux éditions de la même balance.
+function receiptForPending3088(row,record,id,account){
+ const ctx=record?.context,pdf=record?.pdf,token=row?.saveId;
+ if(!account||!id||!row?.reportId||!token||record?.account!==account||
+    ctx?.clientId!==id||ctx.reportId!==row.reportId||record.payload?.requestId!==token||
+    record.confirmedRequestIdV2816!==token||record.observationOnlyV2784||record.deleted||
+    record.blocked||record.error||record.remoteDeletedV2784||record.unresolvedAncestorV20261103||
+    record.pending!==false||record.dataSaved!==true||pdf?.status!=='confirmed'||
+    !pdf.fileId||!pdf.driveRevision||!Number.isSafeInteger(record.serverRevision)||
+    record.serverRevision<1||pdf.revision!==record.serverRevision||
+    ctx.fileId&&ctx.fileId!==pdf.fileId||row.id!==row.reportId&&row.id!==pdf.fileId)return null;
+ return {owner:account,clientId:id,sourceId:row.id,reportId:row.reportId,saveId:token,
+  fileId:pdf.fileId,id:pdf.fileId,revision:pdf.revision,pdf,fields:record.fields,
+  dataSaved:true,pending:false,name:record.name,savedAt:record.savedAt,
+  listBasis2970:record.listBasis2970,listImpactV2970:record.listImpactV2970};
 }
-let installCleanupFlightV3045=null;
-async function installCleanupV3045(){
- if(installCleanupFlightV3045)return installCleanupFlightV3045;
+async function replayPending3088(id,current,budget){
+ const k=key(id),selector=engineV2754(),pending=enginePendingRowsV2754.get(k);
+ const safe=()=>current()&&selector===engineV2754()&&canWrite()&&queueOwnerRawV3021()&&
+  !isPaused(k)&&!deferForDeletion(id)&&!journalPeersCDQ.has(k)&&!journalErrorsV20261028.has(k)&&
+  !activeTrackingCDQ(k)&&enginePendingRowsV2754.get(k)===pending&&
+  journalHeadsCDQ.get(k)===localStorage.getItem(journalKey(id));
+ if(!pending?.size||!selector||!safe())return;
+ const api=await selector.client();
+ if(!safe()||typeof api?.get!=='function')return;
+ for(const [reportId,row] of [...pending]){
+  if(!safe()||budget.left<=0)return;
+  if(!row.saveId||pending.get(reportId)!==row)continue;
+  budget.left--;
+  const record=await api.get({reportId});
+  if(!safe()||pending.get(reportId)!==row)continue;
+  const detail=receiptForPending3088(row,record,id,calibrationIdentity().email);
+  // Emprunter le même chemin que l’accusé à chaud. Ne rien retirer de la
+  // file des rapports et ne pas annoncer la liste avant son propre reçu.
+  if(detail)onConfirmedPdf3088({detail});
+ }
+}
+let recovery3088=null,checked3088='';
+async function installCleanupV3045(manual=false){
  const account=calibrationIdentity().email,version=epoch;
- const markerKey='cdqInstallCleanupV3045:'+account;
- let done='';try{done=localStorage.getItem(markerKey)||'';}catch{}
- if(done===installCleanupBuildV3045||!canRead()||!engineV2754()||navigator.onLine===false)return;
- const flight=(async()=>{
-  try{
-   const api=await engineV2754().client();
-   if(!api||epoch!==version||calibrationIdentity().email!==account)return;
-   const prefix='cdqBalanceListJournalV2730:'+account+'|';
-   const ids=[];
-   for(let i=0;i<localStorage.length;i++){
-    const name=localStorage.key(i);
-    if(!name?.startsWith(prefix))continue;
-    const data=localStorage.getItem(name)||'';
-    if(!data.includes('enginePendingRowsV2754')||data.includes('"enginePendingRowsV2754":[]'))continue;
-    ids.push(name.slice(prefix.length));
-   }
-   for(const id of ids){
-    if(epoch!==version||calibrationIdentity().email!==account)return;
-    restoreClient(id);
-    const pending=enginePendingRowsV2754.get(key(id));
-    if(!pending?.size)continue;
-    let rows=[];try{rows=await api.metadata({clientId:id});}catch{continue;}
-    if(epoch!==version||calibrationIdentity().email!==account)return;
-    const confirmed=new Set();
-    for(const row of pending.values()){
-     const serverRow=rows.find(r=>String(r?.context?.reportId||'')===String(row.reportId));
-     if(installCleanupDecisionV3045({reportId:row.reportId,clientId:id},serverRow,account)==='retirer')confirmed.add(String(row.reportId));
-    }
-    if(confirmed.size){retireEngineRowsV2754(id,row=>confirmed.has(String(row.reportId)));persistClient(id);paintRows();}
-   }
-   try{localStorage.setItem(markerKey,installCleanupBuildV3045);}catch{}
-  }catch{}
- })();
- installCleanupFlightV3045=flight;
- try{await flight;}finally{if(installCleanupFlightV3045===flight)installCleanupFlightV3045=null;}
+ const scope=JSON.stringify([account,version]),prefix='cdqBalanceListJournalV2730:'+account+'|';
+ const current=()=>version===epoch&&account===calibrationIdentity().email&&!!account&&canWrite();
+ if(!current()||!engineV2754()||!manual&&checked3088===scope)return false;
+ if(recovery3088?.scope===scope)return recovery3088.task;
+ const task=Promise.resolve().then(async()=>{
+  if(!current())return false;
+  const ids=new Set(),budget={left:24};
+  for(let i=0,n=localStorage.length;i<n;i++){
+   const name=localStorage.key(i);
+   if(!name?.startsWith(prefix))continue;
+   const data=localStorage.getItem(name)||'';
+   if(data.includes('"enginePendingRowsV2754"')&&!data.includes('"enginePendingRowsV2754":[]'))ids.add(name.slice(prefix.length));
+  }
+  for(const k of enginePendingRowsV2754.keys())if(k.startsWith(account+'|'))ids.add(k.slice(account.length+1));
+  for(const id of ids){
+   if(!current())return false;
+   restoreClient(id);
+   if(!manualChecksCDQ.has(key(id))&&budget.left>0)await replayPending3088(id,current,budget);
+  }
+  if(!current())return false;
+  checked3088=scope;
+  if(ids.size||manual)publishBackground();
+  return true;
+ }).catch(()=>false).finally(()=>{if(recovery3088?.task===task)recovery3088=null;});
+ recovery3088={scope,task};
+ return task;
 }
 function backgroundLists3007(ids){
  const previous=ids.indexOf(lastBackgroundList3007);
@@ -541,7 +555,7 @@ function rearmEngineRefreshV3045(id,k,flight){
  const stamp=epoch,account=calibrationIdentity().email;
  setTimeout(()=>{if(stamp===epoch&&account===calibrationIdentity().email&&canRead())refreshEngineListV2754(id,{deferReady:flight.deferReady}).catch(()=>{});},200);
 }
-async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false,resume3007=null}={}){
+async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=false,resume3007=null,publicationProbe3088=false}={}){
  const api=engineV2754(),k=key(id),stamp=epoch,account=calibrationIdentity().email;
  if(!api||!engineListsV2754.has(k)&&!hydrate)return null;
  // Reading the old published PDF is not completion of an active source scan.
@@ -552,6 +566,14 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
       if(stamp!==epoch||account!==calibrationIdentity().email||!canRead()||api!==engineV2754())return null;
       return refreshEngineListV2754(id,{repair,hydrate,deferReady});
     }
+    if(flight.probe3088&&!publicationProbe3088&&!repair){
+      // Une demande explicite doit obtenir les lignes, même pendant un suivi.
+      const state=await flight.promise;
+      if(stamp!==epoch||account!==calibrationIdentity().email||key(id)!==k||!canRead()||
+         api!==engineV2754()||navigator.onLine===false||flight.change!==(changes.get(k)||0))return null;
+      if(state)return state;
+      return refreshEngineListV2754(id,{hydrate,deferReady,resume3007});
+    }
     if(repair&&!flight.repair){
       await flight.promise;
       if(stamp!==epoch||account!==calibrationIdentity().email||key(id)!==k||!canWrite()||!queueOwner()||
@@ -559,8 +581,27 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
       return refreshEngineListV2754(id,{repair,hydrate,deferReady});
     }return flight.promise;}
  if(repair&&!persistClient(id))throw Object.assign(Error(journalErrorsV20261028.get(k)),{code:'LOCAL_JOURNAL_FAILED'});
- const flight={change:changes.get(k)||0,repair,deferReady,resume3007,promise:null};
-  flight.promise=(resume3007?resume3007.read():api.call('list',{clientId:String(id),...(repair?{repair:true,prepareExternalImport:true}:{})})).catch(async error=>{
+ // Le serveur annonce cette option sur une lecture complète, en mémoire
+ // seulement. Les réparations, retraits et reprises relisent toutes les lignes.
+ const prior3088=publicationProbe3088&&!repair&&!hydrate&&!resume3007&&!refreshFlightsV2792.has(k)&&
+   !deletionChecks3053.has(k)&&!restoredReports3065.has(k)?engineListsV2754.get(k):null;
+ const proof3088=prior3088&&lastListResponses.get(prior3088);
+ const probe3088=proof3088?.suiviListe3088===true&&proof3088.clientId===String(id)&&prior3088.clientId===String(id)&&
+   !!prior3088.reportId&&proof3088.reportId===prior3088.reportId&&Number.isSafeInteger(prior3088.revision)&&
+   prior3088.revision>0&&prior3088.revision===proof3088.revision&&listPublicationPendingV2885(prior3088)&&
+   !prior3088.invalidated&&!prior3088.reconciliationRequired&&!prior3088.externalImportPendingV2885;
+ const flight={change:changes.get(k)||0,repair,deferReady,resume3007,probe3088,promise:null};
+ const completeRead3088=()=>api.call('list',{clientId:String(id),...(repair?{repair:true,prepareExternalImport:true}:{})});
+ const current3088=()=>stamp===epoch&&account===calibrationIdentity().email&&key(id)===k&&canRead()&&
+   api===engineV2754()&&flight.change===(changes.get(k)||0)&&engineListsV2754.get(k)===prior3088;
+ flight.promise=(resume3007?resume3007.read():probe3088?
+   api.call('list',{clientId:String(id),reportId:prior3088.reportId,attenteListe3088:prior3088.revision}):
+   completeRead3088()).catch(async error=>{
+  if(probe3088&&/^(?:Error:\s*)?INVALID_ENGINE_REQUEST$/.test(String(error?.code||error?.message||error))&&current3088()&&navigator.onLine!==false){
+   // Retour à un ancien serveur après négociation. Ne jamais rejouer un refus de droits.
+   lastListResponses.set(prior3088,{...proof3088,suiviListe3088:false});
+   return completeRead3088();
+  }
   // A verified ownership conflict must keep the engine authoritative while
   // leaving the current Drive PDF readable. Never use the legacy writer.
   const lockBusyV2891=/\bPUBLICATION_BUSY\b/.test(String(error?.code||'')+' '+String(error?.message||''));
@@ -579,6 +620,24 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
  }).then(result=>{
   if(stamp!==epoch||account!==calibrationIdentity().email||!canRead()||flight.change!==(changes.get(k)||0))return null;
   if(resume3007&&(!result||!resume3007.current()))return null;
+  if(probe3088&&!current3088())return null;
+  if(result?.attenteListe3088===true){
+   const pdf=result.pdf;
+   if(!probe3088||result.ok!==true||result.kind!=='list'||result.engine!==2754||
+      result.clientId!==String(id)||result.reportId!==prior3088.reportId||result.revision!==prior3088.revision||
+      !['pending','running'].includes(pdf?.status)||pdf.errorCode||!Number.isFinite(pdf.retryAfterMs)||pdf.retryAfterMs<0){
+     throw Object.assign(Error('Vérification du délai de publication impossible.'),{code:'ENGINE_LIST_INCOMPLETE'});
+   }
+   // Seuls l'attente et son budget changent, jamais les lignes ou le reçu.
+   const record=states.get(k);
+   if(record?.engineBaselineV2754!==prior3088)return null;
+   prior3088.pdf={...prior3088.pdf,status:pdf.status,retryAfterMs:pdf.retryAfterMs};
+   prior3088.publicationStatusV2885=pdf.status;
+   record.enginePdfV2754=prior3088.pdf;
+   persistClient(id);
+   schedulePublicationRead(id);
+   return null;
+  }
   if(result?.ok!==true||result.baselineComplete!==true||!Array.isArray(result.items)){
    const entry=engineListsV2754.get(k),unmanaged=result?.ok===true&&result.baselineComplete===false&&result.found!==true&&result.kind!=='list'&&!result.reportId;
    if(entry)entry.invalidated=true;
@@ -601,6 +660,10 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
     if(baseline.saveBaseline2955?.revision!==result.revision)delete baseline.saveBaseline2955;
     resume3007.commit(record);
   }
+  // Une actualisation manuelle peut recevoir une nouvelle pause pendant le suivi.
+  if(publishing&&Number(pdf?.retryAfterMs)>0&&publicationReads.has(k)){
+    clearTimeout(publicationReads.get(k));publicationReads.delete(k);
+  }
   engineListsV2754.set(k,baseline);
   if(restoredReports3065.has(k))scheduleRestoreCheck3068(id);
   states.set(k,record);projection.confirmed(id,rows,null,()=>
@@ -615,6 +678,7 @@ async function refreshEngineListV2754(id,{repair=false,hydrate=false,deferReady=
      cdqListProgressStepV2778(id,0,msg,'error');paint(id,msg,true);
      if(publicationReads.has(k)){clearTimeout(publicationReads.get(k));publicationReads.delete(k);}
    }else{
+     if(!publishing&&publicationReads.has(k)){clearTimeout(publicationReads.get(k));publicationReads.delete(k);}
      if(!flight.deferReady&&!reconciliationRequired&&confirmedListFormatV2885(baseline))finishEngineListProgressV2872(id,record);
      else if(publishing){cdqListProgressStepV2778(id,result.pdf.status==='running'?94:88,'Publication Drive en cours…');schedulePublicationRead(id);}
    }
@@ -766,7 +830,8 @@ function engineDataSavedV2754(event){
 }
 window.addEventListener('cdq:report-data-saved-v2754',engineDataSavedV2754);
 const confirmedReportRevisionsV2767=new Map();
-window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
+window.addEventListener('cdq:report-pdf-confirmed-v2754',onConfirmedPdf3088);
+function onConfirmedPdf3088(event){
  if(weightCertificateSource(event.detail))return;
  const d=event.detail||{},id=String(d.clientId||'');if(d.owner!==calibrationIdentity().email||!id||!canRead())return;
  restoreClient(id);
@@ -811,7 +876,7 @@ window.addEventListener('cdq:report-pdf-confirmed-v2754',event=>{
  if(!listedBasis&&firstListReceipt(reportKey,pdf.fileId,receiptSave,pdf.driveRevision,d.name||d.nom)){const k=key(id);changes.set(k,(changes.get(k)||0)+1);clearFailure(k);persistClient(id);scheduleClient(id,0);}
  if(listedBasis&&needsUpdate(reportKey)&&!enginePendingRowsV2754.get(reportKey)?.size)scheduleClient(id,0);
  const entry=engineListsV2754.get(key(id));if(entry&&d.pdf?.fileId&&d.pdf?.driveRevision){const managed=new Map(entry.managed||[]);managed.set(String(d.pdf.fileId),String(d.pdf.driveRevision));entry.managed=[...managed];const state=states.get(key(id));if(state)states.set(key(id),{...state,engineBaselineV2754:entry});persistClient(id);}
-});
+}
 const projection=createBalanceListProjectionV2746({identity:calibrationIdentity,onChange:id=>{paintRows();if(!engineListsV2754.has(key(id)))queuePreview(id);window.dispatchEvent(new CustomEvent('cdq:balance-list-rows-v2730',{detail:{clientId:id,local:true}}));}});
 const key=id=>calibrationIdentity().email+'|'+id;
 const journalKey=id=>'cdqBalanceListJournalV2730:'+key(id);
@@ -1262,6 +1327,7 @@ async function reconcile(id=client()){
    // ne procède et le message reste l'état du bail, pas un faux
    // « changement ».
    queueOwner();
+   if(current()&&enginePendingRowsV2754.get(k)?.size)await replayPending3088(id,current,{left:24});
    if(current()&&saveWaits.get(k)?.size)await reconcileWaits(id,true);
    if(!current())message=queueOwnerRawV3021()?changedCDQ:'Une autre fenêtre gère la file de ce compte.';
    else if(saveWaits.get(k)?.size||enginePendingRowsV2754.get(k)?.size)message='Un rapport reste à confirmer. Le suivi est conservé.';
@@ -1316,7 +1382,7 @@ function queuePreview(id){
   if(!valid())return null;
   const {warnings,notes}=balanceListMessagesV2782(view);let bytes;
   if(window.cdqPdfWorkV2729?.request){bytes=(await window.cdqPdfWorkV2729.request('list',{rows:view.rows,name:root(id)?.nom||root(id)?.name||'',author:'',digest:'local-'+stamp,warnings,notes},{valid})).bytes;}
-  else{await window.cdqPreparePdfLibV2684();if(!valid())return null;bytes=await renderBalanceListV2728(view.rows,root(id)?.nom||root(id)?.name||'','',warnings,window.PDFLib,notes);}
+  else{await window.cdqPreparePdfLibV2684();if(!valid())return null;bytes=await renderBalanceListV2728(presentationListe3088(view.rows),root(id)?.nom||root(id)?.name||'','',warnings,window.PDFLib,notes);}
   if(!valid())return null;const record={owner:account,clientId:String(id),sourceListId:String(view.fileId),blob:new Blob([bytes],{type:'application/pdf'}),name:view.localPending?'Liste de balance — modifications locales.pdf':'Liste de balance.pdf',localUpdatedAt:view.localUpdatedAt};previews.set(k,{stamp,record});return record;
  }).catch(()=>null).finally(()=>{if(previewJobs.get(k)===job)previewJobs.delete(k);if(version===epoch&&job.dirty)queuePreview(id);});previewJobs.set(k,job);return job.promise;
 }
@@ -2044,7 +2110,7 @@ function desktopColumns(file,id){
  const values=JSON.parse(sig);
  return Array.isArray(values)?{make:read?.metadata?.indicatorMake||'',model:read?.metadata?.indicatorModel||'',capacity:values[2]||'',division:values[3]||''}:null;
 }
-window.cdqBalanceListV2638={desktopColumns,listTasks,cancelCheck,dropSaveWaits,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState,waitState,reconcile,reconcileWaits};
+window.cdqBalanceListV2638={recheckBackground3088:()=>installCleanupV3045(true),desktopColumns,listTasks,cancelCheck,dropSaveWaits,readSheet:(id,clientId,revision)=>canRead()?readBalanceSheetV2788(id,clientId,revision):Promise.reject(Error('Accès Drive requis.')),confirmedSignature:(file,id)=>canRead()?equipment.confirmedSignature(file,String(id)):null,confirmedConformityV2776,refresh,open,inspect,snapshot,localPreview,previewForFileV2781,flushBackground,prepareSend,sendState,waitState,reconcile,reconcileWaits};
 const columnOwner2972=()=>String(calibrationIdentity().email||'').trim().toLowerCase();
 const columnCache2972=headerCache2972({
  scope:()=>canRead()?{owner:columnOwner2972(),client:client(),epoch}:{},

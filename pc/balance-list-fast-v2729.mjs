@@ -6,6 +6,7 @@ import {equipmentSnapshotV2697} from './equipment-list-v2697.mjs';
 import {sheetBalanceValuesV2703} from './balance-data-v2703.mjs';
 import {sheetReportConformityV2727} from './sheet-report-conformity-v2727.mjs';
 import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
+import {presentationListe3088} from './balance-list-index-v2751.mjs';
 import {pdfWorkV2729} from './pdf-work-v2729.mjs';
 import {validateReportReadV2729} from './report-conformity-cache-v2727.mjs';
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
@@ -149,7 +150,7 @@ async function prepareBalanceListFastV2792({clientId,fileId,rpc,loadPdf,loadShee
  if(!indexOnly&&!unchanged){
   if(render)bytes=await render(rows,before.name,old.getAuthor()||'',digest);
   else if(pdfWorkV2729())bytes=(await pdfWorkV2729().request('list',{rows,name:before.name,author:old.getAuthor()||'',digest})).bytes;
-  else{await pdfLibrary();bytes=await renderBalanceListV2728(rows,before.name,old.getAuthor()||'',[],L);const doc=await L.PDFDocument.load(bytes,{updateMetadata:false});doc.catalog.set(L.PDFName.of('CDQBalanceListV2728'),L.PDFString.of(digest));bytes=await doc.save({updateFieldAppearances:false});}
+  else{await pdfLibrary();bytes=await renderBalanceListV2728(presentationListe3088(rows),before.name,old.getAuthor()||'',[],L);const doc=await L.PDFDocument.load(bytes,{updateMetadata:false});doc.catalog.set(L.PDFName.of('CDQBalanceListV2728'),L.PDFString.of(digest));bytes=await doc.save({updateFieldAppearances:false});}
  }
  // Validate membership and every source revision after rendering, immediately
  // before saving, even when the existing list needs no PDF write.

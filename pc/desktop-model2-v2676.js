@@ -80,6 +80,8 @@
     if(nav&&nav.parentElement!==document.body)document.body.append(nav);
     if(nav&&header&&header.parentElement!==nav)nav.append(header); // ordre flex, indépendant du tri des routes
     for(const b of all('.bottom-nav > button')){
+      // La file décrit déjà la synchronisation du profil actif dans son titre et son nom accessible.
+      if(b.dataset.terrainPage==='queue')continue;
       const label=b.querySelector('small')?.textContent.trim();
       if(label&&b.title!==label)b.title=label;
       if(label&&b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
@@ -188,7 +190,7 @@
       toggle=document.createElement('button');
       toggle.type='button';toggle.id='cdqPcModeToggleV3045';
       toggle.setAttribute('role','switch');
-      toggle.setAttribute('aria-label','Mode Terrain');
+      toggle.setAttribute('aria-label','Mode Bureau ou Terrain');
       toggle.innerHTML='<b>Bureau</b><span class="cdq-mode-track-v3045" aria-hidden="true"><span class="cdq-mode-knob-v3045"></span></span><b>Terrain</b>';
       toggle.addEventListener('click',()=>{window.cdqTerrainHost?.switchMode?.();});
     }
@@ -196,8 +198,11 @@
     const current=state.role==='bureau'?'Bureau':'Terrain';
     const next=current==='Bureau'?'Terrain':'Bureau';
     toggle.dataset.mode=current;
+    toggle.setAttribute('aria-description','Profil actuel, '+current+'. Passer à CDQ '+next+'.');
     toggle.setAttribute('aria-checked',String(current==='Terrain'));
-    toggle.title='Passer à CDQ '+next;
+    toggle.disabled=!!state.pending;
+    toggle.setAttribute('aria-busy',String(!!state.pending));
+    toggle.title=state.pending?'Vérification du profil '+next+'…':'Passer à CDQ '+next;
   }
   const chromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#cdqPcHomeControls,#cdqPcHomeHeading,#filesContainer,#selectionBar,#sendArea,#message';
   const pagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay,#cdqSettingsModalV2294';

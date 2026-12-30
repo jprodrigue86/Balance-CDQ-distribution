@@ -1,8 +1,8 @@
 {
   "authenticatedDriveTested": false,
-  "basePublicCommit": "bffc526133d117ec9fad4a3f6149202de6faf4ce",
-  "build": "30.87-pc-production",
-  "buildRunId": 52485534997,
+  "basePublicCommit": "676f73c97be660deeacf1e407a72da03bedbebae",
+  "build": "30.88-pc-production",
+  "buildRunId": 52679387652,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -19,23 +19,23 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "ca0a7baac4e0e7ac8ab23a2c83d0a7f294708fc4eb661ef8f38cad89c7981437",
-    "version": "30.85"
+    "release": "7741edbd1d9b46637b7564a956450a7b1487a8263f8080d0a6551dea1468138f",
+    "version": "30.87"
   },
-  "publicationCommit": "9da26d8a8e95b99a4f9f14add346e9fdaeec6ab0",
+  "publicationCommit": "9f426ef43129200526d03f0d56a5f75f960bee0a",
   "published": true,
-  "release": "7741edbd1d9b46637b7564a956450a7b1487a8263f8080d0a6551dea1468138f",
+  "release": "ec4c7aa286fe1785bae779626547f7fb0b695cde0ae5ca5de2e3a1501f9da5b1",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "1e8fd7b7a4a5b013a8b641a9aabe6c068ae69bb29a223409436d6b5ac515e8c8",
+    "ownerDecisionSha256": "2b298eb60488faa1b76b5f85f438dca5aacdefa9defa21234491e57daab728a6",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "177c4e921d6daa22126300d9e41c8e838f04085e",
+  "sourceCommit": "c09f91c6d94f92284ddc58840ec9611a48c22e55",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.87",
-  "versionCode": 3087
+  "version": "30.88",
+  "versionCode": 3088
 }

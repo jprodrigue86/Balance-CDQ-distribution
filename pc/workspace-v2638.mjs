@@ -120,7 +120,7 @@ const driveCache=createDriveCache({owner:()=>ownerKey()+'|'+GENERAL,allowed:canR
 let homeAfterReader=false,homeReaderSource=null,pendingNavigation=null;
 let active='',observedOwner='',queued=false,driveEpoch=0,driveState={mode:'drive',id:GENERAL,lastDriveId:GENERAL,items:[],crumbs:[],token:'',query:'',loading:false},opportunities=[],opportunityEpoch=0;
 const pageByRoute={dossier:'cdqDrivePageV2638',favorites:'cdqDrivePageV2638',calcul:'cdqCalculPageV2638',opportunities:'cdqOpportunitiesPageV2638',report:'cdqReportOverlayV2578',calibration:'cdqCalibrationDialogV2565',inventory:'cdqInventoryModernV2592',catalog:'cdqCatalogPageV2721',opportunityBoard:'cdqOpportunityBoardV2721',invoices:'cdqInvoicePageV2590',trash:'cdqTrashPageV2713',settings:'cdqSettingsModalV2294'};
-const labels={Accueil:'home',Dossier:'dossier',Dossiers:'dossier',Favoris:'favorites',Rapport:'report',Calibration:'calibration',Calcul:'calcul',Inventaire:'inventory',Catalogue:'catalog',Factures:'invoices',Opportunités:'opportunities','Gestion des opportunités':'opportunityBoard',Réglages:'settings',Corbeille:'trash'};
+const labels={Accueil:'home',Dossier:'dossier',Dossiers:'dossier',Favoris:'favorites',Rapport:'report',Calibration:'calibration',Calcul:'calcul',Inventaire:'inventory',Catalogue:'catalog','Reçus et dépenses':'invoices',Opportunités:'opportunities','Gestion des opportunités':'opportunityBoard',Réglages:'settings',Corbeille:'trash'};
 const order=[...new Set(Object.values(labels))];
 const driveRoutes=new Set(['drive','favorites','dossier','trash','catalog','opportunities','opportunityBoard','inventory','invoices','report']);
 const navColors={home:'#2466ff',dossier:'#ff49b6',favorites:'#ffd34d',report:'#458fff',calibration:'#00deee',calcul:'#ff8b19',inventory:'#aa4dff',catalog:'#dce2e9',opportunityBoard:'#21e966',invoices:'#ffd839',opportunities:'#21e966',drive:'#48ceff',settings:'#af8bdc',trash:'#ff3544'};
@@ -205,7 +205,7 @@ function syncNav(){
   syncHeadings();
   const nav=$('.bottom-nav');if(!nav)return;
   document.documentElement.dataset.cdqWorkspaceUnlocked=calibrationIdentity().email?'true':'false';
-  for(const [label,key] of [['Calcul','calcul'],['Catalogue','catalog'],['Opportunités','opportunities'],['Inventaire','inventory'],['Factures','invoices']]){
+  for(const [label,key] of [['Calcul','calcul'],['Catalogue','catalog'],['Opportunités','opportunities'],['Inventaire','inventory'],['Reçus et dépenses','invoices']]){
     if($('[data-workspace-route="'+key+'"]',nav))continue;
     const b=document.createElement('button');b.type='button';b.className='bottom-nav-item';b.dataset.workspaceRoute=key;if(key==='invoices')b.id='cdqInvoicesNavButton';b.setAttribute('aria-label',label);b.innerHTML='<span'+(['inventory','invoices'].includes(key)?'':' class="cdq-workspace-icon"')+'>'+workspaceIcon(key)+'</span><small>'+label+'</small>';nav.append(b);
   }
@@ -345,7 +345,7 @@ export function navigate(route,{reselect=false,adopt=false,userInitiated=false,d
     else if(route==='report')window.cdqRapportsV2578?.open?.();
     else if(route==='calibration')window.cdqCalibrationV2565?.open?.();
     else if(route==='inventory')openSection(route,window.cdqInventoryModernV2592,'Inventaire','Chargement de l’inventaire…');
-    else if(route==='invoices')openSection(route,window.cdqFacturesV2590,'Factures','Chargement des factures…');
+    else if(route==='invoices')openSection(route,window.cdqFacturesV2590,'Reçus et dépenses','Chargement des reçus…');
     else if(route==='trash')openTrash();
     else if(route==='settings')window.cdqOpenSettingsV2294?.();
   }
@@ -450,7 +450,7 @@ function openTrash() {
     else if(code==='CDQ_RESTORE_INCOMPLETE')message='Restauration à terminer. Actualisez la corbeille pour reprendre le rapport.';
     else if(code==='CDQ_RESTORE_RECHECK')message='Restauration à terminer. Vérifiez le rapport avec une connexion active.';
     else if(code==='LOCAL_EDIT_CONFLICT')message='Une copie plus récente ou en attente est conservée sur cet appareil. Vérifiez-la avant de rouvrir ce rapport.';
-    else if(code==='CDQ_NAME_CONFLICT')message='Ce nom existe déjà dans le dossier d’origine. Aucun fichier n’a été remplacé.';
+    else if(code==='CDQ_NAME_CONFLICT')message='Ce nom existe déjà dans le dossier de destination. Aucun fichier n’a été remplacé.';
     else if(/CHANGED|CONFLICT/.test(code)&&!/^SESSION_/.test(code))message='Cet élément a changé. Actualisez la corbeille.';
     else if(e?.httpStatus===403||e?.httpStatus===401||/SESSION_|ROLE_FORBIDDEN|CDQ_ACCESS_DENIED|CDQ_MEMBER_REQUIRED/.test(code))
       message='Votre accès à la corbeille n’est plus confirmé.';
@@ -522,6 +522,13 @@ function openTrash() {
     finally{if(current())lock(false)}
     if(current())await load(null);
   }
+  // Deux libellés de l’ancien import. Ne jamais reconstruire un chemin
+  // à partir du libellé affiché ni interpréter les autres soulignements.
+  const importedFolders=new Map([
+    ['Rapports d_étalonnage','Rapports d’étalonnage'],
+    ['Rapports d_étalonnages','Rapports d’étalonnages']
+  ]);
+  let cancelConfirmation=null;
   function render(item){
     const row=make('article','cdq-workspace-row');
     row.style.flexWrap='wrap';
@@ -531,25 +538,61 @@ function openTrash() {
     label.innerHTML=driveFileIconV2710(kind.key,kind.label);
     const date=new Date(item.deleted).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
     const text=make('span');text.style.minWidth='0';
-    text.append(make('strong','',item.name),make('small','',item.location),make('small','','Suppression le '+date));
+    const available=!!item.restore&&calibrationIdentity().role==='admin';
+    const destination=typeof item.location==='string'?item.location:'';
+    const title=make('strong','',item.name);
+    title.style.whiteSpace='pre-wrap';
+    text.append(title);
+    if(available){
+      const line=make('small','',destination?'Destination · '+destination:'Destination non précisée');
+      line.style.whiteSpace='pre-wrap';
+      text.append(line);
+    }else{
+      const parts=typeof item.location==='string'?item.location.split('/'):[];
+      const matches=parts.filter(part=>importedFolders.has(part));
+      if(matches.length===1){
+        text.append(make('small','','Libellé habituel · '+importedFolders.get(matches[0])));
+        const origin=parts.length===1?'Dossier actuel':'Chemin actuel';
+        text.append(make('small','',origin+' · '+item.location));
+      }else text.append(make('small','',item.location));
+    }
+    text.append(make('small','','Suppression le '+date));
     if(item.incomplete===true&&item.report===true)text.append(make('strong','','Restauration à terminer'));
     label.append(text);row.append(label);
-    if(item.restore&&calibrationIdentity().role==='admin'){
+    if(available){
       const controls=make('div');
       controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto';
       const verb=item.incomplete===true&&item.report===true?'Reprendre':'Restaurer';
+      const target=item.name+(destination?' dans '+destination:'');
       const button=action(verb,()=>{
-        if(!busy&&current())controls.replaceChildren(
-          action('Confirmer',()=>restore(item)),action('Annuler',()=>controls.replaceChildren(button)));
+        if(busy||!current()||!row.isConnected)return;
+        cancelConfirmation?.();
+        const cancel=()=>{
+          cancelConfirmation=null;
+          controls.replaceChildren(button);
+        };
+        cancelConfirmation=cancel;
+        const confirm=action('Confirmer',()=>{
+          if(cancelConfirmation!==cancel||!row.isConnected||!current()||busy)return;
+          cancelConfirmation=null;
+          return restore(item);
+        });
+        confirm.setAttribute('aria-label','Confirmer la restauration de '+target);
+        controls.replaceChildren(confirm,action('Annuler',()=>{
+          if(cancelConfirmation!==cancel)return;
+          cancel();
+          button.focus?.({preventScroll:true});
+        }));
+        confirm.focus?.({preventScroll:true});
       });
-      button.setAttribute('aria-label',verb+' '+item.name);
+      button.setAttribute('aria-label',verb+' '+target);
       controls.append(button);row.append(controls);
     }
     list.append(row);
   }
   async function load(cursor){
     if(!current()||busy)return;
-    if(cursor===null)list.replaceChildren();
+    if(cursor===null){cancelConfirmation=null;list.replaceChildren();}
     more.hidden=true;lock(true);
     status(p,'Chargement de la corbeille…');
     try{
@@ -735,7 +778,16 @@ function renderDriveRows(p){
       }catch(e){if(current()){lastFailure=driveReadError(e);status(p,lastFailure,true);}}
     };
     const pin=$('.pin',row);pin.onclick=async()=>{pin.disabled=true;try{const r=await rpc('definirFavoriGeneralCDQV2521',item.id,!item.favori);item.favori=r.favori;driveCache.invalidate();if(driveState.mode==='favorites')driveState.items=driveState.items.filter(x=>x.id!==item.id||item.favori);if(!p.hidden)renderDriveRows(p);}catch(e){status(p,e.message,true);}finally{pin.disabled=false;}};
-    row.dataset.driveId=String(item.id);row.dataset.fileName=item.nom;if(item.inClientTree!==false)installDriveActionsV2699(row,item,{favorite:()=>pin.click(),rpc,canWrite});list.append(row);
+    row.dataset.driveId=String(item.id);row.dataset.fileName=item.nom;
+    // Le menu de Dossiers reste indépendant de la sélection dans Étalonnage.
+    // À la racine du Drive, seuls Ouvrir et le favori personnel sont proposés.
+    const account=ownerKey(),session=window.cdqAppSessionV2661?.id;
+    const current=()=>row.isConnected&&!p.hidden&&canRead()&&account===ownerKey()&&session===window.cdqAppSessionV2661?.id;
+    const writable=()=>current()&&canWrite()&&!item.readOnly&&item.canWrite!==false;
+    row.cdqDriveActions={current,writable,folder:item.kind==='folder'};
+    list.append(row);
+    if(item.inClientTree!==false)installDriveActionsV2699(row,item,{favorite:()=>pin.click(),rpc,canWrite:writable});
+    else window.cdqDesktopModel2?.installRowActions(row);
   }
   if(!items.length)list.innerHTML='<section class="cdq-workspace-card"><h3>'+esc(q?'Aucun résultat':driveState.loading?'Chargement…':driveState.mode==='favorites'?'Aucun favori':'Dossier vide')+'</h3><p>'+esc(driveState.mode==='favorites'?'Touchez l’étoile d’un dossier ou d’un fichier pour le retrouver ici.':'Les dossiers s’ouvrent dans cette page; utilisez le chemin pour remonter.')+'</p></section>';
 }
@@ -787,22 +839,66 @@ function bindCalculation3065(form){
     }
   };
 }
+// Répertoire de la session courante. Un nom de prospect libre doit être
+// voulu et un homonyme n'est jamais rattaché arbitrairement au premier site.
+function opportunityClients(){
+  const email=calibrationIdentity().email;
+  if(!email||!canRead()||document.documentElement.dataset.cdqClientsOwnerV2658!==email||
+     typeof toutesLesCompagnies==='undefined'||!Array.isArray(toutesLesCompagnies))return [];
+  return toutesLesCompagnies.filter(c=>c&&typeof c.id==='string'&&c.id&&typeof c.nom==='string'&&c.nom.trim());
+}
+function opportunityAccount(form){
+  const value=form.elements.clientNom.value.trim();
+  if(!value)throw Error('Indiquez une compagnie ou un prospect.');
+  if(form.querySelector('[data-op-prospect]').checked)return {clientId:'',clientNom:value};
+  const matching=opportunityClients().filter(c=>c.nom.localeCompare(value,'fr-CA',{sensitivity:'accent'})===0);
+  const chosen=matching.length===1?matching[0]:matching.find(c=>c.id===companyId()&&c.nom===companyName());
+  if(!chosen)throw Error(matching.length?'Plusieurs sites portent ce nom. Sélectionnez le site dans Étalonnage.':
+    'Choisissez une compagnie dans le répertoire ou cochez « Nouveau prospect ».');
+  return {clientId:chosen.id,clientNom:chosen.nom};
+}
+function prepareOpportunityAccount(form){
+  const list=form.querySelector('datalist'),input=form.elements.clientNom,flag=form.querySelector('[data-op-prospect]');
+  const repaint=()=>{
+    list.replaceChildren(...opportunityClients().map(c=>new Option(c.nom,c.nom)));
+    if(flag.checked)input.removeAttribute('list');
+    else input.setAttribute('list',list.id);
+  };
+  flag.onchange=repaint;
+  input.onfocus=repaint;
+  form.onreset=()=>queueMicrotask(repaint);
+  repaint();
+}
+function readableDay(value){
+  if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return value;
+  const date=new Date(value+'T12:00:00Z');
+  return isNaN(date.getTime())?value:date.toLocaleDateString('fr-CA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+}
 function openOpportunities(){
   const p=page(pageByRoute.opportunities,'Opportunités','Suivi commercial CDQ');p.hidden=false;if(!canRead()){$('.cdq-workspace-body',p).innerHTML='<section class="cdq-workspace-card"><h3>Lecture seule</h3><p>Les opportunités et les modifications restent masquées sans accès Drive.</p></section>';return;}
   if(!$('[data-op-form]',p)){
-    $('.cdq-workspace-body',p).innerHTML=opportunityTabs('create')+'<section class="cdq-workspace-card"><h3>Nouvelle opportunité</h3><form data-op-form><div class="cdq-workspace-grid"><label class="wide cdq-op-required">Nom de l’opportunité<input name="titre" maxlength="180" required placeholder="Projet ou besoin du client"></label><label class="cdq-op-required">Nom du compte<input name="clientNom" maxlength="180" required value="'+esc(companyName())+'"></label><label>Contact<input name="contact" maxlength="180"></label><label class="cdq-op-required">Type de vente<select name="typeVente" required><option value="">Aucune</option>'+saleTypesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Date de réception<input name="dateReception" type="date" required></label><label class="cdq-op-required">Pipeline<select name="pipeline" required>'+pipelinesV2699.map(t=>'<option '+(t===pipelinesV2699[1]?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Étape<select name="etape" required>'+stagesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label>Date de clôture<input name="dateCloture" type="date"></label><label>Valeur estimée (CAD)<input name="montant" inputmode="decimal"></label><label>Prochain suivi<input name="suivi" type="date"></label><label>Responsable<input name="responsable" value="'+esc(typeof utilisateurCourantNomRapport!=='undefined'?utilisateurCourantNomRapport:'')+'" maxlength="120"></label><label class="wide">Notes<textarea name="notes" maxlength="1450"></textarea></label></div><div class="cdq-workspace-actions"><button class="primary" data-op-save>Créer l’opportunité</button></div></form></section><input type="search" class="cdq-workspace-search" data-op-search aria-label="Rechercher une opportunité" placeholder="Client, titre ou étape"><div data-op-list class="cdq-workspace-list"></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
+    $('.cdq-workspace-body',p).innerHTML=opportunityTabs('create')+'<section class="cdq-workspace-card"><h3>Nouvelle opportunité</h3><form data-op-form><div class="cdq-workspace-grid"><label class="wide cdq-op-required">Nom de l’opportunité<input name="titre" maxlength="180" required placeholder="Projet ou besoin du client"></label><label class="cdq-op-required">Compagnie ou site<input name="clientNom" maxlength="180" required placeholder="Rechercher dans le répertoire" autocomplete="off" value="'+esc(companyName())+'"><datalist id="cdqOpClients"></datalist></label><label><input type="checkbox" data-op-prospect style="width:auto"> Nouveau prospect (hors répertoire)</label><label>Contact<input name="contact" maxlength="180"></label><label class="cdq-op-required">Type de vente<select name="typeVente" required><option value="">Aucune</option>'+saleTypesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Date de réception<input name="dateReception" type="date" required></label><label class="cdq-op-required">Pipeline<select name="pipeline" required>'+pipelinesV2699.map(t=>'<option '+(t===pipelinesV2699[1]?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Étape<select name="etape" required>'+stagesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label>Date de clôture<input name="dateCloture" type="date"></label><label>Valeur estimée (CAD)<input name="montant" inputmode="decimal"></label><label>Prochain suivi<input name="suivi" type="date"></label><label>Responsable<input name="responsable" value="'+esc(typeof utilisateurCourantNomRapport!=='undefined'?utilisateurCourantNomRapport:'')+'" maxlength="120"></label><label class="wide">Notes<textarea name="notes" maxlength="1450"></textarea></label></div><div class="cdq-workspace-actions"><button class="primary" data-op-save>Créer l’opportunité</button></div></form></section><input type="search" class="cdq-workspace-search" data-op-search aria-label="Rechercher une opportunité" placeholder="Client, titre ou étape"><div data-op-list class="cdq-workspace-list"></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
     $('[data-opportunity-view=manage]',p).onclick=()=>navigate('opportunityBoard');
     $('[data-opportunity-view=create]',p).onclick=()=>{};
     $('[data-op-search]',p).oninput=()=>renderOpportunities(p);
-    $('[data-op-form]',p).onsubmit=async e=>{e.preventDefault();const form=e.target,b=$('[data-op-save]',p);b.disabled=true;const payload=Object.fromEntries(new FormData(form));payload.clientId=payload.clientNom===companyName()?companyId():'';payload.requestId=form.dataset.requestId||(form.dataset.requestId='op-'+crypto.randomUUID());try{const r=await rpc('cdqEnregistrerOpportuniteV2638',encodeOpportunityV2699(payload));if(!r?.ok||!r.item)throw Error('Enregistrement non confirmé.');opportunityEpoch++;opportunities=[decodeOpportunityV2699(r.item),...opportunities.filter(x=>x.id!==r.item.id)];form.reset();delete form.dataset.requestId;renderOpportunities(p);status(p,'Opportunité enregistrée.');}catch(e){status(p,e.message,true);}finally{b.disabled=!canWrite();}};
+    $('[data-op-form]',p).onsubmit=async e=>{
+      e.preventDefault();
+      const form=e.target,b=$('[data-op-save]',p);
+      if(b.disabled||!canWrite()||!canRead())return;
+      const payload=Object.fromEntries(new FormData(form));
+      try{Object.assign(payload,opportunityAccount(form))}
+      catch(error){status(p,error.message,true);form.elements.clientNom.focus();return}
+      b.disabled=true;
+      payload.requestId=form.dataset.requestId||(form.dataset.requestId='op-'+crypto.randomUUID());try{const r=await rpc('cdqEnregistrerOpportuniteV2638',encodeOpportunityV2699(payload));if(!r?.ok||!r.item)throw Error('Enregistrement non confirmé.');opportunityEpoch++;opportunities=[decodeOpportunityV2699(r.item),...opportunities.filter(x=>x.id!==r.item.id)];form.reset();delete form.dataset.requestId;renderOpportunities(p);status(p,'Opportunité enregistrée.');}catch(e){status(p,e.message,true);}finally{b.disabled=!canWrite();}};
   }
+  prepareOpportunityAccount($('[data-op-form]',p));
   $('[data-op-save]',p).disabled=!canWrite();for(const input of $$('[data-op-form] input,[data-op-form] select,[data-op-form] textarea',p))input.disabled=!canWrite();renderOpportunities(p);
   const epoch=++opportunityEpoch;status(p,'Actualisation…');rpc('cdqListerOpportunitesV2638').then(r=>{if(epoch!==opportunityEpoch)return;opportunities=(r.items||[]).map(decodeOpportunityV2699);if(!p.hidden){renderOpportunities(p);status(p,opportunities.length+' opportunité(s)');}}).catch(e=>{if(epoch===opportunityEpoch)status(p,e.message,true);});
 }
 function renderOpportunities(p){
   commercial.renderBoard();
   const list=$('[data-op-list]',p);if(!list)return;const query=$('[data-op-search]',p).value.toLocaleLowerCase('fr');list.replaceChildren();
-  for(const item of opportunities.filter(x=>(x.titre+' '+x.clientNom+' '+x.etape).toLocaleLowerCase('fr').includes(query))){const card=document.createElement('article');card.className='cdq-workspace-card';card.innerHTML='<span class="cdq-opportunity-badge">'+esc(item.etape)+'</span><h3>'+esc(item.titre)+'</h3><p>'+esc(item.clientNom)+(item.contact?' · '+esc(item.contact):'')+'</p><p>'+esc(item.montant?fmt(item.montant)+' CAD':'Valeur à préciser')+(item.suivi?' · suivi : '+esc(item.suivi):'')+'</p><p class="cdq-workspace-hint">'+esc(item.responsable)+'</p><p class="cdq-workspace-hint">'+esc([item.typeVente,item.pipeline,item.dateReception?'Réception : '+item.dateReception:'',item.dateCloture?'Clôture : '+item.dateCloture:''].filter(Boolean).join(' · '))+'</p><p>'+esc(item.notes)+'</p><label>Étape<select data-op-stage>'+stagesV2699.map(t=>'<option '+(t===item.etape?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+  for(const item of opportunities.filter(x=>(x.titre+' '+x.clientNom+' '+x.etape).toLocaleLowerCase('fr').includes(query))){const card=document.createElement('article');card.className='cdq-workspace-card';card.innerHTML='<span class="cdq-opportunity-badge">'+esc(item.etape)+'</span><h3>'+esc(item.titre)+'</h3><p>'+esc(item.clientNom)+(item.contact?' · '+esc(item.contact):'')+'</p><p>'+esc(item.montant?fmt(item.montant)+' CAD':'Valeur à préciser')+(item.suivi?' · Suivi le '+esc(readableDay(item.suivi)):'')+'</p><p class="cdq-workspace-hint">'+esc(item.responsable)+'</p><p class="cdq-workspace-hint">'+esc([item.typeVente,item.pipeline,item.dateReception?'Reçue le '+readableDay(item.dateReception):'',item.dateCloture?'Clôture le '+readableDay(item.dateCloture):''].filter(Boolean).join(' · '))+'</p><p>'+esc(item.notes)+'</p><label>Étape<select data-op-stage>'+stagesV2699.map(t=>'<option '+(t===item.etape?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
     if(canWrite()&&canRead()&&window.cdqTerrainNav?.requestQuote){
       const ask=document.createElement('button');
       ask.type='button';ask.textContent='Demander une soumission';

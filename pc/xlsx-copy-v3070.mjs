@@ -1,5 +1,5 @@
 // Une copie locale explicite. Jamais de modification d'un instantané Drive.
-import {openArchive,readWorkbook,crc32} from './xlsx-reader-v3070.mjs';
+import {openArchive,readWorkbook,crc32,mergePlan} from './xlsx-reader-v3070.mjs';
 
 const requireSimple = ok => {if (!ok) throw Error('XLSX_COMPLEX');};
 const children = (n,name) => [...n.children].filter(c=>c.localName===name);
@@ -11,7 +11,7 @@ async function pack(parts) {
   const enc = new TextEncoder(), body = [], index = [];
   let size = 0, offset = 0;
   for (const [path,xml] of parts) {
-    const name = enc.encode(path), bytes = enc.encode(xml);
+    const name = enc.encode(path), bytes = xml instanceof Uint8Array?xml:enc.encode(xml);
     const header = new Uint8Array(30), h = new DataView(header.buffer);
     h.setUint32(0,0x04034b50,true);
     h.setUint16(4,20,true);
@@ -43,13 +43,16 @@ async function pack(parts) {
 
 function source(c) {
   if (c.hasFormula) return null;
+  if (c.blank) return '';
+  if (c.type==='b') return /^[01]$/.test(c.raw)?c.raw:null;
   if (c.type==='n') return c.raw===c.value && /^-?\d+(\.\d+)?$/.test(c.raw)?c.raw:null;
   return ['s','str','inlineStr'].includes(c.type) && !/[\r\n]/.test(c.value)?c.value:null;
 }
 function normalized(c,value) {
   requireSimple(source(c)!==null && typeof value==='string' && value.length<=32767 &&
     !/[\x00-\x08\x0a-\x1f\ufffe\uffff]|_x[0-9a-f]{4}_/i.test(value));
-  if (c.type!=='n') return value;
+  if (c.type==='b') requireSimple(/^[01]$/.test(value));
+  if (c.blank || c.type!=='n') return value;
   const number = value.trim().replace(',','.');
   requireSimple(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(number) && number.replace(/\D/g,'').length<=15);
   return number;
@@ -60,7 +63,12 @@ async function contents(bytes) {
   const read = openArchive(bytes), parts = new Map();
   for (const name of read.names) {
     if (name.endsWith('/')) continue;
-    requireSimple(/^(?:\[Content_Types\]\.xml|_rels\/\.rels|docProps\/\w+\.xml|xl\/(?:_rels\/workbook\.xml\.rels|workbook\.xml|worksheets\/[\w.-]+\.xml|theme\/[\w.-]+\.xml|styles\.xml|sharedStrings\.xml|calcChain\.xml))$/.test(name));
+    if(/^xl\/media\/[\w.-]+\.(?:png|jpe?g)$/i.test(name)){
+      const image=await read.bytes(name);
+      requireSimple(image[0]===137&&image[1]===80&&image[2]===78&&image[3]===71||image[0]===255&&image[1]===216);
+      parts.set(name,image);continue;
+    }
+    requireSimple(/^(?:\[Content_Types\]\.xml|_rels\/\.rels|docProps\/\w+\.xml|xl\/(?:drawings\/[\w.-]+\.xml|(?:worksheets|drawings)\/_rels\/[\w.-]+\.xml\.rels|_rels\/workbook\.xml\.rels|workbook\.xml|worksheets\/[\w.-]+\.xml|theme\/[\w.-]+\.xml|styles\.xml|sharedStrings\.xml|calcChain\.xml))$/.test(name));
     const text = await read(name);
     requireSimple(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet|digital-signature|TargetMode\s*=\s*["']External/i.test(text));
     const doc = new DOMParser().parseFromString(text,'application/xml');
@@ -70,9 +78,23 @@ async function contents(bytes) {
         requireSimple(!rel.hasAttribute('TargetMode') && !/^[a-z]+:|^\/\//i.test(rel.getAttribute('Target')));
     }
     if (name==='xl/workbook.xml' || name.startsWith('xl/worksheets/')) {
-      for (const tag of ['sheetProtection','workbookProtection','protectedRanges','fileSharing','externalReferences','dataValidations','mergeCells'])
+      for (const tag of ['sheetProtection','workbookProtection','protectedRanges','fileSharing','externalReferences','dataValidations'])
         requireSimple(!doc.getElementsByTagNameNS('*',tag).length);
       for (const formula of descendants(doc,'f')) requireSimple(!formula.hasAttribute('ref') && ['normal',null].includes(formula.getAttribute('t')));
+    }
+    if (name.startsWith('xl/drawings/')) {
+      requireSimple(!descendants(doc,'graphicFrame').length && !descendants(doc,'oleObject').length && !descendants(doc,'hlinkClick').length);
+    }
+    if (name.startsWith('xl/worksheets/')&&descendants(doc,'mergeCells').length) {
+      const {spans,covered}=mergePlan(doc),anchors=new Set();
+      for(const cell of descendants(doc,'c')){
+        const ref=/^([A-Z]{1,3})(\d+)$/.exec(cell.getAttribute('r'));
+        requireSimple(ref);
+        const x=Array.from(ref[1]).reduce((n,k)=>n*26+k.charCodeAt(0)-64,0),id=x+','+ref[2];
+        if(spans.has(id))anchors.add(id);
+        if(covered.has(id))requireSimple(cell.childElementCount===0);
+      }
+      requireSimple(spans.size>0&&spans.size===anchors.size);
     }
     if (name==='xl/sharedStrings.xml' || name.startsWith('xl/worksheets/'))
       requireSimple(!doc.getElementsByTagNameNS('*','r').length);
@@ -81,7 +103,19 @@ async function contents(bytes) {
   return parts;
 }
 
-async function change(parts,book,edits) {
+function writtenCell(c,value) {
+  const raw=normalized(c,value);
+  if(c.type==='b')return {type:'b',raw};
+  if(c.type==='n'){
+    if(!c.blank)return {type:'n',raw};
+    // Un numéro de série tel que 00123 ou un entier de plus de 15 chiffres
+    // reste du texte. Une virgule décimale simple devient un nombre OOXML.
+    if(/^-?(0|[1-9]\d*)([.,]\d+)?$/.test(raw)&&raw.replace(/\D/g,'').length<=15)
+      return {type:'n',raw:raw.replace(',','.')};
+  }
+  return {type:'inlineStr',raw};
+}
+async function change(parts,book,edits,layouts) {
   const output = new Map(parts), expected = new Map(), parser = new DOMParser();
   const serialize = doc=>new XMLSerializer().serializeToString(doc);
   for (const sheet of book.sheets) {
@@ -93,23 +127,26 @@ async function change(parts,book,edits) {
       if (ref) {requireSimple(!cells.has(ref));cells.set(ref,node);}
       if (children(node,'f').length) for (const cache of children(node,'v')) cache.remove();
     }
-    for (const row of sheet.rows) for (const c of row.cells) {
+    const fields=sheet.rows.flatMap(r=>r.cells);
+    for(const c of layouts?.get(sheet)?.cells.values()||[])if(c.blank)fields.push(c);
+    for (const c of fields) {
       const id = key(sheet,c);
       if (!edits.has(id)) continue;
       const node = cells.get(c.address);
       requireSimple(!sheet.hidden && node && !children(node,'f').length &&
         !node.hasAttribute('cm') && !node.hasAttribute('vm') &&
         [...node.children].every(n=>['v','is'].includes(n.localName)));
-      const value = normalized(c,edits.get(id));
+      if(c.blank)requireSimple(!node.childElementCount&&node.hasAttribute('s'));
+      const value = writtenCell(c,edits.get(id));
       expected.set(id,value);
-      if (c.type==='n') {
+      if (value.type==='n'||value.type==='b') {
         const v = doc.createElementNS(ns,'v');
-        v.textContent = value;
+        v.textContent = value.raw;
         node.replaceChildren(v);
       } else {
         const inline = doc.createElementNS(ns,'is'), t = doc.createElementNS(ns,'t');
         t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
-        t.textContent = value;
+        t.textContent = value.raw;
         inline.append(t);
         node.setAttribute('t','inlineStr');
         node.replaceChildren(inline);
@@ -133,15 +170,23 @@ async function change(parts,book,edits) {
   requireSimple(check.sheets.length===book.sheets.length);
   for (const [i,sheet] of book.sheets.entries()) {
     const before = sheet.rows.flatMap(r=>r.cells), after = check.sheets[i].rows.flatMap(r=>r.cells);
-    requireSimple(before.length===after.length && sheet.title===check.sheets[i].title);
-    for (const [j,c] of before.entries()) {
-      const next = after[j], id = key(sheet,c);
-      requireSimple(c.address===next.address && c.formula===next.formula);
-      if (c.hasFormula) requireSimple(!next.cached);
-      else if (expected.has(id)) requireSimple(next.raw===expected.get(id));
-      else requireSimple(c.raw===next.raw && c.type===next.type);
+    requireSimple(sheet.title===check.sheets[i].title && sheet.file===check.sheets[i].file);
+    const original=new Map(before.map(c=>[c.address,c]));
+    for (const next of after) {
+      const id=key(sheet,next),edit=expected.get(id),c=original.get(next.address);
+      if(edit){
+        requireSimple(!next.hasFormula && next.raw===edit.raw && next.type===edit.type);
+        expected.delete(id);
+      }else{
+        requireSimple(c && c.formula===next.formula && c.type===next.type);
+        if(c.hasFormula)requireSimple(!next.cached);
+        else requireSimple(c.raw===next.raw);
+      }
+      original.delete(next.address);
     }
+    requireSimple(!original.size);
   }
+  requireSimple(!expected.size);
   return result;
 }
 
@@ -170,7 +215,7 @@ async function writeCopy(handle,filename,result,current) {
   return current() && saved.size===result.length && sameBytes(new Uint8Array(await saved.arrayBuffer()),result);
 }
 
-export async function attachCopy({bytes,filename,workbook,current,container,display,protect,shelf,redraw,external}) {
+export async function attachCopy({bytes,filename,workbook,layouts,current,container,display,protect,shelf,redraw,external}) {
   if (!current()) return;
   // Le pont BalanceCDQNative.downloadPdf refuse les classeurs. La WebView de
   // CDQ ne reçoit pas non plus les liens blob en téléchargement.
@@ -219,7 +264,7 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
       offer();
       controls();
       status.textContent=edits.size?edits.size+' cellule(s) modifiée(s) · formules à recalculer dans un tableur.':
-        'Modifier le texte ou les nombres. Les formules sont conservées.';
+        'Modifie les cellules soulignées ou les cases à cocher. Les formules sont conservées.';
     };
     const exportCopy = async (direct,local=false)=>{
       if (!current() || busy || !edits.size) return;
@@ -244,7 +289,7 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
         }
         stage='prepare';
         status.textContent='Préparation de la copie…';
-        result = await change(parts,workbook,snapshot);
+        result = await change(parts,workbook,snapshot,layouts);
         if (!current()) return;
         if (local) {
           stage='write';
@@ -311,20 +356,24 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
       const old=source(c);
       if (old===null) return;
       const id=key(sheet,c), input=document.createElement('input');
-      input.type='text'; input.maxLength=32767;
-      if (c.type==='n') input.inputMode='decimal';
+      const boolean=c.type==='b';
+      input.type=boolean?'checkbox':'text';
+      if(!boolean)input.maxLength=32767;
+      if (c.type==='n'&&!c.blank) input.inputMode='decimal';
       input.setAttribute('aria-label',sheet.title+' · '+c.address);
-      input.value=edits.get(id)??old;
+      if(boolean)input.checked=(edits.get(id)??old)==='1';
+      else input.value=edits.get(id)??old;
       input.oninput=()=>{
         if (!current()) return;
         const changed=edits.size>0;
-        if (input.value===old) edits.delete(id); else edits.set(id,input.value);
+        const value=boolean?(input.checked?'1':'0'):input.value;
+        if (value===old) edits.delete(id); else edits.set(id,value);
         if (changed!==(edits.size>0)) {
           for (const result of td.closest('table').querySelectorAll('[data-original-result]'))
             result.textContent=edits.size?'À recalculer':result.dataset.originalResult;
         }
         info();
-        try {normalized(c,input.value);input.removeAttribute('aria-invalid');}
+        try {normalized(c,value);input.removeAttribute('aria-invalid');}
         catch {
           input.setAttribute('aria-invalid','true');
           status.textContent='Vérifiez '+sheet.title+' · '+c.address+(c.type==='n'?' (nombre décimal attendu).':'.');
@@ -335,5 +384,6 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
     display(draw);
     info();
   });
-  container.append(box,status);
+  // Les commandes de la copie et leur résultat passent avant le partage externe.
+  container.prepend(box,status);
 }

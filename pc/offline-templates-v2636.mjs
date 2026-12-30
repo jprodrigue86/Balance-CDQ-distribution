@@ -1488,13 +1488,57 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       for(const row of rows)if(row.email===current.email&&taskCancellationInfoV2933(row)?.remoteOutcome==='unconfirmed')notifyCancellationV2933(row);
     }).catch(()=>{});
    });
-  window.addEventListener('online',()=>{resetRetriesV2740({transientOnly:true});return resume();});window.addEventListener('focus',resume);
-  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)resume();});
-  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+  // Un événement online peut précéder la nouvelle session Drive ou la
+  // libération du verrou natif. Ne relancer que les copies encore libres.
+  let wakeTimer3088=0,wakeRound3088=0,wakeDeferred3088=null;
+  function stopWake3088(){
+    clearTimeout(wakeTimer3088);wakeTimer3088=0;wakeRound3088++;wakeDeferred3088=null;
+  }
+  function watchReconnect3088(){
+    stopWake3088();
+    const email=session?.email,round=wakeRound3088;
+    if(!email||navigator.onLine===false)return;
+    const delays=[1200,4000,12000,30000];
+    function later(){
+      if(!delays.length||round!==wakeRound3088)return;
+      wakeTimer3088=setTimeout(async()=>{
+        if(round!==wakeRound3088||navigator.onLine===false||session?.email!==email)return;
+        if(document.hidden){
+          // La reprise native a besoin d'une fenêtre visible. Conserver le
+          // tour restant sans remettre à zéro les pauses ou les délais.
+          delays.unshift(250);
+          wakeDeferred3088=()=>{if(session?.email===email&&navigator.onLine!==false)later();};
+          return;
+        }
+        if(pendingAccessTransitions||!allowed(email))return later();
+        if(!session.canWrite)return;
+        const idle=[...pendingWork.keys()].some(id=>!inflight.has(id)&&!retryTimersV2740.has(id)&&
+          !pausedSyncV2740.has(id)&&!cancelFencesV2933.has(id));
+        if(!idle)return;
+        try{
+          if(round===wakeRound3088&&session?.email===email&&allowed(email))await resume();
+        }catch{ /* La file durable et ses erreurs restent consultables. */ }
+        later();
+      },delays.shift());
+    }
+    later();
+  }
+  function foreground3088(){
+    if(document.hidden)return;
+    const continuation=wakeDeferred3088;
+    wakeDeferred3088=null;
+    continuation?.();
+    return resume();
+  }
+  window.addEventListener('offline',stopWake3088);
+  window.addEventListener('pagehide',stopWake3088);
+  window.addEventListener('online',()=>{resetRetriesV2740({transientOnly:true});watchReconnect3088();return resume();});window.addEventListener('focus',foreground3088);
+  document.addEventListener?.('visibilitychange',foreground3088);
+  window.addEventListener('pageshow',event=>{if(event.persisted){watchReconnect3088();foreground3088();}});
   window.addEventListener('offline',()=>serial(refresh).catch(()=>{}));
   refresh().catch(()=>{});
   return {handle(data){
-      if(data.type==='CDQ_OFFLINE_LOCK_V3025'){this.lock();return Promise.resolve();}
+      if(data.type==='CDQ_OFFLINE_LOCK_V3025'){stopWake3088();this.lock();return Promise.resolve();}
       if(data.type==='CDQ_OFFLINE_SESSION'&&!receivedGrantV3025(data))return Promise.resolve();
       if(data.type==='CDQ_OFFLINE_SHOW_LOCAL')showPanelV2815();
       if(data.type==='CDQ_OFFLINE_TASK_CANCEL_V2933'&&session?.canWrite&&data.email===session.email&&typeof data.localId==='string'&&data.localId.length<=500)cancelFencesV2933.add(data.localId);
@@ -1577,6 +1621,6 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       }
       return job.catch(e=>{status.textContent=e.message||String(e);});
     },
-    lock(){profile=null;cancelFencesV2933.clear();localReaderSessionsV2761.close();epoch++;confirmedDeletedV2749.clear();session=null;appliedSession=null;appliedOnline=null;localEmail='';for(const job of inflight.values())clearTimeout(job.timer);inflight.clear();resetRetriesV2740();sentJobsV2740.clear();requested.clear();readers.clear();creationDownloads.clear();identityDownloads.clear();destinationNames.clear();pendingWork.clear();copyIdentities.clear();sessionStorage.clear();visibleContentV2790.replaceChildren();status.textContent='';panelOwnerV2790='';panelFingerprintV2790='';panel.hidden=true;},refresh};
+    lock(){stopWake3088();profile=null;cancelFencesV2933.clear();localReaderSessionsV2761.close();epoch++;confirmedDeletedV2749.clear();session=null;appliedSession=null;appliedOnline=null;localEmail='';for(const job of inflight.values())clearTimeout(job.timer);inflight.clear();resetRetriesV2740();sentJobsV2740.clear();requested.clear();readers.clear();creationDownloads.clear();identityDownloads.clear();destinationNames.clear();pendingWork.clear();copyIdentities.clear();sessionStorage.clear();visibleContentV2790.replaceChildren();status.textContent='';panelOwnerV2790='';panelFingerprintV2790='';panel.hidden=true;},refresh};
 }
 

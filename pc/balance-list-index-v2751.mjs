@@ -59,3 +59,16 @@ export function replaceBalanceSourceV2751(index,{id,sourceId=id,revision,signatu
  const next={...prior,id:String(id),revision:String(revision),signature,name:name||prior.name||'',file:{...prior.file,id:String(id),revision:String(revision),modifiedTime:String(revision),dateModification:String(revision)}};
  return {...index,sources:index.sources.filter(source=>source!==prior&&String(source.id)!==String(id)).concat(next).sort((a,b)=>a.id.localeCompare(b.id))};
 }
+
+// CDQ_AFFICHAGE_LISTE_3088_DEBUT
+function mesureListe3088(value){
+ if(value==null)return value;
+ // Préserver unités, précision, identifiants et valeurs composées ou ambiguës.
+ const label=String(value);
+ return label.replace(/^(\s*[+-]?\d+(?:[ \u00a0\u202f]\d{3})*)\.(\d+)(\s*(?:kg|mg|g|t|oz|lbs?|ton \(us\))?\s*)$/i,'$1,$2$3');
+}
+function presentationListe3088(rows){
+ return rows.map(row=>({...row,capacite:mesureListe3088(row.capacite),echelon:mesureListe3088(row.echelon)}));
+}
+// CDQ_AFFICHAGE_LISTE_3088_FIN
+export {mesureListe3088,presentationListe3088};

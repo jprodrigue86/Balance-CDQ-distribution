@@ -217,7 +217,16 @@ export async function openAdmin3011({body,clientId,valid,rpc,publish,back}){
  const group=(...items)=>{const n=make('div','','pair');n.append(...items);return n;};
  const input=(type,title,value,cb,max)=>{const n=make('input');n.type=type;n.setAttribute('aria-label',title);n.value=value;if(max)n.maxLength=max;n.oninput=()=>cb(n.value);return n;};
  const feedback=(text='',error=false)=>{status.textContent=text;status.className=error?'error':'';if(text)status.scrollIntoView({block:'nearest'});};
- function leave(){host.remove();body.classList.remove('editing3011');back();}
+ function unsaved(){
+  if(!model)return false;
+  try{const patch=model.patch();return !!(patch.visits.length||patch.documents.length);}
+  catch{return true;}
+ }
+ function leave(){
+  if(unsaved()&&!window.confirm('Des modifications ne sont pas enregistrées. Quitter et les abandonner ?'))return;
+  if(!active()||busy)return;
+  host.remove();body.classList.remove('editing3011');back();
+ }
  function reset(){model=draft3011(original,clientId);preview=false;render();}
  status.setAttribute('role','status');host.append(make('h3','Gérer la page client'),status,main,toolbar);body.append(host);body.classList.add('editing3011');
  body.closest('dialog').scrollTop=0;
@@ -258,7 +267,7 @@ export async function openAdmin3011({body,clientId,valid,rpc,publish,back}){
    busy=false;feedback('Modification non confirmée. Relisez la page avant de poursuivre.',true);
    toolbar.replaceChildren(btn('Relire la page',()=>load()),btn('Retour',leave));return;
   }
-  busy=false;await load(true);
+  model=null;busy=false;await load(true);
  }
  function render(){
   if(!active())return;

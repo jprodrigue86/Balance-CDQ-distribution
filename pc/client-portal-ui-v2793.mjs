@@ -44,11 +44,25 @@ async function open(){
  const status=document.createElement('p');status.className='cdq-portal-status-v2793';status.setAttribute('role','status');status.textContent='Lecture du lien privé…';
  const actions=document.createElement('div');actions.className='cdq-portal-actions-v2793';
  // La fiche interne fonctionne indépendamment du partage et ne fait jamais partie du lien.
+ // Une réponse tardive à la demande de lien ne doit pas effacer le motif du refus.
+ const profileAlert=document.createElement('div');profileAlert.setAttribute('role','alert');profileAlert.hidden=true;
  const profile=button('Fiche du client',()=>{
    if(!valid())return;
    const host=window.cdqTerrainHost;
    if(!host?.canOpenProfile?.(id,session)){
-     status.textContent='Ouverture impossible. Vérifie le client, tes affectations et la synchronisation dans Sauvegardes.';
+     const issue=host?.profileIssue?.(id,session);
+     profileAlert.textContent=issue?.message||'La fiche est indisponible. Rouvre le dossier client.';
+     if(issue?.backups&&host.showProfileBackups){
+       const backups=button('Voir les sauvegardes',()=>{
+         if(!valid())return;
+         const current=host.profileIssue(id,session);
+         if(current&&!current.backups){profileAlert.textContent=current.message;return;}
+         close();host.showProfileBackups(id,session);
+       });
+       backups.dataset.profileBackups='';profileAlert.append(' ',backups);
+     }
+     profileAlert.hidden=false;
+     profileAlert.scrollIntoView({block:'nearest'});
      return;
    }
    close();
@@ -58,7 +72,7 @@ async function open(){
  const attachProfile=()=>{if(session&&window.cdqTerrainHost?.showProfile)actions.append(profile)};
  attachProfile();
  const linkSection=document.createElement('section');linkSection.className='cdq-portal-group-v2815';
- const linkTitle=document.createElement('h3');linkTitle.textContent='Partager la page';linkSection.append(linkTitle,status,actions);
+ const linkTitle=document.createElement('h3');linkTitle.textContent='Partager la page';linkSection.append(linkTitle,status,actions,profileAlert);
  body.append(linkSection);dlg.append(head,body);document.body.append(dlg);
  dlg.addEventListener('cancel',event=>{event.preventDefault();close()});dlg.showModal();head.querySelector('button').focus();
  window.dispatchEvent(new CustomEvent('cdq:portal-timing-v2866',{detail:{phase:'menu-visible',ms:performance.now()-openedAt}}));

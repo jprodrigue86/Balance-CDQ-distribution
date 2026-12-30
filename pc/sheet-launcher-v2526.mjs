@@ -17,6 +17,7 @@ export function workbookLabel(file) {
   if (file.kind === 'folder') return '';
   const name = String(file.nom || file.name || '').trim();
   const mime = String(file.cdqMime || file.mimeType || file.type || '').toLowerCase();
+  if (/\.xlsm$/i.test(name)) return 'XLSM · lire une copie locale ou ouvrir CDQ Drive';
   if (/\.xlsx$/i.test(name) || mime === xlsx) return 'XLSX · copie modifiable dans un tableur';
   if (/\.gsheet$/i.test(name)) return 'Raccourci Google Sheets · fichier XLSX requis pour la lecture locale';
   if (mime === 'application/vnd.google-apps.spreadsheet' || file.type === 'GOOGLE_SHEETS')
@@ -29,7 +30,7 @@ export function workbookLabel(file) {
 export function sameWorkbook(file,next) {
   if (file===next) return true;
   if (!next || !file?.id || !file.cdqNode || !workbookLabel(file)) return false;
-  return ['id','cdqNode','inClientTree','kind','nom','name','mimeType','cdqMime','type',
+  return ['id','cdqNode','inClientTree','canRead','kind','nom','name','mimeType','cdqMime','type',
     'version','modifiedTime','dateModification','headRevisionId','sha256Checksum','size']
     .every(key=>file[key]===next[key]);
 }
@@ -51,7 +52,7 @@ function button(parent,text,action) {
 // Ouvrir le document choisi à chaque fois. Aucun cache par nom de fichier,
 // aucun envoi et aucune tentative de reconstruire un classeur avec les
 // seules valeurs d'un instantané en lecture seule.
-export function openLocalWorkbook({current}) {
+export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose,versionGuide}) {
   if (typeof current !== 'function' || !current()) return false;
   const session = window.cdqAppSessionV2661?.id;
   const grant = () => window.cdqDriveEntryV2632?.offlineGrantV3025?.();
@@ -70,21 +71,40 @@ export function openLocalWorkbook({current}) {
   const discard = ()=>!pending() || window.confirm('Copie non vérifiée. Quitter et perdre les modifications qui ne sont pas enregistrées ?');
   const close = button(heading,'Fermer',()=>{if(discard())dismiss();});
   close.dataset.cancel = '';
-  const action = element(box,'div');
+  // Un seul défilement pour les commandes, distinct de celui de la feuille.
+  // Replier ne reconstruit ni les cellules ni les contrôles d’enregistrement.
+  const tools = element(box,'div');
+  tools.id=id+'-tools';
+  tools.setAttribute('role','region');
+  tools.setAttribute('aria-label','Outils du classeur');
+  Object.assign(box.style,{fontFamily:'system-ui, sans-serif',fontSize:'14px'});
+  Object.assign(title.style,{minWidth:'0',whiteSpace:'nowrap',flex:'1'});
+  Object.assign(tools.style,{maxHeight:'64%',overflow:'auto',flexShrink:'0',overscrollBehavior:'contain'});
+  const toggle=button(heading,'Masquer les outils',()=>expand(tools.hidden));
+  heading.insertBefore(toggle,close);
+  toggle.setAttribute('aria-controls',tools.id);
+  toggle.hidden=true;
+  function expand(open){
+    tools.hidden=!open;
+    toggle.textContent=open?'Masquer les outils':'Afficher les outils';
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  const action = element(tools,'div');
   action.className = 'cdq-sheet-actions-3065';
   const pick = element(action,'input');
   pick.type = 'file';
   pick.accept = '.xlsx,'+xlsx;
   pick.hidden = true;
   const choose = button(action,'Choisir une copie XLSX',()=>{if (valid()) pick.click();});
-  const message = element(box,'p','Après modification dans le tableur, enregistre le fichier .xlsx puis sélectionne-le ici. Cette copie ne se synchronise pas avec CDQ Drive.','notice');
+  const message = element(tools,'p','Après modification dans le tableur, enregistre le fichier .xlsx puis sélectionne-le ici. Cette copie ne se synchronise pas avec CDQ Drive.','notice');
   message.setAttribute('role','status');
-  const editor = element(box,'div');
-  Object.assign(editor.style,{maxHeight:'40%',overflow:'auto',flexShrink:'0'});
+  const editor = element(tools,'div');
+  editor.style.marginTop='5px';
   const tabs = element(box,'nav',null,'tabs');
   tabs.setAttribute('aria-label','Feuilles visibles');
   const area = element(box,'div',null,'content');
   const pages = element(box,'div',null,'pages');
+  Object.assign(pages.style,{gap:'4px',overflowX:'auto',flexShrink:'0'});
   const events = new AbortController();
   let generation = 0, selection = 0, selected = '', start = 0;
   const timer = setInterval(valid,1000);
@@ -96,6 +116,7 @@ export function openLocalWorkbook({current}) {
     if (dialog.open) dialog.close();
     dialog.replaceChildren();
     dialog.remove();
+    onClose?.();
   }
   function valid() {
     try {
@@ -122,7 +143,7 @@ export function openLocalWorkbook({current}) {
   const summary=element(saved,'summary','Mes copies sur cet appareil');
   const savedList=element(saved,'div');
   savedList.className='cdq-sheet-actions-3065';
-  Object.assign(saved.style,{maxHeight:'25%',overflow:'auto',flexShrink:'0'});
+  Object.assign(saved.style,{padding:'5px 0'});
   const redraw=async()=>{
     const version=++listVersion;
     if(!shelf||!valid())return;
@@ -172,12 +193,29 @@ export function openLocalWorkbook({current}) {
     const previous = message.textContent;
     message.textContent = 'Lecture de la copie…';
     try {
-      const {readWorkbook} = await import('./xlsx-reader-v3070.mjs');
+      const {readWorkbook,layout3088,renderGrid3088} = await import('./xlsx-reader-v3070.mjs');
       if (!latest()) return;
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (!latest()) return;
       const workbook = await readWorkbook(bytes);
       if (!latest()) return;
+      // Borner le coût des fichiers clairsemés et ne pas remplacer le lecteur
+      // détaillé quand un classeur ou une feuille dépasse la grille.
+      const layouts=new Map();
+      let budget=26000;
+      for(const sheet of workbook.sheets.filter(s=>!s.hidden).slice(0,12)){
+        if(!latest())return;
+        const layout=await layout3088(bytes,sheet).catch(()=>null);
+        if(!layout||layout.width.length*layout.height.length>budget)continue;
+        // Conserver la vue des formules pour les petites listes sans présentation.
+        // Un rapport avec peu de valeurs peut aussi porter un logo et des champs.
+        if(!initialFile&&!layout.images.length&&!layout.spans.size&&!layout.formats.size&&layout.gridLines&&
+          sheet.rows.length<=5&&(layout.compact||sheet.rows.every(r=>r.cells.every(c=>c.column<=3))))continue;
+        budget-=layout.width.length*layout.height.length;
+        layouts.set(sheet,layout);
+      }
+      if(!latest())return;
+      let grid=layouts.has(workbook.sheets.find(s=>!s.hidden)),zoom=0;
       const verified = matches(bytes);
       if (!verified && !discard()) {
         message.textContent = previous;
@@ -188,7 +226,11 @@ export function openLocalWorkbook({current}) {
       const ticket = ++generation;
       const live = () => generation===ticket && valid();
       if (title.textContent!==filename) {selected = ''; start = 0;}
-      title.textContent = filename;
+      title.textContent = title.title = filename;
+      tools.style.maxHeight='32%';
+      toggle.hidden=false;
+      expand(true);
+      tools.scrollTop=0;
       choose.textContent = 'Rouvrir une copie XLSX';
       editor.replaceChildren();
       tabs.replaceChildren();
@@ -197,11 +239,19 @@ export function openLocalWorkbook({current}) {
       const sheets = workbook.sheets.filter(s=>!s.hidden);
       const active = sheets.find(s=>s.title===selected) || sheets[0];
       const perPage = 80;
-      let decorate;
-      const display = draw=>{if (live()){decorate=draw;show(sheets.find(s=>s.title===selected)||active);}};
+      let decorate,previousGrid;
+      const positions=new Map();
+      const display = draw=>{
+        if(!live())return;
+        decorate=draw;
+        show(sheets.find(s=>s.title===selected)||active);
+        tools.scrollTop=editor.getBoundingClientRect().top-tools.getBoundingClientRect().top+tools.scrollTop;
+      };
       const protect = (check,compare=()=>false)=>{if(live()){pending=check;matches=compare;}};
       function show(sheet) {
         if (!live()) return;
+        if(previousGrid)positions.set(previousGrid,[area.scrollLeft,area.scrollTop]);
+        previousGrid=null;
         if (selected!==sheet.title) start = 0;
         selected = sheet.title;
         const cells = sheet.rows.flatMap(row=>row.cells);
@@ -211,7 +261,25 @@ export function openLocalWorkbook({current}) {
         area.replaceChildren();
         area.scrollTop = area.scrollLeft = 0;
         pages.replaceChildren();
-        if (!total) {element(area,'p','Cette feuille est vide.');return;}
+        const layout=layouts.get(sheet);
+        if (!total&&!layout) {element(area,'p','Cette feuille est vide.');return;}
+        if(layout){
+          button(pages,grid?'Détails et formules':'Voir la grille',()=>{grid=!grid;show(sheet);});
+          if(grid){
+            const fit=Math.max(0.4,Math.min(1,(area.clientWidth-5)/(42+layout.width.reduce((a,b)=>a+b,0))));
+            const root=renderGrid3088(area,layout,sheet,decorate,zoom||fit);
+            previousGrid=sheet;
+            if(positions.has(sheet))area.scrollTo(...positions.get(sheet));
+            const setZoom=z=>{zoom=Math.max(.35,Math.min(2,z));root.style.zoom=String(zoom);value.textContent=Math.round(zoom*100)+' %';};
+            const minus=button(pages,'−',()=>setZoom((zoom||fit)-.1));
+            minus.setAttribute('aria-label','Réduire');
+            const value=button(pages,Math.round((zoom||fit)*100)+' %',()=>setZoom(fit));
+            value.title='Adapter à la largeur';
+            button(pages,'+',()=>setZoom((zoom||fit)+.1)).setAttribute('aria-label','Agrandir');
+            return;
+          }
+        }
+        if(!total){element(area,'p','Aucune valeur enregistrée.');return;}
         const visible = cells.slice(start,start+perPage);
         // Les adresses sont explicites, même si des lignes ou colonnes
         // intermédiaires sont vides. Pas de matrice géante pour A1 et XFD1.
@@ -234,6 +302,8 @@ export function openLocalWorkbook({current}) {
       show(active);
       message.textContent = (verified?'Copie téléchargée vérifiée. ':'')+'Copie locale · résultats enregistrés, sans recalcul. Aucun envoi à CDQ Drive.'+
         (workbook.sheets.length!==sheets.length?' Les onglets masqués ne sont pas affichés.':'');
+      if(initialFile===file&&versionGuide)versionGuide(editor);
+      if(!allowChanges){message.textContent='Original en lecture seule. Les formules affichent leur dernier résultat enregistré.';return;}
       const container = element(editor,'div');
       try {
         const attach = window.cdqWorkbookCopy3070 || (await import('./xlsx-copy-v3070.mjs')).attachCopy;
@@ -260,7 +330,7 @@ export function openLocalWorkbook({current}) {
             external();
           }
         }
-        if (live()) await attach({bytes,filename,workbook,current:live,container,display,protect,shelf,redraw,external});
+        if (live()) await attach({bytes,filename,workbook,layouts,current:live,container,display,protect,shelf,redraw,external});
       } catch {
         if (live()) container.textContent='Modification indisponible. La copie reste consultable.';
       }
@@ -282,7 +352,8 @@ export function openLocalWorkbook({current}) {
       if(!valid())return;
       shelf=localCopies(access,valid);
       if(shelf){action.after(saved);redraw();}
-    }).catch(()=>{if(valid())message.textContent='Les copies dans CDQ sont indisponibles. La lecture reste possible.';});
-  }
+    }).catch(()=>{if(valid())message.textContent='Les copies dans CDQ sont indisponibles. La lecture reste possible.';})
+      .finally(()=>{if(initialFile&&valid())void showFile(initialFile);});
+  }else if(initialFile)void showFile(initialFile);
   return true;
 }

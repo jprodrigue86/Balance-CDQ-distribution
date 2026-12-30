@@ -1,7 +1,7 @@
 import {authoredUniformTrialTextSpecV2935} from './reader-authored-text-v2935.mjs';
 // One reader-owned choice interface. PDF fields only store values and calculate.
 // No PDF field is moved, hidden or made read-only while this dialog is open.
-const TITLES={points_test:'Points de test',client_technicien:'Technicien',frequence_etalonnage:"Fréquence d’étalonnage",legal_pour_commerce:'Légal pour le commerce',unite_mesure:'Unité de mesure',etalon_utilise:'Étalon utilisé'};
+const TITLES={frequence:'Fréquence d’étalonnage',points_test:'Points de test',client_technicien:'Technicien',frequence_etalonnage:"Fréquence d’étalonnage",legal_pour_commerce:'Légal pour le commerce',unite_mesure:'Unité de mesure',etalon_utilise:'Étalon utilisé'};
 Object.assign(TITLES,{essai_cdq_client_technicien:'Technicien',essai_cdq_frequence_etalonnage:'Fréquence d’étalonnage',essai_cdq_legal_commerce:'Légal pour le commerce',essai_cdq_unite:'Unité de mesure',essai_cdq_etalon_utilise:'Étalon utilisé'});
 const CDQ_STANDARD_KITS=Object.freeze(['Kit X','X1-X10','Kit Y','Y1-Y10','Kit Z','Z1-Z10','C1-C50','CDQ1882020','CDQ1882022','B1-B20','Kit CDQ2-1']);
 
@@ -108,11 +108,23 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     }
     return Array.from(entry.select.selectedOptions).filter(o=>o.value.trim()).map(o=>o.value);
   }
+  // Group identical periods in the menu only. Keep the PDF's original
+  // option (including an annual alias) when an old choice is confirmed.
+  const frequencyNames=new Set(['frequence','frequence_etalonnage','essai_cdq_frequence_etalonnage']);
+  const inMonths=label=>label==='1 an'?'12 mois':label==='2 ans'?'24 mois':label;
   function options(entry){
     if((entry.kind==='kit-text'||entry.kind==='kit-native'))return CDQ_STANDARD_KITS.map(value=>({value,label:value}));
-    return Array.from(entry.select.options)
+    const all=Array.from(entry.select.options)
       .filter(option=>option.value.trim())
       .map(option=>({value:option.value,label:option.textContent.trim()}));
+    if(multipleOf(entry)||nameOf(entry)!=='frequence')return all;
+    const unique=new Map();
+    for(const option of all){
+      const text=cdqPlainProblemLabelV3(option.label),label=inMonths(text),existing=unique.get(label);
+      if(!existing||option.value===entry.select.value||
+        (existing.value!==entry.select.value&&text===label))unique.set(label,{...option,label});
+    }
+    return [...unique.values()];
   }
   // Pair only the known problem field, and only when every original option can
   // be represented. The PDF's export values and its own calculations stay intact.
@@ -242,9 +254,32 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     });
     return row;
   }
-  function open(button){
+  // The second press of an opening double-click can land on a newly
+  // inserted row. Reject this one continuation, not a deliberate new click
+  // elsewhere. Keyboard and assistive activation have click detail zero.
+  let opening=null,pressed=null;
+  const targetRow=event=>event.target.closest?.('button[data-value]');
+  list.addEventListener('pointerdown',event=>{
+    const row=targetRow(event);
+    const repeated=opening&&event.timeStamp-opening.timeStamp<420&&
+      Math.hypot(event.clientX-opening.clientX,event.clientY-opening.clientY)<=6;
+    pressed=event.button===0&&row&&!repeated?row:null;
+    opening=null;
+  },true);
+  list.addEventListener('pointercancel',()=>{pressed=null;},true);
+  list.addEventListener('click',event=>{
+    const row=targetRow(event);
+    if(event.detail>0&&row&&row!==pressed&&current&&frequencyNames.has(nameOf(current))){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+    pressed=null;
+  },true);
+  function open(button,event){
     const entry=entryFor(button);if(!entry||isReadOnly()||disabledOf(entry))return false;
     if(current)return true;
+    pressed=null;
+    opening=event?.detail>0&&frequencyNames.has(nameOf(entry))?
+      {timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY}:null;
     current=entry;draft=new Set(selected(entry));
     const pairs=problemPairs(entry);problemMode=!!pairs;problemMultiple=problemMode&&multipleOf(entry);
     if(problemMultiple)draft=problemDraft(draft,pairs);
@@ -320,7 +355,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     button.append(label);
     if(mount)mount.append(button);else source.after(button);
     source.dataset.cdqChoiceSource='true';source.tabIndex=-1;source.setAttribute('aria-hidden','true');
-    button.addEventListener('click',()=>open(button));
+    button.addEventListener('click',e=>open(button,e));
     return {button,label};
   }
   function refreshNativeSelects(){
@@ -378,7 +413,7 @@ export function installReaderChoices({surface,onConfirm,commitProblem,problemWar
     let button=e.target.closest?.('[data-cdq-choice]');
     if(!button&&e.target.name?.startsWith('_cdq_affichage_'))button=entries.get(e.target.name.slice('_cdq_affichage_'.length))?.button;
     if(!button||!entryFor(button))return;
-    e.preventDefault();e.stopImmediatePropagation();open(button);
+    e.preventDefault();e.stopImmediatePropagation();open(button,e);
   },{capture:true});
   function refresh(){
     refreshNativeSelects();

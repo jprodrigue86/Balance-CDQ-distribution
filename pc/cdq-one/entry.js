@@ -65,15 +65,23 @@
       const controller=new AbortController();
       const abort=()=>controller.abort();
       signal?.addEventListener('abort',abort,{once:true});
-      if(signal?.aborted)abort();
+      if(signal?.aborted){signal.removeEventListener('abort',abort);throw denied(409)}
+      // Un transport peut continuer à attendre les en-têtes ou le corps
+      // après abort(). Ne pas immobiliser le sélecteur de profil dans ce cas.
+      let stop;
+      const cancelled=route==='mode'&&new Promise((_,reject)=>{
+        stop=()=>reject(denied(signal?.aborted?409:408));
+        controller.signal.addEventListener('abort',stop,{once:true});
+      });
+      const wait=value=>cancelled?Promise.race([value,cancelled]):value;
       const expiry=setTimeout(abort,18000);
       interrupted.add(controller);
       try{
-        const response=await window.fetch(endpoint+'/v2/app/one/'+route,{
+        const response=await wait(window.fetch(endpoint+'/v2/app/one/'+route,{
           method:body===undefined?'GET':'POST',mode:'cors',credentials:'omit',cache:'no-store',
           redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,
           headers:{'Content-Type':'application/json',...extra},body
-        });
+        }));
         if(current()===null||s!==last||controller.signal.aborted)throw denied();
         // Un dépôt peut être interdit à un membre encore autorisé en lecture.
         // Laisser la file vérifier ce droit par GET avant de bloquer l'envoi
@@ -95,12 +103,13 @@
           return failure;
         }
         if(response.redirected || !/^application\/json\b/i.test(response.headers.get('content-type')||''))throw denied(502);
-        const result=await response.json();
+        const result=await wait(response.json());
         if(current()===null||s!==last||controller.signal.aborted)throw denied();
         return {status:response.status,ok:true,json:async()=>result};
       }catch(e){if(e.status)throw e;throw denied(503)}
       finally{
         clearTimeout(expiry);
+        if(stop)controller.signal.removeEventListener('abort',stop);
         signal?.removeEventListener('abort',abort);
         interrupted.delete(controller);
       }
@@ -112,9 +121,9 @@
     function preference(s){
       try{const v=localStorage.getItem(storageKey(s));return isMode(v)?v:''}catch{return ''}
     }
-    async function authorizeMode(s,preferred,strict){
+    async function authorizeMode(s,preferred,strict,signal){
       const headers={Authorization:'Bearer '+s.token};
-      let r=await send(s,'mode',JSON.stringify({device:platform,preferred,strict}),null,headers);
+      let r=await send(s,'mode',JSON.stringify({device:platform,preferred,strict}),signal,headers);
       const legacy=r.status===404&&!strict;
       if(legacy)r=await send(s,'session',JSON.stringify({platform}),null,headers);
       if(!r.ok)throw denied(r.status);
@@ -128,10 +137,10 @@
       if(!Array.isArray(modes)||modes.length>2||!modes.includes(v.role)||!modes.every(isMode)||
          new Set(modes).size!==modes.length||strict&&v.role!==preferred)throw denied();
       return Object.freeze({actor:v.actor,role:v.role,space:v.space,token:v.token,modes:Object.freeze([...modes]),
-        legacy,expiresAt:v.expiresAt,directorySync:v.directorySync===true,orderRequests:v.orderRequests===true,deliveryLinks:v.deliveryLinks===true,officeSignatures:v.role==='bureau'&&v.officeSignatures===true,requestPhotos:v.requestPhotos===true,requestVisits:v.requestVisits===true,clientInvoices:v.role==='bureau'&&v.clientInvoices===true,roadOrigin:v.role==='bureau'&&v.roadOrigin===true,roadRouting:v.role==='bureau'&&v.roadRouting===true,
+        legacy,expiresAt:v.expiresAt,directorySync:v.directorySync===true,orderRequests:v.orderRequests===true,deliveryLinks:v.deliveryLinks===true,partLinks:v.role==='bureau'&&v.partLinks===true,officeSignatures:v.role==='bureau'&&v.officeSignatures===true,requestPhotos:v.requestPhotos===true,requestVisits:v.requestVisits===true,clientInvoices:v.role==='bureau'&&v.clientInvoices===true,roadOrigin:v.role==='bureau'&&v.roadOrigin===true,roadRouting:v.role==='bureau'&&v.roadRouting===true,
         roadIssues:Object.freeze(v.role==='bureau'&&Array.isArray(v.roadIssues)?
           v.roadIssues.filter(k=>['space','office','geocoder','routing'].includes(k)):[]),
-        internalTime:v.internalTime===true,hourChanges:v.hourChanges===true,charges3065:v.charges3065&&typeof v.charges3065==='object'&&!Array.isArray(v.charges3065)?
+        confirmQuantity:v.confirmQuantity===true,internalTime:v.internalTime===true,hourChanges:v.hourChanges===true,charges3065:v.charges3065&&typeof v.charges3065==='object'&&!Array.isArray(v.charges3065)?
           Object.freeze(Object.fromEntries(Object.entries(v.charges3065).filter(([k,n])=>/^[PS]\d{3}$/.test(k)&&
             (v.role==='bureau'?Number.isFinite(n)&&n>0:n===true)))):null,signedPreview:v.signedPreview===true,...catalog(v.references)});
     }
@@ -155,13 +164,26 @@
       }
       return pending;
     }
-    async function switchMode(requested,expected,canCommit){
+    async function switchMode(requested,expected,canCommit,signal){
+      // Au retour du réseau, la relecture du profil courant peut précéder
+      // le clic. Attendre son verdict sans interrompre cette relecture partagée.
+      if(signal&&pending){
+        let cancel;
+        const navigation=new Promise((_,reject)=>{
+          cancel=()=>reject(denied(409));
+          signal.addEventListener('abort',cancel,{once:true});
+          if(signal.aborted)cancel();
+        });
+        try{await Promise.race([pending,navigation])}
+        finally{signal.removeEventListener('abort',cancel)}
+        if(signal.aborted||!canCommit())throw denied(409);
+      }
       const s=last, prior=lease;
       if(expected==null||current()!==expected||s!==last||pending||!prior||prior.legacy||
         prior.role===requested||!prior.modes.includes(requested)||!navigator.onLine)throw denied(409);
-      const next=await authorizeMode(s,requested,true);
+      const next=await authorizeMode(s,requested,true,signal);
       if(current()!==expected||s!==last||lease!==prior||pending||next.space!==prior.space||
-        next.actor===prior.actor||next.modes.length!==2||!canCommit())throw denied(409);
+        next.actor===prior.actor||next.modes.length!==2||signal?.aborted||!canCommit())throw denied(409);
       reset();
       last=s;lease=next;
       try{localStorage.setItem(storageKey(s),next.role)}catch{}
@@ -197,6 +219,26 @@
     }
     // Seul le sélecteur de l'hôte peut choisir un client. Ne pas effacer
     // un autre dossier ni déclencher une sélection à partir d'un libellé.
+    // Revenir au dossier déjà ouvert n'interrompt pas la vérification différée
+    // d'un autre client. Tout changement de dossier et toute écriture gardent
+    // leurs protections, y compris en présence d'une file native.
+    function otherListReview3088(host,id){
+      if(!host?.ready||!id||host.clientId!==id)return false;
+      try{
+        const drive=window.cdqDriveBackgroundV2746;
+        const rows=window.cdqBalanceListV2638?.listTasks?.();
+        const s=drive?.status?.();
+        return !!(s?.authorized&&s.owner===host.owner&&!s.running&&!s.activeCount&&
+          !s.nativeError&&!s.nativeActiveCount&&!s.nativeQueuedCount&&!s.nativePendingCount&&
+          rows?.length&&rows.length===s.pendingCount&&rows.length===drive.pendingFor('balance-list')&&
+          rows.every(t=>{
+            const state=t.listState3053;
+            return t.source==='balance-list'&&t.owner===host.owner&&t.clientId&&t.clientId!==id&&
+              t.canCancel===true&&state?.running===false&&state.saving===false&&
+              state.issue===false&&state.publication===false&&!state.conflict&&!state.publishing;
+          }));
+      }catch{return false;}
+    }
     function selectCompany(id,name,stamp){
       if(current()!==stamp||stamp===null||!lease||lease.expiresAt<=Date.now()||
           !validId(id)||typeof name!=='string'||!name)return 'unavailable';
@@ -212,7 +254,7 @@
           Array.from(document.querySelectorAll('[aria-modal="true"],.modal-overlay'))
             .some(el=>el.getClientRects().length && getComputedStyle(el).visibility!=='hidden') ||
           document.activeElement?.matches('input,textarea,select,[contenteditable]') ||
-          window.cdqFieldWorkV2729?.state?.()?.active || window.cdqDriveWritesPendingV2746?.() ||
+          window.cdqFieldWorkV2729?.state?.()?.active || (window.cdqDriveWritesPendingV2746?.()&&!otherListReview3088(host,id)) ||
           fichierOuvertPourModification || actualisationEnCours ||
           modeSelectionFichiers || dossiersSelectionnes.size || fichierEnCoursDeRenommage ||
           dossierEnCoursDeRenommage || fichierEnCoursDeNote || dossierEnCoursDeSuppression ||
@@ -278,6 +320,14 @@ function mountPages(panel,platform,authority,action,selected){
   element.append(body);
   const style=view.document.createElement('style');
   style.textContent=".cdq-unified-root{\n color-scheme:dark;\n --bg:#01040a;--panel:#071223;--line:#194d93;--ink:#f5f8ff;--muted:#a4bcd9;--accent:#63c9ff;--blue:#087eff;--good:#52e4b4;--warn:#ffbe77;--bad:#ff9199;\n --edge:linear-gradient(145deg,#107aff,#0647a9 50%,#197bfc);\n --sh:inset 0 1px 0 #61afff21,0 6px 16px #0003;\n --panelbg:linear-gradient(124deg,#0b1c36,#061125 54%,#030b19);\n font:16px/1.45 \"Segoe UI\",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)\n}\n*{box-sizing:border-box}\n.cdq-unified-body,h1,h2,h3,h4,p,figure{margin:0}\n.cdq-unified-root,.cdq-unified-body{height:100%;overflow:hidden}\nh1,h2,h3,h4,strong,b{line-height:1.27}\nh1{font-size:clamp(21px,2.2vw,27px);font-weight:700;letter-spacing:-.025em}\nh2{font-size:19px;font-weight:670;letter-spacing:-.012em}\nh3{font-size:17px}\nh4{font-size:16px}\np,td,h1,h2,h3,h4,b,strong,small,label,.card,.btn{overflow-wrap:anywhere}\n:where(.card) p+p{margin-top:8px}\na{color:inherit;text-decoration:none}\na,button,input,select,textarea{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n:focus-visible{outline:3px solid var(--accent);outline-offset:3px}\nbutton{color:inherit;cursor:pointer}\nbutton:disabled,input:disabled,textarea:disabled,select:disabled{opacity:.55;cursor:default}\nbutton{background:none;border:0}\n[hidden]{display:none!important}\nimg{max-width:100%}\n.ic{flex:none;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}\ninput:not([type=\"checkbox\"]):not([type=\"radio\"]),select,textarea{\n display:block;max-width:100%;min-width:0;width:100%;min-height:45px;border:1px solid #295586;border-radius:9px;background:#020918;color:var(--ink);padding:10px 12px;\n box-shadow:inset 0 2px 5px #0007\n}\ninput[type=checkbox],input[type=radio]{margin:0 5px 0 0;accent-color:var(--blue);width:19px;height:19px;vertical-align:middle;flex:none}\nselect option{background:#040d20}\ninput::placeholder,textarea::placeholder{color:#8ba5c3;opacity:1}\ntextarea{min-height:88px;resize:vertical}\nlabel{cursor:pointer}\n.field{display:grid;gap:6px;min-width:0;color:#cfe5ff;font-size:.93rem;font-weight:600;text-align:center}\n.field :is(input,textarea,select){font-weight:400;font-size:1rem}\nfieldset{border:1px solid var(--line);border-radius:12px;min-width:0}\nsmall{font-size:.86rem}\nhr{border:0;border-top:1px solid #2866aa63;width:100%}\n.stack,.columns,.grid2,.grid3,.metrics,.summary{display:grid;gap:14px;min-width:0;align-items:start}\n.stack{grid-template-columns:minmax(0,1fr)}\n.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}\n.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}\n.columns{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:26px}\n.row,.split,.tabs,.search-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.split{justify-content:space-between}\n.search-line>input{flex:1 1 180px}\n.tabs{gap:7px}\n.tabs>*{flex:1 1 auto;min-width:0}\n:is(.row,.split,.grid2,.grid3,.stack,.columns)>*{min-width:0}\n.card,.task,.slot,.metrics>a,.summary,dialog,.empty{padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}\ndetails:not([class]){padding:18px;background:var(--panelbg);border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh);min-width:0}\ndetails:not([class])>summary{cursor:pointer;font-weight:600}\ndetails:not([class])>summary~*{margin-top:10px}\n.task,.btn,.notice,.slot,.metrics>a,#rail a,#dock a{transition:background-color .16s,border-color .16s,box-shadow .16s}\n.btn{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;font-weight:600;line-height:1.25;text-align:center;font-size:.97rem;max-width:100%;border-radius:10px;border:1px solid #2362af;color:#eff7ff;background:linear-gradient(#102a50,#07162c 60%,#06142d);box-shadow:var(--sh)}\n.btn.primary,.primary.btn{background:linear-gradient(#185bc4,#0a3f99);border-color:#339aff;box-shadow:inset 0 1px 0 #97daff63,0 2px 8px #006bff1f;color:white}\n.btn.ghost{background:transparent;color:var(--accent);border-color:transparent;box-shadow:none}\n.btn.danger{background:#3e1121;border-color:#ae4354;color:#ffbec3}\n.btn.small{font-size:.88rem;min-height:40px;padding:7px 11px;gap:6px}\n.btn.small .ic{width:22px;height:22px}\n.notice{justify-content:start;text-align:left}\n.kicker,.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:750;color:var(--accent)}\n.muted,.empty{color:var(--muted)}\n.accent{color:var(--accent)}\n.good{color:var(--good)}\n.warn{color:var(--warn)}\n.bad{color:var(--bad)}\n.amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}\n.badge{display:inline-flex;align-items:center;gap:7px;font-size:.83rem;font-weight:650;padding:4px 10px;border:1px solid #3889ed80;border-radius:24px;background:#0b49964a;color:#a2d7ff}\n.empty{padding:22px 16px;text-align:center;background:#071120;border:1px dashed #1f4575}\ntable{width:100%;border-collapse:collapse}\n.table-wrap{overflow:auto;border-radius:10px;border:1px solid var(--line)}\ntd,th{text-align:left;padding:11px 10px;border-bottom:1px solid #17385f;vertical-align:middle}\nth{font-size:.86rem;color:#afd4ff;background:#091d39}\ntr:last-child td{border-bottom:none}\n#shell{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;background:radial-gradient(ellipse at 76% -60%,#113668 0,transparent 60%),linear-gradient(110deg,#00040b 30%,#030713)}\n#rail{grid-row:1/-1;border-right:1px solid #1e5dac;background:linear-gradient(#061225,#01040a 32%);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;box-shadow:3px 0 20px #0006}\n.rail-logo{display:flex;align-items:center;justify-content:center}\n.brand{display:block;width:170px;filter:drop-shadow(0 1px 5px #12050c)}\n#rail .mode{font-size:12px;letter-spacing:.11em;font-weight:700;text-align:center;margin-bottom:7px;color:#e2efff}\n#rail .mode b{color:var(--accent);text-transform:uppercase}\n#rail nav{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}\n#rail nav>a,.person{display:flex;align-items:center;gap:12px;border:1px solid transparent;padding:5px 11px;border-radius:10px;line-height:1.2;min-height:46px;font-weight:600;color:#d4e6fa}\n#rail nav>a[aria-current]{background:linear-gradient(90deg,#0f3b7d,#061d43);box-shadow:inset 3px 0 0 #5cc8ff,inset 0 1px 0 #71caff40;border-color:#167cef;color:white}\n.person{border-top:1px solid var(--line);border-radius:0;font-size:.93rem;min-height:58px}\n.person small,.task small{display:block;color:var(--muted);font-weight:450;margin-top:4px;line-height:1.36}\n.person em,.notify em{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #3077c5;background:#10346a;border-radius:50%;font-size:13px;color:white;font-style:normal}\n.topbar,.head-actions,.page-title,.notify,.back,.local,.switch{display:flex;align-items:center}\n.topbar{display:grid;grid-template-columns:minmax(48px,1fr) auto minmax(48px,1fr);min-height:78px;padding:10px clamp(18px,3vw,42px);gap:8px;border-bottom:1px solid #134886;background:linear-gradient(100deg,#010713 5%,#0c2142 65%,#05132b)}\n.page-title{gap:12px;min-width:0}\n.head-actions{gap:18px;flex:none;justify-self:end}.topbar>h1{justify-self:center;text-align:center;min-width:0}.page-title{justify-self:start}\n.notify,.back{position:relative;min-width:44px;min-height:44px;justify-content:center;padding:0}\n.notify em{position:absolute;right:0;top:0;font-size:11px;font-weight:bold;background:#be1630;color:#fff;min-width:19px;width:auto;height:19px;padding:0 4px;border-radius:12px;border-color:#fff}\n.switch,.local{color:#c4dcf8;font-size:.87rem;font-weight:600;gap:8px;min-height:42px}\n.switch{padding:0 12px;border:1px solid #2770b1;border-radius:24px;color:#aeddff}\n.local i{display:block;width:8px;height:8px;background:#51d8ae;border-radius:50%;box-shadow:0 0 7px #3bd4a595}\n.mobile-head,#dock{display:none}\n#content{min-width:0;overflow:auto;overscroll-behavior-y:contain;scroll-padding-block:20px;outline:0}\n.body-wrap{max-width:1520px;padding:24px clamp(18px,3vw,42px) 56px;margin:auto}\n*{scrollbar-width:thin;scrollbar-color:#24518a transparent}\n.skip{position:fixed;z-index:50;top:-10rem;padding:12px;background:#05172e}\n.skip:focus{top:0}\n#toast{position:fixed;z-index:99999;bottom:38px;padding:13px 18px;left:50%;transform:translateX(-50%);border:1px solid #3e8de2;color:#eaf8ff;border-radius:10px;max-width:calc(100vw - 26px);width:max-content;pointer-events:none;background:#08274c;box-shadow:0 10px 32px #000a}\n#toast.error{background:#480e1d;border-color:#ca5265}\ndialog{width:min(430px,90vw);padding:24px;outline:0;color:var(--ink)}\ndialog form{display:grid;gap:18px}\ndialog::backdrop{background:#000a;backdrop-filter:blur(4px)}\ndialog .row{justify-content:flex-end}\n.task{display:flex;gap:13px;align-items:center;padding:14px 17px;align-self:stretch}\n.task>span{flex:1;min-width:0}\n.task strong{font-weight:650}\n.task i,.slot i{font:24px Arial;color:#72baff;line-height:1}\n.section{min-height:34px}\n.slot{display:grid;gap:6px;position:relative}\n.slot .split{font-size:.94rem;color:#afc9e6}\n.slot .split strong{color:#87ceff;font-variant-numeric:tabular-nums}\n.slot b{font-size:1.28rem}\n.slot-end{display:flex;align-items:center;gap:10px;color:#c6dbf3;justify-content:space-between}\n.featured{background:linear-gradient(115deg,#0b357b,#071f4c 60%,#030f26);border-color:#1887ff;box-shadow:inset 0 1px 1px #6cc4ff42,0 6px 30px #004eff0d}\n.metrics,.summary{grid-template-columns:repeat(4,minmax(0,1fr))}\n.metrics>a,.summary>div{display:grid;gap:2px;color:#b8d0ee;font-size:.95rem;height:100%}\n.metrics b,.summary b{display:block;font-size:1.75rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}\n.summary{grid-template-columns:1.15fr 1fr .8fr;text-align:center;padding:16px 8px;gap:3px}\n.summary>div+div{border-left:1px solid var(--line)}\n.summary b{font-size:clamp(17px,1.4vw,21px)}\n.order-links{margin-top:5px}\n.pending{color:var(--muted);padding-left:20px;margin:0}\n.pending li{margin-block:5px}\n.pending li::marker{color:var(--warn)}\n@media(hover:hover){\n .task:hover,.btn:hover:not(:disabled),a.slot:hover,.metrics>a:hover,#rail nav a:hover{border-color:#51b3ff;box-shadow:inset 0 0 15px #168fff21,0 0 8px #005cff22}\n .local:hover,.switch:hover{color:#fff}\n}\n@media(max-width:1160px){\n #shell{grid-template-columns:200px minmax(0,1fr)}\n #rail{padding:9px}\n #rail nav>a{font-size:.92rem;padding:6px;gap:8px}\n .columns{gap:16px;grid-template-columns:1fr}\n .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}\n .local{display:none}\n}\n@media(max-width:880px){\n #rail{display:none}\n #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:#000}\n #mast{background:#000}\n .mobile-head{height:68px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%,#062656,transparent 67%),linear-gradient(100deg,#01030a,#030c20,#01030a);border-bottom:1px solid #142f54}\n .mobile-head .brand{width:145px}\n .mobile-mode{position:absolute;right:14px;font-weight:650;font-size:11px;color:#a0ccff;max-width:24%;text-align:center;padding:12px 0}\n .topbar{min-height:58px;padding:4px 12px;background:linear-gradient(110deg,#02050b,#051733);border-bottom:1px solid #1262c7}\n .head-actions{gap:8px}\n .switch{display:none}\n .page-title{gap:10px}\n h2{font-size:18px}\n .body-wrap{padding:14px 14px 32px}\n #dock{display:grid;grid-template-columns:1.1fr 1fr .82fr 1.45fr 1fr .76fr;position:relative;border-top:1px solid #2484f5;background:linear-gradient(180deg,#041630,#000 70%);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}\n #dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(10px,2.75vw,13px);font-weight:600;line-height:1.3;min-height:67px;position:relative}\n #dock a[aria-current]{background:linear-gradient(0deg,#0979ed36,transparent);color:#a9dcff}\n #dock a[aria-current]:after{content:'';position:absolute;height:3px;bottom:0;width:78%;border-radius:3px;background:#2e98ff;box-shadow:0 0 8px #168eff}\n #toast{bottom:calc(86px + env(safe-area-inset-bottom))}\n .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}\n .stack,.columns,.grid2,.grid3,.metrics{gap:11px}\n .task,.card,.slot,.metrics>a{border-color:#1058ad;padding:14px;border-radius:13px}\n .slot{gap:5px}\n .task{padding:12px}\n .btn.small{min-height:43px}\n .quick>.btn{padding:8px;gap:6px}\n .task .ic{width:36px;height:36px}\n}\n@media(max-width:610px){\n .grid2:not(.quick),.grid3{grid-template-columns:minmax(0,1fr)}\n .row,.split,.tabs{gap:7px}\n input,textarea,select{font-size:16px}\n .small.btn{font-size:14px}\n .order-links .btn{padding-inline:7px}\n .search-line>input{flex-basis:100%}\n .search-line>.btn{flex:1}\n .slot b{font-size:1.2rem}\n}\n@media(max-width:370px){\n .mobile-head{height:58px}\n .mobile-head .brand{width:122px}\n #dock .ic{width:31px;height:31px}\n #dock a{min-height:62px}\n .body-wrap{padding:10px 10px 28px}\n .quick .btn{font-size:.88rem}\n .quick .ic{width:23px;height:23px}\n}\n@media(max-height:560px) and (max-width:880px){.mobile-head{display:none}#dock a{min-height:46px}#dock .ic{display:none}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}\n@media print{\n .cdq-unified-root,.cdq-unified-body,#shell,#content,.body-wrap{background:white;color:black;display:block;overflow:visible;height:auto;padding:0;max-height:none}\n #rail,#mast,#dock,#toast,.skip{display:none!important}\n}\n\n/* Répartition, répertoire et saisie de rendez-vous. */\n.pl {\n  --pl-line: #164779;\n  --pl-soft: #b1c8e3;\n  --pl-blue: #72ceff;\n  --pl-edge: #1677d1;\n  --pl-tint: #0b1d33;\n  display: grid;\n  gap: 14px;\n  grid-template-columns: minmax(0,1fr);\n  min-width: 0;\n  align-items: start;\n  overflow-wrap: anywhere;\n  container-type: inline-size;\n}\n.pl [hidden] { display: none !important }\n.pl :is(input,select,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box }\n.pl :is(button,input,select,textarea,a):focus-visible { outline: 2px solid #7bebff; outline-offset: 2px }\n.pl :is(p,h2,h3) { margin: 0 }\n.pl .pl-tools, .pl .pl-filters, .pl .pl-split {\n  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;\n}\n.pl .pl-split { justify-content: space-between }\n.pl :is(.pl-tools,.pl-split) > * { min-width: 0 }\n.pl .pl-soft { color: var(--pl-soft); font-size: .9em; line-height: 1.4 }\n.pl .pl-id { color: var(--pl-blue); font-variant-numeric: tabular-nums }\n.pl .pl-filters > label { flex: 1 1 11em; min-width: 0 }\n.pl .pl-filters > label:first-child { flex: 2 1 14em }\n.pl .pl-tip { line-height: 1.45; font-size: .92em; color: var(--pl-soft) }\n.pl .pl-block { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px }\n.pl .pl-label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; min-width: 0; color: #d0e5ff; font-size: .93rem; text-align: center }\n.pl .pl-label :is(input,select,textarea) { width:100%; min-height:44px; font-size:1rem; font-weight:400; color:#f2f8ff }\n.pl .pl-label textarea { resize: vertical; line-height: 1.4; min-height: 90px }\n.pl .pl-label small { color:var(--pl-soft); font-weight:normal }\n.pl .pl-two, .pl .pl-three, .pl .pl-editor { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }\n.pl .pl-three { grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)) }\n.pl .pl-editor { grid-template-columns:repeat(auto-fit,minmax(min(23rem,100%),1fr)) }\n.pl .pl-error { background:#301520; border:1px solid #e67282; border-left:4px solid #ff92a3; color:#ffd4d9; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-error:empty { display:none }\n.pl .pl-info { background:var(--pl-tint); border:1px solid var(--pl-line); color:#c5ddfc; padding:12px; border-radius:9px; line-height:1.45 }\n.pl .pl-pill { padding: 4px 9px; border-radius: 30px; background: #103671; color: #d9ecff; font-size: .8rem; font-weight: 600 }\n.pl .pl-presets { border: none; padding: 0; margin:0; min-width:0 }\n.pl .pl-presets legend { margin-bottom: 8px; font-size:.95rem; font-weight:600; padding: 0 }\n.pl .pl-check {\n  display: flex; align-items:center; gap:9px; cursor:pointer; border-radius:9px;\n  min-height:44px; padding:8px 11px; border:1px solid var(--pl-line); flex:1 1 9em;\n  color: #d6e5f7; font-size:.94rem;\n}\n.pl .pl-check:has(input:checked) { background: #0d3262; border-color:#338bea; color:#fff }\n.pl .pl-check input { width:19px; height:19px; min-height:0; margin:0; flex:none; accent-color: #207bec; appearance:auto }\n.pl .pl-counter { display:flex; min-width:29px; height:29px; border:1px solid var(--pl-edge); border-radius:50%; align-items:center; justify-content:center; color:var(--pl-blue); font-size:.9rem }\n.pl .pl-line { padding: 13px 0; border-top:1px solid var(--pl-line) }\n.pl .pl-line:first-child { border-top:0; padding-top:0 }\n.pl .pl-line:last-child { padding-bottom:0 }\n.pl .pl-entry { flex: 1 1 13rem; display:grid; gap: 4px; min-width:0 }\n.pl .pl-title { font-size:1.04rem; line-height:1.3 }\n.pl .pl-dates { display: grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px }\n.pl button.pl-date, .pl button.pl-next, .pl button.pl-prev {\n  display: grid; min-width:0; justify-items:center; align-content:center;\n  min-height:44px; gap:3px; box-sizing:border-box; padding:8px 1px;\n  border:1px solid var(--pl-line); color:var(--pl-soft); border-radius:11px;\n  background:linear-gradient(150deg,#0c1f35,#030a15); font-weight:600; font-size:.85rem;\n}\n.pl button.pl-prev, .pl button.pl-next { min-width:44px; color:var(--pl-blue); font-size:1.65rem; line-height:1 }\n.pl button.pl-date[aria-pressed=true] { background:linear-gradient(135deg,#134cac,#09255f); border-color:#53b3ff; color:white; box-shadow:inset 0 1px 2px #bce5ff77,0 0 6px #0273ff66 }\n.pl .pl-date strong { color:#fff; font-size:1.2rem; font-variant-numeric:tabular-nums }\n.pl .pl-date[aria-current=date] strong { color:#66dcff }\n.pl .pl-dots { height:6px; display:flex; align-items:center; gap:3px }\n.pl .pl-dots i { display:block; width:5px; height:5px; border-radius:50%; background:#58c4ff }\n.pl .pl-scroller { border:1px solid var(--pl-edge); border-radius:13px; overflow:auto; scrollbar-color:#1261ae #061725; overscroll-behavior-inline:contain }\n.pl .pl-grid { table-layout:fixed; width:100%; border-collapse:separate; border-spacing:0; min-width:780px; font-size:.92rem; text-align:left }\n.pl .pl-grid :is(td,th) { text-align:left; padding:6px; border-bottom:1px solid var(--pl-line); border-right:1px solid var(--pl-line); vertical-align:middle; height:68px }\n.pl .pl-grid th { font-weight:600; background:#030a12; padding:9px; font-size:.93rem }\n.pl .pl-grid thead th { height:44px; color:#d7efff; background:#07172c }\n.pl .pl-grid th:first-child { width:15%; position:sticky; left:0; z-index:1 }\n.pl .pl-grid th small { display:block; font-size:.82rem; margin-top:3px; font-weight:400; color:var(--pl-soft) }\n.pl .pl-grid tr > :last-child { border-right:none }\n.pl .pl-grid tbody tr:last-child > * { border-bottom:none }\n.pl .pl-grid .pl-today { background-color:#082748; color:#80d6ff }\n.pl .pl-grid .pl-target { background:#0b3765; box-shadow: inset 0 0 0 2px #57caff }\n.pl button.pl-ap {\n  display:block; width:100%; text-align:left; padding:7px 9px; box-sizing:border-box; min-height:48px;\n  color:#fff; border:1px solid #196bd0; border-left:4px solid #53c2ff; border-radius:8px;\n  background:linear-gradient(115deg,#103985,#132c5a); box-shadow:none; line-height:1.3;\n  font-size:.9rem; overflow-wrap:anywhere; font-weight:650; white-space:normal;\n}\n.pl button.pl-ap[draggable=true] { cursor:grab }\n.pl button.pl-ap[draggable=true]:active { cursor:grabbing }\n.pl button.pl-ap.pl-shop { border-color:#7543bd; border-left-color:#d995ff; background:linear-gradient(115deg,#4a236b,#2e184b) }\n.pl button.pl-ap.pl-done { border-color:#047d78; border-left-color:#45e9c9; background:linear-gradient(115deg,#004d46,#01372f) }\n.pl .pl-ap + .pl-ap { margin-top:6px }\n.pl .pl-ap small { color:#e1edfd; line-height:1.4; margin-top:4px; display:block; font-size:.83rem; font-weight:400; font-variant-numeric:tabular-nums }\n.pl button.pl-slot { background:none; height:100%; width:100%; min-height:48px; color:#6788af; border:1px dashed transparent; box-shadow:none; font-size:1.25rem; padding:1px }\n.pl .pl-week { display:flex; align-items:center; gap:7px; justify-content:space-between; font-variant-numeric:tabular-nums }\n.pl .pl-week b { text-align:center }\n.pl .pl-day { border-left:3px solid #33adff; padding: 4px 0 4px 12px; min-width:0; display:grid; gap:7px }\n.pl .pl-day .pl-time { font-size:1rem; font-weight:700; color:var(--pl-blue); font-variant-numeric:tabular-nums }\n.pl .pl-day + .pl-day { margin-top:12px }\n.pl .pl-unplanned { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr)) }\n@media (hover:hover) {\n  .pl button.pl-slot:hover { color:var(--pl-blue); background:var(--pl-tint); border-color:var(--pl-edge) }\n  .pl button.pl-ap:hover,.pl button.pl-date:hover { filter:brightness(1.24); border-color:#62cbff }\n  .pl .pl-check:hover { border-color:var(--pl-edge) }\n}\n@container (max-width: 550px) {\n  .pl .pl-two.pl-wide { grid-template-columns:minmax(0,1fr) }\n  .pl .pl-dates { gap:4px }\n  .pl .pl-dates .pl-date { font-size:.78rem; border-radius:9px }\n  .pl .pl-week b { font-size:.96rem }\n  .pl .pl-filters > label { flex:1 1 9rem }\n  .pl .pl-tools.pl-actions > :is(button,a) { flex:1 1 8.5rem }\n  .pl .pl-grid { min-width:710px }\n}\n.pl :is(#plAddress,#plOthers,#plDuration):empty{display:none}\n.pl .btn.small{min-height:44px}\n.pl .pl-tools.pl-actions > :is(button,a){flex:1 1 8.5rem;min-width:0}\n.pl .pl-actions [data-commit],.pl .pl-actions [data-commit] > button{max-width:100%}\n@container (max-width: 560px){\n .pl .pl-filters > label:first-child { flex:1 1 9rem }\n .pl .pl-filters > label:last-child { flex:1 1 8.5rem }\n .pl .pl-filters input[type=date]{padding-inline:5px}\n .pl .pl-check{flex:1 1 8rem;font-size:.89rem}\n}\n\n/* Repères en déplacement, sur la journée, le bon et la fiche du site. */\n.pl-mandate { font-weight: 650; color: #89d5ff }\n.pl-contact { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; overflow-wrap: anywhere }\n.pl-contact > div { flex-basis: 100%; font-size: .95rem; line-height: 1.45 }\n.pl-contact .btn { min-height: 44px; max-width: 100%; white-space: normal }\n.pl-contact > .btn { flex: 1 1 auto }\n\n/* CDQ One • visite et feuille hebdomadaire */\n.hr-columns { align-items: start; }\n.hr-twin, .hr-kpis, .hr-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }\n.hr-twin > *, .hr-columns > *, .hr-fields, .hr-people { min-width: 0; }\n.hr-tabs, .hr-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }\n.hr-tabs .btn { min-width: 0; height: auto; line-height: 1.2; white-space: normal; }\n.hr-kpis > div { display: grid; align-content: center; gap: .24rem; background: linear-gradient(120deg,#071427,#07203b); border: 1px solid #153f86; padding: 12px; border-radius: 12px; }\n.hr-kpis b, .hr-week b { color: var(--accent); font-variant-numeric: tabular-nums; }\n.hr-kpis b { font-size: clamp(.99rem,2.25vw,1.55rem); }\n.hr-kpis span, .hr-note { font-size: .9rem; line-height: 1.45; }\n.hr-kpis span { color: var(--muted); }\n.hr-note, .hr-record { overflow-wrap: anywhere; }\n.hr-fields :is(input,textarea,select) { min-width: 0; min-height: 44px; }\n.hr-fields details { border-block: 1px solid #153f86; }\n.hr-fields details[open] { padding-bottom: 12px; }\n.hr-people { border: 1px solid #153f86; border-radius: 10px; margin: 0; padding: 5px 12px; }\n.hr-people label { display: flex; min-height: 44px; gap: 12px; align-items: center; overflow-wrap: anywhere; }\n.hr-people input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; flex: 0 0 22px; accent-color: #267cff; }\n.hr-record { display: grid; gap: 5px; }\n.hr-record + .hr-record, .hr-week > * + * { border-top: 1px solid #153f86; }\n.hr-record + .hr-record { padding-top: 12px; }\n.hr-record > .btn { justify-self: start; }\n.hr-fields summary, .hr-week summary, .hr-day { min-height: 46px; display: flex; gap: 8px; align-items: center; }\n.hr-fields summary, .hr-week summary { cursor: pointer; font-weight: 600; }\n.hr-week b, .hr-day span { margin-left: auto; white-space: nowrap; }\n.hr-week summary::before, .hr-fields summary::before { content: \"\"; width: 7px; height: 7px; flex: 0 0 7px; color: var(--accent); border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); margin-inline: 2px; }\n.hr-week details[open] summary::before, .hr-fields details[open] summary::before { transform: rotate(135deg); }\n.hr-week .hr-record { margin: 0 0 12px 14px; }\n.hr-bank output { display: block; margin-top: 10px; }\n@media (max-width: 580px) {\n  .hr-tabs { gap: 6px; }\n  .hr-tabs .btn { flex-flow: column nowrap; gap: 5px; padding: 7px 4px; font-size: .86rem; }\n  .hr-kpis { gap: 5px; }\n  .hr-kpis > div { padding: 9px 6px; }\n  .hr-kpis span { font-size: .77rem; }\n}\n\n/* Catalogue CDQ One. Grille fluide commune aux vues Terrain et Bureau. */\n.cat-wrap, .cat-wrap .stack, .cat-wrap .grid2 {min-width:0;align-items:start}\n.cat-wrap .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}\n.cat-wrap .grid2 .grid2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}\n.cat-wrap .stack,.cat-wrap .row,.cat-wrap .split,.cat-wrap .cat-line,.cat-wrap .field {min-width:0;max-width:100%}\n.cat-wrap :is(.card,.btn,.badge,.amount,.cat-result) {overflow-wrap:anywhere;max-width:100%;white-space:normal}\n.cat-wrap :is(input,select) {min-width:0;width:100%;max-width:100%;min-height:44px}\n.cat-wrap :is(.btn,summary) {min-height:44px;line-height:1.3}\n.cat-wrap .btn.cat-nav {justify-content:flex-start;text-align:left}\n.cat-wrap .stack > .cat-nav {width:100%}\n.cat-wrap .row > .field {flex:1 1 150px}\n.cat-wrap .cat-results,.cat-wrap .cat-filters {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:12px;min-width:0}\n.cat-wrap .cat-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}\n.cat-wrap .cat-result {\n  display:flex;flex-direction:column;gap:10px;color:var(--ink);text-align:left;\n  font:inherit;line-height:1.4;cursor:pointer;min-width:0;width:100%;\n  border:1px solid var(--line);border-radius:14px;\n  background:linear-gradient(120deg,#1249a426,transparent 66%),var(--panel);\n  box-shadow:inset 0 1px 1px #b5deff20;padding:16px\n}\n.cat-wrap .cat-result:focus-visible {outline:2px solid var(--accent);outline-offset:2px}\n@media(hover:hover){.cat-wrap .cat-result:hover {border-color:var(--accent);box-shadow:inset 0 0 24px #136feb22}}\n.cat-result-top {display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;width:100%}\n.cat-result-top strong {display:block;line-height:1.38}\n.cat-result-bottom {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;width:100%}\n.cat-result-bottom .amount,.cat-wrap .amount {color:var(--accent);font-variant-numeric:tabular-nums}\n.cat-desc,.cat-sub {font-size:.92rem;line-height:1.42;overflow-wrap:anywhere;color:var(--muted)}\n.cat-wrap .cat-line {display:grid;gap:9px;border-top:1px solid var(--line);padding-top:13px}\n.cat-wrap .cat-check {display:flex;align-items:flex-start;gap:10px;line-height:1.45;font-size:.97rem;min-height:44px;cursor:pointer}\n.cat-wrap .cat-check input[type=checkbox] {width:21px;height:21px;margin:0;flex:0 0 21px;min-height:21px;accent-color:#1473dc}\n.cat-wrap summary {color:var(--accent);padding:11px 0;cursor:pointer;font-weight:650}\n.cat-wrap details {min-width:0;max-width:100%}\n.cat-note {padding:.75rem .95rem;line-height:1.4;background:#c9981610;border-radius:8px;border-left:3px solid currentColor;margin:0}\n#cat-count {scroll-margin-top:20px}\n#cat-pager {justify-content:center}\n#cat-new>.grid2 {align-items:stretch}\n#cat-new>.grid2>.cat-box {grid-template-rows:auto auto auto auto 1fr auto}\n#cat-new>.grid2>.cat-box>.cat-check {align-self:center}\n@media(max-width:580px){\n  .cat-wrap .cat-results {gap:9px}\n  .cat-wrap .cat-result {padding:12px;gap:7px}\n  .cat-wrap .cat-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}\n  .cat-wrap .cat-filters > :nth-child(3) {grid-column:1/-1}\n  .cat-wrap .cat-filters select {padding-left:9px;padding-right:20px}\n  .cat-wrap .cat-line .btn {width:auto}\n}\n.cat-wrap .badge.warn {color:var(--warn);background:#52200757;border-color:#b36e36aa}\n.cat-wrap .badge.good {color:var(--good);background:#0d463e61;border-color:#1b9989aa}\n.cat-wrap .cat-categories summary {padding:10px 0}\n@media(max-width:600px){\n  .cat-wrap .cat-box {gap:10px}\n  #cat-count {font-size:.89rem}\n}\n\n/* CDQ One · Intervention, preuve de travail et document remis au client */\n.rep-grid,.rep-col,.rep-fields,.rep-flex,.rep-choice,.rep-uploads,.rep-pads {\n  display:grid; gap:14px; align-items:start; min-width:0;\n}\n.rep-grid { grid-template-columns:minmax(0,1.58fr) minmax(290px,1fr) }\n.rep-fields,.rep-pads { grid-template-columns:repeat(2,minmax(0,1fr)) }\n.rep-flex,.rep-choice { display:flex; flex-wrap:wrap; align-items:center; gap:9px }\n.rep-flex>* { flex:1 0 auto; max-width:100% }\n.rep-choice>* { flex:1 1 auto; min-width:0 }\n.rep-grid>*,.rep-col>* { min-width:0; overflow-wrap:anywhere }\n.rep-col>h2,.rep-col>h3,.rep-col>p { margin:0 }\n.rep-col small,.rep-hint { color:#bad5f2; font-size:.9rem; line-height:1.4 }\n.rep-col label:not(.rep-upload) { display:grid; gap:7px; align-content:start; font-weight:650; color:#dcefff; text-align:center }\n.rep-col label>textarea { min-height:80px; resize:vertical }\n.rep-col label>input,.rep-col label>textarea,.rep-col label>select { font-size:1rem; min-width:0; width:100%; font-weight:400 }\n.rep-col button,.rep-col .btn { white-space:normal }\n.rep-actions { display:grid; gap:10px }\n.rep-upload { position:relative; min-width:0; text-align:center }\n.rep-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0 }\n.rep-upload:focus-within { outline:3px solid #98d6ff; outline-offset:2px }\n.rep-file { width:100%; display:flex; gap:10px; align-items:center; border-block-start:1px solid #284c75; padding-top:12px }\n.rep-file>a { display:flex; flex:1; min-width:0; align-items:center; gap:10px; color:#d4ebff }\n.rep-file a img { object-fit:cover; width:54px; height:50px; border:1px solid #438ede; border-radius:8px }\n.rep-file small { display:block; margin-top:3px }\n.rep-check { display:flex!important; gap:9px; align-items:center; cursor:pointer }\n.rep-check input { width:22px!important; height:22px; margin:0; accent-color:#0077eb; flex:none }\n.rep-check:has(input:checked) span { text-decoration:line-through; color:#b4d2ee }\n.rep-choice label { display:flex!important; align-items:center; gap:7px; cursor:pointer; padding:8px 12px; background:#04162a; border-radius:10px; border:1px solid #375779 }\n.rep-choice input { width:18px!important; height:18px; min-height:0; margin:0; accent-color:#0b83ff }\n.rep-choice label:has(input:checked) { background:#003c81; border-color:#62c1ff }\n.rep-col [hidden] { display:none!important }\n.rep-pad { padding:10px; border-radius:12px; background:#061b35; border:1px solid #2f659e }\n.rep-pad canvas { display:block; width:100%; aspect-ratio:3/1; background:linear-gradient(#fff 76%,#96b8db 76% 77%,#fff 77%); border-radius:7px; touch-action:none; cursor:crosshair; user-select:none; margin:8px 0 }\n.rep-pad>div { display:flex; align-items:center; gap:8px; flex-wrap:wrap }\n.rep-pad strong { flex:1; color:#e9f7ff }\n.rep-pad button { min-height:42px; padding:6px 10px; font-size:.92rem }\n.rep-danger { color:#ffd3a7!important }\n.rep-confirm { color:#99efc9!important }\n.rep-preview { width:100%; max-width:850px; justify-self:center; border-radius:10px; overflow:hidden; background:#fff; box-shadow:0 12px 30px #0005 }\n.rep-doc { background:white; color:#061e3b; line-height:1.38; font-family:Arial,sans-serif; font-size:14px; font-weight:400; text-align:left; overflow-wrap:anywhere; padding:0 14px 13px; color-scheme:light }\n.rep-doc * { box-sizing:border-box }\n.rep-doc .rep-brand { display:flex; margin:0 -14px 12px; padding:14px; background:radial-gradient(70% 80% at 65% 145%,#016ad3,transparent),linear-gradient(135deg,#061a30,#002d5b); border-bottom:3px solid #dd002d; color:white; align-items:center; justify-content:space-between; gap:12px; break-inside:avoid }\n.rep-brand img { width:27%; max-width:128px; height:auto }\n.rep-brand strong { color:white; display:block; font-size:1.08em; text-transform:uppercase; letter-spacing:.03em }\n.rep-brand div { text-align:right }\n.rep-brand span { display:block; color:#c8e7ff; font-size:.92em }\n.rep-doc .rep-band { break-after:avoid; display:flex; justify-content:space-between; align-items:center; margin:12px 0 6px; gap:6px; padding:5px 8px 5px 0; font-size:.93em; line-height:1.25; letter-spacing:.015em; background:#021c37; color:white; clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%) }\n.rep-band strong { color:inherit; margin:0; padding-left:10px; border-left:6px solid #1498ff; text-transform:uppercase }\n.rep-band span { color:#c8e7ff; text-align:right }\n.rep-doc .rep-body { padding:3px 6px; white-space:pre-wrap }\n.rep-doc .rep-body b { color:#004b97 }\n.rep-doc .rep-tint { background:#edf6ff; padding:6px; margin:4px 0; color:#034885; border-inline-start:2px solid #0a71ce }\n.rep-doc .rep-totals { background:#dfeeff; padding:7px; margin-bottom:6px; border:1px solid #9fc8f0; color:#002e66; break-inside:avoid; font-weight:bold }\n.rep-doc table { border-collapse:collapse; width:100%; table-layout:fixed; margin:5px 0; font-size:1em; color:#062039; border:1px solid #8ab2dd }\n.rep-doc tr { break-inside:avoid }\n.rep-doc td,.rep-doc th { text-overflow:clip; white-space:normal; text-align:left; border:1px solid #8ab2dd; padding:5px; color:#062039; font-size:1em; background:white }\n.rep-doc th,.rep-sig-title { background:#69b4ff; font-weight:bold }\n.rep-doc td:last-child,.rep-doc th:last-child { text-align:right; width:21% }\n.rep-doc td:nth-child(2),.rep-doc th:nth-child(2) { width:43% }\n.rep-doc .rep-sigs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; text-align:center; break-inside:avoid }\n.rep-doc .rep-sig { border:1px solid #81acdf }\n.rep-doc .rep-sig-title { padding:4px }\n.rep-doc .rep-sig-body { padding:5px 4px }\n.rep-doc .rep-sig img { display:block; width:100%; max-height:62px; object-fit:contain; margin:3px auto; border-bottom:1px solid #aeccdf }\n.rep-doc .rep-stamp { font-size:.89em; color:#274870 }\n.rep-doc .rep-contact { margin-top:12px; text-align:center; font-size:.87em; color:#315678 }\n.rep-print { display:none }\n@media(max-width:1040px){\n  .rep-grid { grid-template-columns:minmax(0,1fr) }\n}\n@media(max-width:580px){\n  .rep-col,.rep-grid,.rep-fields { gap:10px }\n  .rep-fields,.rep-pads { grid-template-columns:minmax(0,1fr) }\n  .rep-doc { font-size:13px; padding:0 8px 9px }\n  .rep-doc .rep-brand { padding:11px 9px; margin:0 -8px 9px }\n  .rep-brand strong { font-size:1em }\n  .rep-doc td,.rep-doc th { padding:4px 3px }\n  .rep-doc .rep-band { font-size:.88em }\n}\n@media print{\n  .cdq-unified-root.rep-printing,.cdq-unified-root.rep-printing .cdq-unified-body { overflow:visible!important; display:block!important; height:auto!important; min-height:0!important; width:auto!important; background:white!important; margin:0!important; padding:0!important }\n  .cdq-unified-root.rep-printing .cdq-unified-body>*:not(.rep-print) { display:none!important }\n  .cdq-unified-root.rep-printing .rep-print { display:block!important; position:static; color:#041c35; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact }\n  .rep-print .rep-doc { font-size:10pt }\n}\n.rep-task { display:flex; gap:10px; align-items:center; justify-content:space-between }\n.rep-task>label,.rep-task>input { min-width:0; flex:1 }\n.rep-task span { overflow-wrap:anywhere; min-width:0 }\n.rep-col [role=alert]:empty { display:none }\n.rep-col select { overflow:hidden; text-overflow:ellipsis }\n.rep-pad button { min-height:44px }\n.rep-col .rep-file .btn { width:auto; flex:none }\nform:not([data-dirty]) .rep-reset { display:none }\n\n.ex-cols { align-items:start }\n.ex-cols > *, .ex-card, .ex-card .field { min-width:0 }\n.ex-card { overflow-wrap:anywhere }\n.ex-pair { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px }\n.ex-card .field input, .ex-card .field select, .ex-card .field textarea { min-height:44px; min-width:0; max-width:100% }\n.ex-card output { background:linear-gradient(120deg,#051326,#06244a); color:var(--accent); border:1px solid #1b5cae; border-radius:12px; padding:1rem; font-size: clamp(1.2rem,2vw,1.6rem); font-weight:700; font-variant-numeric:tabular-nums }\n.ex-check, .ex-file { display:flex; gap:12px; align-items:center; min-height:44px }\n.ex-check input[type=\"checkbox\"] { width:22px; height:22px; flex-shrink:0 }\n.ex-file img[alt=\"Pièce justificative\"] { width:64px; max-height:88px; object-fit:contain }\n.ex-card summary { cursor:pointer; min-height:44px; line-height:1.7 }\n.ex-card summary > * { margin-right:10px }\n.ex-card[open] summary { border-bottom:1px solid #154887; margin-bottom:10px; padding-bottom:10px }\n.ex-detail { font-size:.92rem; line-height:1.5 }\n.ex-msg { white-space:pre-wrap; line-height:1.5 }\n.ex-uploads,.ex-filter { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px }\n.ex-uploads { margin: 8px 0 5px }\n.ex-upload { position:relative; overflow:hidden }\n.ex-upload input[type=\"file\"] { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer }\n.ex-upload:focus-within { outline:3px solid var(--accent); outline-offset:2px }\n.ex-filter .btn { min-height:46px; text-align:center; padding:6px 4px }\n@media(min-width:580px){ .ex-filter { grid-template-columns:repeat(3,minmax(0,1fr)) } }\n\n.op-panel{max-width:820px;margin:0 auto}\n.op-panel>a{justify-self:start}\n.op-pair,.op-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}\n.op-search{grid-template-columns:minmax(0,1fr) minmax(205px,27%)}\n.op-item{display:flex;align-items:center;gap:14px;align-self:stretch;box-shadow:inset 3px 0 #2186fa,var(--sh)}\n.op-item:hover{border-color:var(--accent)}\n.op-summary{flex:1;gap:9px}\n.op-summary .split{gap:6px}\n.op-summary p,.op-note{margin-top:5px;color:var(--muted);white-space:pre-wrap}\n.op-summary strong{font-variant-numeric:tabular-nums;font-size:.95rem}\n.op-more{color:var(--accent);font-size:24px}\n.op-won{color:var(--good);border-color:#138873;background:#0d4b403b}\n.op-lost{color:var(--muted);border-color:#446482;background:#253347}\n.op-close summary{cursor:pointer;color:#cbe5ff;padding-block:11px}\n.op-close .field{margin:6px 0 14px}\n#op-results>.empty{grid-column:1/-1}\n@media(max-width:740px){.op-search,.op-pair,#op-results{grid-template-columns:minmax(0,1fr);gap:10px}}\n\n/* Inside the workspace shadow tree only. The selector owns the banner, the\n   scrolling navigation bar, safe area and the available width and height. */\n@media screen {\n  .cdq-unified-root[data-cdq-terrain] {\n    position:relative;\n    min-width:0;\n    min-height:0;\n    height:100%;\n    --module-art:var(--cdq-unified-art-v2856,var(--cdq-home-icon-v2850,34px));\n    --module-radius:11px;\n    --module-control-radius:11px;\n    --module-gap:8px;\n    --module-title:clamp(19px,5.2vw,23px);\n    --module-header:58px;\n    --module-padding:8px;\n  }\n  .cdq-unified-root[data-cdq-terrain][data-platform=pc] {\n    --module-art:var(--cdq-pc-art-v2871,var(--m5-art,36px));\n    --module-radius:16px;\n    --module-control-radius:12px;\n    --module-gap:var(--m5-gap,12px);\n    --module-title:calc(25px * var(--cdq-pc-text,1));\n    --module-header:var(--m5-header,88px);\n    --module-padding:var(--m5-pad,16px);\n  }\n  .cdq-unified-root .cdq-unified-body,\n  .cdq-unified-root[data-cdq-terrain] #shell {\n    min-width:0;\n    min-height:0;\n    padding:0;\n    height:100%;\n  }\n  .cdq-unified-root[data-cdq-shared-nav] #shell {\n    display:grid;\n    grid-template-columns:minmax(0,1fr);\n    grid-template-rows:auto minmax(0,1fr);\n  }\n  .cdq-unified-root[data-cdq-shared-nav] :is(#rail,#dock) { display:none }\n  .cdq-unified-root #content { min-height:0 }\n  .cdq-unified-root #team-locked { max-height:100%; overflow:auto }\n  .cdq-unified-root #toast { position:absolute; bottom:12px; max-width:calc(100% - 26px) }\n\n  /* The queue still announces pending work and conflicts in the header. */\n  .cdq-unified-root #mast:not(:empty) {\n    display:grid;\n    grid-template-columns:max(44px,var(--module-art)) minmax(0,1fr) max(44px,var(--module-art));\n    grid-template-rows:auto auto;\n    align-items:center;\n    justify-items:center;\n    min-width:0;\n    gap:0 6px;\n    padding:4px 8px;\n    min-height:var(--module-header);\n    background:linear-gradient(110deg,#02050b,#051733);\n    border-bottom:1px solid #1262c7;\n  }\n  .cdq-unified-root #mast :is(.mobile-head,.topbar,.page-title,.head-actions) { display:contents }\n  .cdq-unified-root #mast :is(.mobile-head>a:not(.mobile-mode),.switch,.local) { display:none }\n  .cdq-unified-root #mast .page-title > :is(.ic,.back) { grid-area:1 / 1 / 3 / 2 }\n  .cdq-unified-root #mast .page-title h1 {\n    grid-area:1 / 2;\n    min-width:0;\n    max-width:100%;\n    align-self:end;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode {\n    grid-area:2 / 2;\n    position:static;\n    align-self:start;\n    min-width:0;\n    max-width:100%;\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    font-size:clamp(12px,3.2vw,14px);\n    line-height:1.3;\n    min-height:26px;\n    font-weight:650;\n    padding:2px 4px;\n    text-align:center;\n    overflow-wrap:anywhere;\n  }\n  .cdq-unified-root #mast .mobile-mode[hidden] { display:none!important }\n  .cdq-unified-root #mast:not(:has(.mobile-mode:not([hidden]))) .page-title h1 {\n    grid-row:1 / 3; align-self:center;\n  }\n  .cdq-unified-root #mast .mobile-mode:not([hidden]) { color:var(--warn,#ffbe9f) }\n  .cdq-unified-root[data-platform=pc] #mast .ic {\n    width:max(34px,var(--module-art));height:max(34px,var(--module-art));\n  }\n  .cdq-unified-root #mast .notify { grid-area:1 / 3 / 3 / 4 }\n  .cdq-unified-root[data-cdq-terrain] .ic {\n    width:var(--module-art);\n    height:var(--module-art);\n    max-width:none;\n    flex:none;\n    object-fit:contain;\n    pointer-events:none;\n  }\n  .cdq-unified-root .quick .btn { flex-wrap:wrap }\n  .cdq-unified-root .task > span { overflow-wrap:anywhere }\n\n  /* The original gradient is already drawn by the bundled Terrain styles.\n     For all other profiles use the same appearance tokens as the selector,\n     including per-zone custom fills and opacity. */\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) {\n    --bg:var(--skin-page,#000);\n    --ink:var(--skin-ink,#fff);\n    --accent:var(--skin-accent,#469bff);\n    --line:var(--skin-line,#2455ed);\n    --panel:var(--skin-panel,var(--bg));\n    --panelbg:var(--panel);\n    --muted:var(--skin-muted,#bacce2);\n    --good:var(--skin-good,#52e4b4);\n    --warn:var(--skin-warn,#ffbe77);\n    --bad:var(--skin-bad,#ff9199);\n    --blue:var(--skin-mark,var(--accent));\n    --sh:none;\n    --cdq-control-line:var(--skin-control-line,var(--line));\n    --cdq-control:var(--skin-control,var(--panel));\n    --cdq-button:var(--skin-label,var(--ink));\n    --cdq-active:var(--skin-select,var(--panel));\n    --cdq-menu:var(--skin-menu,var(--ink));\n    font-family:Arial,Helvetica,sans-serif;\n    color:var(--ink);\n    background:var(--bg);\n  }\n  .cdq-unified-root[data-cdq-terrain][data-cdq-light] { color-scheme:light }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #shell {\n    background:var(--bg);\n    background-image:var(--skin-decor,none);\n    background-position:center;\n    background-size:var(--skin-decor-fit,cover);\n    background-repeat:no-repeat;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #mast:not(:empty) {\n    border:0;\n    border-bottom:1px solid;\n    border-radius:0;\n    color:var(--skin-header-ink,var(--ink));\n    background:var(--skin-topbar,var(--skin-header,var(--panel)));\n    border-color:var(--skin-header-line,var(--line));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient])[data-cdq-light] #mast .mobile-mode {\n    color:inherit!important;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #content :is(h2,h3,h4):not(.rep-doc *) {\n    color:var(--skin-title-ink,var(--ink));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.rep-pad,.ex-card output) {\n    border:1px solid var(--line);\n    border-radius:var(--module-radius);\n    background:var(--panel);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .task {\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    background:var(--skin-tile,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .slot { background:var(--skin-task,var(--panel)) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task i,.slot i,.slot .split strong,.pl-mandate) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.slot-end,.slot .split,.metrics>a,.summary>div,.field,.pl-label,.op-close summary,.rep-col label:not(.rep-upload),.rep-file>a,.rep-pad strong) { color:var(--cdq-menu) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.rep-col small,.rep-hint,.rep-check input:checked+span) { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .badge:not(.op-won,.op-lost) {\n    color:var(--cdq-menu);\n    background:var(--skin-row,var(--panel));\n    border-color:var(--line);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn:not(.ghost,.danger),.pl .pl-check,.rep-choice label,.pl button:is(.pl-date,.pl-prev,.pl-next)) {\n    color:var(--cdq-button);\n    background:var(--cdq-control);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.btn.primary,.pl .pl-check:has(input:checked),.rep-choice label:has(input:checked),.pl button.pl-date[aria-pressed=true]) {\n    color:var(--cdq-button);\n    background:var(--cdq-active);\n    border-color:var(--accent);\n    box-shadow:inset 0 -2px var(--accent);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {\n    background:var(--skin-search,var(--panel));\n    color:var(--cdq-menu);\n    border-color:var(--cdq-control-line);\n    box-shadow:none;\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) select option { background:var(--bg); color:var(--ink) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(input,textarea)::placeholder { color:var(--muted) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.hr-fields details,.hr-people,.hr-record+.hr-record,.hr-week> *+*,.rep-file,.ex-card[open] summary) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,td):not(.rep-doc *) { border-color:var(--line) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(th,.pl .pl-grid thead th):not(.rep-doc *) { background:var(--skin-row,var(--panel)); color:var(--cdq-menu) }\n\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl {\n    --pl-line:var(--line);\n    --pl-soft:var(--muted);\n    --pl-blue:var(--accent);\n    --pl-edge:var(--cdq-control-line);\n    --pl-tint:var(--skin-row,var(--panel));\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-info,.pl-date strong) { color:inherit }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl :is(.pl-date[aria-current=date] strong,.pl-slot) { color:var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .pl .pl-grid :is(.pl-today,.pl-target) {\n    background:var(--cdq-active);\n    color:var(--cdq-menu);\n  }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-item { box-shadow:inset 3px 0 var(--accent) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .op-lost { background:var(--panel) }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-danger { color:var(--warn)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) .rep-confirm { color:var(--good)!important }\n  .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) #toast:not(.error) {\n    color:var(--ink);\n    border-color:var(--line);\n    background:var(--panel);\n  }\n\n  .cdq-unified-root:not([data-cdq-native-gradient]) #mast .page-title h1 {\n    font-size:var(--module-title);\n    line-height:1.1;\n    font-weight:700;\n    letter-spacing:normal;\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .body-wrap {\n    padding:var(--module-padding);\n    padding-bottom:calc(2 * var(--module-padding));\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.stack,.grid2,.grid3,.metrics,.columns,.pl) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.btn,.slot,.metrics>a) { gap:var(--module-gap) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task,.card,.slot,.metrics>a,.empty) { padding:calc(var(--module-padding) + 2px) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.task strong,.btn,h2,h3):not(.rep-doc *) { font-weight:700; letter-spacing:normal }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.btn,input:not([type=checkbox],[type=radio]),textarea,select,.pl .pl-check) { border-radius:var(--module-control-radius) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .ic { filter:none }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-ap {\n    background:var(--cdq-control);\n    color:var(--cdq-button);\n    border-color:var(--cdq-control-line);\n    border-left-color:var(--accent);\n  }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-shop { border-left-color:var(--warn) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-grid button.pl-done { border-left-color:var(--good) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-ap small { color:var(--muted) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) .pl .pl-pill { background:var(--cdq-active); color:var(--cdq-menu) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(hr,.pl .pl-day) { border-color:var(--line) }\n  .cdq-unified-root:not([data-cdq-native-gradient]) :is(.pl button,.pl a,.pl input,.pl select,.pl textarea):focus-visible { outline-color:var(--accent) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #shell { row-gap:var(--module-gap) }\n  .cdq-unified-root[data-platform=pc]:not([data-cdq-native-gradient]) #content {\n    background:var(--panel);\n    border:1px solid var(--line);\n    border-radius:18px;\n  }\n  @media (hover:hover) {\n    .cdq-unified-root[data-cdq-terrain]:not([data-cdq-native-gradient]) :is(.task,.metrics>a,a.slot,.btn:not(.danger):not(:disabled)):hover {\n      background:var(--skin-hover,var(--cdq-active));\n      border-color:var(--accent);\n    }\n  }\n}\n/* Keep geometry, warning colors, selected states and report printouts intact.\n   The same nine-slice frame variables are inherited from the native shell. */\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-cdq-terrain][data-cdq-season=christmas] {\n    --module-frost:var(--givre-cdq-frame,url(\"./assets/cdq-hiver/cadre.svg\") 16 38);\n    --module-frost-controls:var(--givre-cdq-controls,var(--module-frost));\n    & img.ic:not(.rep-doc *) {\n      content:var(--module-ice-image,normal);\n      filter:none;\n    }\n    &[data-platform=pc] {\n      & #content {border-image:var(--module-frost) / 21px 54px stretch}\n    }\n    & :is(.metrics>a,.slot,.card,.empty,.summary,.cat-result,.hr-kpis>div,.ex-card output,\n       .task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,select,textarea,\n       input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden])):not(:where(\n       .rep-doc,.rep-doc *,.rep-pad *,.error,.danger,.ghost,.selected,.active,.op-won,.op-lost,\n       [role=alert],[data-state=error],[aria-invalid=true],:user-invalid,\n       [aria-selected=true],[aria-pressed=true],.pl-check:has(input:checked))) {\n      border-image:var(--module-frost) / 10px min(26px,38%) stretch!important;\n      &:is(.task,.btn,.pl-check,.pl-date,.pl-prev,.pl-next,input,select,textarea) {\n        border-image:var(--module-frost-controls) / 10px min(26px,35%) stretch!important;\n      }\n    }\n  }\n}\n\n/* Native controls in the shadow tree use the same thumb as the sidebar. */\n@media screen and (forced-colors: none) {\n  .cdq-unified-root[data-platform=pc] * {\n    scrollbar-width:thin;\n    scrollbar-color:var(--cdq-scroll-thumb) transparent;\n    @supports selector(::-webkit-scrollbar) {\n      scrollbar-width:auto;\n      scrollbar-color:auto;\n      &::-webkit-scrollbar {\n        width:var(--cdq-scroll-size);\n        height:var(--cdq-scroll-size);\n        background:transparent;\n      }\n      &::-webkit-scrollbar-button { display:none;width:0;height:0 }\n      &::-webkit-scrollbar-corner { background:transparent }\n      &::-webkit-scrollbar-track { background:transparent;margin:7px }\n      &::-webkit-scrollbar-thumb {\n        background:var(--cdq-scroll-thumb) padding-box;\n        border:3px solid transparent;\n        border-radius:99px;\n        min-height:32px;\n        min-width:32px;\n      }\n      &::-webkit-scrollbar-thumb:hover,\n      &::-webkit-scrollbar-thumb:active { background-color:var(--cdq-scroll-hover);border-width:2px }\n    }\n  }\n}\n@media screen and (forced-colors:none) {\n  .cdq-unified-root[data-platform=android] #content {\n    scrollbar-width:thin;\n    scrollbar-color:color-mix(in srgb,var(--skin-accent,#398dea) 60%,transparent) transparent;\n  }\n}\n";
+  // Ma journée partage la même géométrie avec la vue autonome.
+  style.textContent+=`
+.grid2.quick{align-items:stretch}
+.grid2.quick>.btn:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:610px){
+ .grid2.quick>.btn:not(:last-child:nth-child(odd)){flex-flow:column nowrap}
+}
+`;
   // Dans le DOM isolé les règles de Réglages (workspace-v2638.css) ne traversent
   // pas la frontière. La première rangée reproduit sa grille. Les avis de
   // synchronisation ont leur propre place sous le trait, même sur deux lignes.
@@ -287,6 +337,13 @@ function mountPages(panel,platform,authority,action,selected){
       display:flex;flex-direction:column;align-items:stretch;gap:0;
       padding:0;min-height:64px;border:0;
       background:var(--skin-topbar,var(--skin-header,var(--cdq-surface,var(--panel))));
+    }
+    /* Un thème clair peut hériter du dégradé du sélecteur sombre. Garder la
+       bande et ses libellés sur une même palette, même après la bascule. */
+    .cdq-unified-root[data-cdq-terrain][data-platform=android][data-cdq-light] #mast:not(:empty){
+      background:var(--skin-panel,#f3f7fc);
+      & .topbar>h1 {color:var(--skin-ink,#102646);text-shadow:none}
+      & .mobile-mode:not([hidden]) {color:#804300}
     }
     .cdq-unified-root #mast .topbar{
       display:grid;order:-1;grid-template-columns:44px minmax(0,1fr) 44px;
@@ -423,6 +480,36 @@ function mountPages(panel,platform,authority,action,selected){
     }
   }
   `;
+  style.textContent+=`
+  @media screen {
+    dialog.one-client-picker[open] {
+      width:min(560px,94vw);max-height:85dvh;padding:16px;
+      display:flex;flex-direction:column;gap:12px;overflow:hidden;
+      & h2{margin:0}
+      & .stack{min-height:0;overflow:auto;overscroll-behavior:contain;gap:6px}
+      & .stack .btn{display:grid;gap:4px;justify-items:start;justify-content:stretch;text-align:left;overflow-wrap:anywhere;min-height:44px}
+      & .stack small{color:inherit}
+      & > :not(.stack){flex:none}
+    }
+    [data-local-time]{font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}
+    /* Au repos, lire la date ou l'heure dans la case. Le calendrier, le
+       contrôle au clavier et les valeurs partielles restent natifs. */
+    @supports selector(input::-webkit-datetime-edit) {
+      label.field.local-clock,.pl label.pl-label.local-clock {
+        display:grid;grid-template-columns:minmax(0,1fr);
+        & > input,& > [data-local-time] {grid-area:2/1}
+        & > input {height:100%}
+        & > [data-local-time] {
+          align-self:center;z-index:1;pointer-events:none;text-align:left;padding:6px 36px 6px 10px;
+          font-size:.94rem;font-weight:400;color:inherit;
+        }
+        & > input:disabled + [data-local-time] {opacity:.55}
+        & > input:focus + [data-local-time] {visibility:hidden}
+        & > input:not(:focus)::-webkit-datetime-edit {opacity:0}
+        & > input:not(:focus)::-webkit-date-and-time-value {opacity:0}
+      }
+    }
+  }`;
   shell.append(style,element);
   function listen(target,type,fn,opts) {
     const options=typeof opts==='boolean'?{capture:opts}:opts||{};
@@ -518,6 +605,20 @@ const esc = (s='') => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 const uid = (p='id')=>p+'-'+Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(36)).join('')
 const today=()=>new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const fmtDate = s=>s && !isNaN(Date.parse(s))?new Intl.DateTimeFormat('fr-CA',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'}).format(new Date(s.length===10?s+'T12:00:00-05:00':s)):'Date à préciser'
+// Les clés d’un bon Terrain servent aux liens, aux recherches et aux échanges.
+// Les afficher uniquement comme des libellés métier dans les menus.
+const technicalRef=s=>/^(?:BT|AP)-T-[A-Z0-9]{8,}(?:-[A-Z0-9]+)*$/i.test(String(s).trim())
+const orderDate=new Intl.DateTimeFormat('fr-CA',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'})
+function orderLabel(o,prefix=''){
+ if(!technicalRef(o?.number))return prefix+(o?.number||'')
+ const day=o.created?.length===10?o.created+'T12:00:00-05:00':o.created
+ return day&&Number.isFinite(Date.parse(day))?'Bon du '+orderDate.format(new Date(day)):'Bon terrain'
+}
+function appointmentLabel(number){
+ if(!technicalRef(number))return number
+ const letter=String(number).trim().split('-')[3]
+ return letter?'Visite '+letter:'Visite'
+}
 const currency = new Intl.NumberFormat('fr-CA',{style:'currency',currency:'CAD',minimumFractionDigits:2,maximumFractionDigits:3})
 const money = n=>currency.format(n)
 const icons='add annuler-lecteur back calcul calibration cancel catalogue close copy deadline delete diagnostic download duplicate essence etiquette favorite folder history home import inventory invoices list move newfolder note offline opportunities pdf photo portal price protect refaire-lecteur refresh rename report save scanner search select-all send settings share trash unlock users zoom-in zoom-out'.split(' ')
@@ -571,6 +672,14 @@ const remoteState=()=>({base:remote.base,serial:remote.serial,dirty:!!remote.dir
 // Vérifications légères, sans dupliquer les images de la file en mémoire.
 const ancienneVue=()=>remote.projection!=='soumissions'
 const reponseConfirmee=(id,text)=>remote.original?.equipmentRequests?.some(r=>r.id===id&&r.response===text)===true
+// N’annoncer que la version effectivement reçue par le serveur, même
+// lorsqu’un autre formulaire de cette session comporte encore un brouillon.
+function forfaitRecu(line){
+ if(!line||!One.team.active||!office()||remote.reload||!remote.base||remote.scope?.actor!==who().id)return null
+ const row=remote.original?.billingLines?.find(x=>x.id===line.id&&x.ref==='CDQ-CAL-FLAT')
+ if(!row||!['orderId','visitId','clientId','price','extraPrice','included','at','by'].every(k=>line[k]===row[k]))return null
+ return {revision:remote.base,at:remote.at}
+}
 const db=()=>data, who=()=>One.team.account(data,remote.scope)
 const office=()=>who().role==='bureau'
 const lookup=k=>id=>data[k].find(x=>x.id===id)
@@ -774,24 +883,37 @@ function consumeForm(os,draft){
  const req=os.get(draft.key)
  req.onsuccess=()=>{if(req.result?.token===draft.token)os.delete(draft.key)}
 }
-let currentForm
+// Un bon peut contenir en même temps le forfait et la remise. Seule la
+// validation du formulaire visé peut consommer son brouillon.
+const draftStates=new WeakMap()
 function bindDraft(p,main){
- currentForm=null
- const selector={client:'#plSite',invoices:'#cat-issue',internalHours:'[data-internal-hours]',order:'#one-rates',catalog:'[data-line-editor]',time:'[data-hr]',trips:'[data-hr]',work:'#rep-work form',
+ if(p.name==='order'){
+  const handoff=main.querySelector('[data-remise]')
+  if(handoff)bindForm(p,handoff,'delivery')
+ }
+ const selector={client:'#plSite',invoices:'#cat-issue',internalHours:'[data-internal-hours]',dayEnd:'[data-day-user]',order:'#one-rates',catalog:'[data-line-editor]',time:'[data-hr]',trips:'[data-hr]',work:'#rep-work form',
    quotes:p.params.equipment==='new'?'#cat-request':p.params.equipment?'#cat-photos':'[data-quote-short]'}[p.name]
  const form=selector&&main.querySelector(selector)
+ if(form)bindForm(p,form,p.name)
+}
+function bindForm(p,form,kind){
  if(!form||!One.team.active||form.querySelector('[name=summary][readonly]'))return
  const controls=()=>[...form.querySelectorAll('input,textarea,select')].filter(x=>
    (x.id||x.name)&&!x.disabled&&!['file','hidden','password','button','submit'].includes(x.type))
  const ident=x=>[x.id||x.name,x.type,x.type==='checkbox'?x.value:'']
  const values=()=>controls().map(x=>[...ident(x),x.type==='checkbox'?x.checked:x.value])
- const key=['team-form-v1',who().id,p.name,...['order','visit','edit','equipment','client','op','lead','kind','ref'].map(k=>p.params[k]||'')]
+ // Depuis la liste des bons, l’URL peut omettre la visite. Après une
+ // photo, le retour au bon la précise. Le formulaire identifie la remise.
+ const visitKey=kind==='delivery'?form.dataset.deliveryVisit:p.params.visit
+ const key=['team-form-v1',who().id,kind,p.params.order||'',visitKey||'',
+   ...['edit','equipment','client','op','lead','kind','ref'].map(k=>p.params[k]||'')]
  if(p.name==='internalHours')key.push(p.params.user||who().id,p.params.edit?'':p.params.date||today())
+ if(kind==='dayEnd')key.push('technician',form.dataset.dayUser)
  if(p.params.correct)key.push('correct',p.params.correct)
  if(p.name==='invoices')key.push('bill',p.params.bill||'')
  // Un brouillon de facture garde ses propres dates après minuit.
  // La vérification des autres valeurs initiales reste stricte.
- const base=JSON.stringify(values().map(row=>p.name==='invoices'&&
+ const base=(kind==='delivery'?form.dataset.deliveryBase:'')+JSON.stringify(values().map(row=>p.name==='invoices'&&
    ['cat-billDate','cat-billDue'].includes(row[0])?[...row.slice(0,3),'']:row))
  const status=document.createElement('small')
  status.setAttribute('role','status')
@@ -832,7 +954,7 @@ function bindDraft(p,main){
   finally{writing=false}
   if(!blocked){
    form.dataset.draftReady='1'
-   show('Brouillon sur cet appareil · à valider')
+   show(form.id==='one-rates'?'Brouillon local · clique sur Enregistrer le forfait':'Brouillon sur cet appareil · à valider')
   }
  }
  let priorInput
@@ -852,7 +974,7 @@ function bindDraft(p,main){
    if(!writing&&ready)queue=flush()
   }catch(e){failure(e)}
  }
- const state=currentForm={form,key,changed,
+ const state={form,key,changed,
   async receipt(){
    await loaded
    await queue
@@ -864,6 +986,7 @@ function bindDraft(p,main){
    if(token)await writeForm(key,token,null)
    token=null;delete form.dataset.dirty
   }}
+ draftStates.set(form,state)
  form.addEventListener('input',changed)
  form.addEventListener('change',changed)
  form.saveDraft=changed
@@ -876,7 +999,7 @@ function bindDraft(p,main){
   if(!row){queue=flush();return}
   token=row.token
   const legacy=form.closest('[data-legacy-quote]')
-  if(legacy&&form.isConnected&&currentForm===state)legacy.hidden=false
+  if(legacy&&form.isConnected&&draftStates.get(form)===state)legacy.hidden=false
   if(edited||base!==row.base){
    blocked=true
    show('Un brouillon local existe et le formulaire a changé. Vérifie les deux versions avant de poursuivre.',true)
@@ -884,7 +1007,7 @@ function bindDraft(p,main){
    heading.textContent='Consulter le brouillon précédent';diff.append(heading)
    for(const [name,type,,value] of row.fields){
     const text=document.createElement('p')
-    text.textContent=name+' · '+String(value);diff.append(text)
+    text.textContent=name+' · '+localFieldText(type,value);diff.append(text)
    }
    box.append(diff)
    const clear=document.createElement('button');clear.className='btn small';clear.type='button'
@@ -896,7 +1019,7 @@ function bindDraft(p,main){
    diff.append(clear)
    return
   }
-  if(currentForm!==state||!form.isConnected)return
+  if(draftStates.get(form)!==state||!form.isConnected)return
   const list=controls()
   if(list.length!==row.fields.length||list.some((x,i)=>ident(x).some((v,k)=>v!==row.fields[i][k])||
      x.tagName==='SELECT'&&![...x.options].some(o=>o.value===row.fields[i][3])))
@@ -908,10 +1031,13 @@ function bindDraft(p,main){
    else x.value=value
    if(value&&(x.name==='pauseStart'||x.name==='pauseEnd'))x.closest('details').open=true
   })
+  if(kind==='dayEnd'&&list.some(x=>x.closest('details')&&x.value))
+   form.querySelector('details').open=true
   form.afterRestore?.(row.extra)
+  form.querySelectorAll('[data-local-time]').forEach(el=>showLocalTime(el.previousElementSibling))
   const parentDetails=form.closest('details');if(parentDetails)parentDetails.open=true
   form.dataset.teamEdit='1';form.dataset.draftReady='1'
-  show('Brouillon repris sur cet appareil · à valider')
+  show(form.id==='one-rates'?'Brouillon repris · clique sur Enregistrer le forfait':'Brouillon repris sur cet appareil · à valider')
  }).catch(failure)
 }
 const storage={
@@ -1039,7 +1165,7 @@ async function save(label='Mise à jour',options={}){
   validateSize(next)
   if(One.team.active && (options.replace||options.remote)) throw Error('Un dossier partagé ne peut pas être remplacé par un import.')
   if(One.team.active){
-   const draft=currentForm?.form.isConnected&&options.form===currentForm.form?await currentForm.receipt():null
+   const draft=options.form?.isConnected?await draftStates.get(options.form)?.receipt():null
    return await saveTeam(next,draft)
   }
   const rmeta=copy(options.remote||remote)
@@ -1156,6 +1282,116 @@ function brandFooterV3044(){
   return f
  }catch{return null}
 }
+// Le profil Terrain ne reçoit jamais de bon appartenant à l'autre rôle.
+// La vue Ma journée vérifie les résumés autorisés pour la date demandée.
+let profileDay
+function pairedProfileInfo(p,main){
+ if(office()||!One.pairedDay?.()||!['day','orders','plan'].includes(p.name)){profileDay=null;return}
+ if(p.name==='day'){profileDay=p.params.date||today();return}
+ const host=main.querySelector(p.name==='plan'?'#plPlan':'.search-line')
+ if(!host)return
+ profileDay=(p.name==='plan'?main.querySelector('#plPlan input[name="date"]')?.value:profileDay)||today()
+ const hint='<div class="row" data-profile-scope><small>Les filtres portent sur ton profil Terrain. Ma journée affiche aussi tes visites du profil Bureau.</small>'+
+  link('Ma journée · '+fmtDate(profileDay),'day',{date:profileDay},'small ghost','home')+'</div>'
+ host.insertAdjacentHTML(p.name==='plan'?'afterbegin':'afterend',hint)
+}
+// Conserver le select et ses événements pour les brouillons et le calcul
+// du trajet. La recherche ne porte que sur les options du formulaire actif.
+function searchableClient(select){
+ if(select.disabled||select.options.length<2||typeof HTMLDialogElement==='undefined')return
+ const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr-CA')
+ function open(){
+  if(!select.isConnected||select.matches(':disabled')||$('dialog[open]'))return
+  const choices=[...select.options].filter(o=>!o.disabled&&o.value).map(o=>{
+   const c=client(o.value),info=c?One.effectiveContact(c):null
+   const address=[info?.address,info?.site].filter(v=>v&&!o.text.includes(v)).join(' · ')
+   return {o,address,key:fold([o.text,address,info?.contact].filter(Boolean).join(' '))}
+  })
+  const dialog=document.createElement('dialog')
+  dialog.className='one-client-picker'
+  dialog.setAttribute('aria-label','Choisir une compagnie et un site')
+  dialog.innerHTML='<h2>Compagnie et site</h2><input type="search" autocomplete="off" aria-label="Chercher une compagnie ou un site" placeholder="Compagnie, adresse ou contact"><small role="status"></small><div class="stack"></div><button type="button" class="btn ghost">Annuler</button>'
+  const input=dialog.querySelector('input'),list=dialog.querySelector('.stack'),status=dialog.querySelector('small')
+  dialog.querySelector('button').onclick=()=>dialog.close()
+  dialog.addEventListener('close',()=>{dialog.remove();if(select.isConnected)select.focus({preventScroll:true})},{once:true})
+  function paint(){
+   const terms=fold(input.value).trim().split(/\s+/)
+   const items=choices.filter(x=>terms.every(t=>x.key.includes(t)))
+   status.textContent=items.length?items.length+' résultat'+(items.length===1?'':'s')+(items.length>60?' · Précise ta recherche pour voir les autres résultats.':''):'Aucune compagnie correspondante.'
+   list.replaceChildren()
+   for(const {o,address} of items.slice(0,60)){
+    const pick=document.createElement('button')
+    pick.type='button'
+    pick.className='btn'+(o.selected?' primary':'')
+    if(o.selected)pick.setAttribute('aria-current','true')
+    pick.innerHTML='<b>'+esc(o.text)+'</b>'+(address?'<small>'+esc(address)+'</small>':'')
+    pick.onclick=()=>{
+     if(!dialog.open||!select.isConnected||select.matches(':disabled')||!select.contains(o)||o.disabled)return
+     dialog.close()
+     if(o.selected)return
+     select.value=o.value
+     select.dispatchEvent(new Event('change',{bubbles:true}))
+    }
+    list.append(pick)
+   }
+   list.scrollTop=0
+  }
+  input.oninput=paint
+  input.onkeydown=e=>{
+   if(e.isComposing)return
+   if(e.key==='ArrowDown'||e.key==='Enter'){
+    e.preventDefault()
+    if(e.key==='Enter'&&list.childElementCount===1)list.firstChild.click()
+    else list.firstChild?.focus()
+   }
+  }
+  document.body.append(dialog)
+  paint()
+  dialog.showModal()
+  input.focus()
+ }
+ select.setAttribute('aria-haspopup','dialog')
+ select.addEventListener('mousedown',e=>{if(e.button===0)e.preventDefault()})
+ select.addEventListener('click',e=>{e.preventDefault();open()})
+ select.addEventListener('keydown',e=>{
+  if(['Enter',' ','F4','ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault()
+   open()
+  }
+ })
+}
+// L’appareil peut imposer un calendrier américain au champ natif. Laisser
+// le navigateur gérer la saisie, la validation et la valeur du brouillon.
+function localFieldText(type,value){
+ if(type==='date'&&/^\d{4}-\d\d-\d\d$/.test(value))return fmtDate(value)
+ if(type==='time'&&/^\d\d:\d\d$/.test(value))return value.replace(':',' h ')
+ return String(value)
+}
+function showLocalTime(field){
+ const label=field.closest('label')
+ if(!label)return
+ let caption=field.nextElementSibling
+ if(!caption?.hasAttribute('data-local-time')){
+  field.lang='fr-CA'
+  caption=document.createElement('small')
+  caption.setAttribute('data-local-time','')
+  caption.setAttribute('aria-hidden','true')
+  field.after(caption)
+  const refresh=()=>showLocalTime(field)
+  field.addEventListener('input',refresh)
+  field.addEventListener('change',refresh)
+ }
+ caption.textContent=localFieldText(field.type,field.value)
+ caption.hidden=!field.value
+ label.classList.toggle('local-clock',!caption.hidden)
+}
+function prepareDateInputs(root){
+ root.querySelectorAll('input[type=date],input[type=time]').forEach(showLocalTime)
+}
+function prepareInputs(main){
+ main.querySelectorAll('#plOrder select[name="client"],#op-edit select[name="client"]').forEach(searchableClient)
+ prepareDateInputs(main)
+}
 function render(navigate=false){
  if(!data||crash)return
  const p=current()
@@ -1201,8 +1437,11 @@ function render(navigate=false){
   main.scrollTop=navigate?0:pos
   if(navigate)main.focus({preventScroll:true})
   const ready=callbacks.splice(0);ready.forEach(f=>f())
-  if(!forbidden&&def)bindDraft(p,main)
-  else currentForm=null
+  if(!forbidden&&def){
+   pairedProfileInfo(p,main)
+   prepareInputs(main)
+   bindDraft(p,main)
+  }
  }catch(e){
   main.innerHTML='<div class="card stack"><h2>Ouverture interrompue</h2><p>Le dossier est conservé sur cet appareil.</p>'+link('Retour à l’accueil',home())+'</div>'
   console.error(e)
@@ -1244,7 +1483,7 @@ async function init(){
   crash=true;throw e
  }
 }
-window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():undefined,busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
+window.One={technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:form=>draftStates.get(form)?.discard(),busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,prepareDateInputs,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
 })()
 
 ;One=window.One;
@@ -1971,6 +2210,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     hourIdentity.actor===s.actor&&hourIdentity.role===s.role&&hourIdentity.space===s.space&&hourIdentity.until>Date.now()
   const roadOriginAllowed=s=>s?.role==='bureau'&&allowedHourFeature(s,'roadOrigin')
   const officeSignaturesAllowed=s=>s?.role==='bureau'&&allowedHourFeature(s,'officeSignatures')
+  const partLinksAllowed=s=>s?.role==='bureau'&&allowedHourFeature(s,'partLinks')
   const deliveryLinksAllowed=s=>allowedHourFeature(s,'deliveryLinks')
   const internalAllowed=s=>allowedHourFeature(s,'internalTime')
   const hourChangesAllowed=s=>allowedHourFeature(s,'hourChanges')
@@ -1981,6 +2221,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
   const serviceMessages={
     roadOrigin:'Le changement du départ et des adresses nécessite un service compatible pour ce bureau.',
     officeSignatures:'Le suivi des signatures exige un service compatible pour ce bureau.',
+    partLinks:'Le rapprochement des pièces requiert un service compatible.',
     deliveryLinks:'La liaison des reçus de livraison requiert un service compatible.',
     requestVisits:'Le service de rattachement des demandes aux visites est indisponible pour cette équipe.',
     requestPhotos:'Le service de photos complémentaires est indisponible pour cette équipe. Garde la sélection et réessaie après reconnexion.',
@@ -1988,6 +2229,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     orderRequests:'La liaison entre demandes et bons de travail est indisponible pour cette équipe.',
     hourChanges:'Le service de correction après signature n’est pas disponible pour cette équipe.',
     internalTime:'Le service du bon interne n’est pas disponible pour cette équipe.',
+    confirmQuantity:'La confirmation des quantités exige la mise à jour du service. Actualise la session après la mise à jour.',
     charges3065:'Le service de tarification des bons n’est pas disponible pour cette équipe.'
   }
   const serviceMessage=key=>Object.hasOwn(serviceMessages,key)?serviceMessages[key]:''
@@ -2003,11 +2245,17 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
       return before.size>0
     }
     const all=()=>true
+    // Un ancien serveur refuse ce champ. Une suppression ou un retour à
+    // la quantité prévue ne lui transmet plus le champ et reste possible.
+    const previousLines=new Map((original?.lines||[]).map(l=>[l.id,l]))
     return {
+      confirmQuantity:(value.lines||[]).some(l=>l.confirmedQty!==undefined&&
+        JSON.stringify(l)!==JSON.stringify(previousLines.get(l.id))),
       roadOrigin:JSON.stringify(value.officeOrigin)!==JSON.stringify(original?.officeOrigin)||
         JSON.stringify(value.roadArchive||[])!==JSON.stringify(original?.roadArchive||[])||
         changed('billingAddresses',all),
       officeSignatures:changed('orders',o=>o.signatureLog,o=>o.signatureLog),
+      partLinks:changed('invoices',i=>i.partLinks,i=>i.partLinks)||changed('billingLines',l=>l.partRequestId),
       deliveryLinks:changed('visits',v=>v.deliverySerials,v=>v.deliverySerials)||changed('invoices',i=>i.deliveryLinks,i=>i.deliveryLinks),
       clientInvoices:changed('invoices',i=>i.issued,i=>i.issued),
       requestVisits:changed('notices',n=>n.page==='quotes'&&n.params?.equipment&&n.params.visit,n=>n.params),
@@ -2023,7 +2271,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     if(expected&&(expected.actor!==auth.actor||expected.space!==auth.space||(expected.role&&expected.role!==auth.role)))
       reject('La session a changé. Aucun transfert effectué.',403)
     if(!needs)return
-    for(const key of ['hourChanges','internalTime','orderRequests','requestVisits','requestPhotos','deliveryLinks','roadOrigin','officeSignatures','clientInvoices','charges3065'])if(needs[key]){
+    for(const key of ['hourChanges','internalTime','orderRequests','requestVisits','requestPhotos','deliveryLinks','partLinks','roadOrigin','officeSignatures','clientInvoices','charges3065','confirmQuantity'])if(needs[key]){
       const granted=key==='charges3065'?(auth.references||[]).some(p=>{
         const rate=auth.charges3065?.[p.id]
         return p.unit&&(auth.role==='terrain'?rate===true:auth.role==='bureau'&&Number.isFinite(rate)&&rate>0&&
@@ -2067,7 +2315,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     previewIdentity=auth.signedPreview===true?
       {actor:auth.actor,space:auth.space,role:auth.role,until:auth.expiresAt}:null
     hourIdentity={actor:auth.actor,space:auth.space,role:auth.role,until:auth.expiresAt,
-      roadOrigin:auth.role==='bureau'&&auth.roadOrigin===true,clientInvoices:auth.role==='bureau'&&auth.clientInvoices===true,orderRequests:auth.orderRequests===true,deliveryLinks:auth.deliveryLinks===true,officeSignatures:auth.role==='bureau'&&auth.officeSignatures===true,requestPhotos:auth.requestPhotos===true,requestVisits:auth.requestVisits===true,internalTime:auth.internalTime===true,hourChanges:auth.hourChanges===true}
+      roadOrigin:auth.role==='bureau'&&auth.roadOrigin===true,clientInvoices:auth.role==='bureau'&&auth.clientInvoices===true,orderRequests:auth.orderRequests===true,deliveryLinks:auth.deliveryLinks===true,partLinks:auth.role==='bureau'&&auth.partLinks===true,officeSignatures:auth.role==='bureau'&&auth.officeSignatures===true,requestPhotos:auth.requestPhotos===true,requestVisits:auth.requestVisits===true,internalTime:auth.internalTime===true,hourChanges:auth.hourChanges===true}
     host.cdqOneReferences3028?.(auth)
     return auth
   }
@@ -2281,7 +2529,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     }else valid(d.value===null)
     return d
   }
-  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,roundTrip,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,roadOriginAllowed,officeSignaturesAllowed,deliveryLinksAllowed,internalAllowed,hourChangesAllowed,orderRequestsAllowed,requestVisitsAllowed,requestPhotosAllowed,clientInvoicesAllowed,serviceMessage,previewAllowed,previewRemaining,verifySigned})
+  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,roundTrip,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,roadOriginAllowed,officeSignaturesAllowed,deliveryLinksAllowed,partLinksAllowed,internalAllowed,hourChangesAllowed,orderRequestsAllowed,requestVisitsAllowed,requestPhotosAllowed,clientInvoicesAllowed,serviceMessage,previewAllowed,previewRemaining,verifySigned})
   if (host.One) host.One.sync = api
   else host.CDQOneSync = api // Worker et tests isolés
 })()
@@ -2493,7 +2741,11 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     offline:'Hors ligne',retrying:'Nouvel essai prévu',conflict:'Conflit',blocked:'À vérifier',denied:'Accès refusé'}
   const recheck='Un rapport d’étalonnage a changé ou sa publication reste à confirmer. Vérifie le rapport avec le Bureau.'
   const upgrade='Mise à jour de l’équipe requise. Ta saisie reste sur cet appareil. Réessaie dès que le Bureau confirme la mise à jour.'
-  const problem=e=>e?.code==='ONE_SERVICE_UNAVAILABLE'&&O.sync.serviceMessage?.(e.feature)?
+  const reviewQuantity='Dans Pièces et services, vérifie et enregistre la quantité de la ligne '
+  const problem=e=>e?.code==='ONE_QUANTITY_REVIEW'?
+    reviewQuantity+e.reference+
+      '. Reviens ensuite dans Sauvegardes et choisis « Réessayer maintenant ».':
+    e?.code==='ONE_SERVICE_UNAVAILABLE'&&O.sync.serviceMessage?.(e.feature)?
     O.sync.serviceMessage(e.feature)+' La copie locale reste en attente. Réessayez après rétablissement du service.':
     e?.code==='ONE_TEAM_UPGRADE_REQUIRED'?upgrade:
     e?.code==='ONE_CALIBRATION_RECHECK'?recheck:({
@@ -2539,8 +2791,8 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
       const user=O.db().users.find(u=>u.id===x.actor)
       const stamp=new Date(x.at*1000).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'})
       const label=x.reason==='conflict'?'Conflit à vérifier':'Envoi bloqué'
-      return '<div class="row"><strong>'+O.esc(user?.name||x.actor)+'</strong>'+
-        (order?O.link(order.number,'order',{order:order.id},'small','bon'):'')+
+      return '<div class="row"><strong>'+O.esc((user&&O.profileNameFor?.(user))||user?.name||x.actor)+'</strong>'+
+        (order?O.link(O.orderLabel?.(order)||order.number,'order',{order:order.id},'small','bon'):'')+
         '<span>'+label+' · '+O.esc(stamp)+'</span></div>'
     }).join('')
     box.innerHTML='<div class="card stack"><h2 class="warn">Envois Terrain à vérifier</h2>'+
@@ -2569,7 +2821,10 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     if(scope?.role!=='terrain'||!['conflict','blocked'].includes(state)||reporting)return
     const reason=state, m=O.remote(), id=m.pending?.requestId
     if(!id||id===reported)return
-    const prefix=detail.startsWith(upgrade)?upgrade+' ':detail.startsWith(recheck)?recheck+' ':''
+    const qtyService=O.sync.serviceMessage?.('confirmQuantity')
+    const quantity=detail.startsWith(reviewQuantity)||!!qtyService&&detail.startsWith(qtyService)
+    const prefix=quantity?detail.split(' Envoi bloqué.')[0]+' ':
+      detail.startsWith(upgrade)?upgrade+' ':detail.startsWith(recheck)?recheck+' ':''
     reporting=id
     try{
       const row=await O.storage.read('document')
@@ -2577,7 +2832,7 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
       await O.sync.signal(scope,id,reason,affectedOrder(m.original,row.data))
       reported=id
       if(state===reason && O.remote().pending?.requestId===id){
-        detail=prefix+'Alerte transmise au Bureau.'+(prefix.startsWith(upgrade)?'':' Le travail reste sur cet appareil. Après correction, utilise « Réessayer maintenant ».')
+        detail=prefix+'Alerte transmise au Bureau.'+(quantity||prefix.startsWith(upgrade)?'':' Le travail reste sur cet appareil. Après correction, utilise « Réessayer maintenant ».')
         paint()
       }
     }catch{
@@ -2592,9 +2847,12 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     if(!active())return
     paintAlerts()
     O.paintRequest?.()
+    O.paintFlatReceipt?.()
     O.paintReview?.()
     const suffix=alerts.length?' · '+alerts.length+(truncated?'+':'')+(alerts.length===1?' alerte':' alertes'):unavailable?' · Avis indisponibles':''
     const label=labels[state]+suffix
+    // Prévenir aussi la barre des écrans natifs quand le panneau est masqué.
+    O.paintTeamIndicator?.(state,label,!!suffix)
     const mast=document.querySelector('#mast')
     if(!mast)return
     const local=mast.querySelector('.local')
@@ -2764,6 +3022,38 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
     }
     again=true
   }
+  // CDQ_EXCESS_BEGIN — partagé avec le contrôle de transition du moteur.
+  function quantityReview3088(previous,patch){
+    if(!Array.isArray(patch?.lines))return
+    let before
+    for(const l of patch.lines){
+      if(l?.version!=='visite-v1'||(l.qty>l.plannedQty?l.confirmedQty===l.qty:l.confirmedQty===undefined))continue
+      // La ligne 30.87 déjà synchronisée garde son historique à l'identique.
+      before??=new Map((previous?.lines||[]).map(old=>[old.id,old]))
+      if(JSON.stringify(before.get(l.id))!==JSON.stringify(l))return l
+    }
+  }
+  // CDQ_EXCESS_END
+  async function retryQuantity3088(m){
+    const row=await O.storage.read('document')
+    if(follow(row))return
+    if(row.remote.serial!==m.serial||row.remote.pending?.requestId!==m.pending.requestId){again=true;return}
+    const stale=quantityReview3088(m.original,row.data)
+    if(stale)throw Object.assign(Error(),{status:422,code:'ONE_QUANTITY_REVIEW',
+      reference:/^[PS]\d{3}$/.test(stale.ref)?stale.ref:'du bon'})
+    // Seulement après le refus explicite du moteur et une correction locale.
+    // Un délai expiré, un conflit ou une interruption garde la requête initiale.
+    const current=await O.sync.exchange(scope,null,m.base)
+    if(!current.unchanged||current.rev!==m.base)throw Object.assign(Error(),{status:409})
+    if(remoteState().serial!==m.serial){again=true;return}
+    const pending=operation(m.base,row.data)
+    if(scope.role==='terrain'){
+      const marker=m.pending.requestId.split('_retry_')[0]+'_retry_'+pending.requestId
+      if(marker.length<=128)pending.requestId=marker
+    }
+    if(await O.acceptTeam(m.serial,{...m,dirty:true,pending},null,false,row))show('pending')
+    again=true
+  }
   async function tick(){
     let m=remoteState()
     if(m.pending){
@@ -2786,6 +3076,8 @@ window.One={discardDraft:form=>currentForm?.form===form?currentForm.discard():un
       let ack
       try{ack=await O.sync.exchange(scope,m.pending,undefined,m.original)}
       catch(e){
+        if(e.status===422&&e.code==='ONE_TEAM_UPGRADE_REQUIRED'&&m.original&&
+           quantityReview3088(m.original,m.pending.value))return retryQuantity3088(m)
         if(e.status!==409)throw e
         const r=await O.sync.exchange(scope)
         const row=await O.storage.read('document')
@@ -3301,8 +3593,10 @@ globalThis.CDQPrices = Object.freeze([]);
     return ''
   }
   const O = window.One
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   const {route,act,db,save,go,button,link,esc:e,icon,uid,today,toast,confirmAsk,money,fmtDate,who,office,notify} = O
   const arr = name => db()[name] || []
+  const userLabel = u => u && (O.profileNameFor?.(u)||u.name)
   const byId = (name,id) => arr(name).find(r => r.id === id)
   const add = (name,row) => (db()[name] ||= []).push(row)
   const orders = () => arr('orders').filter(o => O.canSee(o.id))
@@ -3351,12 +3645,12 @@ globalThis.CDQPrices = Object.freeze([]);
   const rawPrice = new Intl.NumberFormat('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:3})
   const rate = p => rawPrice.format(p.price) + (p.unit ? ' / '+p.unit : '')
   const valuation = p => !piece(p) || p.version ? money(p.price)+(p.unit ? ' / '+p.unit : '') : rate(p)
-  const visitTag = v => fmtDate(v.date)+' · '+v.start
-  const visitLink = (o,v) => link('Bon '+o.number,'order',{order:o.id,...(v?{visit:v.id}:{})},'small','bon')
+  const visitTag = v => fmtDate(v.date)+' · '+String(v.start??'').replace(':',' h ')
+  const visitLink = (o,v) => link(orderLabel(o,'Bon '),'order',{order:o.id,...(v?{visit:v.id}:{})},'small','bon')
   const recipient = o => [...new Set(visits(o).flatMap(v=>v.userIds))]
   function chooseOrder(routeName,os) {
     return box(h('Choisir un bon')+(os.length ? os.map(o =>
-      link(o.number+' · '+(O.client(o.clientId)?.name||'')+' · '+o.title,routeName,{order:o.id},'cat-nav','bon')).join('') :
+      link(orderLabel(o)+' · '+(O.client(o.clientId)?.name||'')+' · '+o.title,routeName,{order:o.id},'cat-nav','bon')).join('') :
       empty('Aucun bon accessible.')+link('Créer un bon','newOrder',{},'','add')))
   }
   // Les quantités prévues et le motif sont réservés à la consultation interne.
@@ -3415,7 +3709,8 @@ globalThis.CDQPrices = Object.freeze([]);
        !(session.expiresAt>Date.now())) {currentRef=null;return}
     if(currentRef?.lease===session.references && currentRef.actor===session.actor &&
        currentRef.space===session.space && currentRef.role===session.role &&
-       currentRef.expiresAt===session.expiresAt&&currentRef.rates===session.charges3065)return
+       currentRef.expiresAt===session.expiresAt&&currentRef.rates===session.charges3065&&
+       currentRef.confirmQuantity===(session.confirmQuantity===true))return
     const {actor,space,role,expiresAt}=session
     const rows=[], keys=new Set()
     for(const p of session.references){
@@ -3427,7 +3722,7 @@ globalThis.CDQPrices = Object.freeze([]);
       keys.add(p.id)
       rows.push(Object.freeze({id:p.id,name:p.name,family:p.family,sku:p.sku,detail:p.detail,unit:p.unit}))
     }
-    currentRef={actor,space,role,expiresAt,rows,lease:session.references,rates:session.charges3065}
+    currentRef={actor,space,role,expiresAt,rows,lease:session.references,rates:session.charges3065,confirmQuantity:session.confirmQuantity===true}
   }
   Object.defineProperty(window,'cdqOneReferences3028',{value:receiveReferences})
   function visibleReferences(){
@@ -3447,6 +3742,11 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   O.commerceReady=()=>visibleReferences().some(sessionRate)
   const rateFor=card=>visibleReferences().length&&sessionRate(card)
+  const publicRate=card=>{
+    if(!office())return ''
+    const amount=rateFor(card)
+    return amount?rawPrice.format(amount)+' $ / '+card.unit:'Tarif à confirmer'
+  }
   const unavailableRates=()=>O.sync?.serviceMessage?.('charges3065')||
     'Le service de tarification des bons est indisponible pour cette session.'
   const requireRates=()=>check(O.commerceReady(),unavailableRates())
@@ -3485,6 +3785,11 @@ globalThis.CDQPrices = Object.freeze([]);
     for(const name of ['actualQty','qtyReason'])field(name).dispatchEvent(new Event('input',{bubbles:true}))
     field('qtyReason').focus()
   })
+  // Un premier ajout n’a aucune quantité de référence à comparer.
+  // Avertir dès quatre chiffres, sans plafonner une livraison légitime.
+  const largePlan=qty=>qty>=1000
+  const requireConfirmationService=()=>check(currentRef?.confirmQuantity,
+    O.sync?.serviceMessage?.('confirmQuantity')||'Mise à jour du service requise pour confirmer ce dépassement.')
   function visitLineEditor(card,o,v){
     if(!canChange(o,v)||!card.unit)return sub(!card.unit?'Unité à valider par le Bureau.':'Choisis une visite ouverte pour ajouter cette référence.')
     const active=rateFor(card)
@@ -3493,6 +3798,18 @@ globalThis.CDQPrices = Object.freeze([]);
     if(matches.length>1||saved&&(saved.version!=='visite-v1'||saved.stock||!visitCard(saved)))return sub('Cette ligne existante doit être vérifiée au Bureau.')
     const gap=saved&&receiptGap(o,v,saved)
     const rate=saved?.price??active
+    if(active)O.after(()=>{
+      const input=field('actualQty'),summary=field('quantityCheck')
+      if(!input||!summary)return
+      const paint=()=>{
+        try{
+          const n=decimal(input.value,99999,false,['pcs','unité','chaque'].includes(card.unit))
+          summary.textContent=fmt(n)+' '+card.unit+(office()?' · '+due(cents(rate,n))+' avant taxes':'')+
+            (saved&&n>saved.plannedQty?' · Dépassement à confirmer':!saved&&largePlan(n)?' · Quantité à confirmer':'')
+        }catch{summary.textContent='Vérifie la quantité.'}
+      }
+      input.addEventListener('input',paint);paint()
+    })
     return '<div class="stack" data-line-editor>'+
       (!active?warn('Consultation seulement. '+(O.commerceReady()?'Aucun tarif confirmé pour cette référence.':unavailableRates())+
         ' La saisie reste en brouillon sur cet appareil.'):
@@ -3501,6 +3818,7 @@ globalThis.CDQPrices = Object.freeze([]);
       (gap&&active?(gap.qty?button('Reprendre la quantité remise · '+fmt(gap.qty),'useReceipt',{qty:gap.qty},'small','list'):
         warn('Aucune unité remise. Si cette ligne ne doit pas être facturée, indique le motif puis retire-la.')):'')+
       input('actualQty',saved?(piece(card)?'Quantité remise':'Quantité réalisée'):'Quantité prévue',saved?.qty??1,'inputmode="decimal" maxlength="10"')+
+      (active?'<output id="cat-quantityCheck" for="cat-actualQty" aria-live="polite"></output>':'')+
       (saved?input('qtyReason','Motif si quantité différente ou retrait',saved.reason||'','maxlength="240"'):'')+
       (active?row(button(saved?'Enregistrer la quantité':'Ajouter au bon','jobLine',{},'primary','save')+
        (saved?button('Retirer','jobLine',{remove:'1'},'danger','delete'):'')):'')+'</div>'
@@ -3526,10 +3844,43 @@ globalThis.CDQPrices = Object.freeze([]);
         canChange(o,v)&&orderLines(o,v).includes(saved)&&JSON.stringify(saved)===prior&&
         visitCard(saved)&&rateFor(card),'La visite a changé.')
       db().lines=db().lines.filter(l=>l!==saved)
-    }else if(saved)Object.assign(saved,{qty,reason,...audit()})
-    else add('lines',{id:uid('ln'),orderId:o.id,visitId:v.id,clientId:o.clientId,date:v.date,ref:card.id,
-      name:card.name,detail:card.detail,ugs:card.sku,unit:card.unit,qty,plannedQty:qty,reason:'',
-      price:office()?rateFor(card):0,version:'visite-v1',...audit()})
+    }else if(saved){
+      // Les dépassements restent permis, avec un accord propre à la quantité.
+      // Le prix du Bureau n'est jamais transmis au compte Terrain.
+      const excess=qty>saved.plannedQty
+      if(excess){
+        requireConfirmationService()
+        const actor=who().id,prior=JSON.stringify(saved)
+        const detail=card.name+' · Prévu '+fmt(saved.plannedQty)+' '+card.unit+
+          ' · '+(piece(card)?'Remis ':'Réalisé ')+fmt(qty)+' '+card.unit+
+          (office()?' · Total de la ligne avant taxes '+due(cents(saved.price,qty)):
+            ' · Le Bureau vérifiera le montant.')+' · '+reason
+        if(!await confirmAsk('Confirmer le dépassement du bon ?',detail))return
+        check(el.isConnected&&who().id===actor&&O.order(o.id)===o&&O.visit(v.id)===v&&
+          canChange(o,v)&&orderLines(o,v).includes(saved)&&JSON.stringify(saved)===prior&&
+          visitCard(saved)&&rateFor(card)&&value('qtyReason')===reason&&
+          decimal(value('actualQty'))===qty,'La visite ou la quantité a changé. Vérifie avant de confirmer.')
+        requireConfirmationService()
+        saved.confirmedQty=qty
+      }else delete saved.confirmedQty
+      Object.assign(saved,{qty,reason,...audit()})
+    }
+    else {
+      const rate=rateFor(card)
+      if(largePlan(qty)){
+        const actor=who().id
+        const detail=card.name+' · Prévu '+fmt(qty)+' '+card.unit+
+          (office()?' · Total de la ligne avant taxes '+due(cents(rate,qty)):' · Le Bureau vérifiera le montant.')
+        if(!await confirmAsk('Confirmer cette quantité prévue ?',detail))return
+        check(el.isConnected&&who().id===actor&&O.order(o.id)===o&&O.visit(v.id)===v&&
+          canChange(o,v)&&canBrowse(card,c,o)&&param().ref===card.id&&visibleReferences().includes(card)&&
+          rateFor(card)===rate&&!orderLines(o,v).some(l=>l.ref===card.id)&&decimal(value('actualQty'))===qty,
+          'La visite ou la quantité a changé. Vérifie avant de confirmer.')
+      }
+      add('lines',{id:uid('ln'),orderId:o.id,visitId:v.id,clientId:o.clientId,date:v.date,ref:card.id,
+        name:card.name,detail:card.detail,ugs:card.sku,unit:card.unit,qty,plannedQty:qty,reason:'',
+        price:office()?rate:0,version:'visite-v1',...audit()})
+    }
     await save(o.number+' · '+card.sku+' · '+(remove?'Retrait':fmt(qty)+' '+card.unit)+(reason?' · '+reason:''),{form:el.closest('[data-line-editor]')})
     go('lines',{order:o.id,visit:v.id})
     toast('Lignes du bon enregistrées sur cet appareil.')
@@ -3542,8 +3893,8 @@ globalThis.CDQPrices = Object.freeze([]);
       o ? visitLink(o,v) : args.stock ? link('Stock','inventory',{},'small','inventory') : ''
     const scope = q ? {order:o.id,quote:q.id} : v ? {order:o.id,visit:v.id} :
       o ? {order:o.id} : args.stock ? {stock:'1'} : {}
-    const heading = o ? split('<div>'+h(c.name)+sub([o.number,q?'Estimation':v?visitTag(v):'Choisir une visite',c.account].filter(Boolean).join(' · '))+'</div>',back) : back
-    const onglets = !o && !q && !v ? '<div class="tabs">'+link('Catalogue','catalog',{},'small primary','catalogue')+link('Stock','inventory',{},'small','inventory')+'</div>' : ''
+    const heading = o ? split('<div>'+h(c.name)+sub([orderLabel(o),q?'Estimation':v?visitTag(v):'Choisir une visite',c.account].filter(Boolean).join(' · '))+'</div>',back) : back
+    const onglets = !o && !q && !v ? '<div class="tabs">'+link('Références','catalog',{},'small primary','catalogue')+link('Stock','inventory',{},'small','inventory')+'</div>' : ''
     const visible = visibleReferences()
     const titles=visible.filter(i=>canBrowse(i,c,o)&&(!args.stock||piece(i)))
     if(args.ref) {
@@ -3551,7 +3902,8 @@ globalThis.CDQPrices = Object.freeze([]);
       if (card) return wrap(heading+box(link('Revenir aux résultats','catalog',scope,'small ghost','back')+
         row(icon(piece(card)?'inventory':'catalogue',44)+h(card.name))+
         sub(card.sku+' · '+card.family)+sub(card.detail)+(card.unit?badge(card.unit):'')+
-        (o&&v&&!q?visitLineEditor(card,o,v):sub('Consulte cette référence depuis une visite pour l’ajouter au bon.'))))
+        (o&&v&&!q?visitLineEditor(card,o,v):
+          (office()?sub('Prix de vente CDQ · '+publicRate(card)):'')+sub('Consulte cette référence depuis une visite pour l’ajouter au bon.'))))
     }
     if (args.ref) {
       const item=refItem(args.ref)
@@ -3584,7 +3936,7 @@ globalThis.CDQPrices = Object.freeze([]);
             '<div><strong>'+e(p.name)+'</strong>'+sub([consult?p.id:custom(p)?'CDQ':p.id,p.sku||'Sans UGS',p.family].join(' · '))+'</div></div>'+
             (p.detail?'<div class="cat-desc">'+e(p.detail)+'</div>':'')+
             '<div class="cat-result-bottom">'+badge(consult?(v&&rateFor(p)?'Disponible':'Consultation'):p.upcoming?'À venir':fail?(p.note?'À vérifier':'À préciser'):(p.version?'Confirmé':'Relevé'),consult?'accent':fail?'warn':p.version?'good':'accent')+
-            (!consult&&office()?'<b class="amount">'+e(valuation(p))+'</b>':'')+'</div>'
+            (office()?'<b class="amount">'+e(consult?publicRate(p):valuation(p))+'</b>':'')+'</div>'
           return '<button type="button" class="cat-result" data-act="catView" data-ref="'+e(p.id)+'">'+card+'</button>'
         }).join(''):empty('Aucun résultat pour ces critères.')
         field('pager').innerHTML=(start?button('Précédent','catPage',{dir:'-1'},'small','back'):'')+
@@ -3748,7 +4100,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const list=orders().filter(b=>b.status==='open' && allowed(p,O.client(b.clientId)))
         .flatMap(b=>visits(b).filter(x=>editable(b,x)).map(x=>[x,b]))
       form=list.length?box(h('Utiliser sur un bon')+
-        select('pick','Visite',choose('','Sélectionner une visite')+list.map(([x,b])=>choose(x.id,b.number+' · '+O.client(b.clientId).name+' · '+visitTag(x))).join(''))+
+        select('pick','Visite',choose('','Sélectionner une visite')+list.map(([x,b])=>choose(x.id,orderLabel(b)+' · '+O.client(b.clientId).name+' · '+visitTag(x))).join(''))+
         button('Saisir la quantité','catPick',{},'','bon')):box(sub('Aucune visite modifiable pour ce produit.')+link('Voir les bons','orders',{},'small','bon'))
     }
     const admin = office()?box('<details><summary>Tarifs et historique · '+history.length+'</summary><div class="stack">'+
@@ -3868,6 +4220,8 @@ globalThis.CDQPrices = Object.freeze([]);
         (lines.map(l=>listLine(l,canEdit&&l.version==='visite-v1'?link('Modifier','catalog',{...scope,ref:l.ref},'small','rename'):'')).join('') ||
           empty('Aucune ligne pour cette visite.'))+
         O.deliveryGaps(o,x)+
+        (canEdit&&(x.delivery||office()&&lines.some(l=>l.ref?.startsWith('P')))?
+          link(x.delivery?'Remise et numéros de série':'Prévoir la livraison des pièces','order',{...scope,delivery:'1'},'small','list'):'')+
         (canEdit?link('Ajouter une pièce ou un service','catalog',scope,'','add'):'')+
         (o.kind==='calibration'?sub('La livraison ne modifie pas le nombre de balances étalonnées. Pour une réparation imprévue, crée un appel de service distinct.'):'')+
         row(link('Travaux','work',scope,'small','note')+link('Continuer au rapport','report',scope,'small','report')+link('Heures','time',scope,'small','time')+link('Trajets','trips',scope,'small','move')))
@@ -3904,7 +4258,7 @@ globalThis.CDQPrices = Object.freeze([]);
   route('inventory','Pièces et services','inventory',p=>{
     if(!p.ref){
       const known=[...new Set(arr('stock').map(m=>m.ref))].map(id=>refItem(id)).filter(Boolean)
-      return wrap('<div class="tabs">'+link('Catalogue','catalog',{},'small','catalogue')+link('Stock','inventory',{},'small primary','inventory')+'</div>'+box(h('Stock par emplacement')+sub('Seules les pièces avec mouvements sont affichées. Les quantités du relevé de prix ne sont pas des stocks.')+
+      return wrap('<div class="tabs">'+link('Références','catalog',{},'small','catalogue')+link('Stock','inventory',{},'small primary','inventory')+'</div>'+box(h('Stock par emplacement')+sub('Seules les pièces avec mouvements sont affichées. Les quantités du relevé de prix ne sont pas des stocks.')+
         row(link('Rechercher une pièce','catalog',{stock:'1'},'','search')+
           (office()?link('Nouvelle pièce','newItem',{stock:'1'},'','add'):'')))+
         (known.length?'<div class="grid2">'+known.map(i=>box(split(h(i.name),badge(publicRef(i)))+
@@ -3925,7 +4279,7 @@ globalThis.CDQPrices = Object.freeze([]);
       button('Confirmer le mouvement','catStock',{},'','move')):''
     const journal=arr('stock').filter(m=>m.ref===item.id).reverse().map(m=>
       '<div class="cat-line">'+split('<strong>'+e(place(m.from)+' → '+place(m.to))+'</strong>',badge(m.qty+' pcs'))+
-      sub([new Date(m.at).toLocaleString('fr-CA'),byId('users',m.by)?.name,m.reason].join(' · '))+'</div>').join('')
+      sub([new Date(m.at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'medium'}),userLabel(byId('users',m.by)),O.technicalRef?.(m.reason)?'Bon terrain':m.reason].join(' · '))+'</div>').join('')
     return wrap(grid('<div class="stack">'+head+editor+'</div>'+box(h('Historique')+(journal||empty('Aucun mouvement enregistré.')))))
   })
   act('catStock',async()=>{
@@ -4077,8 +4431,12 @@ globalThis.CDQPrices = Object.freeze([]);
         '<div id="cat-receipt" class="muted" role="status"></div>'+grid(box(h(client.name)+
         (visit?sub('Visite · '+visitTag(visit)):'')+sub([client.site,client.address].filter(Boolean).join(' · '))+
         split(badge(category(r)),badge(requestState(r)))+
-        sub(fmtDate(r.date)+' · '+(byId('users',r.by)?.name||'Équipe')+' · Quantité '+r.qty)+
-        Object.entries(specFields).filter(([k])=>r.spec[k]).map(([k,label])=>'<div><b>'+e(label)+'</b><p style="white-space:pre-wrap">'+e(r.spec[k])+'</p></div>').join('')+
+        sub(fmtDate(r.date)+' · '+(userLabel(byId('users',r.by))||'Équipe')+' · Quantité '+r.qty)+
+        Object.entries(specFields).filter(([k])=>r.spec[k]).map(([k,label])=>{
+          // Les anciennes demandes acceptaient également une consigne libre.
+          const value=r.spec[k]
+          return '<div><b>'+e(label)+'</b><p style="white-space:pre-wrap">'+e(k==='wanted'&&validDay(value)?fmtDate(value):value)+'</p></div>'
+        }).join('')+
         requestPhotos(r)+
         (r.response?box(h('Réponse du Bureau')+sub(r.response)):''))+
         (office()?box(h('Suivi du Bureau')+(r.by===who().id?'':input('reply','Message au technicien, sans prix',r.response||'','maxlength="1000"')+
@@ -4177,8 +4535,24 @@ globalThis.CDQPrices = Object.freeze([]);
         input('rq-wanted',specFields.wanted,'','type="date"')+memo('rq-notes',specFields.notes)+
         '<label class="field">Photo facultative<input type="file" accept="image/jpeg,image/png" id="cat-photo"></label>'+
         sub('Le Bureau reçoit la demande après synchronisation. Les prix sont préparés au Bureau.')+
-        button('Transmettre au Bureau','equipAsk',{},quoteAction,'send'))+'</div>')
+        row(button('Transmettre au Bureau','equipAsk',{},quoteAction,'send')+
+          button('Annuler','equipCancel',{},'ghost','cancel'))+
+        sub('« Toutes les demandes » permet de quitter en conservant le brouillon enregistré sur cet appareil.'))+'</div>')
   }
+  act('equipCancel',async el=>{
+    const form=field('request'),actor=who().id
+    const active=()=>form?.contains(el)&&el.isConnected&&!form.inert&&actor===who().id
+    check(active(),'Rouvre la demande.')
+    if(form.dataset.dirty||form.dataset.teamEdit||form.dataset.draftReady){
+      if(!await confirmAsk('Abandonner cette demande ?','La saisie et sa photo seront retirées de cet appareil. Pour conserver le brouillon, reviens à la liste par « Toutes les demandes ».'))return
+      check(active(),'La demande a changé.')
+      await O.discardDraft?.(form)
+      if(!active())return
+      delete form.dataset.dirty
+    }
+    lead=null
+    go('quotes',form.dataset.order?{order:form.dataset.order,...(form.dataset.visit?{visit:form.dataset.visit}:{})}:{})
+  })
   act('equipAsk',async el=>{
     if(el.dataset.id)return addRequestPhotos(el)
     const form=field('request'),actor=who().id
@@ -4711,7 +5085,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const visible=orders()
       const list=visible.flatMap(b=>orderQuotes(b).map(t=>({...t,b}))).reverse()
       return wrap(requestList()+grid(box(h('Suivi des demandes')+(list.map(t=>'<div class="cat-line">'+split(
-        link(t.b.number+' · '+t.title,'quotes',{order:t.b.id,quote:t.id},'small','opportunities'),badge(quoteLabel[t.status]))+
+        link(orderLabel(t.b)+' · '+t.title,'quotes',{order:t.b.id,quote:t.id},'small','opportunities'),badge(quoteLabel[t.status]))+
         sub(O.client(t.b.clientId)?.name+' · '+fmtDate(t.date))+'</div>').join('')||empty('Aucune demande.')))+
         chooseOrder('quotes',visible.filter(b=>b.status!=='closed'))))
     }
@@ -4839,15 +5213,17 @@ globalThis.CDQPrices = Object.freeze([]);
     const uncertain=kmChanged||changes.length||duplicates||mismatch||excessive||unpriced.length||contract?.blocked||incomplete
     const centsOpen=o.noBill?0:uncertain?null:rows.filter(l=>l.left>0).reduce((n,l)=>n+amount(l,l.left,l.used),0)
     const po=O.siteInstructions?.(O.client(o.clientId))?.poRequired
-    const pending=O.remote()?.dirty||O.remote()?.pending
+    const remote=O.remoteState?.()||O.remote()
+    const pending=remote?.dirty||remote?.pending
     const poList=[o.po,...visits(o).map(v=>v.work?.po),
       ...arr('reports').filter(r=>r.orderId===o.id&&r.status==='signed').flatMap(r=>(r.snapshot?.days||[]).map(d=>d.po))]
-    const numbers=[...new Set(poList.map(v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean))]
-    const missingParts=arr('partRequests').filter(r=>r.orderId===o.id&&!r.identification)
-    const confirmedParts=arr('partRequests').filter(r=>r.orderId===o.id&&r.identification&&
-      !rows.some(l=>l.partRequestId===r.id))
+    const numbers=O.orderPurchaseNumbers?.(o)??[...new Set(poList.map(v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean))]
+    const parts=partPairs(db(),o)
+    const missingParts=parts.filter(p=>!p.request.identification)
+    const confirmedParts=parts.filter(p=>p.request.identification&&!p.line)
     const concerns=[missingParts.length?missingParts.length+' pièce(s) à identifier avant facturation':'',
       confirmedParts.length?confirmedParts.length+' pièce(s) identifiée(s) à rapprocher avec un tarif validé':'',
+      parts.length&&!canLinkParts()&&!priorParts(o)?'Le rapprochement des pièces nécessite un service compatible.':'',
       po===true&&!numbers.length?'PO obligatoire à confirmer':'',
       po==null&&!numbers.length&&!o.noBill&&o.status!=='closed'?'Exigence de PO à confirmer pour ce site':'',
       numbers.length>1?'Plusieurs PO sur le même bon. Confirmer la commande.':'',
@@ -4864,14 +5240,14 @@ globalThis.CDQPrices = Object.freeze([]);
     const prepared=sent.reduce((n,i)=>n+i.cents,0),received=sent.reduce((n,i)=>n+i.received,0)
     const issuedTotal=sent.reduce((n,i)=>n+(i.issued?.total||0),0)
     const toIssue=sent.filter(i=>!i.issued).reduce((n,i)=>n+i.cents-i.received,0)
-    return {rows,projected,centsOpen,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
+    return {rows,parts,projected,centsOpen,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
   }
   const remaining=n=>n===null?'À vérifier':dollars(n)
   // La série et le reçu sont sur la visite. Le motif financier reste au Bureau.
   const canLinkDelivery=()=>O.sync?.deliveryLinksAllowed?.(O.remoteScope?.()||O.remote?.()?.scope)
   const savedLinks=o=>invoices(o).find(i=>i.deliveryLinks)?.deliveryLinks
   const deliveryKey=(r,idx)=>'remise-'+r.visit+'-'+idx
-  const matchesDelivery=(o,r)=>arr('lines').filter(l=>l.orderId===o.id&&l.visitId===r.visit&&
+  const matchesDelivery=(o,r)=>partEntries(db()).filter(l=>l.orderId===o.id&&l.visitId===r.visit&&
     l.ref.startsWith('P')&&l.qty===r.qty)
   function deliveryReview(o,confirm=false){
     if(!office())return ''
@@ -4912,6 +5288,94 @@ globalThis.CDQPrices = Object.freeze([]);
     check(!links||validRemittances(db(),o.id,links),'Rattache chaque remise à une ligne distincte de même quantité ou justifie son exclusion avec une référence. Vérifie les lignes à facturer.')
     return {current,links}
   }
+  // Au Terrain, le prix est caché. Cet avis ne débloque aucune préparation.
+  O.partsBeforeSignature=(o,days)=>{
+    const visible=partPairs(db(),o,!office()).filter(({request:q,visit:v,line})=>!line&&v&&
+      (office()||q.by===who().id)&&days.some(d=>d.id===v.id)&&canChange(o,v))
+    if(!visible.length)return ''
+    return '<aside class="card rep-col" data-report-parts><strong class="warn">Pièces à vérifier avant de signer</strong>'+
+      sub('Une demande d’identification ne crée pas de ligne au bon. La signature fige les quantités. Le Bureau devra rapprocher les pièces avant la facturation.')+
+      visible.map(({request:q,visit:v})=>sub(visitTag(v)+' · '+fmt(q.qty)+' × '+(q.identification?.reference||q.description||'Photo de la pièce'))+
+        link(q.identification?'Vérifier la pièce':'Voir la demande en attente','partRequests',{order:o.id,visit:v.id,id:q.id},'small','inventory')).join('')+'</aside>'
+  }
+  function requestCard(o,reference){
+    const matches=visibleReferences().filter(p=>piece(p)&&canBrowse(p,O.client(o.clientId),o)&&
+      [p.id,p.sku].some(k=>partKey(k)===partKey(reference))&&sessionRate(p))
+    return matches.length===1?matches[0]:null
+  }
+  O.partIdentityHint=(o,reference)=>{
+    const card=requestCard(o,reference)
+    return card?'Référence CDQ · '+card.sku+' · '+card.name:
+      'Aucune référence tarifée unique pour ce site. Vérifie l’UGS CDQ. Une référence différente ne permettra pas le rapprochement.'
+  }
+  O.partLineAction=(o,v,q)=>{
+    if(!q.identification||!canChange(o,v))return ''
+    const card=requestCard(o,q.identification.reference)
+    const scope={order:o.id,visit:v.id}
+    if(!card)return sub('Vérifie la référence CDQ avec le Bureau.')+link('Voir les lignes du bon','lines',scope,'small','list')
+    const existing=orderLines(o,v).find(l=>l.ref===card.id)
+    return sub(existing?'Quantité au bon · '+fmt(existing.qty)+' · Signalée · '+fmt(q.qty):
+      'Aucune ligne pour cette référence. Vérifie la quantité avant de l’ajouter au bon.')+
+      link((existing?'Vérifier la quantité':'Voir la pièce')+' · '+card.sku,'catalog',{...scope,ref:card.id},'small','catalogue')
+  }
+  const canLinkParts=()=>O.sync?.partLinksAllowed?.(O.remoteScope?.()||O.remote?.()?.scope)
+  const priorParts=o=>invoices(o).find(i=>i.partLinks)?.partLinks
+  function missingLine(o,q){
+    if(!canPrepare(o)||!canLinkParts()||!q?.identification)return
+    const card=requestCard(o,q.identification.reference)
+    return card&&partProposal(db(),o,q,card,rateFor(card))
+  }
+  function offerPart(o,q){
+    const l=missingLine(o,q)
+    if(!l)return ''
+    return '<div class="stack">'+sub('Complément hors du rapport signé · '+l.name+' · '+fmt(l.qty)+' × '+money(l.price)+
+      ' · '+due(cents(l.price,l.qty))+' avant taxes')+
+      input('partProof-'+q.id,'Référence de l’autorisation du client','','maxlength="120"')+
+      button('Vérifier le complément','catPartExtra',{id:q.id},'small','add')+'</div>'
+  }
+  act('catPartExtra',async el=>{
+    requireRates()
+    const {o}=ctx(param()),actor=who().id,id=el.dataset.id
+    const next=()=>missingLine(o,byId('partRequests',id))
+    const row=next(),proof=()=>value('partProof-'+id),approvalRef=proof()
+    check(row,'Vérifie la demande, le tarif et les lignes existantes avant de continuer.')
+    check(approvalRef&&approvalRef.length<=120&&!/[\x00-\x1f\x7f]/.test(approvalRef),
+      'Indique la référence de l’autorisation du client pour cette pièce absente du rapport signé.')
+    if(!await confirmAsk('Ajouter '+due(cents(row.price,row.qty))+' avant taxes à la préparation ?',
+      orderLabel(o)+' · '+fmt(row.qty)+' × '+row.ugs+' · '+row.name+' · Autorisation · '+approvalRef+
+      '. Vérifie que la pièce n’est ni incluse ni déjà facturée. Le rapport signé restera intact.'))return
+    check(el.isConnected&&O.order(o.id)===o&&param().order===o.id&&actor===who().id&&proof()===approvalRef&&
+      JSON.stringify(row)===JSON.stringify(next()),'La pièce ou son autorisation a changé. Vérifie le bon.')
+    add('billingLines',{id:uid('extra'),...row,approvalRef,...audit()})
+    await save('Complément de pièce autorisé · '+o.number+' · '+row.ugs)
+    O.redraw()
+  })
+  function partsReview(o,r){
+    if(!r.parts.length)return ''
+    const saved=priorParts(o)
+    const confirm=!saved&&canPrepare(o)&&O.commerceReady()&&canLinkParts()&&r.parts.every(p=>p.line)
+    return box(h('Pièces signalées sur place')+r.parts.map(({request:q,visit:v,line})=>{
+      const id=q.identification,scope={order:o.id,visit:q.visitId}
+      return '<div class="cat-line">'+sub((v?visitTag(v)+' · ':'')+fmt(q.qty)+' × '+(q.description||'Photo de la pièce'))+
+        (id?sub(id.reference+' · '+id.name):'')+
+        (line?sub('Ligne du bon · '+line.ugs+' · '+line.name+' · '+fmt(line.qty)+' × '+money(line.price)):
+          id?warn('Vérifie la visite, la référence et la quantité remise. Chaque demande doit avoir sa propre ligne tarifée, sans ajustement.'):'')+
+        (line?.partRequestId?sub('Complément hors rapport signé · Autorisation · '+line.approvalRef):!line?offerPart(o,q):'')+
+        link(id?'Voir la demande':'Identifier la pièce','partRequests',{...scope,id:q.id},'small','inventory')+
+        (id&&!line&&v?link(canChange(o,v)?'Vérifier les pièces de la visite':'Voir les lignes de la visite','lines',scope,'small','list'):'')+'</div>'
+    }).join('')+(saved?sub('Rapprochement conservé avec la première préparation.'):
+      confirm?note('partChecked','Je confirme que ces pièces sont déjà comptées dans les lignes indiquées. Aucune ligne ne sera ajoutée.'):''))
+  }
+  function checkParts(o,parts,prior){
+    const saved=priorParts(o)
+    if(!parts.length&&!prior&&!saved)return
+    const links=saved||parts.map(({request,line})=>({requestId:request.id,lineId:line?.id}))
+    const current=JSON.stringify([links,parts.map(({request:q})=>[q.description,q.qty,q.identification])])
+    check((!prior||prior.current===current)&&canLinkParts()&&validPartLinks(db(),o,links),
+      'Les pièces à rapprocher ont changé. Vérifie les demandes et les lignes du bon.')
+    check(saved||field('partChecked')?.checked,'Confirme le rapprochement des pièces signalées avec les lignes du bon.')
+    return {current,links}
+  }
   function reviewBox(o,r){
     if(!office())return ''
     const c=r.contract
@@ -4925,7 +5389,7 @@ globalThis.CDQPrices = Object.freeze([]);
         (r.toIssue?stat('Préparations restantes avant taxes',e(dollars(r.toIssue))):'')+
         sub('Le paiement se vérifie séparément à la comptabilité.'):
         stat('Règlements consignés',e(dollars(r.received)))+stat('Préparations non réglées',e(dollars(r.unpaid))))+
-      r.concerns.map(warn).join(''))+
+      r.concerns.map(warn).join(''))+partsReview(o,r)+
       deliveryReview(o,canPrepare(o)&&O.commerceReady()&&!r.projected&&!r.changes.length&&r.centsOpen!==null&&r.rows.some(l=>l.left>0))
   }
   O.toBill=()=>{
@@ -4935,8 +5399,8 @@ globalThis.CDQPrices = Object.freeze([]);
     return box(split(h('Travaux et soldes'),link('Finances','finances',{},'small','invoices'))+
       (dueRows.map(({o,centsOpen,unpaid,concerns,projected,issuedTotal,toIssue})=>{
         const vs=visits(o),last=vs.at(-1), delay=last?Math.max(0,Math.round((Date.parse(today())-Date.parse(last.date))/86400000)):null
-        const names=(last?.userIds||[]).map(id=>byId('users',id)?.name).filter(Boolean).join(', ')
-        return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(o.number+' · '+remaining(centsOpen),'invoices',{order:o.id},'small','invoices'))+
+        const names=(last?.userIds||[]).map(id=>userLabel(byId('users',id))).filter(Boolean).join(', ')
+        return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(orderLabel(o)+' · '+remaining(centsOpen),'invoices',{order:o.id},'small','invoices'))+
           sub([names,delay!==null?delay+' j':'',issuedTotal?'Facturé avec taxes '+dollars(issuedTotal):'',toIssue?'À facturer avant taxes '+dollars(toIssue):''].filter(Boolean).join(' · '))+
           sub(concerns.join(' · ')||(projected?'Estimation interne du supplément':centsOpen?'Vérifier et préparer la facture':toIssue?'Vérifier les préparations':'Vérifier le règlement en comptabilité'))+'</div>'
       }).join('')||empty('Aucun solde sur les bons disponibles.')))
@@ -4960,6 +5424,7 @@ globalThis.CDQPrices = Object.freeze([]);
   // Un paiement peut être postérieur à la préparation. Les anciens horodatages
   // qui n'ont pas de date civile explicite suivent le même fuseau que le Bureau.
   const localDay=new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'})
+  const monthTitle=new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year:'numeric',month:'long'})
   const paymentDay=x=>x.date||(validDay(x.at)?x.at:
     /(?:Z|[+-]\d\d:\d\d)$/.test(x.at)&&Number.isFinite(Date.parse(x.at))?localDay.format(new Date(x.at)):'')
   const monthIndex=d=>12*Number(d.slice(0,4))+Number(d.slice(5,7))-1
@@ -4997,7 +5462,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const current=range(start,end)
     const [rows,paid,direct]=current.map(c=>c.items)
     const sourceLink=(x,i)=>{
-      const label=[x.date,i===2?x.vendor:x.number,i===1?x.reference:'',dollars(x[series[i].key])].filter(Boolean).join(' · ')
+      const label=[fmtDate(x.date),i===2?x.vendor:x.number,i===1?x.reference:'',dollars(x[series[i].key])].filter(Boolean).join(' · ')
       return i===2?link(label,'expenses',{id:x.id},'small','list'):
         link(label,'invoices',{order:x.orderId},'small','list')
     }
@@ -5026,7 +5491,7 @@ globalThis.CDQPrices = Object.freeze([]);
       '<caption style="text-align:left;font-weight:bold">'+e(title)+'</caption><thead><tr><th scope="col"'+pad+'>Période</th>'+
       series.map(s=>'<th scope="col"'+pad+'>'+e(s.name)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
     const line=(name,from,to,data,ref=null,peak=0)=>{
-      const dates=from+' au '+to
+      const dates=fmtDate(from)+' au '+fmtDate(to)
       return '<tr><th scope="row"'+pad+'>'+name+sub(dates)+'</th>'+
         data.map((entry,i)=>'<td'+pad+'>'+cell(entry,i,peak)+(ref?sub('Écart '+delta(ref[i].amount,entry.amount)):'')+'</td>').join('')+'</tr>'
     }
@@ -5051,7 +5516,8 @@ globalThis.CDQPrices = Object.freeze([]);
       const from=first<start?start:first,to=last>end?end:last
       const partial=from!==first||to!==last||to>=now
       const params={start:from,end:to,...(fiscal&&fiscal<=to?{fiscal}:{})}
-      const name=(single?e(first.slice(0,7)):link(first.slice(0,7),'finances',params,'small'))+
+      const month=monthTitle.format(new Date(first+'T12:00:00Z'))
+      const name=(single?e(month):link(month,'finances',params,'small'))+
         (partial?sub('Mois incomplet'):'')
       months.push({name,from,to,data:range(from,to)})
     }
@@ -5148,8 +5614,8 @@ globalThis.CDQPrices = Object.freeze([]);
     if(o&&v&&office())check(sharedOK(o,v.id),sharedWarning)
     check(line,'Revoyez le tarif, les trajets et les lignes existantes du bon.')
     const vehicles=O.roadVehicles(o.id,v.id),basis=officeRoadBasis3079(db(),o,v)
-    if(!await confirmAsk('Ajouter à la préparation du bon '+o.number+' ?',
-      (basis?'Bureau CDQ · '+officeDetail(basis)+'. ':'')+
+    if(!await confirmAsk('Ajouter à la préparation ?',
+      orderLabel(o)+' · '+(basis?'Bureau CDQ · '+officeDetail(basis)+'. ':'')+
       (vehicles?(basis?'Trajets réels · ':'')+vehicles+' · ':'')+line.ugs+' · '+fmt(line.qty)+' km × '+money(line.price)+' = '+money(cents(line.price,line.qty)/100)+' avant taxes.'))return
     check(el.isConnected&&O.order(o.id)===o&&O.visit(v.id)===v&&vehicles===O.roadVehicles(o.id,v.id)&&JSON.stringify(line)===JSON.stringify(roadLine(o,v)),
       'Le trajet a changé. Vérifiez la préparation.')
@@ -5240,7 +5706,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const rows=correctionProposal(o),before=JSON.stringify(rows),actor=who().id
     const detail=rows.map(({line:l,qty})=>l.ugs+' · '+fmt(l.qty)+' → '+fmt(qty)+' '+l.unit+
       (qty?' · '+due(cents(l.price,qty)):' · Retrait')).join(' / ')
-    if(!await confirmAsk('Actualiser les compléments du bon '+o.number+' ?',detail))return
+    if(!await confirmAsk('Actualiser les compléments du bon ?',orderLabel(o)+' · '+detail))return
     check(el.isConnected&&office()&&who().id===actor&&param().order===o.id&&O.order(o.id)===o&&
       JSON.stringify(correctionProposal(o))===before,'Nouvelle correction reçue. Vérifiez le calcul.')
     const choices=new Map(rows.map(r=>[r.line.id,r]))
@@ -5320,8 +5786,8 @@ globalThis.CDQPrices = Object.freeze([]);
     const {o}=ctx(param()),v=O.visit(el.dataset.visit),group=el.dataset.group
     const line=hourLine(o,v,group),actor=who().id
     check(el.isConnected&&line,'Vérifiez la visite, les heures confirmées et le tarif du Bureau.')
-    if(!await confirmAsk('Ajouter les heures au bon '+o.number+' ?',
-      line.ugs+' · '+fmt(line.qty)+' h × '+rate(line)+' = '+due(cents(line.price,line.qty))+' avant taxes.'))return
+    if(!await confirmAsk('Ajouter les heures au bon ?',
+      orderLabel(o)+' · '+line.ugs+' · '+fmt(line.qty)+' h × '+rate(line)+' = '+due(cents(line.price,line.qty))+' avant taxes.'))return
     check(el.isConnected&&who().id===actor&&param().order===o.id&&O.order(o.id)===o&&O.visit(v.id)===v&&
       JSON.stringify(line)===JSON.stringify(hourLine(o,v,group)),'Les heures ou le tarif ont changé. Vérifiez la préparation.')
     add('billingLines',{id:uid('extra'),...line,...audit()})
@@ -5332,6 +5798,13 @@ globalThis.CDQPrices = Object.freeze([]);
     requireRates()
     const {o}=ctx(param()),l=byId('billingLines',el.dataset.id)
     check(canPrepare(o)&&l&&!['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref)&&l.orderId===o.id&&!invoices(o).length,'La préparation est verrouillée.')
+    if(l.partRequestId){
+      const snapshot=JSON.stringify(l)
+      check(canLinkParts(),'La vérification du service est requise.')
+      if(!await confirmAsk('Retirer ce complément ?',l.ugs+' · '+l.name+'. La demande sera conservée.'))return
+      check(canLinkParts()&&canPrepare(o)&&!invoices(o).length&&O.order(o.id)===o&&
+        byId('billingLines',l.id)===l&&JSON.stringify(l)===snapshot,'Le complément a changé.')
+    }
     db().billingLines.splice(db().billingLines.indexOf(l),1)
     await save('Retrait du complément · '+o.number)
     O.redraw()
@@ -5339,7 +5812,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const lockedRoadLine=(o,l)=>o.kind==='service'&&l.extra&&l.unit==='km'&&
     O.visit(l.visitId)?.roadPlan?.basis==='office-out-x2'
   function adjustments(o) {
-    const adjustable=originalRows(o).filter(l=>!(l.unit==='h'&&o.kind==='service')&&!lockedRoadLine(o,l))
+    const adjustable=originalRows(o).filter(l=>!l.partRequestId&&!(l.unit==='h'&&o.kind==='service')&&!lockedRoadLine(o,l))
     if (o.kind==='calibration'||!canPrepare(o)||invoices(o).length||!adjustable.length) return ''
     const lines=billable(o)
     return box('<details><summary>Ajustements commerciaux</summary><div class="stack">'+
@@ -5360,7 +5833,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const {o}=ctx(param())
     check(o.kind!=='calibration'&&canPrepare(o)&&!invoices(o).length,'Cette préparation est verrouillée.')
     const l=originalRows(o).find(row=>row.id===el.dataset.id)
-    check(l&&!(o.kind==='service'&&l.unit==='h')&&!lockedRoadLine(o,l),'Tarif horaire ou ligne indisponible.')
+    check(l&&!l.partRequestId&&!(o.kind==='service'&&l.unit==='h')&&!lockedRoadLine(o,l),'Tarif horaire ou ligne indisponible.')
     const qty=decimal(value('commercial-qty-'+l.id),l.qty,true,countUnit(l.unit))
     const price=decimal(value('commercial-price-'+l.id),999999,true)
     const reason=value('commercial-reason-'+l.id)
@@ -5370,14 +5843,31 @@ globalThis.CDQPrices = Object.freeze([]);
     await save('Ajustement commercial · '+o.number+' · '+l.ref)
     O.redraw()
   })
+  function noBillReview(o){
+    const balance=serviceBalance(o),contract=O.calibrations?.settlement(o)
+    const questions=review(o).concerns.filter(k=>k!=='Aucune ligne de facture')
+    const days=visits(o).map(v=>{
+      const t=O.totals(o.id,v.id)
+      const parts=(v.delivery?.receipts||[]).flatMap(r=>r.delivered||[]).reduce((a,b)=>a+Number(b||0),0)
+      const duration=Number.isFinite(t.minutes)?fmt(Math.round(t.minutes/60*100)/100)+' h':'heures à vérifier'
+      return [fmtDate(v.date),duration,Number.isFinite(t.km)?fmt(t.km)+' km':'km à vérifier',
+        parts?fmt(parts)+' unité(s) remise(s)':'',t.missing||t.estimates?'Données à vérifier':''].filter(Boolean).join(' · ')
+    })
+    return [orderLabel(o),...days,balance?'Sans tarif · '+balance:'',
+      contract?'Étalonnage · '+contract.count+' balance(s) · '+(contract.blocked?'forfait à vérifier':money(contract.total)):'',
+      ...questions].filter(Boolean).join(' / ')
+  }
   act('catClose',async()=>{
     const {o}=ctx(param()),reason=value('closing'),actor=who().id
-    const available=()=>canPrepare(o)&&!invoices(o).length&&!billable(o).some(l=>l.qty>0)
+    const available=()=>canPrepare(o)&&!invoices(o).length&&!billable(o).some(l=>l.qty>0)&&!review(o).projected
+    const ready=()=>!O.team||teamConfirmed()
     requireRates()
-    check(available()&&reason,'Vérifiez les lignes et indiquez le motif de fermeture.')
-    if(!await confirmAsk('Fermer le bon sans facture ?',reason)) return
+    check(ready(),'Attendez la synchronisation du bon avant de le fermer sans facture.')
+    check(available()&&reason&&reason.length<=180,'Vérifiez les lignes et indiquez le motif de fermeture.')
+    const summary=noBillReview(o)
+    if(!await confirmAsk('Fermer le bon sans facture ?',summary+' · Motif · '+reason+' · Aucun montant ne sera facturé.')) return
     requireRates()
-    check(available()&&O.order(o.id)===o&&actor===who().id&&param().order===o.id&&value('closing')===reason,
+    check(ready()&&available()&&O.order(o.id)===o&&actor===who().id&&param().order===o.id&&value('closing')===reason&&noBillReview(o)===summary,
       'Le bon a changé. Vérifiez la préparation.')
     o.status='closed'
     o.noBill={reason,...audit()}
@@ -5538,6 +6028,63 @@ globalThis.CDQPrices = Object.freeze([]);
       return base&&!base.estimate&&!base.sharedTripId&&base.vehicleId===t.vehicleId&&km(t)<=km(base)
     })
   }
+  // Une demande signale une pièce déjà remise, jamais un deuxième débit.
+  // Même rapprochement au Bureau et au moteur, indépendant de l’ordre des tableaux.
+  function partKey(v){
+    return typeof v==='string'?v.trim().normalize('NFC').toUpperCase():''
+  }
+  function partEntries(data){
+    return (data.lines||[]).concat((data.billingLines||[]).filter(l=>l.partRequestId))
+  }
+  function partProposal(data,o,q,card,price){
+    if(!q?.identification||!card?.id.startsWith('P')||!card.unit||['h','km'].includes(card.unit)||
+       !Number.isFinite(price)||price<=0||o.kind!=='service'||o.status!=='approved'||
+       q.orderId!==o.id||q.clientId!==o.clientId||!Number.isInteger(q.qty)||q.qty<=0||
+       data.invoices.some(i=>i.orderId===o.id))return
+    const v=data.visits.find(v=>v.id===q.visitId&&v.orderId===o.id)
+    if(!v||!billingReport(data,o,v.id))return
+    const codes=[partKey(card.id),partKey(card.sku)]
+    if(!codes.includes(partKey(q.identification.reference))||
+       (data.partRequests||[]).filter(r=>r.orderId===o.id&&r.visitId===v.id&&
+         codes.includes(partKey(r.identification?.reference))).length!==1||
+       partEntries(data).some(l=>l.partRequestId===q.id||l.orderId===o.id&&l.visitId===v.id&&
+         (codes.includes(partKey(l.ref))||codes.includes(partKey(l.ugs))||partKey(l.name)===partKey(card.name))))return
+    return {orderId:o.id,clientId:o.clientId,visitId:v.id,date:v.date,ref:card.id,name:card.name,detail:card.detail,
+      ugs:card.sku,unit:card.unit,qty:q.qty,plannedQty:q.qty,price,extra:true,version:'visite-v1',partRequestId:q.id}
+  }
+  function partPairs(data,o,redacted=false){
+    const requests=(data.partRequests||[]).filter(r=>r.orderId===o.id)
+      .sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
+    if(!requests.length)return []
+    const parts=partEntries(data).filter(l=>l.orderId===o.id&&l.clientId===o.clientId&&
+      l.version==='visite-v1'&&l.ref?.startsWith('P')&&(redacted||l.price>0&&Number.isFinite(l.price))&&
+      !o.adjustments?.some(a=>a.lineId===l.id))
+    const pairs=requests.map(request=>{
+      const sku=partKey(request.identification?.reference)
+      const visit=data.visits.find(v=>v.id===request.visitId&&v.orderId===o.id)
+      const found=sku&&visit&&o.clientId===request.clientId?parts.filter(l=>l.visitId===visit.id&&
+        l.date===visit.date&&[partKey(l.ugs),partKey(l.ref)].includes(sku)):[]
+      const line=found.length===1&&found[0].qty===request.qty&&
+        (!found[0].partRequestId||found[0].partRequestId===request.id)?found[0]:null
+      return {request,visit,line}
+    })
+    const seen=new Set(),duplicates=new Set()
+    for(const {line} of pairs)if(line){
+      if(seen.has(line.id))duplicates.add(line.id)
+      seen.add(line.id)
+    }
+    for(const pair of pairs)if(duplicates.has(pair.line?.id))pair.line=null
+    return pairs
+  }
+  function validPartLinks(data,o,links){
+    const pairs=partPairs(data,o)
+    if(!pairs.length)return links===undefined
+    if(!Array.isArray(links)||links.length!==pairs.length)return false
+    return pairs.every(({request,line},i)=>{
+      const x=links[i]
+      return line&&x&&Object.keys(x).length===2&&x.requestId===request.id&&x.lineId===line.id
+    })
+  }
   function remittances(data,id){
     return (data.visits||[]).filter(v=>v.orderId===id&&v.delivery).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).flatMap(v=>
       v.delivery.items.map((_,item)=>{
@@ -5551,7 +6098,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const rows=remittances(data,id)
     if(!rows.length)return links===undefined
     if(!Array.isArray(links)||links.length!==rows.length)return false
-    const seen=new Set(),parts=data.lines.filter(l=>l.orderId===id&&l.ref.startsWith('P'))
+    const seen=new Set(),parts=partEntries(data).filter(l=>l.orderId===id&&l.ref.startsWith('P'))
     return rows.every((r,idx)=>{
       const x=links[idx]
       if(!x||x.visit!==r.visit||x.reference!==r.reference||x.item!==r.item||x.qty!==r.qty||
@@ -5615,7 +6162,7 @@ globalThis.CDQPrices = Object.freeze([]);
       }
       f.oninput=update;f.afterRestore=update;update()
     })
-    return wrap(split(h('Facture client · '+o.number),back)+
+    return wrap(split(h('Facture client · '+orderLabel(o)),back)+
       box(sub(i.number+' · '+(i.partial?'Tranche partielle':'Préparation du bon'))+rows+
         split('<b>Avant taxes</b>','<b>'+e(due(i.cents))+'</b>'))+
       deliveryReview(o,issueAllowed())+
@@ -5680,10 +6227,9 @@ globalThis.CDQPrices = Object.freeze([]);
         sub(billTotal(i.issued))+button('Télécharger la facture PDF','catBillPdf',{id:i.id},'primary','pdf')):
         !i.payments.length&&i.cents>0?link('Préparer la facture client','invoices',{order:i.orderId,bill:i.id},'primary','invoices'):''))
   }
-  function preparationStatus(o){
+  function preparationStatus(o,r){
     if(o.noBill)return badge('Sans facture')
     if(!['approved','review','closed'].includes(o.status))return badge('À vérifier')
-    const r=review(o)
     if(r.centsOpen===null||r.concerns.length)return badge('À vérifier')
     if(r.centsOpen>0)return badge((r.prepared?'Reste à préparer ':'À préparer ')+dollars(r.centsOpen),canPrepare(o)?'good':'')
     const issued=invoices(o).filter(i=>i.issued)
@@ -5694,11 +6240,52 @@ globalThis.CDQPrices = Object.freeze([]);
   route('invoices','Facturation','invoices',p=>{
     if (!office()) return blocked()
     if (!p.order) {
-      const os=orders().slice().sort((a,b)=>Number(canPrepare(b))-Number(canPrepare(a)))
-      return wrap(rateWarning()+box(h('Préparations et factures clients')+sub('Les préparations sont affichées avant taxes. Ouvre un bon pour vérifier ou télécharger sa facture.')+
-        (os.map(o=>split(link(o.number+' · '+O.client(o.clientId).name,'invoices',{order:o.id},'small','invoices'),
-        preparationStatus(o))).join('')||
-          empty('Aucun bon.'))))
+      const priority=o=>o.noBill?4:({approved:0,review:1,open:2,closed:3}[o.status]??5)
+      const os=orders().map(o=>{
+        const name=O.client(o.clientId)?.name||'Client à vérifier'
+        return {o,name,key:fold(o.number+' '+orderLabel(o)+' '+name+' '+o.title)}
+      }).sort((a,b)=>priority(a.o)-priority(b.o)||a.name.localeCompare(b.name,'fr')||a.o.number.localeCompare(b.o.number,'fr',{numeric:true}))
+      // Ne recalculer que les bons affichés. Les détails d’une ligne sont relus
+      // à l’ouverture du bon, même après une recherche ou un changement de page.
+      let page=0
+      const list=(search='',state='')=>{
+        const words=fold(search).split(' ')
+        const found=os.filter(({o,key})=>(!state||String(priority(o))===state)&&words.every(w=>key.includes(w)))
+        const size=20
+        page=Math.min(Math.max(page,0),Math.max(0,Math.ceil(found.length/size)-1))
+        const start=page*size
+        const lines=found.slice(start,start+size).map(({o,name})=>{
+          const r=review(o)
+          const open=o.noBill?0:!r.rows.length?null:r.centsOpen
+          return '<div class="cat-line stack">'+
+            split(link([orderLabel(o),name,O.technicalRef?.(o.number)&&o.title].filter(Boolean).join(' · '),'invoices',{order:o.id},'small','invoices'),preparationStatus(o,r))+
+            sub(['Approuvé','En révision','Ouvert','Fermé','Sans facture'][priority(o)]||'Autre état')+
+            split('Déjà préparé · '+e(dollars(r.prepared)),(r.projected?'Estimation':'Reste à préparer')+' · '+e(remaining(open)))+'</div>'
+        }).join('')
+        const step=(n,label)=>'<button type="button" class="btn small" data-bill-step="'+n+'">'+label+'</button>'
+        return (lines?sub((start+1)+' à '+Math.min(start+size,found.length)+' sur '+found.length)+lines:
+          empty(os.length?'Aucun bon correspondant.':'Aucun bon.'))+
+          row((start?step(-1,'Précédent'):'')+
+              (start+size<found.length?step(1,'Suivant'):''))
+      }
+      O.after(()=>{
+        const search=field('billSearch'),state=field('billState'),target=field('billList')
+        if(!search||!state||!target)return
+        const paint=()=>{target.innerHTML=list(search.value,state.value)}
+        search.oninput=state.onchange=()=>{page=0;paint()}
+        target.onclick=event=>{
+          const control=event.target.closest('[data-bill-step]')
+          if(!control)return
+          event.stopPropagation()
+          page+=Number(control.dataset.billStep);paint()
+          search.scrollIntoView?.({block:'nearest'})
+        }
+      })
+      return wrap(rateWarning()+box(h('Préparations et factures clients')+sub('Montants avant taxes. Les bons approuvés apparaissent en premier.')+
+        grid(input('billSearch','Numéro, client ou intervention','','type="search" autocomplete="off"')+
+          select('billState','État du bon',choose('','Tous les états')+
+            ['Approuvés','En révision','Ouverts','Fermés','Sans facture'].map((label,i)=>choose(String(i),label)).join('')))+
+        '<div id="cat-billList" class="stack">'+list()+'</div>'))
     }
     const {o,c}=ctx(p)
     if(!o) return blocked()
@@ -5707,7 +6294,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const invoice=list.find(i=>i.id===p.bill)
       return invoice?billEditor(o,c,invoice,r):blocked()
     }
-    return wrap(rateWarning()+split(h(o.number+' · '+c.name),visitLink(o))+
+    return wrap(rateWarning()+split(h(orderLabel(o)+' · '+c.name),visitLink(o))+
       row(link('Lignes du bon','lines',{order:o.id},'small','list')+link('Rapport','report',{order:o.id},'small','report')+
         link('Soumissions','quotes',{order:o.id},'small','opportunities'))+
       grid('<div class="stack">'+reviewBox(o,r)+actualPanel(o,r.changes)+adjustments(o)+list.map(viewInvoice).join('')+'</div>'+prepare(o,r)))
@@ -5728,7 +6315,7 @@ globalThis.CDQPrices = Object.freeze([]);
     requireRates()
     const {o,c}=ctx(param())
     check(office()&&O.commerceReady()&&canPrepare(o),'Le Bureau doit approuver le bon et confirmer les tarifs.')
-    const {rows,projected,concerns}=review(o)
+    const {rows,parts,projected,concerns}=review(o)
     check(!projected&&!concerns.length,'Termine la vérification du bon et de sa commande avant la préparation.')
     check(rows.every(l=>combo(o,l)&&l.left>=0),'Un prix, une unité, une date ou une entente est à corriger.')
     check(readyToInvoice(o),'Vérifiez les heures, les signatures, les retours estimés et les frais dépassant les trajets réels.')
@@ -5749,6 +6336,7 @@ globalThis.CDQPrices = Object.freeze([]);
     check(Number.isSafeInteger(sum),'Montant hors limites.')
     const id=uid('inv')
     const n=invoices(o).length+1,actor=who().id
+    const confirmed=checkParts(o,parts)
     const deliveries=checkDeliveries(o)
     const approvedRows=JSON.stringify(rows)
     const effect=partial?'Le solde restera ouvert. Les compléments seront verrouillés.':'Le bon sera fermé. Aucune facture ne sera envoyée.'
@@ -5763,8 +6351,10 @@ globalThis.CDQPrices = Object.freeze([]);
       serviceBalance(o)===balance&&(!balance||value('exclusion')===reason)&&
       (!partial||field('partial').checked)&&JSON.stringify(totalSelected(current.rows.filter(l=>l.left>0)))===JSON.stringify(selected),
       'La préparation a changé. Vérifie les quantités et confirme de nouveau.')
+    checkParts(o,current.parts,confirmed)
     checkDeliveries(o,deliveries)
     add('invoices',{id,number:'PR-'+o.number+'-'+n,orderId:o.id,clientId:c.id,client:c.name,site:c.site,date:today(),
+      ...(confirmed?{partLinks:confirmed.links}:{}),
       ...(deliveries.links?{deliveryLinks:deliveries.links}:{}),lines:selected,total:sum/100,cents:sum,received:0,paid:0,payments:[],approval,partial,...audit()})
     if (!partial) o.status='closed'
     o.paid=!partial&&invoices(o).every(i=>i.cents===i.received)
@@ -5831,6 +6421,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const join = list => list.filter(Boolean).join(' · ');
 
   const O = window.One;
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||''),appointmentLabel=number=>number}=O;
   const { route, act, db, save, go, button, link, esc, uid, today, toast, confirmAsk,
     who, office, notify, canSee, order, visit, client, after } = O;
   const wrap = html => '<div class="pl">' + html + '</div>';
@@ -5849,8 +6440,10 @@ globalThis.CDQPrices = Object.freeze([]);
   const personKey = value => fold(value).replace(/[\s.'’‐‑–—-]/g,'');
   function planningUsers(){
     const seen=new Map(), names=new Map();
-    for(const u of db().users) {
-      if(seen.has(u.id)) continue;
+    for(const row of db().users) {
+      if(seen.has(row.id)) continue;
+      const display=O.profileNameFor?.(row);
+      const u=display?{...row,name:display}:row;
       seen.set(u.id,u);
       const key=personKey(u.name);
       if(!names.has(key)) names.set(key,[]);
@@ -5860,11 +6453,14 @@ globalThis.CDQPrices = Object.freeze([]);
     return [...seen.values()].map(u=>{
       const ids=names.get(personKey(u.name));
       if(ids.length===1) return u;
-      const suffix=[u.role==='bureau'?'Bureau':'Terrain','fiche '+(ids.indexOf(u.id)+1),!active(u)&&'inactive'];
+      const sameRole=ids.filter(id=>seen.get(id).role===u.role);
+      const suffix=[u.role==='bureau'?'Bureau':'Terrain',
+        sameRole.length>1&&'fiche '+(sameRole.indexOf(u.id)+1),!active(u)&&'inactive'];
       return {...u,name:join([u.name,...suffix]),checkName:true};
     });
   }
-  const teamNames = v => {
+  O.planningUsers = planningUsers;
+  const teamNames = O.planningTeamNames = v => {
     const users=planningUsers();
     return unique(v.userIds).map(u=>getName(users,u)).join(', ');
   };
@@ -5896,7 +6492,7 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     return n;
   }
-  const person = id => getName(db().users,id);
+  const person = id => getName(planningUsers(),id);
   const vehicle = id => getName(db().vehicles,id);
   const conflicts = (batch,orderId) => {
     const messages = [];
@@ -5910,7 +6506,7 @@ globalThis.CDQPrices = Object.freeze([]);
         const clashes = [...candidate.userIds.filter(u => v.userIds.includes(u)).map(person),
           ...candidate.vehicleIds.filter(a => v.vehicleIds.includes(a)).map(vehicle)];
         if (!clashes.length) continue;
-        const source = v.id && canSee(v.orderId) ? order(v.orderId).number : v.id ? 'Autre visite' : 'Autre date choisie';
+        const source = v.id && canSee(v.orderId) ? orderLabel(order(v.orderId)) : v.id ? 'Autre visite' : 'Autre date choisie';
         const label=join([clashes.join(', '), source, short(v.date), range(v)]);
         if(!v.id || v.orderId===orderId || !candidate.userIds.some(u=>v.userIds.includes(u)))
           throw Error('Conflit d’horaire. '+label);
@@ -5952,7 +6548,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const dayList = (date, count) => Array.from({length:count}, (_,i) => shift(date,i));
   const daysFor = p => p.view === 'work' ? dayList(dateOf(p),5) : dayList(monday(dateOf(p)),7);
   const empty = text => '<p class="pl-tip">' + esc(text) + '</p>';
-  const caption = (o,v) => join([num(o,v),o.number,nameOf(o),o.title,range(v)]);
+  const caption = (o,v) => join([appointmentLabel(num(o,v)),orderLabel(o),nameOf(o),o.title,range(v)]);
   const tag = msg => '<span class="pl-pill">' + esc(msg) + '</span>';
   const plText = (v,d) => isNext(v,d) ? 'Suite jusqu’à ' + pretty(v.end) : range(v);
   const attr = (name,value) => ' data-' + name + '="' + esc(value) + '"';
@@ -5964,7 +6560,7 @@ globalThis.CDQPrices = Object.freeze([]);
     return '<button type="button" class="pl-ap ' + style + '" data-act="plOpen" title="' + esc(desc) + '" aria-label="' +
       esc(desc) + '"' + attr('visit',v.id) + (canMove && !isNext(v,d) ? ' draggable="true"' + attr('from',u) : '') + '>' +
       esc(join([o.priority === 'Urgente' ? 'Urgent' : '', nameOf(o)])) + '<small>' + esc(plText(v,d)) + '<br>' +
-      esc(o.number) + '</small></button>';
+      esc(orderLabel(o)) + '</small></button>';
   }
   function payLink(record,user,date){
     if(!record)return '';
@@ -6002,8 +6598,8 @@ globalThis.CDQPrices = Object.freeze([]);
           link('Ouvrir le bon','order',{order:o.id,visit:v.id,planDate:date},'','bon');
         return '<article class="pl-day"' + attr('plan-visit',v.id) + attr('plan-date',date) +
           '><div class="pl-split"><b class="pl-time">' + esc(plText(v,date)) + '</b>' +
-          tag(num(o,v)) + '</div><strong class="pl-title">' + esc(join([nameOf(o),o.title])) + '</strong>' +
-          soft(join([o.number, teamNames(v), v.vehicleIds.map(vehicle).join(', ')])) + (v.note ? soft(v.note) : '') +
+          tag(appointmentLabel(num(o,v))) + '</div><strong class="pl-title">' + esc(join([nameOf(o),o.title])) + '</strong>' +
+          soft(join([orderLabel(o), teamNames(v), v.vehicleIds.map(vehicle).join(', ')])) + (v.note ? soft(v.note) : '') +
           group(open + (movable(o,v) ? link('Déplacer','appointment',{order:o.id, visit:v.id},'','move') : '')) + '</article>';
       })) || empty(week ? 'Aucune visite.' : 'Aucun rendez-vous pour cette journée et ces filtres.'));
   }
@@ -6026,7 +6622,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!items.length) return '';
     return card('<div class="pl-split"><h2>À planifier</h2>' + tag(items.length) + '</div><div class="pl-unplanned">' +
       flatten(items.map(({o,s}) => '<button type="button" class="pl-ap pl-shop" data-act="plPending"' + attr('order',o.id) +
-        attr('sheet',s?.id || '') + (office() ? ' draggable="true"' : '') + '>' + esc(join([o.number,nameOf(o)])) +
+        attr('sheet',s?.id || '') + (office() ? ' draggable="true"' : '') + '>' + esc(join([orderLabel(o),nameOf(o)])) +
         '<small>' + esc(join([s?.next || o.title,s?.nextDate && short(s.nextDate),s?.owner && person(s.owner),
           s?.reminder && 'Rappel le ' + short(s.reminder)])) + '</small></button>')) + '</div>');
   }
@@ -6118,7 +6714,7 @@ globalThis.CDQPrices = Object.freeze([]);
         link('Nouveau bon','newOrder',{date},'','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
       '<div class="pl-week">' + jump(shift(date,-step),'Période précédente','prev') + '<b>' + title + '</b>' +
       jump(shift(date,step),'Période suivante','next') + '</div>' +
-      '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([o.number,nameOf(o)])])],params.order) +
+      '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([orderLabel(o),nameOf(o),O.technicalRef?.(o.number)&&o.title])])],params.order) +
       (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...planningUsers().map(u => [u.id,u.name])],params.user) : '') +
       input('date',view === 'work' ? 'Premier jour' : 'Date',date,'date') + '</div>' +
       (view==='day' && isOffice && params.user ? payLink(O.calendarHours?.([date])?.get(params.user+'|'+date),params.user,date)||
@@ -6142,6 +6738,16 @@ globalThis.CDQPrices = Object.freeze([]);
     return unique(db().users.filter(u=>active(u) && ids.includes(u.id) && options.has(u.vehicleId))
       .map(u=>u.vehicleId));
   }
+  // Affectation tardive réservée au Bureau. Aucun changement d'horaire,
+  // de technicien, de travail saisi ou de trajet déjà réalisé.
+  const assignFirstVehicle=(o,v)=>!!(office()&&o?.status==='open'&&v&&v.orderId===o.id&&canSee(o.id)&&
+    !v.vehicleIds.length&&!v.roadPlan&&o.location!=='Atelier'&&!O.signed(o.id,v.id)&&
+    !v.completedAt&&!db().roadArchive?.includes(v.id)&&!db().trips.some(t=>t.visitId===v.id)&&
+    !db().daySheets?.some(s=>s.visitId===v.id&&s.done)&&!db().invoices.some(i=>i.orderId===o.id));
+  O.canAssignFirstVehicle=assignFirstVehicle;
+  const lateAssignment=(p,o,v)=>p.vehicleOnly==='1'&&!p.sheet&&assignFirstVehicle(o,v);
+  const unchangedTeam=(v,s)=>['date','start','end'].every(k=>s[k]===v[k])&&
+    JSON.stringify(v.userIds)===JSON.stringify(s.userIds)&&s.vehicleIds.length>0;
   // Les heures, trajets et signatures ne sont jamais recopiés lors d’une nouvelle visite.
   // La distance commerciale est une prévision du Bureau. Elle n'inscrit
   // ni heures, ni itinéraire réalisé, ni mouvement de stock.
@@ -6157,11 +6763,18 @@ globalThis.CDQPrices = Object.freeze([]);
       plan.basis!==officeBasis&&'retour '+kmText(plan.back),
       count>1&&kmText(each/100)+' par véhicule',
       count+(count===1?' véhicule':' véhicules'),kmText(total)+' prévus',
-      office()&&plan.price>0?O.money(O.roadCost(plan.price,total))+' estimés avant taxes':'']);
+      office()&&plan.price>0?plan.price.toLocaleString('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:3})+' $/km · '+O.money(O.roadCost(plan.price,total))+' estimés avant taxes':
+        office()?'Tarif au km non sélectionné. Vérifie le tarif au Bureau avant facturation.':'']);
   }
   O.roadSummary=(o,v)=>{
     const plan=v?.roadPlan;
-    if(!plan)return '';
+    if(!plan){
+      if(assignFirstVehicle(o,v)&&!movable(o,v))
+        return card(link('Affecter un véhicule','appointment',{order:o.id,visit:v.id,vehicleOnly:'1'},'small','move')+
+          soft('La date, les heures et le travail déjà inscrits seront conservés.'));
+      return office()&&v?.vehicleIds?.length&&o.location!=='Atelier'&&o.status==='open'?
+        soft('Véhicules · '+v.vehicleIds.map(vehicle).join(', ')+' · Aucune prévision kilométrique sur la visite.'):'';
+    }
     const valid=o.location!=='Atelier'&&(office()&&O.roadSiteValid3080?O.roadSiteValid3080(db(),o,v):
       (O.effectiveContact(client(o.clientId))?.address||'')===plan.address);
     return card('<strong>Aller-retour depuis le bureau</strong>'+
@@ -6370,13 +6983,22 @@ globalThis.CDQPrices = Object.freeze([]);
       validDate(p.date) ? p.date : sheet?.nextDate || v?.date || today();
     const start = previous?.end || v?.start || '08:00';
     const end = previous ? String((Number(start.slice(0,2))+1)%24).padStart(2,'0') + start.slice(2) : v?.end || '10:00';
-    const suggest = !v && office() && db().users.some(u=>active(u) && u.vehicleId);
+    const limited=lateAssignment(p,o,v);
+    const suggest = office() && (!v||!v.vehicleIds.length) && db().users.some(u=>active(u) && u.vehicleId);
     const defaults = suggest ? defaultVehicles(names) : [];
     // Sans véhicule habituel, garder le choix de la visite précédente de
     // cette équipe. Ne jamais reprendre le camion d'une autre équipe.
     const sameTeam = base && base.userIds.length===names.length && names.every(id=>base.userIds.includes(id));
     const selected = v || !suggest ? base?.vehicleIds || [] :
       defaults.length ? defaults : sameTeam ? base.vehicleIds : [];
+    const hidden=(k,x)=>'<input type="hidden" name="'+k+'" value="'+esc(x||'')+'">';
+    if(limited)return '<div id="plSchedule" class="pl-block">'+
+      tip('Les heures, l’équipe et les travaux sont conservés. Sélectionne uniquement les véhicules à affecter.')+
+      hidden('date',v.date)+hidden('start',v.start)+hidden('end',v.end)+hidden('note',v.note)+
+      v.userIds.map(id=>hidden('user',id)).join('')+fieldset('vehicle','Véhicules',db().vehicles,[])+
+      (defaults.length?'<div class="pl-tools"><span class="pl-soft" id="plVehicleHint"></span>'+
+        '<button type="button" class="btn small" id="plSuggestVehicles">Reprendre les véhicules habituels</button></div>':'')+
+      roadEditor(v)+'<div id="plDuration" hidden></div><div id="plAvailability" aria-live="polite"></div></div>';
     return '<div id="plSchedule" class="pl-block">' +
       input('date','Date de la visite',date,'date','required') +
       '<div class="pl-two">' + input('start','Début',start,'time','required') +
@@ -6384,13 +7006,13 @@ globalThis.CDQPrices = Object.freeze([]);
       '<div class="pl-tip" id="plDuration" aria-live="polite"></div>' +
       (!v ? '<div id="plExtra" class="pl-block"></div>' +
         button('Autre journée au même horaire','plAddDate',{},'small','add') : '') +
-      (office() ? fieldset('user','Techniciens',planningUsers(),names) : tip('Technicien affecté · ' + who().name)) +
+      (office() ? fieldset('user','Techniciens',planningUsers(),names) : tip('Technicien affecté · ' + (O.profileNameFor?.(who())||who().name))) +
       (v?.roadPlan&&!office() ?
         tip('Véhicules de la prévision · '+selected.map(vehicle).join(', ')+'. Demande au Bureau tout changement de véhicule.')+
         selected.map(id=>'<input type="hidden" name="vehicle" value="'+esc(id)+'">').join('') :
         fieldset('vehicle','Véhicules',db().vehicles,selected)) +
       (suggest ? '<div class="pl-tools"><span class="pl-soft" id="plVehicleHint" role="status"></span>' +
-        '<button type="button" class="btn small" id="plSuggestVehicles" hidden>Reprendre les véhicules habituels</button></div>' : '') +
+        '<button type="button" class="btn small" id="plSuggestVehicles"'+(v?'':' hidden')+'>Reprendre les véhicules habituels</button></div>' : '') +
       (office()?soft('Pour calculer l’aller-retour depuis le bureau, sélectionne les véhicules qui se rendent au site.'):'')+
       roadEditor(v)+input('note','Consignes de la visite',v?.note || sheet?.next || '','textarea') +
       '<div id="plAvailability" aria-live="polite"></div></div>';
@@ -6444,7 +7066,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const reset = form.querySelector('#plSuggestVehicles');
     const hint = form.querySelector('#plVehicleHint');
     const suggest = () => {
-      if (!reset || !hint || form.dataset.visit || !office()) return;
+      if (!reset || !hint || !office()) return;
       const selected = defaultVehicles(new FormData(form).getAll('user'));
       for (const node of form.querySelectorAll('input[name=vehicle]')) node.checked = selected.includes(node.value);
       hint.textContent = selected.length ? 'Véhicules habituels proposés. Vérifie le choix avant de confirmer.' :
@@ -6452,15 +7074,15 @@ globalThis.CDQPrices = Object.freeze([]);
       reset.hidden = true;
     };
     if (reset && hint) {
-      hint.textContent = 'Les véhicules habituels sont proposés selon les techniciens choisis.';
+      hint.textContent = form.dataset.visit?'Aucun changement de véhicule sans confirmation.':'Les véhicules habituels sont proposés selon les techniciens choisis.';
       reset.onclick = () => { suggest(); reviewSchedule(form); };
     }
     form.addEventListener('input',event => {
-      if (reset && hint && !form.dataset.visit && office()) {
+      if (reset && hint && office()) {
         if (event.target.name === 'vehicle') {
           reset.hidden = false;
           hint.textContent = 'Choix manuel conservé pour cette visite.';
-        } else if (event.target.name === 'user' && reset.hidden) suggest();
+        } else if (!form.dataset.visit && event.target.name === 'user' && reset.hidden) suggest();
       }
       form.querySelector('.pl-error[role=alert]').textContent = '';
       reviewSchedule(form);
@@ -6476,6 +7098,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const last = dates[dates.length-1];
     extra.insertAdjacentHTML('beforeend','<div class="pl-split">' + input('date','Autre journée',validDate(last) ? shift(last,1) : '','date','required') +
       button('Retirer','plDropDate',{},'small','delete') + '</div>');
+    O.prepareDateInputs(extra.lastElementChild);
     reviewSchedule(form);
   });
   act('plDropDate',el => {
@@ -6558,7 +7181,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const choices = assigned(o).filter(v => v.id !== previous?.id &&
       (!previous || v.date+v.start > previous.date+previous.start));
     if (!choices.length) return '';
-    const items = choices.map(v => [v.id,join([num(o,v),short(v.date),range(v)])]);
+    const items = choices.map(v => [v.id,join([appointmentLabel(num(o,v)),short(v.date),range(v)])]);
     return '<details><summary>Une visite est déjà prévue ?</summary><div class="pl-block">' +
       select('existing','Visite du même bon',items,items[0][0]) +
       button('Rattacher sans créer de visite','plFollow',{},'small','deadline') + '</div></details>';
@@ -6569,7 +7192,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const previous = visit(sheet?.visitId);
     if (!office() || !sheet || !o || o.status !== 'open' || !v || v.orderId !== o.id || !previous ||
       v.date+v.start <= previous.date+previous.start) return issue(form,'Cette suite ne peut pas être rattachée.');
-    if (!await confirmAsk('Rattacher la suite à ' + num(o,v) + ' ?', 'L’horaire existant sera conservé.')) return;
+    if (!await confirmAsk('Rattacher la suite à ' + appointmentLabel(num(o,v)) + ' ?', 'L’horaire existant sera conservé.')) return;
     if (!stillCurrent(form)) return toast('Les données ont changé. Rouvre la fiche.','error');
     sheet.followVisitId = v.id;
     notify(join([o.number,'Suite planifiée',sheet.next]),'order',{order:o.id,visit:v.id},v.userIds);
@@ -6614,7 +7237,7 @@ globalThis.CDQPrices = Object.freeze([]);
     // No client, employee, instructions or internal identifier in the audit label.
     const label = join(['Rendez-vous annulé',o.number,number,slot(v),
       previous.length && 'Plages précédentes : ' + previous.map(slot).join(' / ')]);
-    const detail = join([o.number,nameOf(o),slot(v),teamNames(v)]) + '. ' +
+    const detail = join([orderLabel(o),nameOf(o),slot(v),teamNames(v)]) + '. ' +
       (last ? 'Le bon restera ouvert dans « À planifier ».' : 'Les autres rendez-vous du bon seront conservés.') +
       (instructions.length ? ' Les consignes seront conservées dans les détails du bon.' : '') +
       ' L’équipe assignée recevra un avis après synchronisation.';
@@ -6635,13 +7258,14 @@ globalThis.CDQPrices = Object.freeze([]);
   route('appointment','Rendez-vous','deadline',p => {
     const o = order(p.order), v = visit(p.visit), sheet = sheetFor(p);
     if (!o || !canSee(o.id) || (p.visit && (!v || v.orderId !== o.id))) return backTo('Rendez-vous inaccessible.');
-    if (o.status !== 'open' || (p.sheet && (!sheet || p.visit)) || (v && !movable(o,v)))
+    const limited=lateAssignment(p,o,v);
+    if (o.status !== 'open' || (p.sheet && (!sheet || p.visit)) || (p.vehicleOnly==='1'?!limited:v && !movable(o,v)))
       return wrap(tip('Cette visite est déjà traitée ou réservée au bureau. Les saisies sont conservées.') + buttonLink(o,v));
     bind('#plAppointment',scheduleEvents);
     return formOpen('plAppointment',v) +
-      '<div class="pl-split"><div class="pl-entry"><h2>' + esc(join([o.number,nameOf(o)])) + '</h2>' + soft(o.title) +
+      '<div class="pl-split"><div class="pl-entry"><h2>' + esc(join([orderLabel(o),nameOf(o)])) + '</h2>' + soft(o.title) +
       '</div>' + buttonLink(o,v) + '</div><div class="pl-editor">' +
-      card(heading(1,v ? 'Modifier ' + esc(num(o,v)) : 'Ajouter une visite') +
+      card(heading(1,limited?'Affecter un véhicule':v ? 'Modifier ' + esc(appointmentLabel(num(o,v))) : 'Ajouter une visite') +
         (sheet ? tip('Suite à donner · ' + sheet.next) + followExisting(o,sheet) : v ? '' : followPicker(o)) +
         scheduleEditor(p,o,v,sheet)) +
       card(heading(2,'Avant de confirmer') + (v ? tip(join(['Plage actuelle',short(v.date),range(v),teamNames(v)])) :
@@ -6662,11 +7286,14 @@ globalThis.CDQPrices = Object.freeze([]);
     const idSheet = p.sheet || form.elements.follow?.value;
     const sheet = idSheet ? sheetFor({...p,sheet:idSheet}) : null;
     if (!form.reportValidity()) return;
-    if (!o || !canSee(o.id) || o.status !== 'open' || (p.visit && (!v || v.orderId !== o.id || !movable(o,v))) ||
+    const limited=lateAssignment(p,o,v);
+    if (!o || !canSee(o.id) || o.status !== 'open' || (p.vehicleOnly==='1'&&!limited) ||
+      (p.visit && (!v || v.orderId !== o.id || (!limited&&!movable(o,v)))) ||
       (idSheet && (!sheet || p.visit))) return issue(form,'Ce bon ou cette visite a été modifié.');
     const {error,batch,warning} = readSchedule(form);
     if (error) return issue(form,error);
     if (v && batch.length !== 1) return;
+    if(limited&&!unchangedTeam(v,batch[0]))return issue(form,'Choisis un véhicule sans modifier la visite.');
     const previous = sheet && visit(sheet.visitId);
     if (previous && batch[0].date+batch[0].start <= previous.date+previous.start)
       return issue(form,'La suite doit commencer après la visite initiale.');
@@ -6674,13 +7301,20 @@ globalThis.CDQPrices = Object.freeze([]);
       const initial = s.followVisitId === v.id && visit(s.visitId);
       return initial && batch[0].date+batch[0].start <= initial.date+initial.start;
     })) return issue(form,'La suite doit commencer après la visite initiale.');
-    if (!await confirmAsk((v ? 'Modifier ' + num(o,v) : 'Planifier ' + first(batch)) + ' sur ' + o.number + ' ?',join([warning,summarize(batch)]))) return;
-    if (!stillCurrent(form) || (v && (visit(p.visit) !== v || !movable(o,v))))
+    if (!await confirmAsk((v ? 'Modifier ' + appointmentLabel(num(o,v)) : 'Planifier ' + first(batch)) + ' sur ' + orderLabel(o) + ' ?',join([warning,summarize(batch)]))) return;
+    if (!stillCurrent(form) || (v && (visit(p.visit) !== v || order(p.order)!==o ||
+      (limited?(!lateAssignment(p,o,v)||!unchangedTeam(v,batch[0])):!movable(o,v)))))
       return toast('L’horaire a changé. Rouvre la visite.','error');
     if(!roadStillCurrent(form,batch))return issue(form,'Les véhicules, la distance ou le tarif ont changé. Confirme de nouveau la visite.');
+    const summary=summarize(batch);
+    if(limited){
+      // Le seul changement de la visite porte sur les véhicules et leur prévision.
+      const {vehicleIds,roadPlan}=batch[0];
+      batch[0]={vehicleIds,...(roadPlan?{roadPlan}:{})};
+    }
     const ids = register(o,batch,v,sheet);
     if (v) O.reviewFollowups({orderId:o.id});
-    await save(join([o.number,v ? 'Rendez-vous modifié' : 'Visites planifiées', summarize(batch)]));
+    await save(join([o.number,limited?'Véhicules affectés':v ? 'Rendez-vous modifié' : 'Visites planifiées',summary]));
     go('order',{order:o.id,visit:ids[0]});
     toast(v ? 'Rendez-vous modifié.' : 'Planification enregistrée.');
   });
@@ -6758,7 +7392,7 @@ globalThis.CDQPrices = Object.freeze([]);
         const choices = db().orders.filter(a=>a.clientId===clientId && validSource(a));
         el.innerHTML = form.elements.kind.value === 'service' && choices.length ?
           select('related','Bon d’étalonnage associé', [['','Aucun · appel indépendant'],
-            ...choices.map(a => [a.id,join([a.number,a.title])])], '') : '';
+            ...choices.map(a => [a.id,join([orderLabel(a),a.title])])], '') : '';
       };
       const updateKind = () => {
         const count = form.elements.scaleCount;
@@ -6806,7 +7440,7 @@ globalThis.CDQPrices = Object.freeze([]);
         const others = db().orders.filter(a => canSee(a.id) && a.clientId === id && a.id !== o?.id && a.status === 'open');
         form.querySelector('#plOthers').innerHTML = others.length ?
           tip('Vérifie les bons ouverts avant de créer une autre intervention.') +
-          group(flatten(others.map(a => link(a.number + ' · ' + a.title,'order',{order:a.id},'small','bon')))) : '';
+          group(flatten(others.map(a => link(orderLabel(a) + ' · ' + a.title,'order',{order:a.id},'small','bon')))) : '';
       };
       form.elements.client.addEventListener('change',()=>{
         // Une quantité suggérée pour un autre client ne doit pas suivre le changement de dossier.
@@ -6822,7 +7456,7 @@ globalThis.CDQPrices = Object.freeze([]);
         form.querySelector('#plOptional').hidden = skip.checked;
       });
     });
-    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(o.number) : service ? 'Nouvel appel de service' : 'Nouveau bon de travail') + '</h2>' +
+    return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(orderLabel(o)) : service ? 'Nouvel appel de service' : 'Nouveau bon de travail') + '</h2>' +
       (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
         select('client','Compagnie et site',picker,id,'required') +
@@ -6830,7 +7464,7 @@ globalThis.CDQPrices = Object.freeze([]);
         select('location','Lieu',options(['Site','Atelier']),o?.location || source?.location || 'Site') +
         input('equipment','Équipement',o?.equipment || source?.equipment)) +
       card(heading(2,'Travail demandé') +
-        (source ? tip('Bon distinct de ' + source.number + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
+        (source ? tip('Bon distinct de ' + orderLabel(source) + '. Inscris ici les heures et les pièces de la réparation pour une facturation séparée.') : '') +
         select('kind','Type de bon',linked || service ? [kinds[2]] : o?.kind==='calibration' ? [kinds[1]] : kinds,
           linked || service ? 'service' : o?.kind || (dueCount?'calibration':'')) +
         (!o && !source ? '<div id="plRelation"></div>' : '') +
@@ -6900,8 +7534,9 @@ globalThis.CDQPrices = Object.freeze([]);
     const {error,batch,warning} = old || (office() && data.has('skip')) ? {batch:[]} : readSchedule(form);
     if (error) return issue(form,error);
     const number = old?.number || nextNumber();
-    if (!await confirmAsk((old ? 'Modifier ' : 'Créer ') + number + ' ?',join([clientName(company),company.address,O.mandate(fields),fields.title,
-      fields.sourceOrderId && 'Étalonnage associé · '+order(fields.sourceOrderId).number,
+    const label=O.technicalRef?.(number)?(old?'Modifier le bon':'Créer le bon'):(old?'Modifier ':'Créer ')+number;
+    if (!await confirmAsk(label+' ?',join([clientName(company),company.address,O.mandate(fields),fields.title,
+      fields.sourceOrderId && 'Étalonnage associé · '+orderLabel(order(fields.sourceOrderId)),
       warning,batch.length ? summarize(batch) : !old && 'À planifier']))) return;
     if (!stillCurrent(form)) return toast('Les données ont changé. Rouvre le formulaire.','error');
     if(!roadStillCurrent(form,batch))return issue(form,'Les véhicules, la distance ou le tarif ont changé. Confirme de nouveau le bon.');
@@ -6919,7 +7554,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if (old) for (const v of assigned(o)) assignedNotice(o,v,[], 'Bon modifié');
     await save(join([o.number,old ? 'Mandat modifié' : 'Bon créé',fields.title]));
     go('order',{order:o.id,...(ids.length ? {visit:ids[0]} : {})});
-    toast(o.number + (old ? ' modifié.' : ' créé.'));
+    toast(orderLabel(o) + (old ? ' modifié.' : ' créé.'));
   });
 
   const originAllowed=()=>office()&&O.sync?.roadOriginAllowed?.(O.remoteScope?.()||O.remote?.()?.scope);
@@ -6970,6 +7605,41 @@ globalThis.CDQPrices = Object.freeze([]);
     for(const key of ['site','address','contact','phone','email'])if(info[key])out[key]=info[key];
     return out;
   };
+  // Une seule adresse partagée entre les versions. Les champs de saisie
+  // ne deviennent pas des propriétés supplémentaires de siteInstructions.
+  const postalSite=/^([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z])\s*(\d[ABCEGHJ-NPRSTV-Z]\d)$/i;
+  const provinceSite=/^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$/i;
+  // Une arrivée tardive du module ne doit pas réinterpréter une saisie en cours.
+  let parseOpenSite;
+  function siteFields(address=''){
+    const full=String(address||'').trim();
+    const raw={street:full,city:'',province:'',postal:''};
+    if(full&&full.length<=1000&&parseOpenSite){
+      const fields=parseOpenSite(full);
+      if(fields.client_ville)return {street:fields.client_adresse,city:fields.client_ville,
+        province:fields.client_province,postal:fields.client_code_postal};
+      // Conserver les ambiguïtés dans la ligne libre plutôt que d’inventer une ville.
+      return raw;
+    }
+    const pieces=full.match(/^(.+?),\s*([^,]+?),\s*([a-z]{2})(?:\s+([a-z]\d[a-z]\s*\d[a-z]\d))?$/i);
+    if(!pieces||!provinceSite.test(pieces[3])||pieces[4]&&!postalSite.test(pieces[4]))return raw;
+    return {street:pieces[1],city:pieces[2].trim(),province:pieces[3],postal:pieces[4]||''};
+  }
+  function combineSite(form,previous,street){
+    const original=siteFields(previous);
+    const [city,province,postal]=['siteCity','siteProvince','sitePostal'].map(k=>
+      form.querySelector('[name="'+k+'"]')?.value.trim()||'');
+    // Éditer le contact ne doit pas modifier l’orthographe de l’adresse,
+    // invalider un trajet ou changer une ancienne adresse libre.
+    if(street===original.street&&city===original.city&&province===original.province&&postal===original.postal)
+      return {value:previous||''};
+    if(!city&&!province&&!postal)return {value:street};
+    if(!street||!city||city.includes(',')||!provinceSite.test(province))
+      return {error:'Inscris la rue, la ville et la province à deux lettres, par exemple QC.'};
+    if(postal&&!postalSite.test(postal))return {error:'Vérifie le code postal, par exemple J2T 3Y6.'};
+    if(siteFields(street).city)return {error:'Une adresse complète figure déjà dans Rue. Garde seulement la rue ou vide les trois champs suivants.'};
+    return {value:[street,city,province.toUpperCase()+(postal?' '+postal.toUpperCase().replace(postalSite,'$1 $2'):'')].join(', ')};
+  }
   function siteCard(c){
     const info={...O.siteInstructions(c),billAddress:db().billingAddresses?.find(r=>r.id===c.id)?.address};
     const notes=['access','safety','hours','dock','ppe','sectors'];
@@ -6979,13 +7649,18 @@ globalThis.CDQPrices = Object.freeze([]);
       return details?card('<h3>Consignes de l’établissement</h3><div class="pl-three">'+details+'</div>'):'';
     }
     // La liste, les visites et le portail ouvrent la même fiche. Un seul jeu de champs.
-    const base=client(c.id);
+    parseOpenSite=O.serviceAddressFields;
+    const base=client(c.id),location=siteFields(c.address);
     const field=k=>input(k,siteLabels[k],info[k]||c[k]||'',k==='email'?'email':k==='phone'?'tel':'textarea',
       (base?.[k]?'placeholder="Par défaut · '+esc(base[k])+'" ':'')+(
       k==='contact'?'rows="1" style="min-height:46px"':
       (k==='address'||k==='billAddress'?'rows="2" style="min-height:64px"':'')));
     return card('<div id="plSite" class="stack"><h3>Coordonnées</h3>'+
-      field('address')+(originAllowed()?field('billAddress'):'')+
+      input('address','Rue et numéro ou adresse complète',location.street,'textarea','rows="2" style="min-height:64px"')+
+      '<div class="pl-three">'+input('siteCity','Ville',location.city)+
+      input('siteProvince','Province',location.province,'text','placeholder="QC"')+
+      input('sitePostal','Code postal',location.postal,'text','placeholder="J2T 3Y6"')+'</div>'+
+      (originAllowed()?field('billAddress'):'')+
       '<div class="pl-three">'+['contact','phone','email'].map(field).join('')+'</div>'+
       '<details><summary>Établissement et consignes</summary><div class="pl-three">'+
       ['site',...notes].map(field).join('')+
@@ -7009,7 +7684,12 @@ globalThis.CDQPrices = Object.freeze([]);
       if(key==='billAddress'&&!canBill)continue;
       if(!field)return toast('La fiche est incomplète. Rouvre le dossier avant d’enregistrer.','error');
       if(!field.reportValidity())return;
-      const val=field.value.trim();
+      let val=field.value.trim();
+      if(key==='address'){
+        const site=combineSite(form,O.effectiveContact(c)?.address,val);
+        if(site.error)return toast(site.error,'error');
+        val=site.value;
+      }
       if(key==='address'&&val!==O.siteInstructions(c)?.address&&val.length>450)return toast('L’adresse de service est trop longue.','error');
       if(key==='billAddress'&&(val.length>320||/[\x00-\x1f\x7f]/.test(val)))return toast('Vérifie l’adresse de facturation.','error');
       if(!val&&c[key])defaults.push(siteLabels[key]);
@@ -7035,20 +7715,23 @@ globalThis.CDQPrices = Object.freeze([]);
   function serviceHistory(c,orders){
     const jobs=new Set(orders.map(o=>o.id));
     const visits=db().visits.filter(v=>jobs.has(v.orderId)).sort((a,b)=>b.date.localeCompare(a.date));
-    return card('<h3>Visites et balances</h3>'+ (visits.map(v=>{
+    const planned=new Set(visits.map(v=>v.orderId));
+    const waiting=orders.filter(o=>!planned.has(o.id)).map(o=>
+      '<div class="pl-line pl-split"><span>'+esc(join([orderLabel(o),o.title,'Sans visite']))+'</span>'+buttonLink(o)+'</div>').join('');
+    return card('<h3>Bons, visites et balances</h3>'+ ((waiting+visits.map(v=>{
       const o=order(v.orderId);
       const items=(v.calibrations||[]).map(x=>'<li>'+esc(join([x.scaleId,x.serial,x.conformity==='nonconforming'?'Non conforme':'Conforme']))+'</li>').join('');
       const reports=db().reports.filter(r=>r.orderId===v.orderId&&r.visitIds.includes(v.id));
-      return '<div class="pl-line"><b>'+esc(join([O.fmtDate(v.date),o.number]))+'</b><div>'+
+      return '<div class="pl-line"><b>'+esc(join([O.fmtDate(v.date),orderLabel(o)]))+'</b><div>'+
         (items?'<ul>'+items+'</ul>':'')+soft(join([o.title,reports.length+' rapport(s) de service']))+'</div>'+buttonLink(o,v)+'</div>';
-    }).join('')||empty('Aucune visite accessible pour ce site.')));
+    }).join(''))||empty('Aucun bon accessible pour cette compagnie.')));
   }
   act('plOpenCalibration',async el=>{
     const c=client(el.dataset.client);
     if(!c||O.current().params.client!==c.id||!el.isConnected||el.disabled)return;
     el.disabled=true;
     try{
-      const result=await parent.CDQOneQualification?.openCompany(window,el.dataset.portal==='yes');
+      const result=await parent.CDQOneQualification?.openCompany(window,el.dataset.portal==='sites'?'sites':el.dataset.portal==='yes');
       if(result!=='ok')toast(result==='other'?'Ferme le dossier déjà ouvert dans Étalonnage.':
         result==='pending'?'Actualise la synchronisation avant de rouvrir la fiche.':'Vérifie le compte, la connexion et les tâches en cours.','error');
     }finally{el.disabled=false}
@@ -7176,7 +7859,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const contactInfo = (office()?detail('Entente ALCOA',c.account):
         soft('Coordonnées en consultation · les modifications se font en mode Bureau.')+
         '<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
-        detail('Contact',c.contact) + detail('Téléphone',c.phone) + detail('Courriel',c.email) +
+        detail('Contact',c.contact) + detail('Téléphone',String(c.phone||'').trim()||'Aucun numéro disponible pour ce site') + detail('Courriel',c.email) +
         '</div>') +
         O.visitContact(c,true) +
         (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
@@ -7187,15 +7870,13 @@ globalThis.CDQPrices = Object.freeze([]);
         (!office()?siteCard(c):'')+
         group(
         button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
+        button('Sites d’étalonnage','plOpenCalibration',{client:c.id,portal:'sites'},'small','folder')+
         button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
         link('Demander une soumission','quotes',{client:c.id,equipment:'new'},'small','price')+
         (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
         link('Nouveau bon','newOrder',{client:c.id},'','add') +
         link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) +
-        serviceHistory(c,orders)+
-        card('<h3>Bons de travail</h3><div>' + (flatten(orders.map(o =>
-          '<div class="pl-line pl-split"><span>' + esc(join([o.number,o.title])) + '</span>' + buttonLink(o) + '</div>')) ||
-          empty('Aucun bon accessible pour cette compagnie.')) + '</div>') + link('Répertoire','clients',{},'ghost','team'));
+        serviceHistory(c,orders)+link('Répertoire','clients',{},'ghost','team'));
     }
     return backTo('Consulte le répertoire des compagnies depuis Étalonnage.','clients');
   });
@@ -7404,7 +8085,7 @@ globalThis.CDQPrices = Object.freeze([]);
       appointments.map(v=>{
         const o=order(v.orderId), c=contact(o), m=v.delivery
         const labels=taskLabels.filter(([key])=>key!=='weights'||o.kind==='calibration')
-        return '<details data-prep-visit="'+esc(v.id)+'"><summary><strong>'+esc(v.start+' · '+[c.name,c.site,deliveryState(m)].filter(Boolean).join(' · '))+
+        return '<details data-prep-visit="'+esc(v.id)+'"><summary><strong>'+esc(v.start.replace(':',' h ')+' · '+[c.name,c.site,deliveryState(m)].filter(Boolean).join(' · '))+
           '</strong> <small data-prep-state></small></summary><div class="stack">'+
           O.visitContact(c)+site(o)+entry('Travail',o.title)+entry('Équipement',o.equipment)+
           entry('Consignes de la visite',v.note)+previous(o,v)+
@@ -7442,22 +8123,58 @@ globalThis.CDQPrices = Object.freeze([]);
     toast('Vérifications enregistrées sur cet appareil.')
   })
   const allowSerials=()=>O.sync?.deliveryLinksAllowed?.(O.remoteScope?.()||O.remote?.()?.scope)
-  const serialList=(v,id)=>(v.deliverySerials||[]).filter(x=>x.receipt===id).flatMap(x=>x.values)
+  function receiptLines(m,loaded,delivered,rows,left){
+    const serials=new Map(rows.map(x=>[x.item,x.values.join(', ')]))
+    return m.items.flatMap((line,i)=>{
+      if(!loaded[i]&&!left?.[i])return []
+      const held=loaded[i]-delivered[i]
+      const serial=serials.has(i)?'Nº '+serials.get(i):delivered[i]?'Aucun nº de série saisi':''
+      const parts=[delivered[i]+' × '+line.name,serial,
+        held?'Quantité chargée et non remise · '+held:'',left?.[i]?'reste '+left[i]:'']
+      return [parts.filter(Boolean).join(' · ')]
+    })
+  }
+  const deliveryBase=(m,due)=>JSON.stringify([m.reference,m.items,due,m.receipts.length])
+  function receiptHistory(v){
+    const m=v.delivery,byReceipt=new Map()
+    for(const row of v.deliverySerials||[]){
+      if(!byReceipt.has(row.receipt))byReceipt.set(row.receipt,[])
+      byReceipt.get(row.receipt).push(row)
+    }
+    return m.receipts.map((r,i)=>{
+      const head=[(r.delivered.some(Boolean)?'Remise ':'Report ')+(i+1),dateTime(r.at),r.recipient].filter(Boolean).join(' · ')
+      const lines=receiptLines(m,r.loaded,r.delivered,byReceipt.get(r.id)||[])
+      return '<div data-receipt style="overflow-wrap:anywhere"><strong>'+esc(head)+'</strong>'+
+        [...lines,r.reason,r.proof?'Photo au dossier':''].filter(Boolean).map(line=>'<div>'+esc(line)+'</div>').join('')+'</div>'
+    }).join('')
+  }
   O.deliveryState=deliveryState
   O.deliveryPanel=(o,v)=>{
     if(!v||!own(v)||v.orderId!==o.id)return ''
     const m=v.delivery, can=allowed(o,v)
-    if(!m)return office()&&can?'<details class="card"><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
+    const requested=O.current?.()?.params?.delivery==='1'&&O.current().params.visit===v.id
+    if(requested)O.after(()=>{
+      const panel=document.querySelector('[data-delivery-panel]')
+      panel?.focus?.({preventScroll:true});panel?.scrollIntoView?.({block:'start'})
+    })
+    if(!m){
+      if(!office()||!can)return ''
+      const proposed=requested?(db().lines||[]).filter(l=>l.orderId===o.id&&l.visitId===v.id&&
+        l.version==='visite-v1'&&l.ref?.startsWith('P')&&!l.stock&&Number.isInteger(l.plannedQty)&&l.plannedQty>0&&
+        /^[^\r\n]{1,160}$/.test(l.ugs||'')).map(l=>l.plannedQty+' × '+l.ugs).join('\n'):''
+      return '<details class="card" data-delivery-panel tabindex="-1"'+(requested?' open':'')+'><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
       '<label class="field">Commande<input maxlength="120" name="reference"></label>'+
-      '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur"></textarea></label>'+
-      button('Affecter à cette visite','plManifest',{visit:v.id},'','save')+'</div></details>':''
+      '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur">'+esc(proposed)+'</textarea></label>'+
+      (proposed?'<small>Pièces prévues avec code et quantité entière. Vérifie les articles avant de confirmer. Les séries seront saisies à la remise.</small>':'')+
+      button('Affecter à cette visite','plManifest',{visit:v.id},'','save')+'</div></details>'
+    }
     const due=remaining(m), status=deliveryState(m)
     const photos=db().attachments.filter(a=>a.visitId===v.id && a.type==='image/jpeg')
-    return '<section class="card stack"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
-      m.receipts.map(r=>'<small>'+esc([dateTime(r.at),r.recipient,
-        r.delivered.map((q,i)=>q+' × '+m.items[i].name).join(', '),serialList(v,r.id).length?'Séries · '+serialList(v,r.id).join(', '):'',r.reason,r.proof?'Photo au dossier':''].filter(Boolean).join(' · '))+'</small>').join('')+
+    return '<section class="card stack" data-delivery-panel tabindex="-1"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
+      receiptHistory(v)+
       (can?O.deliveryGaps?.(o,v)||'':'')+
-      (can&&due.some(Boolean)?'<div class="stack" data-remise>'+m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
+      (can&&due.some(Boolean)?'<div class="stack" data-remise data-delivery-visit="'+esc(v.id)+'" data-delivery-base="'+
+        esc(deliveryBase(m,due))+'">'+m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
         '<div class="grid2">'+[['loaded','Chargées'],['delivered','Livrées']].map(([kind,label])=>
           '<label class="field">'+label+'<input type="number" min="0" max="'+due[i]+'" step="1" name="'+kind+i+'" required inputmode="numeric"></label>').join('')+'</div>'+
           (allowSerials()?'<label class="field">Nº de série si applicable · un par article livré<input name="serial'+i+'" maxlength="8200" placeholder="Séparer par une virgule"></label>':'')+'</fieldset>').join('')+
@@ -7466,6 +8183,7 @@ globalThis.CDQPrices = Object.freeze([]);
         '<label class="field">Photo de remise<select name="proof"><option value="">Aucune</option>'+
         photos.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('')+'</select></label>'+
         link('Ajouter une photo de remise','work',{order:o.id,visit:v.id},'small','photo')+
+        (photos.length?'<small>Choisis la photo à joindre avant de confirmer la remise.</small>':'')+
         button('Confirmer la remise ou le report','plDeliver',{visit:v.id},'','save')+
         '<small>Ce reçu décrit la remise. Les mouvements d’inventaire et la facturation restent distincts.</small></div>':
         due.some(Boolean)?entry('Reste à livrer',m.items.map((p,i)=>due[i]+' × '+p.name).join(', ')):'')+'</section>'
@@ -7489,11 +8207,13 @@ globalThis.CDQPrices = Object.freeze([]);
     await save('Livraison prévue · '+o.number)
     redraw()
   })
-  function team(v){return v.userIds.map(id=>db().users.find(u=>u.id===id)?.name).filter(Boolean).join(', ')}
+  function team(v){return O.planningTeamNames(v)}
   act('plDeliver',async el=>{
     const v=visit(el.dataset.visit),o=order(v?.orderId),box=el.closest('[data-remise]'),actor=who().id
     if(!allowed(o,v)||!box||!v.delivery)return warn('Visite inaccessible.')
     const m=v.delivery,due=remaining(m)
+    const base=deliveryBase(m,due)
+    if(box.dataset?.deliveryBase&&box.dataset.deliveryBase!==base)return warn('La livraison a changé. Rouvre la visite.')
     const read=k=>box.querySelector('[name='+k+']')?.value.trim()||''
     if([...box.querySelectorAll('input[type=number]')].some(x=>!x.reportValidity()))return
     const loaded=due.map((_,i)=>Number(read('loaded'+i))),delivered=due.map((_,i)=>Number(read('delivered'+i)))
@@ -7518,14 +8238,18 @@ globalThis.CDQPrices = Object.freeze([]);
       serialRows.push({item:i,values})
     }
     const summary=m.items.map((p,i)=>delivered[i]+' × '+p.name+' · reste '+left[i]).join(', ')
-    if(!await confirmAsk('Confirmer cette remise ?',contact(o).name+' · '+summary))return
-    if(!el.isConnected||who().id!==actor||visit(v.id)!==v||!allowed(o,v)||v.delivery!==m)return warn('La visite a changé.')
+    const number=m.receipts.length+1
+    const check=[contact(o).name,m.reference,recipient,...receiptLines(m,loaded,delivered,serialRows,left),reason].filter(Boolean)
+    const action=delivered.some(Boolean)?'la remise ':'le report '
+    if(!await confirmAsk('Confirmer '+action+number+' ?',check.join(' · ')))return
+    if(!el.isConnected||who().id!==actor||visit(v.id)!==v||!allowed(o,v)||v.delivery!==m||
+      deliveryBase(m,remaining(m))!==base)return warn('La visite a changé.')
     if(serialRows.length&&!allowSerials())return warn('Vérifie la session avant de confirmer les séries.')
     const receipt=O.uid('remise')
     if(serialRows.length)v.deliverySerials=[...(v.deliverySerials||[]),...serialRows.map(row=>({receipt,...row}))]
     m.receipts.push({id:receipt,by:actor,at:new Date().toISOString(),recipient,reason,proof,loaded,delivered})
     notify('Livraison · '+o.number+' · '+deliveryState(m)+' · '+summary,'order',{order:o.id,visit:v.id},[])
-    await save('Livraison · '+o.number+' · '+deliveryState(m))
+    await save('Livraison · '+o.number+' · '+deliveryState(m),{form:box})
     redraw()
   })
   O.checkCancellation=async o=>{
@@ -7555,7 +8279,7 @@ globalThis.CDQPrices = Object.freeze([]);
   act('plCancel',async el=>{
     const o=order(el.dataset.order), reason=document.getElementById('pl-cancel-reason')?.value.trim()
     if(!cancellable(o)||!reason)return warn('Vérifie le bon et indique le motif.')
-    if(!await confirmAsk('Annuler le bon '+o.number+' ?',contact(o).name+' · '+reason+'. Les visites seront retirées de l’horaire. Le bon et son historique seront conservés.'))return
+    if(!await confirmAsk('Annuler le bon ?',(O.orderLabel?.(o)||o.number)+' · '+contact(o).name+' · '+reason+'. Les visites seront retirées de l’horaire. Le bon et son historique seront conservés.'))return
     if(!el.isConnected||!await O.checkCancellation(o)||!el.isConnected||!cancellable(o))
       return warn('Vérifie la synchronisation de l’équipe avant d’annuler ce bon.')
     const recipients=[...new Set(db().visits.filter(v=>v.orderId===o.id).flatMap(v=>v.userIds))]
@@ -7603,11 +8327,21 @@ globalThis.CDQPrices = Object.freeze([]);
   }
 
   const O = window.One;
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   O.localMinute = instant;
   const {route,act,db,save,go,button,link,esc,uid,today,toast,confirmAsk,fmtDate,who,office,notify} = O;
+  // Conserver les heures HH:mm des champs, des corrections signées et de la paie.
+  const clockText = value => String(value ?? '').replace(':', ' h ');
+  const timeRange = ({start, end}) => clockText(start)+' – '+clockText(end)+(end<start?' (+1 j)':'');
   const fmt = minutes => Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0');
   const kmText = km => km.toLocaleString('fr-CA', {maximumFractionDigits: 2}) + ' km';
   const kinds = {work:'Sur place',internal:'Interne',out:'Aller',back:'Retour'};
+  // Les avis enregistrés et les feuilles signées conservent le nom source.
+  // Seul le pont de la session peut confirmer un autre nom pour l’affichage.
+  const displayName = id => {
+    const u=db().users.find(person=>person.id===id);
+    return u ? O.profileNameFor?.(u)||u.name : 'Technicien retiré';
+  };
   const name = id => db().users.find(u => u.id === id)?.name || 'Technicien retiré';
   const vehicleName = id => id ? (db().vehicles.find(v => v.id === id)?.name || 'Véhicule retiré') : 'Sans véhicule facturé';
   const sheets = () => db().daySheets || [];
@@ -7951,14 +8685,14 @@ globalThis.CDQPrices = Object.freeze([]);
           ['work','internal'].includes(entry.kind),'Cette feuille est verrouillée ou le technicien a changé.');
         check((entry.kind==='internal')===(old?.kind==='internal'),'Utilisez le bon personnel pour le temps interne.');
         check(entry.kind!=='internal' || entry.note?.trim(),'Précisez le motif du temps interne.');
-        if(entry.userId!==who().id) warnings.add('Saisie pour '+name(entry.userId)+'. Cette personne recevra un avis.');
+        if(entry.userId!==who().id) warnings.add('Saisie pour '+displayName(entry.userId)+'. Cette personne recevra un avis.');
         next.push(entry);
       }
       for (const h of next) {
         for (const r of payrollRows3068(db().hours,db().notices)) {
           if (changed.some(old=>old.id===r.id) || r.userId!==h.userId || !overlap(h,r)) continue;
-          check(h.orderId!==r.orderId,'Deux plages de ce bon se chevauchent pour '+name(h.userId)+'.');
-          warnings.add('Chevauchement pour '+name(h.userId)+' avec '+(O.order(r.orderId)?.number||'un autre bon')+
+          check(h.orderId!==r.orderId,'Deux plages de ce bon se chevauchent pour '+displayName(h.userId)+'.');
+          warnings.add('Chevauchement pour '+displayName(h.userId)+' avec '+(orderLabel(O.order(r.orderId))||'un autre bon')+
             '. Les deux plages restent sur les bons. Les minutes communes ne sont payées qu’une fois.');
         }
       }
@@ -7995,7 +8729,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const kpis = (...pairs) => `<div class="hr-kpis">${pairs.map(([title,n])=>`<div><b>${esc(n)}</b><span>${title}</span></div>`).join('')}</div>`;
   const summary = c => {
     const t = O.totals(c.o.id,c.v.id);
-    return card(split(`<div><span class="kicker">${esc(fmtDate(c.v.date))}</span><h2>${esc(c.o.number)} · ${esc(c.o.title)}</h2></div>`,link('Voir le bon','order',c.ids,'small','bon'))+
+    return card(split(`<div><span class="kicker">${esc(fmtDate(c.v.date))}</span><h2>${esc(orderLabel(c.o))} · ${esc(c.o.title)}</h2></div>`,link('Voir le bon','order',c.ids,'small','bon'))+
       kpis(['Équipe',fmt(t.minutes)],['Dont route',fmt(t.travel)],['Sur le bon',kmText(t.km)])+
       (t.km!==t.physicalKm ? note('Kilomètres réels ajoutés au parc · '+kmText(t.physicalKm)+'. Les portions communes sont déjà comptées sur le trajet d’origine.') : '')+
       (c.signed ? (correctionReady()?note('La copie signée est conservée. Toute correction des heures exige un motif.','accent'):
@@ -8003,18 +8737,38 @@ globalThis.CDQPrices = Object.freeze([]);
         !c.open ? note('Bon transmis. Les saisies sont en lecture seule.') : '')+
       (t.estimates ? note('Retour à confirmer en plus du cumul · '+fmt(t.estimatedMinutes)+' et '+kmText(t.estimatedKm),'warn') : ''));
   };
-  const tabs = (c, screen) => `<nav class="hr-tabs" aria-label="Visite">`+[
+  const tabs = (c, screen, user) => `<nav class="hr-tabs" aria-label="Visite">`+[
     ['time','Heures','time'],['trips','Trajets','move'],['dayEnd','Fin de journée','save']
-  ].map(([key,label,ic])=>link(label,key,c.ids,key===screen?'primary':'',ic)).join('')+'</nav>';
+  ].map(([key,label,ic])=>link(label,key,allowed(c,user)?{...c.ids,user}:c.ids,key===screen?'primary':'',ic)).join('')+'</nav>';
   const getValue = (el,k) => el.closest('[data-hr]').querySelector(`[name="${k}"]`)?.value.trim()||'';
   const original = (c,trip,id) => db()[trip?'trips':'hours'].find(r=>atVisit(c,r) && r.id===id);
   const distanceToConfirm=new WeakSet();
+  // La délégation Terrain ne vaut que pour la visite. Au Bureau, suivre
+  // aussi le titulaire du formulaire après un changement ou une reprise.
+  const visitParams=(c,user)=>office()&&allowed(c,user)?{...c.ids,user}:c.ids;
+  function followTechnician(c){
+    const sel=document.querySelector('[data-hr] select[name="user"]');
+    if(!sel)return;
+    const update=()=>{
+      if(!office()||!allowed(c,sel.value))return;
+      for(const a of document.querySelectorAll('#content .hr-tabs a,#content a.hr-holder')){
+        const [page,query]=a.getAttribute('href').split('?');
+        const params=new URLSearchParams(query);
+        params.set('user',sel.value);
+        a.setAttribute('href',page+'?'+params);
+      }
+    };
+    sel.addEventListener('change',update);
+    sel.closest('[data-hr]').afterRestore=update;
+    update();
+  }
   function entryForm(c,trip,r,preferred) {
     const mode = trip?'trips':'time';
-    const opts = {...c.ids,mode,id:r?.id||''};
+    const opts = {...visitParams(c,preferred),mode,id:r?.id||''};
     const users = trip ? c.v.userIds : c.v.userIds.filter(id=>mayRecord(c,id) && (!r || id===r.userId));
     if (!users.length) return card(note('Affectez une équipe à cette visite pour commencer.') + link('Modifier la visite','appointment',c.ids,'','team'));
     const currentUser = office() && users.includes(preferred) ? preferred : users.includes(who().id) ? who().id : users[0];
+    if(office()&&!trip)O.after(()=>followTechnician(c));
     const nextDay = shift(c.v.date,1);
     const title = r ? r.estimate ? 'Confirmer le retour' : trip ? 'Modifier le trajet' : 'Modifier la plage' : trip ? 'Nouveau trajet' : 'Nouvelle plage';
     // L'aller d'un premier véhicule n'est pas celui du deuxième. Privilégier
@@ -8032,7 +8786,7 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     const kind = trip ? suggestedLeg(truck) : 'work';
     const allowedKinds = trip ? (c.signed ? ['back'] : ['out','back']) : (r?.kind==='internal'?['internal']:['work']);
-    const user = !trip ? options('user','Technicien',users.map(id=>[id,name(id)]),r?.userId||currentUser) : '';
+    const user = !trip ? options('user','Technicien',users.map(id=>[id,displayName(id)]),r?.userId||currentUser) : '';
     const days = options('date','Jour du départ ou du début',[[c.v.date,fmtDate(c.v.date)],[nextDay,fmtDate(nextDay)]],r?.date||c.v.date);
     const type = options('kind','Activité',allowedKinds.map(id=>[id,kinds[id]]),r?.kind||kind);
     const vehicle = trip ? options('vehicle','Véhicule',[...c.v.vehicleIds.map(id=>[id,vehicleName(id)]),['','Sans véhicule facturé']],truck) : '';
@@ -8040,11 +8794,11 @@ globalThis.CDQPrices = Object.freeze([]);
       t.orderId!==c.o.id && O.canSee(t.orderId) && c.v.vehicleIds.includes(t.vehicleId) &&
       t.userIds.some(u=>users.includes(u)) && Math.abs(epoch(t.date)-epoch(c.v.date))<=2*86400000) : [];
     const shared = targets.length ? options('sharedTripId','Trajet physique',[
-      ['','Nouveau trajet du véhicule'],...targets.map(t=>[t.id,'Portion de '+O.order(t.orderId).number+' · '+
-        vehicleName(t.vehicleId)+' · '+fmtDate(t.date)+' '+t.start+'–'+t.end+' · '+kmText(t.km)])
+      ['','Nouveau trajet du véhicule'],...targets.map(t=>[t.id,'Portion de '+orderLabel(O.order(t.orderId))+' · '+
+        vehicleName(t.vehicleId)+' · '+fmtDate(t.date)+' '+timeRange(t)+' · '+kmText(t.km)])
     ],r?.sharedTripId||'')+note('Deux clients sur la même route ? Indiquez la portion commune pour ce bon. Les kilomètres du camion ne seront comptés qu’une fois.') : '';
     const people = trip ? `<fieldset class="hr-people"><legend>Occupants à confirmer</legend>`+users.map(id=>
-      `<label><input type="checkbox" name="occupant" value="${esc(id)}" ${(r?r.userIds.includes(id):id===currentUser)?'checked':''}>${esc(name(id))}</label>`).join('')+'</fieldset>' : '';
+      `<label><input type="checkbox" name="occupant" value="${esc(id)}" ${(r?r.userIds.includes(id):id===currentUser)?'checked':''}>${esc(displayName(id))}</label>`).join('')+'</fieldset>' : '';
     const plan=trip&&!r&&c.v.roadPlan&&c.o.location!=='Atelier'&&
       (O.effectiveContact(O.client(c.o.clientId))?.address||'')===c.v.roadPlan.address?c.v.roadPlan:null;
     const proposed=(leg,truck,shared)=>!truck?'0':!plan||shared||
@@ -8080,11 +8834,16 @@ globalThis.CDQPrices = Object.freeze([]);
       `<h2>${title}</h2>` + user+type+days+
       twin(input('start','Début','time',r?.start),input('end','Fin','time',r?.end))+
       note('Une fin plus tôt que le début indique le lendemain.')+
-      pause+vehicle+shared+km+people+estimate+
+      pause+vehicle+(trip&&!c.v.vehicleIds.length&&c.o.location!=='Atelier'?
+        note('Sans véhicule affecté, aucun kilomètre ne peut être enregistré.','warn')+
+        (O.canMoveVisit?.(c.o,c.v)?link('Affecter un véhicule','appointment',c.ids,'small','move'):
+          O.canAssignFirstVehicle?.(c.o,c.v)?link('Affecter un véhicule','appointment',{...c.ids,vehicleOnly:'1'},'small','move'):
+          note('Le Bureau doit vérifier l’affectation. Une visite déjà utilisée conserve ses données.')):'')+
+      shared+km+people+estimate+
       (trip?note('Chaque occupant reçoit son temps de route. Les kilomètres ne comptent qu’une fois.'):note('Enregistrez la route dans Trajets. Une présence planifiée ne crée aucune heure.'))+
-      (!trip&&!r?internalLink(who().id,c.v.date):'')+
+      (!trip&&!r?internalLink(office()?currentUser:who().id,c.v.date):'')+
       button(r?.estimate?'Enregistrer le retour':trip?'Enregistrer le trajet':'Enregistrer les heures','hrSave',opts,'','save')+
-      (r ? row(link('Annuler',mode,c.ids,'','cancel')+(c.signed?'':button('Supprimer','hrRemove',opts,'danger','delete'))) : '')+'</section>';
+      (r ? row(link('Annuler',mode,visitParams(c,currentUser),'','cancel')+(c.signed?'':button('Supprimer','hrRemove',opts,'danger','delete'))) : '')+'</section>';
   }
   // Une seule sauvegarde locale pour la rectification, son motif et l'avis.
   const correctionAllowed=(c,r,trip)=>c.signed && !r.estimate && !r.tripId &&
@@ -8122,7 +8881,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!correctionAllowed(c,source,trip))return inactive();
     const mode=trip?'trips':'time',r=currentTime(source,trip);
     return '<section class="card stack hr-fields" data-hr><h2>'+(trip?'Modifier le trajet':'Modifier les heures')+'</h2>'+
-      note(esc(fmtDate(r.date)+' · '+r.start+' – '+r.end+' · '+(trip?r.userIds.map(name).join(', '):name(r.userId))))+
+      note(esc(fmtDate(r.date)+' · '+timeRange(r)+' · '+(trip?r.userIds.map(displayName).join(', '):displayName(r.userId))))+
       twin(input('start','Début','time',r.start),input('end','Fin','time',r.end))+
       (trip?input('km','Kilométrage','text',String(r.km),'inputmode="decimal"'):
         twin(input('pauseStart','Début de pause','time',r.pauseStart),input('pauseEnd','Fin de pause','time',r.pauseEnd)))+
@@ -8156,26 +8915,26 @@ globalThis.CDQPrices = Object.freeze([]);
     return (n?changeRecord(n):'')+link(!correctionReady()?'Préparer une correction':mode==='trips'?'Modifier le trajet':'Modifier les heures',mode,
       {...c.ids,correct:r.id},'small','rename');
   }
-  function entryList(c,trip) {
+  function entryList(c,trip,user) {
     const mode = trip?'trips':'time';
     const rows = db()[trip?'trips':'hours'].filter(r=>atVisit(c,r)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
     const active=amendmentMap3068(db().notices);
     const body = rows.map(source=>{
       const r=currentTime(source,trip,active);
-      const label = trip ? vehicleName(r.vehicleId) : name(r.userId);
+      const label = trip ? vehicleName(r.vehicleId) : displayName(r.userId);
       const details = trip ? r.userIds.map(name).join(', ') + ' · ' + kmText(r.km) : r.note;
-      const action = canEdit(c,r,trip) ? link(r.estimate?'Confirmer':'Modifier',mode,{...c.ids,edit:r.id},'small','rename') :
-        (r.tripId ? link('Trajet','trips',c.ids,'small','move') :
+      const action = canEdit(c,r,trip) ? link(r.estimate?'Confirmer':'Modifier',mode,{...visitParams(c,trip?user:r.userId),edit:r.id},'small','rename') :
+        (r.tripId ? link('Trajet','trips',visitParams(c,r.userId),'small','move') :
           correctionAllowed(c,r,trip) ? correctionAction(c,mode,r) : '');
       const durationText = fmt(r.minutes) + (r.estimate?' prévue':'');
       return `<div class="hr-record">`+split(`<b>${esc(label)}</b>`,`<strong class="${r.estimate?'warn':'accent'}">${durationText}</strong>`)+
-        `<div>${kinds[r.kind]} · ${r.date===c.v.date?'':esc(fmtDate(r.date))+' · '}${esc(r.start)} – ${esc(r.end)}${r.end<r.start?' (+1 j)':''}</div>`+
-        (r.pauseStart?note(`Pause de ${esc(r.pauseStart)} à ${esc(r.pauseEnd)}`):'')+
+        `<div>${kinds[r.kind]} · ${r.date===c.v.date?'':esc(fmtDate(r.date))+' · '}${esc(timeRange(r))}</div>`+
+        (r.pauseStart?note(`Pause de ${esc(clockText(r.pauseStart))} à ${esc(clockText(r.pauseEnd))}`):'')+
         (details?note(esc(details)):'')+action+'</div>';
     }).join('');
     const detail=trip&&O.roadVehicles(c.o.id,c.v.id);
     return card(`<h2>${trip?'Trajets du véhicule':'Temps de l’équipe'}</h2>`+(detail?note(esc(detail)):'')+(body||note(trip?'Aucun trajet pour cette visite.':'Aucune plage enregistrée.'))+
-      link(trip?'Voir les heures':'Voir les trajets',trip?'time':'trips',c.ids,'',trip?'time':'move'));
+      link(trip?'Voir les heures':'Voir les trajets',trip?'time':'trips',visitParams(c,user),'hr-holder',trip?'time':'move'));
   }
   const inbox=()=>link('Corrections après signature','hourChanges',{},'small','time');
   O.hourChangesLink=()=>office()?inbox():'';
@@ -8199,15 +8958,15 @@ globalThis.CDQPrices = Object.freeze([]);
     const r=n&&original(c,trip,n.params.source);
     if(!r||!c.signed)return card('Cet avis ne correspond plus à cette visite.'+inbox());
     const current=currentTime(r,trip);
-    return stack(card(split('<h2>Heures corrigées · '+esc(c.o.number)+'</h2>',inbox())+
-      note('Plage signée · '+esc(r.start+' – '+r.end))+
-      note('Heures actuelles · '+esc(current.start+' – '+current.end)+' · '+fmt(current.minutes),'accent')+
-      '<strong>Explication de '+esc(name(n.params.author))+'</strong>'+note(esc(n.message))+
+    return stack(card(split('<h2>Heures corrigées · '+esc(orderLabel(c.o))+'</h2>',inbox())+
+      note('Plage signée · '+esc(timeRange(r)))+
+      note('Heures actuelles · '+esc(timeRange(current))+' · '+fmt(current.minutes),'accent')+
+      '<strong>Explication de '+esc(displayName(n.params.author))+'</strong>'+note(esc(n.message))+
       note('Déjà appliqué. La copie signée reste inchangée.')+
       row(link('Ouvrir le bon','order',c.ids,'small','bon')+
         link('Rapport de service','report',{order:c.o.id,id:n.params.change.reportId,visit:c.v.id,fromNotice:n.id},'small','report')))+
       card('<h2>Feuilles concernées</h2>'+(trip?r.userIds:[r.userId]).map(user=>
-        link(name(user),'hours',{user,date:r.date,fromNotice:n.id},'small','time')).join('')));
+        link(displayName(user),'hours',{user,date:r.date,fromNotice:n.id},'small','time')).join('')));
   }
   function returnNotice(p){
     if(!p.fromNotice||!office())return '';
@@ -8233,7 +8992,7 @@ globalThis.CDQPrices = Object.freeze([]);
       card((p.edit ? note('Cette ligne ne peut plus être modifiée.') : '')+link('Consulter les travaux','work',c.ids,'','note')+
         (estimated?link('Confirmer un retour','trips',{...c.ids,edit:estimated.id},'','move'):'')+
         link('Rapport de service','report',c.ids,'','report'));
-    return stack(summary(c)+tabs(c,trip?'trips':'time')+cols(left,entryList(c,trip)+link('Mes heures de la semaine','hours',{date:c.v.date},'','time')));
+    return stack(summary(c)+tabs(c,trip?'trips':'time',p.user)+cols(left,entryList(c,trip,p.user)+link('Mes heures de la semaine','hours',{date:c.v.date,...(allowed(c,p.user)?{user:p.user}:{})},'hr-holder','time')));
   }
   route('time','Heures de la visite','time',p=>entryPage(p,false));
   route('trips','Trajets et kilomètres','move',p=>entryPage(p,true));
@@ -8273,11 +9032,11 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     applyEntry(c,old,entry,trip);
     if(entry && !trip && entry.userId!==actor)
-      notify(c.o.number+' · '+name(actor)+' a saisi les heures de '+name(entry.userId)+' · '+fmtDate(entry.date)+' '+entry.start+'–'+entry.end,
+      notify(c.o.number+' · '+name(actor)+' a saisi les heures de '+name(entry.userId)+' · '+fmtDate(entry.date)+' '+timeRange(entry),
         'time',{...c.ids,user:entry.userId},[]);
     await save(c.o.number+' · '+(trip?'Trajet':'Plage de temps')+(remove?' supprimé(e)':old?' modifié(e)':' enregistré(e)')+
       (entry&&!trip?' · '+name(entry.userId)+' · '+entry.id:''),{form:el.closest('[data-hr]')});
-    go(trip?'trips':'time',c.ids);
+    go(trip?'trips':'time',visitParams(c,trip?p.user:(entry||old).userId));
     toast(remove?'Suppression enregistrée.':trip?'Trajet enregistré.':'Heures enregistrées.');
   }
   act('hrSave',el=>persistEntry(el,false));
@@ -8290,7 +9049,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const sheet = findSheet(c.v.id,id);
       const done = sheet?.done;
       const text = done ? (sheet.absence?'Absence confirmée':'Terminée') : 'À confirmer';
-      return '<div class="hr-record">'+split(`<strong>${esc(name(id))}</strong>`,`<b>${fmt(forPerson(c,id))}</b>`)+
+      return '<div class="hr-record">'+split(`<strong>${esc(displayName(id))}</strong>`,`<b>${fmt(forPerson(c,id))}</b>`)+
         split(note(text,done?'good':'warn'),(office() && user!==id) ? link('Consulter','dayEnd',{...c.ids,user:id},'small','users'):'')+
         (sheet?.next?note('Suite · '+esc(sheet.next) + (sheet.followVisitId?' · planifiée':sheet.nextDate?' · '+esc(fmtDate(sheet.nextDate)):' · à planifier')):'')+'</div>';
     }).join('')+
@@ -8315,7 +9074,7 @@ globalThis.CDQPrices = Object.freeze([]);
   function dayForm(c,user) {
     const sheet=findSheet(c.v.id,user)||{};
     const minutes=forPerson(c,user);
-    const whoTitle=office() ? 'Journée de '+esc(name(user)) : 'Ma journée';
+    const whoTitle=office() ? 'Journée de '+esc(displayName(user)) : 'Ma journée';
     const title=split(`<h2>${whoTitle}</h2>`,`<b class="accent">${fmt(minutes)}</b>`);
     if (!c.open || sheet.done) {
       return card(title+note(sheet.done?'Feuille confirmée':'Feuille non confirmée',sheet.done?'good':'warn')+
@@ -8335,11 +9094,11 @@ globalThis.CDQPrices = Object.freeze([]);
       input('next','Suite à donner','text',sheet.next,'maxlength="280"')+
       input('nextdate','Date souhaitée si connue','date',sheet.nextDate)+
       input('reason','Motif si la date est inconnue','text',sheet.reason,'maxlength="200"')+
-      options('owner','Responsable du suivi',[['','Bureau'],...db().users.filter(u=>canFollow(c.o,u)).map(u=>[u.id,u.name])],sheet.owner||'')+
+      options('owner','Responsable du suivi',[['','Bureau'],...(O.planningUsers?.()||db().users).filter(u=>canFollow(c.o,u)).map(u=>[u.id,u.name])],sheet.owner||'')+
       input('reminder','Date de relance','date',sheet.reminder)+'</div></details>';
     const action = pending ? note('Un retour doit être confirmé avant de terminer la journée.','warn')+link('Confirmer le retour','trips',{...c.ids,edit:pending.id},'','move') :
       button('Terminer la journée et garder le bon ouvert','hrFinish',{...c.ids,user},'','save');
-    return `<section class="card stack hr-fields" data-hr>${title}`+
+    return `<section class="card stack hr-fields" data-hr data-day-user="${esc(user)}">${title}`+
       (minutes?'':note('Aucune durée saisie. Enregistrez les heures ou indiquez le motif de l’absence.','warn'))+
       (O.workSummary(c.v.id)?note(esc(O.workSummary(c.v.id))):'')+
       work+missing+follow+note('Les autres feuilles restent indépendantes. Les heures enregistrées comptent déjà dans la semaine.')+action+'</section>';
@@ -8348,7 +9107,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const c=context(p);
     if (!c) return inactive();
     const user = allowed(c,p.user) ? p.user : office() ? c.v.userIds[0] : who().id;
-    return stack(summary(c)+tabs(c,'dayEnd')+cols(user?dayForm(c,user):card('Aucun technicien affecté.'),teamSheets(c,user)));
+    return stack(summary(c)+tabs(c,'dayEnd',user)+cols(user?dayForm(c,user):card('Aucun technicien affecté.'),teamSheets(c,user)));
   });
   const validDay = d => /^(?:19|20|21)\d\d-\d\d-\d\d$/.test(d) && Number.isFinite(epoch(d)) && shift(d,0)===d;
   act('hrFinish',async el=>{
@@ -8375,7 +9134,7 @@ globalThis.CDQPrices = Object.freeze([]);
     db().daySheets = sheets().filter(x=>x.id!==s.id).concat(s);
     notify(c.o.number+' · Journée de '+name(user)+' terminée', 'dayEnd', {...c.ids,user}, []);
     if (s.next && !s.followVisitId) notify(c.o.number+' · Relance du '+fmtDate(s.reminder)+' · '+s.next, 'plan',{order:c.o.id,date:s.nextDate||s.reminder}, s.owner?[s.owner]:[]);
-    await save(c.o.number+' · Journée du '+c.v.date+' terminée pour '+name(user));
+    await save(c.o.number+' · Journée du '+c.v.date+' terminée pour '+name(user),{form:el.closest('[data-hr]')});
     go('order',c.ids);
     toast('Journée enregistrée. Le bon reste ouvert.');
   });
@@ -8384,25 +9143,25 @@ globalThis.CDQPrices = Object.freeze([]);
   const records = () => db().hourApprovals||[];
   const request = (user,week) => records().filter(a=>a.week===week && a.userId===user).at(-1);
   const details = a => `<div class="hr-record">`+
-    split(`<b>${esc(name(a.userId))}</b>`,`<span class="badge ${a.status==='approved'?'good':'warn'}">${decisions[a.status]}</span>`)+
+    split(`<b>${esc(displayName(a.userId))}</b>`,`<span class="badge ${a.status==='approved'?'good':'warn'}">${decisions[a.status]}</span>`)+
     note(esc(fmtDate(a.week))+' · '+fmt(a.minutes)+' au total')+
     (a.minutes>2400?note('Payer '+fmt(a.pay)+' · Mettre en banque '+fmt(a.bank),'accent'):'')+
     (a.reason?note(esc(a.reason)):'')+
-    (a.status==='revised' ? note((a.previous==='approved'?'Approbation annulée':'Demande annulée')+' après modification par '+esc(name(a.revisedBy))+' le '+esc(fmtDate(a.revisedAt.slice(0,10)))):'')+
-    (a.decidedBy?note('Décision de '+esc(name(a.decidedBy))):'')+'</div>';
+    (a.status==='revised' ? note((a.previous==='approved'?'Approbation annulée':'Demande annulée')+' après modification par '+esc(displayName(a.revisedBy))+' le '+esc(fmtDate(a.revisedAt))):'')+
+    (a.decidedBy?note('Décision de '+esc(displayName(a.decidedBy))):'')+'</div>';
 
   const localClock=t=>{
     const parts=Object.fromEntries(zone.formatToParts(t*60000).map(p=>[p.type,p.value]));
-    return parts.hour+':'+parts.minute;
+    return parts.hour+' h '+parts.minute;
   };
-  const gapText=day=>day.gaps.map(([a,b])=>localClock(a)+'–'+localClock(b)+' ('+fmt(b-a)+')').join(', ');
+  const gapText=day=>day.gaps.map(([a,b])=>localClock(a)+' – '+localClock(b)+' ('+fmt(b-a)+')').join(', ');
   // Un bon interne permanent par titulaire. Aucun client ni visite nécessaires.
   const personal=r=>r.kind==='internal'&&r.orderId===''&&r.visitId===''&&r.internalOrderId==='interne-'+r.userId;
   const internalReady=()=>O.internalReady?.()===true;
   const internalUser=id=>(id===who().id||office())&&db().users.find(u=>u.id===id);
-  const internalLink=(user,date,edit='')=>link(edit?'Ouvrir':'Temps interne','internalHours',{user,date,edit},'small','time');
+  const internalLink=(user,date,edit='')=>link(edit?'Ouvrir':'Temps interne','internalHours',{user,date,edit},'small hr-holder','time');
   function internalRow(h,date){
-    const times=h.start+' – '+h.end+(h.end<h.start?' (+1 j)':'')+' · '+fmt(h.paid)+' comptées'+
+    const times=timeRange(h)+' · '+fmt(h.paid)+' comptées'+
       (h.actual!==h.paid?' sur '+fmt(h.actual)+' · chevauchement':'');
     return '<div class="hr-record">'+split('<div><b>'+(date?esc(fmtDate(date)):'Temps interne')+'</b>'+
       note(esc(h.note))+note(esc(times))+'</div>',internalLink(h.userId,h.date,h.id))+'</div>';
@@ -8415,7 +9174,9 @@ globalThis.CDQPrices = Object.freeze([]);
     const r=p.edit&&db().hours.find(h=>h.id===p.edit&&personal(h)&&h.userId===user);
     if(p.edit&&!r)return card('Cette plage n’est plus disponible.'+back);
     const target={user,id:r?.id||''};
+    const ready=internalReady();
     const form='<section class="card stack hr-fields" data-hr data-internal-hours>'+
+      '<fieldset class="stack" style="border:0;margin:0;padding:0;min-width:0"'+(ready?'':' disabled')+'>'+
       '<h2>'+(r?'Modifier la plage':'Ajouter du temps interne')+'</h2>'+
       input('date','Date du début','date',r?.date||date,'max="'+esc(today())+'"')+
       twin(input('start','Début','time',r?.start),input('end','Fin','time',r?.end))+
@@ -8423,13 +9184,13 @@ globalThis.CDQPrices = Object.freeze([]);
       '<details '+(r?.pauseStart?'open':'')+'><summary>Déduire une pause</summary>'+
       twin(input('pauseStart','Début de pause','time',r?.pauseStart),input('pauseEnd','Fin de pause','time',r?.pauseEnd))+'</details>'+
       input('note','Travail effectué (obligatoire)','text',r?.note,'maxlength="240" placeholder="Ex. Entretien du camion"')+
-      (internalReady()?'':note(unavailableHours('internalTime'),'warn'))+
       button('Enregistrer la plage','hrInternalSave',target,'','save')+
       (r?row(link('Annuler','internalHours',{user,date},'','cancel')+
-        button('Supprimer','hrInternalRemove',target,'danger','delete')):'')+'</section>';
+        button('Supprimer','hrInternalRemove',target,'danger','delete')):'')+'</fieldset></section>';
     const items=weekRows(user,date).flatMap(d=>d.entries.filter(personal).map(h=>internalRow(h,d.date)));
-    return stack(card(split('<h2>Bon interne · '+esc(name(user))+'</h2>',back)+
-        note('Même bon à chaque saisie. Ces heures comptent pour la paie et restent hors des documents clients.'))+
+    return stack(card(split('<h2>Bon interne · '+esc(displayName(user))+'</h2>',back)+
+        (ready?note('Même bon à chaque saisie. Ces heures comptent pour la paie et restent hors des documents clients.'):
+          note(esc(unavailableHours('internalTime'))+' Saisie en lecture seule. Les brouillons restent sur cet appareil.','warn')))+
       cols(person.active===false?card('Compte inactif. Lecture seule.'):form,
         card('<h2>Semaine du '+esc(fmtDate(week))+'</h2>'+row([-7,7].map(n=>
           link(n<0?'Précédente':'Suivante','internalHours',{user,date:shift(date,n)},'small')).join(''))+
@@ -8444,7 +9205,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const val=k=>getValue(el,k);
     let entry=null;
     if(remove){
-      if(!await confirmAsk('Supprimer cette plage interne ?',fmtDate(before.date)+' · '+before.start+' – '+before.end+' · '+name(user)))return;
+      if(!await confirmAsk('Supprimer cette plage interne ?',fmtDate(before.date)+' · '+timeRange(before)+' · '+displayName(user)))return;
     }else{
       const date=val('date'),note=val('note');
       check(validDay(date)&&date<=today(),'Choisissez une date valide, au plus tard aujourd’hui.');
@@ -8482,8 +9243,8 @@ globalThis.CDQPrices = Object.freeze([]);
     const entries = day.entries.map(r=>{
       if(personal(r))return internalRow(r);
       const o=O.order(r.orderId);
-      const label = (o?.number||'Bon archivé')+' · '+kinds[r.kind]+(r.amendmentId?' · Heures corrigées':'');
-      const desc = `${esc(r.start)} – ${esc(r.end)}${r.end<r.start?' (+1 j)':''}`;
+      const label = (orderLabel(o)||'Bon archivé')+' · '+kinds[r.kind]+(r.amendmentId?' · Heures corrigées':'');
+      const desc = esc(timeRange(r));
       const dest = r.tripId?'trips':'time';
       const canOpen = context({order:r.orderId,visit:r.visitId});
       return `<div class="hr-record">${split(`<div><b>${esc(label)}</b>${note(desc+' · '+fmt(r.paid)+' comptées'+(r.actual!==r.paid?' sur '+fmt(r.actual)+' · chevauchement':''))}</div>`,
@@ -8523,7 +9284,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const threshold=O.settings?.values().weeklyReminder || 0;
     const weeklyAlert=threshold && total>=threshold*60
       ? '<p class="accent" data-team-reminder>Rappel du bureau · '+threshold+' h atteintes. Vérifie tes heures et tes trajets.</p>' : '';
-    const header=card(split(`<h2>${esc(name(user))}</h2>`,office()?link('Approbations','approvals',{},'small','office'):'')+
+    const header=card(split(`<h2>${esc(displayName(user))}</h2>`,office()?link('Approbations','approvals',{},'small','office'):'')+
       `<strong>${esc(fmtDate(week))} au ${esc(fmtDate(shift(week,6)))}</strong>`+
       internalLink(user,validDay(p.date)?p.date:today())+
       row([[-7,'Précédente'],[0,'Cette semaine'],[7,'Suivante']].map(([n,label])=>
@@ -8531,13 +9292,13 @@ globalThis.CDQPrices = Object.freeze([]);
       kpis(['Semaine',fmt(total)],['Normales',fmt(Math.min(total,2400))],['Au-delà de 40 h',fmt(Math.max(0,total-2400))]) + weeklyAlert);
     const pending = db().visits.filter(v=>v.userIds.includes(user) && (v.date>=week || O.onVisitDay(v,week)) && v.date<shift(week,7) && !O.visitDone(v.id,user) && O.order(v.orderId)?.status==='open');
     const reminders = pending.length ? card('<h2>Feuilles à confirmer</h2>'+pending.map(v=>
-      link(O.order(v.orderId).number+' · '+fmtDate(v.date),'time',{order:v.orderId,visit:v.id,user},'','time')).join('')) : '';
+      link(orderLabel(O.order(v.orderId))+' · '+fmtDate(v.date),'time',{order:v.orderId,visit:v.id,user},'','time')).join('')) : '';
     const a=request(user,week), current=a && ['pending','approved'].includes(a.status);
     const history = records().filter(r=>r.userId===user && r.week===week).reverse();
     const action = current ? card(details(a)+(office()&&a.status==='pending'?decisionForm(a):'')) :
       total ? newRequest(user,week,total) : card(note('Aucune heure saisie cette semaine.')+link('Consulter la planification','plan',{date:week},'','deadline'));
     const other = history.filter(r=>!current||r.id!==a.id);
-    const selector = office() ? `<div class="card stack" data-hr>`+options('user','Consulter une autre feuille',db().users.map(u=>[u.id,u.name]),user)+'</div>' : '';
+    const selector = office() ? `<div class="card stack" data-hr>`+options('user','Consulter une autre feuille',(O.planningUsers?.()||db().users).map(u=>[u.id,u.name]),user)+'</div>' : '';
     if(office())O.after(()=>{
       // Choisir un employé navigue directement vers sa feuille de la semaine.
       const sel=document.querySelector('[data-hr] select[name="user"]');
@@ -8589,7 +9350,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(p.corrections==='1')return correctionInbox(amendments());
     if(p.user && validDay(p.date) && db().users.some(u=>u.id===p.user)) {
       const week=monday(p.date);
-      return card('<h2>'+esc(name(p.user))+' · '+esc(fmtDate(week))+'</h2>'+
+      return card('<h2>'+esc(displayName(p.user))+' · '+esc(fmtDate(week))+'</h2>'+
         link('Examiner cette semaine','hours',{user:p.user,date:week},'','time')+
         records().filter(a=>a.userId===p.user && a.week===week).reverse().map(details).join('')+
         link('Toutes les approbations','approvals',{},'small','office'));
@@ -8608,6 +9369,7 @@ globalThis.CDQPrices = Object.freeze([]);
 (() => {
   'use strict';
   const O = window.One;
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   const { route, act, db, save, go, button, link, esc, icon, uid, toast, confirmAsk, fmtDate, who, office, notify } = O;
   const MB = 1024 * 1024, maxFile = 2 * MB;
   const reports = oid => (db().reports || []).filter(r => r.orderId === oid);
@@ -8722,7 +9484,7 @@ globalThis.CDQPrices = Object.freeze([]);
       (editable?'<button type="button" class="btn small" data-untask aria-label="Retirer la tâche">' + icon('close',24) + '</button>':'') +
       '</div>';
   }
-  function editor(root, oid, vid) {
+  function editor(root, oid, vid, reportParams) {
     const form = root.querySelector('form');
     const actor = who().id;
     const initial = files(oid,vid).map(f => ({...f}));
@@ -8822,7 +9584,8 @@ globalThis.CDQPrices = Object.freeze([]);
         if (!form.isConnected) return;
         delete form.dataset.dirty;
         toast('Travaux enregistrés.');
-        go(preview?'report':'order',{order:oid,visit:vid});
+        if (preview) go('report',reportParams);
+        else go('order',{order:oid,visit:vid});
       } catch (error) { fail(error.message); }
       finally { busy(false); }
     };
@@ -8842,12 +9605,23 @@ globalThis.CDQPrices = Object.freeze([]);
       '<input type="file" aria-label="' + name + '" ' + attrs + '></label>';
     O.after(() => {
       const el = document.querySelector('#rep-work');
-      if (el && editable) editor(el,oid,vid);
-      else if (el) el.querySelector('form').onsubmit = e => e.preventDefault();
+      if (!el) return;
+      if (!editable) {
+        el.querySelector('form').onsubmit = e => e.preventDefault();
+        return;
+      }
+      const target = p.focus === 'po' ? p.reportVisit : vid;
+      const resume = p.focus === 'po' && p.resume === '1' && target;
+      editor(el,oid,vid,{order:oid,...(target ? {visit:target} : {}),...(resume ? {resume:'1'} : {})});
+      if (p.focus === 'po') {
+        const po = el.querySelector('[name=po]');
+        po.focus({preventScroll:true});
+        po.scrollIntoView({block:'center'});
+      }
     });
     const attached = files(oid,vid);
     return `<div id="rep-work" class="rep-col">
-      <div class="split"><div><h2>${esc(O.client(o.clientId)?.name || o.number)}</h2><div class="muted">${esc(o.number)} · ${esc(visitDate(v))}</div></div>
+      <div class="split"><div><h2>${esc(O.client(o.clientId)?.name || orderLabel(o))}</h2><div class="muted">${esc(orderLabel(o))} · ${esc(visitDate(v))}</div></div>
         <span class="badge" data-work-state>${editable ? 'En saisie' : 'Lecture seule'}</span></div>
       ${O.partAction?.(o,v)||''}
       <form class="rep-col"><div class="rep-grid">
@@ -8895,16 +9669,19 @@ globalThis.CDQPrices = Object.freeze([]);
         id:l.id, name:l.name, detail:l.detail, qty:l.qty, unit:l.unit, ugs:l.ugs, ref:l.ref
       }));
       // Les quantités remises viennent des reçus successifs, jamais des quantités chargées.
-      const delivered=(v.delivery?.items||[]).map((item,i)=>{
-        const qty=v.delivery.receipts.reduce((n,r)=>n+r.delivered[i],0);
-        const series=(v.deliverySerials||[]).filter(row=>row.item===i).flatMap(row=>row.values);
-        return qty?qty+' × '+item.name+(series.length?' · Nº '+series.join(', '):''):'';
-      }).filter(Boolean);
+      const series=new Map((v.deliverySerials||[]).map(row=>[row.receipt+'|'+row.item,row.values]));
+      const delivered=(v.delivery?.receipts||[]).flatMap((r,n,receipts)=>{
+        const lines=r.delivered.flatMap((qty,i)=>{
+          const numbers=series.get(r.id+'|'+i);
+          return qty?[qty+' × '+v.delivery.items[i].name+(numbers?' · Nº '+numbers.join(', '):'')]:[];
+        });
+        return lines.length?[(receipts.length>1?'Remise '+(n+1)+' · ':'')+lines.join(', ')]:[];
+      });
       const count=new Set([...(v.calibrations||[]),...files(o.id,v.id)].filter(a=>a.scaleId)
         .map(a=>a.scaleId.trim().normalize('NFC').toUpperCase())).size;
       const calibration=o.kind==='calibration'?count+' balance'+(count===1?'':'s')+' étalonnée'+(count===1?'':'s')+'.':'';
       const deferred=(w.deferred||[]).map(r=>'Étalonnage reporté · '+r.scaleId+' — '+r.reason);
-      const summary=[calibration,O.workSummary(v.id),...deferred,delivered.length?'Livraison · '+delivered.join(', '):''].filter(Boolean).join('\n');
+      const summary=[calibration,O.workSummary(v.id),...deferred,delivered.length?'Livraison · '+delivered.join('\n'):''].filter(Boolean).join('\n');
       const docs = files(o.id,v.id).filter(f => f.include && f.type==='image/jpeg').map(f => ({id:f.id,name:f.name}));
       return {
         id:v.id,date:v.date,start:v.start,end:v.end, equipment:w.equipment || '',po:w.po || '',
@@ -8963,7 +9740,7 @@ globalThis.CDQPrices = Object.freeze([]);
   function documentHtml(s,r) {
     const t = totals(s.days);
     return '<article class="rep-doc"><div class="rep-brand"><img src="./assets/report-brand-v2864/logo.svg" alt="Balance Centre-du-Québec"><div>' +
-      '<strong>Rapport de service</strong><span>' + txt(r?.number || 'Brouillon') + ' · ' + txt(s.order) + '</span></div></div>' +
+      '<strong>Rapport de service</strong><span>' + txt(r?.number || 'Brouillon') + ' · ' + txt(r?s.order:orderLabel({number:s.order})) + '</span></div></div>' +
       band(s.client,r ? stateName[r.status] : 'Aperçu') +
       bodyLine('',[s.site,s.address].filter(Boolean).join(' · ')) + bodyLine('',[s.contact,s.phone].filter(Boolean).join(' · ')) +
       bodyLine('Intervention',s.title) +
@@ -9664,7 +10441,33 @@ globalThis.CDQPrices = Object.freeze([]);
       ${reset()}
     </form>`;
   }
-  function progress(o,s) {
+  // Même périmètre que la facturation. Les références internes de
+  // livraison ne sont pas des commandes du client.
+  const purchaseNumber = value => String(value ?? '').trim().replace(/\s+/g,' ').toUpperCase();
+  O.orderPurchaseNumbers = o => {
+    const values = [o.po,...visits(o.id).map(v => v.work?.po),
+      ...reports(o.id).filter(r => r.status === 'signed').flatMap(r => (r.snapshot?.days || []).map(d => d.po))];
+    return [...new Set(values.map(purchaseNumber).filter(Boolean))];
+  };
+
+  function purchaseWarning(o,s,p) {
+    const numbers = O.orderPurchaseNumbers(o);
+    const missing = !numbers.length && O.siteInstructions?.(O.client(o.clientId))?.poRequired === true;
+    if (!missing && numbers.length < 2) return '';
+    // Un PO suffit pour tout le bon. En cas d'écart, ne proposer que les
+    // visites qui portent un numéro et que ce profil peut encore corriger.
+    const choices = visits(o.id).filter(v => canWrite(o,v) && !O.signed(o.id,v.id) &&
+      (missing ? s.days.some(d => d.id === v.id) : purchaseNumber(v.work?.po)));
+    return '<aside class="card rep-col" data-report-po><strong class="warn">' +
+      (missing ? 'Commande client (PO) manquante. Ce site exige un numéro.' :
+        'Les numéros de commande (PO) de ce bon diffèrent.') +
+      '</strong><div>Vérifie le numéro avec le client avant de signer. Sans correction, la facturation reste bloquée. ' +
+      'Tu peux terminer la visite, mais la confirmation fige le rapport.</div>' +
+      choices.map(v => link((missing ? 'Inscrire le PO' : 'Vérifier le PO') + ' · ' + visitDate(v),
+        'work',{order:o.id,visit:v.id,focus:'po',reportVisit:p.visit,resume:p.resume},'small','note')).join('') +
+      '<small>Si tu ne peux pas corriger le bon, préviens le Bureau.</small></aside>';
+  }
+  function progress(o,s,p) {
     const gaps = [], edits = [];
     for (const d of s.days) {
       const v = visitOf(o.id,d.id), args = {order:o.id, visit:d.id};
@@ -9692,8 +10495,17 @@ globalThis.CDQPrices = Object.freeze([]);
       }
     }
     const {missing,count} = calibrationCheck(o,s);
-    if (missing) gaps.push(link(missing,'order',{order:o.id,visit:s.days[0].id},'','pdf'));
-    const editLinks=edits.join('');
+    if (missing) {
+      const days=s.days.filter(d=>{
+        const v=visitOf(o.id,d.id);
+        return v&&!O.signed(o.id,v.id)&&(O.office()||v.userIds.includes(O.who().id));
+      });
+      gaps.push('<div class="rep-col">'+(O.host?button(missing,'oneCompany',{},'','etal'):txt(missing))+
+        days.map(d=>link('Confirmer les résultats ou justifier une balance non faite'+
+          (days.length>1?' · '+visitDate(visitOf(o.id,d.id)):''),
+          'order',{order:o.id,visit:d.id,balances:'1',receipts:'1'},'small','list')).join('')+'</div>');
+    }
+    const editLinks=purchaseWarning(o,s,p)+(O.partsBeforeSignature?.(o,s.days)||'')+edits.join('');
     if (gaps.length) return '<div class="card rep-col"><h3>Avant la signature</h3>' + gaps.join('') + editLinks + '</div>';
     return editLinks+signatureForm(o.id,s,count);
   }
@@ -9706,9 +10518,9 @@ globalThis.CDQPrices = Object.freeze([]);
   const draftFor = r => (db().signedMail||[]).find(d=>d.reportId===r.id && d.by===who().id);
   const mailRef = r => [r.snapshot.site||r.snapshot.client,fmtDate(r.snapshot.days[0].date)].join(' · ');
   O.signedMailAction = r => r && signedCopy(r.orderId,r.id) ?
-    link(draftFor(r)?'Revoir le brouillon du bon signé':'Envoyer le bon signé','signedMail',
+    link(draftFor(r)?'Revoir le brouillon du bon signé':'Préparer le brouillon du bon signé','signedMail',
       {order:r.orderId,id:r.id},'','send'):'';
-  route('signedMail','Bon signé par lien','send',p=>{
+  route('signedMail','Brouillon du bon signé','send',p=>{
     const r=signedCopy(p.order,p.id);
     if(!r)return notFound();
     const s=r.snapshot, o=O.order(r.orderId), draft=draftFor(r);
@@ -9811,7 +10623,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const unresolved = all.filter(v => !O.accepted(oid,v.id));
     const visit = p.visit ? visitOf(oid,p.visit) : null;
     if ((p.visit && !visit) || (p.id && !records.some(r => r.id === p.id))) return notFound();
-    if (!all.length) return '<div class="card rep-col"><h2>' + txt(o.number) + '</h2><p>Ajoutez une visite pour produire un rapport.</p>' +
+    if (!all.length) return '<div class="card rep-col"><h2>' + txt(orderLabel(o)) + '</h2><p>Ajoutez une visite pour produire un rapport.</p>' +
       link('Retour au bon','order',{order:oid},'','bon') + '</div>';
     const record = p.id ? records.find(r => r.id === p.id) :
       visit ? latest(oid,visit.id) : unresolved.length ? null : records[0];
@@ -9867,12 +10679,12 @@ globalThis.CDQPrices = Object.freeze([]);
       <div class="rep-col">
         ${frozen ? (O.returnToCorrection?.(p)||'')+(O.reportAmendments?.(frozen)||'')+O.signedMailAction(frozen)+O.remoteSignatureAction(frozen)+supplement(frozen) : ''}
         ${frozen&&frozen.visitIds.length>1?'<div class="card rep-col"><h3>Heures par visite</h3>'+all.filter(v=>frozen.visitIds.includes(v.id)&&(office()||v.userIds.includes(who().id))).map(v=>link(visitDate(v),'time',{order:oid,visit:v.id},'small','time')).join('')+'</div>':''}
-        ${editable ? progress(o,s) : ''}
+        ${editable ? progress(o,s,p) : ''}
         ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'','rename'):''}
         ${frozen && frozen.status !== 'signed' && !single && unresolved.length && o.status === 'open' ?
           link('Reprendre les visites à signer','report',{order:oid},'','report'):''}
         ${!editable && !frozen ? '<div class="card muted">Consultation seulement. Le bon doit être ouvert et le signataire affecté aux visites retenues.</div>':''}
-        <div class="card rep-col"><h3>${txt(o.number)}</h3>
+        <div class="card rep-col"><h3>${txt(orderLabel(o))}</h3>
           ${single && oneVisit ?
             (editable?'':link('Travaux et documents','work',params,'','note')) +
             link('Heures et trajets','time',params,'','time') +
@@ -9890,6 +10702,7 @@ globalThis.CDQPrices = Object.freeze([]);
 
   'use strict';
   const O=window.One;
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   const {db,who,office,canSee,esc,button,link,route,act,uid,today,fmtDate,money,notify,save,go,after}=O;
   const check=(ok,msg)=>{if (!ok) throw new Error(msg)};
   const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -9912,11 +10725,14 @@ globalThis.CDQPrices = Object.freeze([]);
   const categories=['Essence','Repas','Hébergement','Stationnement','Matériel','Autre'];
   const lists=type=>db()[type]||[];
   const visible=r=>office() || r.userId===who().id;
-  const ofUser=id=>db().users.find(u=>u.id===id)?.name||'Ancien membre';
+  const ofUser=(id,display=true)=>{
+    const u=db().users.find(u=>u.id===id);
+    return (display&&u&&O.profileNameFor?.(u))||u?.name||'Ancien membre';
+  };
   const nameOf=r=>r.vendor||r.subject;
   const allowOrder=id=>!id||canSee(id);
   const state={pending:'À traiter',approved:'Approuvée',returned:'À corriger',closed:'Réponse reçue'};
-  const chooseOrder=id=>select('Bon associé','order',[['','Aucun bon'],...db().orders.filter(o=>canSee(o.id)).map(o=>[o.id,o.number+' · '+o.title])],id);
+  const chooseOrder=id=>select('Bon associé','order',[['','Aucun bon'],...db().orders.filter(o=>canSee(o.id)).map(o=>[o.id,orderLabel(o)+' · '+o.title])],id);
   function attachment(file) {
     if (!file || !O.validFile(file)) return '';
     return `<a class="ex-file" href="${esc(file.data)}" download="${esc(file.name)}">`+
@@ -9977,7 +10793,7 @@ globalThis.CDQPrices = Object.freeze([]);
     return `<details class="ex-card card" ${open?'open':''}><summary><strong>${esc(nameOf(item))}</strong>`+
       `<span class="accent">${info}</span><span class="badge">${esc(state[item.status])}</span></summary>`+
       stack(hint(sub)+
-       (o ? link(o.number,'order',{order:o.id},'small','bon'):'')+
+       (o ? link(orderLabel(o),'order',{order:o.id},'small','bon'):'')+
        (item.message?`<p class="ex-msg">${esc(item.message)}</p>`:'')+
        (item.file?attachment(item.file):item.absence?hint('Sans reçu · '+esc(item.absence)):'')+
        earlier.map(a=>hint('Correction demandée · '+esc(a.response))).join('')+
@@ -9994,7 +10810,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const total=receipt && rows.length ? hint('Total de la sélection · '+esc(money(rows.reduce((sum,r)=>sum+r.cents,0)/100))) : '';
     const list=header+total+(rows.map(item=>detail(type,item,picked?.id===item.id)).join('')||card(hint('Aucune fiche dans cette sélection.')));
     // Les fiches déjà transmises et celles retournées restent traitables.
-    if (receipt && !existing) return stack(hint('Pour un nouveau reçu, utilise la photo ou la lecture automatique dans Factures.')+list);
+    if (receipt && !existing) return stack(hint('Pour un nouveau reçu, utilise la photo ou la lecture automatique dans « Reçus et dépenses ».')+list);
     const form=editCard(type,p,existing);
     return picked?cols(list,form):cols(form,list);
   }
@@ -10029,14 +10845,14 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!o||!v||v.orderId!==o.id)return ''
     const data=done?hint('Référence confirmée · '+esc(done.reference)+' · '+esc(done.name)+' · '+esc(ofUser(done.by))):
       office()?'<div data-part-edit class="stack">'+
-        input('Référence de la pièce','reference','','text','maxlength="100"')+
+        input('Référence de la pièce (UGS CDQ)','reference','','text','maxlength="100"')+
         input('Désignation','partName','','text','maxlength="160"')+
         button('Confirmer l’identification','partIdentify',{id:r.id},'small','save')+'</div>':
         hint('En attente de la réponse du Bureau.')
-    return card(title(esc(o.number)+' · '+esc(O.client(o.clientId).name),'<span class="badge">'+(done?'Identifiée':'À traiter')+'</span>')+
-      hint(esc([fmtDate(v.date),v.start,ofUser(r.by)].join(' · ')))+
+    return card(title(esc(orderLabel(o))+' · '+esc(O.client(o.clientId).name),'<span class="badge">'+(done?'Identifiée':'À traiter')+'</span>')+
+      hint(esc([fmtDate(v.date),v.start?.replace(':',' h '),ofUser(r.by)].join(' · ')))+
       '<p><b>'+esc(r.qty)+' × '+esc(r.description||'Photo de la pièce')+'</b></p>'+
-      hint('Balance · '+esc(r.scale||'Non précisée'))+attachment(r.file)+data+partBack(o,v))
+      hint('Balance · '+esc(r.scale||'Non précisée'))+attachment(r.file)+data+(O.partLineAction?.(o,v,r)||'')+partBack(o,v))
   }
   route('partRequests','Pièces à identifier','inventory',p=>{
     const o=O.order(p.order),v=O.visit(p.visit)
@@ -10046,7 +10862,7 @@ globalThis.CDQPrices = Object.freeze([]);
       Number(b.id===p.id)-Number(a.id===p.id)||Number(!!a.identification)-Number(!!b.identification)||b.at.localeCompare(a.at))
     const edit=mayAsk(o,v)
     watchEditor()
-    const form=edit?card(title('Pièce introuvable')+hint(esc(o.number)+' · '+esc(O.client(o.clientId).name)+' · '+esc(fmtDate(v.date)))+
+    const form=edit?card(title('Pièce introuvable')+hint(esc(orderLabel(o))+' · '+esc(O.client(o.clientId).name)+' · '+esc(fmtDate(v.date)))+
       '<div class="stack" data-part-edit id="part-entry">'+area('Description ou photo de l’étiquette','description')+
       '<label class="field">Photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
       pair(input('Quantité','qty','1','number','required min="1" max="9999" step="1" inputmode="numeric"'),
@@ -10089,8 +10905,10 @@ globalThis.CDQPrices = Object.freeze([]);
     check(current(),'Demande inaccessible ou déjà traitée.')
     const reference=val(f,'reference'),name=val(f,'partName'),o=O.order(r.orderId)
     check(reference&&name,'Indique la référence et la désignation sans prix.')
-    if(!await O.confirmAsk('Confirmer la pièce sans la facturer ?',o.number+' · '+r.qty+' × '+reference+' · '+name))return
-    check(current(),'La demande a changé.')
+    const match=()=>O.partIdentityHint?.(o,reference)||''
+    const before=match()
+    if(!await O.confirmAsk('Confirmer la pièce sans la facturer ?',orderLabel(o)+' · '+r.qty+' × '+reference+' · '+name+' · '+before))return
+    check(current()&&val(f,'reference')===reference&&val(f,'partName')===name&&match()===before,'La demande a changé.')
     r.identification={by,at:new Date().toISOString(),reference,name}
     notify('Pièce identifiée · '+o.number,'partRequests',{order:o.id,visit:r.visitId,id:r.id},[r.by])
     await save('Pièce identifiée · '+o.number)
@@ -10107,7 +10925,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const userId=who().id, orderId=get('order');
     const receipt=type==='expenses';
     const old=id?lists(type).find(r=>r.id===id && r.userId===userId && r.status==='returned'):null;
-    check(receipt ? old : !id,receipt?'Ouvre un reçu à corriger ou utilise Factures.':'Suggestion invalide.');
+    check(receipt ? old : !id,receipt?'Ouvre un reçu à corriger ou utilise « Reçus et dépenses ».':'Suggestion invalide.');
     check(allowOrder(orderId),'Le bon associé est inaccessible.');
     const base={id:id||uid('ex'),userId,orderId,date:today(),created:new Date().toISOString(),status:'pending',response:'',file:null};
     if (receipt) {
@@ -10139,7 +10957,7 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     check(el.isConnected && userId===who().id && allowOrder(orderId),'Le dossier a changé. Reprenez la saisie.');
     db()[type]=lists(type).filter(r=>r.id!==id).concat(base);
-    const label=(receipt?'Dépense':'Suggestion')+' · '+ofUser(userId);
+    const label=(receipt?'Dépense':'Suggestion')+' · '+ofUser(userId,false);
     notify(label,type,{id:base.id},[]);
     await save(label);
     go(type,{id:base.id});
@@ -10181,6 +10999,7 @@ globalThis.CDQPrices = Object.freeze([]);
 ;(() => {
   'use strict'
   const O = window.One
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   const {act,route,db,office,who,client,order,esc,link,button,after,today,save,go,toast,confirmAsk} = O
   const page = 'opportunities'
   const stages = {new:'Nouveau contact', contacted:'En discussion', negotiation:'Négociation', won:'Convertie en bon', lost:'Fermée'}
@@ -10204,10 +11023,10 @@ globalThis.CDQPrices = Object.freeze([]);
     const person = owner(o) || db().users.find(u => u.id === o.ownerId)
     const subtitle = open(o)
       ? '<span class="'+(due(o)?'accent':'muted')+'">Suivi · '+esc(O.fmtDate(o.due))+'</span>'
-      : '<span class="muted">'+(o.orderId?esc(order(o.orderId).number):'Sans bon')+'</span>'
+      : '<span class="muted">'+(o.orderId?esc(orderLabel(order(o.orderId))):'Sans bon')+'</span>'
     return '<div class="stack op-summary"><div class="split">'+status(o)+'<strong>'+amount(o)+'</strong></div>'+
       '<div><h3>'+esc(o.title)+'</h3><p>'+esc(company(o))+'</p></div>'+
-      '<div class="split">'+subtitle+'<small class="muted">'+esc(person?.name)+'</small></div>'+
+      '<div class="split">'+subtitle+'<small class="muted">'+esc((person&&O.profileNameFor?.(person))||person?.name)+'</small></div>'+
       (open(o) && !owner(o) ? '<p class="warn">Responsable à remplacer</p>' : '')+'</div>'
   }
 
@@ -10231,7 +11050,7 @@ globalThis.CDQPrices = Object.freeze([]);
         const found = list.filter(o => {
           if (k==='open' && !open(o) || k==='due' && !due(o) ||
               k==='mine' && (!open(o) || o.ownerId!==who().id) || Object.hasOwn(stages,k) && o.stage!==k) return false
-          return fold([company(o),o.title,owner(o)?.name,order(o.orderId)?.number].join(' ')).includes(search)
+          return fold([company(o),o.title,owner(o)?.name,owner(o)&&O.profileNameFor?.(owner(o)),order(o.orderId)?.number].join(' ')).includes(search)
         })
         results.innerHTML = found.map(o => '<a class="card op-item" href="'+esc(O.hash(page,{id:o.id}))+'">'+
           summary(o)+'<span class="op-more" aria-hidden="true">›</span></a>').join('') ||
@@ -10309,7 +11128,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!o && p.demande && !request) return '<p class="empty">Demande sans fiche client ou introuvable.</p>'+all()
     if (request && linkedTo(request.id)) return requestActions(request)
     const selected = o?.clientId || request?.clientId || p.client || ''
-    const assigned = owners().map(u => [u.id,u.name])
+    const assigned = owners().map(u => [u.id,O.profileNameFor?.(u)||u.name])
     if (o && !owner(o)) assigned.unshift(['','Choisir un responsable actif'])
     const estimate = o?.cents == null ? '' : (o.cents / 100).toFixed(2).replace('.',',')
     after(() => {
@@ -10342,7 +11161,7 @@ globalThis.CDQPrices = Object.freeze([]);
       '<details class="op-close"><summary>Fermer sans créer de bon</summary><label class="field">Motif de fermeture'+
       '<input id="op-reason" maxlength="300" placeholder="Projet annulé"></label>'+button('Fermer l’opportunité','opClose',{id},'danger','close')+'</details>'
     const linked = o.orderId && order(o.orderId)
-    const result = linked ? '<div class="row">'+link('Ouvrir '+linked.number,'order',{order:linked.id},'','bon')+
+    const result = linked ? '<div class="row">'+link('Ouvrir '+orderLabel(linked),'order',{order:linked.id},'','bon')+
       link('Soumissions du bon','quotes',{order:linked.id},'','price')+'</div>' :
       '<div class="stack"><p>Motif de fermeture · '+esc(o.reason)+'</p>'+button('Rouvrir le suivi','opReopen',{id},'','back')+'</div>'
     return '<div class="stack op-panel">'+all()+'<section class="card stack" id="op-detail" data-revision="'+db().revision+'">'+
@@ -10545,6 +11364,7 @@ globalThis.CDQPrices = Object.freeze([]);
 ;(() => {
   'use strict'
   const O=window.One
+  const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
   const {db,esc,office,who,order,visit,act,save,redraw,confirmAsk,button,toast}=O
   const field=id=>document.getElementById('one-'+id)
   const flat=o=>(db().billingLines||[]).find(l=>l.orderId===o.id && l.ref==='CDQ-CAL-FLAT')
@@ -10611,6 +11431,23 @@ globalThis.CDQPrices = Object.freeze([]);
     if(index<0)rows.push(next)
     else rows[index]=next
   }
+  function flatReceipt(line){
+    const state=O.team?.status?.()
+    if(['denied','blocked','conflict'].includes(state))return 'Forfait à vérifier dans Sauvegardes. Copie locale conservée.'
+    const ack=O.forfaitRecu?.(line)
+    if(!ack)return 'Forfait enregistré ici · confirmation du serveur en attente.'
+    const at=new Date(ack.at)
+    return 'Forfait synchronisé · version '+ack.revision+(Number.isFinite(at.getTime())?
+      ' reçue le '+at.toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'}):'')
+  }
+  O.paintFlatReceipt=()=>{
+    const target=field('rate-status')
+    if(!target||!office())return
+    const o=order(target.dataset.order),line=o&&flat(o)
+    if(!line||line.id!==target.dataset.line||String(line.at)!==target.dataset.at)return
+    const message=flatReceipt(line)
+    if(target.textContent!==message)target.textContent=message
+  }
   function panel(o,v){
     if(o.kind!=='calibration'||!v||v.orderId!==o.id)return ''
     const rows=sheets(o), count=rows.length
@@ -10618,6 +11455,13 @@ globalThis.CDQPrices = Object.freeze([]);
     const line=office()&&flat(o), t=office()&&settlement(o)
     const rates=editable(o)&&O.commerceReady?.()
     const check=canLink&&v.calibrations?.length
+    // Depuis le rapport, le lien porte la visite exacte. Ne vérifier que les
+    // reçus locaux à l'arrivée, sans déclencher une analyse de Drive.
+    const requested=canLink&&O.current?.()?.params?.receipts==='1'&&O.current().params.visit===v.id
+    if(requested)O.after(()=>{
+      const el=field('mandate')?.querySelector?.('[data-act="calReceipts"]')
+      if(el)void showReceipts(el,false)
+    })
     if(check){
       const actor=who().id
       O.after(()=>refreshLinked3078(o,v,actor))
@@ -10629,11 +11473,11 @@ globalThis.CDQPrices = Object.freeze([]);
       (canLink&&r.visitId===v.id?button('Reprendre','calResume',{scale:r.scaleId},'small','back'):'')+'</li>').join('')
     const progress=count+(o.status==='open'&&!O.signed(o.id,v.id)?' au bon':' confirmée'+(count===1?'':'s'))+
       ' · '+o.scaleCount+' annoncée'+(o.scaleCount===1?'':'s')
-    return '<div class="card stack" id="one-mandate" data-visit="'+esc(v.id)+'"><div class="split"><strong>Balances du bon</strong><span class="badge">'+progress+'</span></div>'+
+    return '<div class="card stack" id="one-mandate" tabindex="-1" data-visit="'+esc(v.id)+'"><div class="split"><strong>Balances du bon</strong><span class="badge">'+progress+'</span></div>'+
       (check?'<small id="one-linked-status" role="status">Vérification des reçus sur cet appareil…</small>':'')+
       (recap?'<details><summary>Résultats par visite</summary><ul>'+recap+'</ul></details>':'')+
       (postponed?'<details open><summary>'+skipped.length+' reportée(s) · hors du décompte facturable</summary><ul>'+postponed+'</ul></details>':'')+
-      (canLink&&remainder?'<details><summary>Justifier une balance non faite</summary><div class="stack">'+
+      (canLink&&remainder?'<details'+(requested?' open':'')+'><summary>Justifier une balance non faite</summary><div class="stack">'+
         '<label class="field">Repère ou numéro de série<input id="one-skip-scale" maxlength="160"></label>'+
         '<label class="field">Motif visible par le client<textarea id="one-skip-reason" maxlength="360"></textarea></label>'+
         button('Inscrire le report','calDefer',{},'small','save')+'</div></details>':'')+
@@ -10643,6 +11487,10 @@ globalThis.CDQPrices = Object.freeze([]);
         button('Relever les résultats enregistrés','calReceipts',{},'','list')+
         '<div id="one-receipts" class="stack" aria-live="polite"></div>':'')+
       (editable(o)&&!rates?'<small>Forfait en lecture seule. La tarification du Bureau doit être activée sur le serveur.</small>':'')+
+      (line?'<div class="stack"><strong>Forfait enregistré · '+esc(O.money(line.price))+' avant taxes</strong>'+
+        '<small>'+esc(line.included)+' incluses · '+(line.extraPrice==null?'Tarif supplémentaire à confirmer':esc(O.money(line.extraPrice))+' par balance supplémentaire')+'</small>'+
+        (!t.blocked?'<b>Estimation pour '+t.count+' balance(s) · '+esc(O.money(t.total))+' avant taxes</b>':'')+
+        '<small id="one-rate-status" role="status" data-order="'+esc(o.id)+'" data-line="'+esc(line.id)+'" data-at="'+esc(line.at)+'">'+esc(flatReceipt(line))+'</small></div>':'')+
       (rates||line?'<details><summary>Forfait du Bureau · avant taxes</summary><div class="stack">'+
         (rates?'<div class="stack" id="one-rates"><label class="field">Montant négocié en CAD<input id="one-flat" inputmode="decimal" value="'+esc(line?.price??'')+'"></label>'+
           '<label class="field">Balances incluses dans l’entente<input id="one-included" inputmode="numeric" value="'+esc(line?.included??'')+'"></label>'+
@@ -10734,11 +11582,38 @@ globalThis.CDQPrices = Object.freeze([]);
       const rows=await receipts(v)
       if(!here())return
       void refreshLinked3078(o,v,actor)
-      box.innerHTML=note+(rows.length?'<label class="field">Rapport de la visite<select id="one-receipt"><option value="">Choisir un résultat</option>'+
-        rows.map(r=>'<option value="'+esc(r.reportId)+'" data-revision="'+esc(r.revision)+'">'+esc(r.name)+' · rév. '+esc(r.revision)+' · PDF synchronisé</option>').join('')+
-        '</select></label>'+button('Vérifier le résultat','calLink',{},'','select-all')+
+      box.innerHTML=note+(rows.length?
+        (rows.length>6?'<label class="field">Filtrer les rapports du client<input type="search" id="one-receipt-search" autocomplete="off" placeholder="Nom ou numéro du fichier"></label>':'')+
+        '<label class="field">Rapport à rattacher<select id="one-receipt"></select></label>'+
+        '<small id="one-receipt-count"></small>'+button('Vérifier le résultat','calLink',{},'','select-all')+
         '<small id="one-receipt-issue" class="warn" role="alert" hidden></small>':
-        '<small>Aucun reçu confirmé sur cet appareil. Pour un envoi inachevé, utilise « Réessayer la synchronisation » dans les copies locales d’Étalonnage.</small>')+more(remaining)
+        '<small>Aucun reçu confirmé sur cet appareil. Pour retrouver un rapport créé hors du bon, actualise depuis CDQ Drive. Vérifie le client, la date de visite et la confirmation de la copie dans Étalonnage.</small>')+more(remaining)
+      const select=field('receipt'),verify=box.querySelector?.('[data-act="calLink"]')
+      if(select&&verify){
+        const search=field('receipt-search'),summary=field('receipt-count'),issue=field('receipt-issue')
+        const fold=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+        const items=rows.map(r=>({r,text:fold(String(r.name||''))}))
+        function changed(){
+          verify.disabled=!select.value
+          issue.hidden=true
+          issue.textContent=''
+        }
+        function filter(){
+          const words=fold(search?.value||'').split(/\s+/).filter(Boolean)
+          const found=items.filter(item=>words.every(word=>item.text.includes(word)))
+          // Une recherche n’est jamais une sélection, même avec un seul résultat.
+          select.innerHTML='<option value="">'+(found.length?'Choisir un résultat':'Aucun rapport trouvé')+'</option>'+
+            found.map(({r})=>'<option value="'+esc(r.reportId)+'" data-revision="'+esc(r.revision)+'">'+esc(r.name)+' · rév. '+esc(r.revision)+' · PDF synchronisé</option>').join('')
+          select.disabled=!found.length
+          select.value=''
+          changed()
+          summary.textContent=found.length?found.length+' sur '+rows.length+' · Choisis un rapport pour la visite du '+O.fmtDate(v.date)+'.':
+            'Essaie un autre nom ou efface la recherche pour revoir les rapports de ce client.'
+        }
+        select.addEventListener('change',changed)
+        search?.addEventListener('input',filter)
+        filter()
+      }
     }catch(error){
       if(here())box.innerHTML='<small>'+(error?.code==='LIST_RECEIPT_PENDING'?
         'La liste des balances est encore en préparation. Réessaie après sa publication.':
@@ -10752,7 +11627,8 @@ globalThis.CDQPrices = Object.freeze([]);
     if(!valid(o,v,actor,el)||el.disabled)return
     if(!input?.value){input?.focus();return toast('Choisis un rapport de la visite avant de vérifier le résultat.','error')}
     const id=input.value, rev=Number(input.selectedOptions[0].dataset.revision)
-    const note=field('receipt-issue')
+    const note=field('receipt-issue'),search=field('receipt-search')
+    if(search)search.disabled=true
     if(note){note.hidden=true;note.textContent=''}
     input.disabled=true
     el.disabled=true
@@ -10776,9 +11652,9 @@ globalThis.CDQPrices = Object.freeze([]);
          sheets(o).some(s=>s.reportId!==id&&(s.scaleId===r.scaleId||r.serial&&s.serial===r.serial)))
         throw Error('Cette balance ou ce rapport est déjà enregistré. Les deux dossiers sont conservés.')
       if(!await confirmAsk(previous?'Actualiser le résultat sans recompter la balance ?':'Confirmer cette balance ?',
-        [o.number,O.fmtDate(v.date),r.scaleId,r.serial,status(r),'rév. '+rev].filter(Boolean).join(' · ')))return
+        [orderLabel(o),O.fmtDate(v.date),r.scaleId,r.serial,status(r),'rév. '+rev].filter(Boolean).join(' · ')))return
       const check=await receipts(v,id)
-      if(!valid(o,v,actor,el)||JSON.stringify(check)!==JSON.stringify(r))throw Error('Le résultat a changé. Relis les confirmations.')
+      if(!valid(o,v,actor,el)||JSON.stringify(check)!==JSON.stringify(r))throw Object.assign(Error('Le résultat a changé. Relis les confirmations.'),{code:'CDQ_RECEIPT_CHANGED'})
       const row={...r,by:actor,at:new Date().toISOString()}
       const list=v.calibrations ||= []
       if(previous)list[list.findIndex(s=>s.reportId===id)]=row
@@ -10787,12 +11663,11 @@ globalThis.CDQPrices = Object.freeze([]);
       redraw()
       toast('Résultat enregistré sur ce bon.')
     }catch(error){
-      if(error?.code!=='CDQ_CONCLUSION_UNKNOWN'||!note)throw error
+      if(!['CDQ_CONCLUSION_UNKNOWN','CDQ_RECEIPT_CHANGED'].includes(error?.code)||!note)throw error
       if(!valid(o,v,actor,el)||field('receipt')!==input||input.value!==id)return
       note.textContent=error.message
       note.hidden=false
-      input.onchange=()=>{note.hidden=true;note.textContent='';input.onchange=null}
-    }finally{el.disabled=false;input.disabled=false}
+    }finally{el.disabled=!input.value;input.disabled=false;if(search)search.disabled=false}
   })
   act('calFlat',async()=>{
     const {o,v}=current()
@@ -10802,7 +11677,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const rate=/^\d{1,6}(\.\d{1,2})?$/
     if(!rate.test(amount)||+amount<=0||+amount>999999||!/^\d{1,6}$/.test(inc)||
       unit&&(!rate.test(unit)||+unit>999999))throw Error('Vérifie le montant, le nombre inclus et le tarif.')
-    if(!await confirmAsk('Confirmer le forfait de '+O.money(+amount)+' ?',o.number+' · '+inc+' balance(s) incluse(s).'))return
+    if(!await confirmAsk('Confirmer le forfait de '+O.money(+amount)+' ?',orderLabel(o)+' · '+inc+' balance(s) incluse(s) · '+(unit===''?'supplément à confirmer':O.money(+unit)+' par balance supplémentaire')))return
     if(!editable(o)||order(o.id)!==o||visit(v.id)!==v||!field('mandate'))throw Error('Rouvre le bon.')
     const before=flat(o)
     const l={id:before?.id||O.uid('flat'),ref:'CDQ-CAL-FLAT',orderId:o.id,clientId:o.clientId,
@@ -10812,8 +11687,8 @@ globalThis.CDQPrices = Object.freeze([]);
     else (db().billingLines ||= []).push(l)
     refresh(o)
     await save('Forfait d’étalonnage · '+o.number,{form:field('rates')})
-    toast('Forfait enregistré sur cet appareil. Vérifie la synchronisation du bon.')
     redraw()
+    toast('Forfait enregistré sur cet appareil. Consulte son état de synchronisation sur le bon.')
   })
   O.calibrations={panel,missing,deferred,settlement,supplement,refresh,sheets,linkedChecks3078}
 })()
@@ -10821,8 +11696,30 @@ globalThis.CDQPrices = Object.freeze([]);
 ;
 ;(()=>{
  const O=window.One
+ const {orderLabel=(o,prefix='')=>prefix+(o?.number||'')}=O;
  const {route,act,db,save,go,button,link,esc,icon,uid,today,toast,confirmAsk,money,fmtDate,who,office,notify,order,visit,client,canSee,redraw,after,hash}=O
  const $=q=>document.querySelector(q)
+ // Les clés de synchronisation restent intactes. Seuls les segments
+ // techniques générés par Terrain disparaissent des avis et des cartes.
+ const technicalRef=O.technicalRef||(s=>/^(?:BT|AP)-T-[A-Z0-9]{8,}(?:-[A-Z0-9]+)*$/i.test(String(s).trim()))
+ const visitLabel=(number,date)=>technicalRef(number)?fmtDate(date):number
+ function auditLabel(label){
+  return String(label||'').split(' · ').map(s=>{
+   if(!technicalRef(s))return s
+   return /^AP-/i.test(s)?O.appointmentLabel?.(s)||'Visite':'Bon terrain'
+  }).join(' · ')
+ }
+ function noticeLabel(n){
+  const parts=String(n.message||'').split('·').map(s=>s.trim()).filter(Boolean)
+  const readable=parts.filter(s=>!technicalRef(s))
+  // Certains avis (livraison, rapport, heures) ne nomment que le bon.
+  // Garder un repère lisible sans modifier le message synchronisé.
+  if(readable.length!==parts.length&&n.params?.order&&canSee(n.params.order)){
+   const name=client(order(n.params.order).clientId)?.name
+   if(name&&!readable.includes(name))readable.push(name)
+  }
+  return readable.join(' · ')||'Avis de visite'
+ }
  const visitTime=v=>v.start.replace(':',' h ')+' – '+v.end.replace(':',' h ')+(v.end<v.start?' (+1 j)':'')
  const byTime=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start)
  const visible=()=>db().orders.filter(o=>canSee(o.id))
@@ -10834,7 +11731,16 @@ globalThis.CDQPrices = Object.freeze([]);
  const empty=(msg)=>'<div class="empty">'+esc(msg)+'</div>'
  const section=(title,action='')=>'<div class="split section"><h2>'+esc(title)+'</h2>'+action+'</div>'
  const addr=o=>O.effectiveContact(client(o.clientId))
- const notices=()=>db().notices.filter(n=>(n.to?.length?n.to.includes(who().id):office())&&(!n.params?.order||canSee(n.params.order)))
+ const notices=()=>db().notices.filter(n=>{
+  if(n.to?.length?!n.to.includes(who().id):!office())return false
+  const p=n.params
+  if(!p?.visit)return !p?.order||canSee(p.order)
+  // Un bon encore accessible peut contenir une visite réaffectée.
+  // L’avis de retrait vise l’horaire et ne porte pas de clé de visite.
+  const v=visit(p.visit)
+  if(!v)return office()&&n.page==='order'&&!!p.order&&canSee(p.order)
+  return (!p.order||p.order===v.orderId)&&(office()||v.userIds.includes(who().id))&&canSee(v.orderId)
+ })
  const unread=()=>notices().filter(n=>!n.read.includes(who().id))
  // Même décompte pour l’en-tête de l'application et le sélecteur d’étalonnage.
  O.bellArt='<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24c0-3 3-3 3-11a8 8 0 1 1 16 0c0 8 3 8 3 11ZM16 3v2M13 27a3.5 3.5 0 0 0 6 0"/></svg>'
@@ -10918,7 +11824,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const home=O.home(),count=O.noticeCount()
   const heading=headings()[p.name]||page.title
   document.title=heading+' · CDQ '+module
-  $('#mast').innerHTML='<div class="mobile-head"><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+icon(page.ic,39)+'</div><h1'+(heading.length>14?' data-long':'')+'>'+esc(heading)+'</h1><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+' non lus">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
+  $('#mast').innerHTML='<div class="mobile-head"><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+icon(page.ic,39)+'</div><h1'+(heading.length>14?' data-long':'')+'>'+esc(heading)+'</h1><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+(count===1?' non lu':' non lus')+'">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
   O.team?.paint()
   selected()
   document.body.classList.toggle('bureau',office())
@@ -10927,7 +11833,7 @@ globalThis.CDQPrices = Object.freeze([]);
  const mandate=o=>O.mandate(o)?'<div class="pl-mandate">'+esc(O.mandate(o))+'</div>':''
  function job(v,hero=false){
   const o=order(v.orderId),c=addr(o)
-  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(o.number)+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
+  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(visitLabel(o.number,v.date))+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
  // Les deux rôles ont des identifiants différents. Seul le serveur
  // authentifié peut confirmer l'autre profil. Jamais de rapprochement par nom.
@@ -10948,7 +11854,11 @@ globalThis.CDQPrices = Object.freeze([]);
   function card(v,hero){
    if(!summaries.has(v))return job(v,hero)
    // Un résumé ne devient jamais un bon local, ni une autorisation de saisie.
-   return '<article class="slot '+(hero?'featured':'')+'"><div class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(v.number)+'</span></div><b>'+esc(v.name)+'</b><div class="slot-end"><span>'+esc(v.title)+'</span></div><small>Affecté à ton profil Bureau. Pour ouvrir ce bon, passe en mode Bureau dans Réglages.</small></article>'
+   const rail=O.profileSwitchInRail?.()
+   return '<button type="button" class="card stack" style="text-align:start" data-other-profile data-act="dayProfile">'+
+    '<span class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(visitLabel(v.number,v.date))+'</span></span>'+
+    '<b>'+esc(v.name)+'</b><span>'+esc(v.title)+'</span><small>Visite du profil Bureau. Passe en mode Bureau pour ouvrir ce bon.</small>'+
+    '<span class="btn small ghost">'+icon('settings')+(rail?'Repérer le sélecteur de mode':'Ouvrir les réglages')+'</span></button>'
   }
   const focus=personal.find(x=>x.id===dayFocus&&!summaries.has(x)&&x.userIds.includes(me))
   const pending=x=>!summaries.has(x)&&order(x.orderId).status==='open'&&!O.visitDone(x.id,me)&&x.userIds.includes(me)
@@ -10965,12 +11875,13 @@ globalThis.CDQPrices = Object.freeze([]);
      (step?link(step.label,step.route,{...p,...step.extra},'primary',step.ic):'')+
      '<div class="grid2 quick">'+
      (mine?((estimated?'':link('Trajets','trips',p,'','move'))+
-       (step?.route==='time'?'':link('Mes heures','time',p,'','time'))):'<small>Affecté à ton profil Terrain</small>')+
+       (step?.route==='time'?'':link('Heures de la visite','time',p,'','time'))):'<small>Affecté à ton profil Terrain</small>')+
      link('Ouvrir le bon','order',p,'','bon')+'</div>'
    }
    if(personal.length>1)html+=section('Autres visites')+personal.filter(x=>x!==v).map(x=>
     card(x,false)+(!summaries.has(x)&&x.userIds.includes(me)?
-     link('Actions du bon '+order(x.orderId).number,'day',{date,focusVisit:x.id},'small','move'):'')).join('')
+     link(technicalRef(order(x.orderId).number)?'Actions de la visite · '+visitTime(x):'Actions du bon '+order(x.orderId).number,
+      'day',{date,focusVisit:x.id},'small','move'):'')).join('')
   }
   if(state==='pending')html+='<small class="muted">Vérification de ton autre profil…</small>'
   else if(state==='failed')html+='<div class="card stack">Horaire de l’autre profil indisponible. Seules les affectations de ce mode sont confirmées.'+button('Réessayer','dayRefresh',{},'small ghost')+'</div>'
@@ -10979,12 +11890,16 @@ globalThis.CDQPrices = Object.freeze([]);
    html+=section(state==='failed'?'Autres affectations':'Autres visites de l’équipe',link('Répartition','plan',{date},'ghost small'))+
     others.map(x=>'<div class="stack"><small>'+esc(x.userIds.map(id=>{
      const u=db().users.find(row=>row.id===id)
-     return u?u.name+' ('+(u.role==='bureau'?'Bureau':'Terrain')+')':'Profil inconnu'
+     return u?(O.profileNameFor?.(u)||u.name)+' ('+(u.role==='bureau'?'Bureau':'Terrain')+')':'Profil inconnu'
     }).join(' · '))+'</small>'+job(x)+'</div>').join('')
   }
   return html
  }
  act('dayRefresh',()=>redraw())
+ act('dayProfile',el=>{
+  if(el.isConnected&&O.dayVisible()&&O.pairedDay()&&!office()&&O.current().name==='day')
+   O.openProfilePicker()
+ })
  function personalDay(date,list){
   const paired=O.pairedDay?.()===true,actor=who().id,mode=office()
   if(paired)after(()=>{
@@ -11013,12 +11928,12 @@ globalThis.CDQPrices = Object.freeze([]);
   const date=p.date||today(),list=assigned().filter(v=>O.onVisitDay(v,date))
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
   return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date,view:'week',fromDay:office()?undefined:'1'},'ghost small'))+
-   personalDay(date,list)+O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))+'</section><aside class="stack">'+section('Ma semaine')+task('Mes heures',duration(week)+' enregistrées','time','hours',{date})+
+   personalDay(date,list)+O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))+'</section><aside class="stack">'+section('Ma semaine')+task('Heures de la semaine',duration(week)+' enregistrées','time','hours',{date})+
    task('Temps interne','Bon personnel · sans client','time','internalHours',{date,user:who().id})+
-   (n?button(n.message,'readNotice',{id:n.id},'notice','note'):'')+
+   (n?button(noticeLabel(n),'readNotice',{id:n.id},'notice','note'):'')+
    section('Accès rapides')+task('Nouveau bon','Préparer une intervention','add','newOrder')+
    task('Appel de service','Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+task('Étalonnage','Retrouver les dossiers et rapports','etal','calibration')+
-   task('Pièces et services','Consulter le catalogue','catalogue','catalog')+'</aside></div>'
+   task('Pièces et services','Consulter les références CDQ','catalogue','catalog')+'</aside></div>'
  })
  function extraSchedule(){
   if(!O.host||!O.team.active||!office()||new URLSearchParams(location.search).get('host')!=='pc')return ''
@@ -11050,7 +11965,7 @@ globalThis.CDQPrices = Object.freeze([]);
  route('ops','Opérations','office',()=>{
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>O.onVisitDay(v,today()))
-  const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Prêts à facturer','orders',{view:'approved'}]]
+  const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Bons approuvés','orders',{view:'approved'}]]
   return '<div class="stack">'+O.team.deliveryBox()+(O.quoteInbox?.()||'')+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'','add')+'</div>')+
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
@@ -11060,7 +11975,7 @@ globalThis.CDQPrices = Object.freeze([]);
  })
  function orderRow(o){
   const vs=visits(o.id)
-  return task(o.number+' · '+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
+  return task((technicalRef(o.number)?(vs.length?fmtDate(vs[0].date)+' · ':''):o.number+' · ')+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
  }
  route('orders','Bons de travail','bon',p=>{
   const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés'],['cancelled','Annulés']]
@@ -11071,7 +11986,7 @@ globalThis.CDQPrices = Object.freeze([]);
    el.oninput=()=>{
     const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     const value=normalize(el.value.trim())
-    const rows=list.filter(o=>normalize([o.title,o.number,addr(o).name,o.equipment,addr(o).site].join(' ')).includes(value))
+    const rows=list.filter(o=>normalize([o.title,o.number,orderLabel(o),addr(o).name,o.equipment,addr(o).site].join(' ')).includes(value))
     $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
    }
   })
@@ -11095,7 +12010,7 @@ globalThis.CDQPrices = Object.freeze([]);
  function pendingVisits(o){
   if(o.status!=='open')return ''
   const me=who().id,desk=office()
-  const names=new Map(db().users.map(u=>[u.id,u.name]))
+  const names=new Map(db().users.map(u=>[u.id,O.profileNameFor?.(u)||u.name]))
   const pending=new Map()
   for(const t of db().trips)if(t.orderId===o.id&&t.estimate){
    if(!pending.has(t.visitId))pending.set(t.visitId,[])
@@ -11110,7 +12025,10 @@ globalThis.CDQPrices = Object.freeze([]);
     steps.push(allowed?link('Confirmer le retour','trips',{...target,edit:t.id},'small','move'):
      '<small>Retour à confirmer par les occupants du véhicule.</small>')
    }
-   if(!O.signed(o.id,v.id))steps.push(link('Vérifier le rapport','report',target,'small','report'))
+   if(!O.signed(o.id,v.id)){
+    if(O.calibrations?.missing(o))steps.push(link('Vérifier les balances de la visite','order',{...target,balances:'1'},'small','etal'))
+    steps.push(link('Vérifier le rapport','report',target,'small','report'))
+   }
    if(desk){
     for(const user of missing)steps.push(link('Feuille de '+(names.get(user)||'l’équipe'),'dayEnd',{...target,user},'small','time'))
    }else{
@@ -11191,12 +12109,13 @@ globalThis.CDQPrices = Object.freeze([]);
   return '<section id="one-handoff" class="card stack" tabindex="-1"><h2>Contrôle du bon</h2>'+
    (issues.length?'<ul class="pending">'+issues.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'')+
    (issues.length?pendingVisits(o):'')+
+   (o.status==='open'&&O.needsPlan(o)?link('Planifier la suite','appointment',params,'small','deadline'):'')+
    (follow?(office()?deskFollow(o):o.status==='open'?
      '<p class="warn">Signature client manquante documentée. Tu peux transmettre le bon au Bureau dès que tes feuilles sont terminées.</p>':
      '<small>Original du technicien conservé. Le suivi de la signature est au Bureau.</small>'):'')+
    (o.reviewNote?'<p>Note du bureau · '+esc(o.reviewNote)+'</p>':'')+
    (o.status==='open'?(!issues.length?status('review','Transmettre au bureau'):
-     '<button class="btn" type="button" disabled>Transmettre au bureau</button><small>Complète les étapes indiquées ci-dessus. Terminer ma journée laisse ce bon ouvert.</small>') :
+     '<small role="status" class="warn">Transmission au Bureau en attente. Termine les étapes indiquées sur le bon. La fin de journée seule ne le ferme pas.</small>') :
     o.status==='review'?(office()?'<label class="field">Note du bureau<textarea id="review-note" rows="2" placeholder="Motif du retour ou consigne au technicien"></textarea></label><div class="row">'+status('open','Renvoyer au terrain','')+(!issues.length?(follow&&waiting(o)?'<small>En attente du PDF signé ou d’une décision de facturation.</small>':status('approved','Approuver le bon')):'')+'</div>':'<p>Le bureau vérifie le bon.</p>'):
     (office()?link('Préparation de facture','invoices',params,'','invoices')+(o.status==='approved'&&!db().invoices.some(x=>x.orderId===id)?status('open','Rouvrir pour correction',''):''):'<p>'+esc(stat(o))+'</p>'))+'</section>'
  }
@@ -11212,7 +12131,7 @@ globalThis.CDQPrices = Object.freeze([]);
   if(accept&&waiting(o))return toast('Consigne le retour du PDF signé ou la décision de facturer sans signature.','error')
   if(undo&&o.status==='review'&&!reason)return toast('Précise le motif du retour.','error')
   const actor=who().id,previous=o.status,desk=office(),revision=db().revision
-  if(!await confirmAsk(sent?'Transmettre le bon au bureau ?':accept?'Approuver ce bon ?':'Rouvrir ce bon ?',o.number+' · '+addr(o).name+' · CDQ One'))return
+  if(!await confirmAsk(sent?'Transmettre le bon au bureau ?':accept?'Approuver ce bon ?':'Rouvrir ce bon ?',orderLabel(o)+' · '+addr(o).name+' · CDQ One'))return
   if(el.isConnected===false||actor!==who().id||office()!==desk||order(id)!==o||!canSee(id)||
      o.status!==previous||db().revision!==revision||(!undo&&checks(id).length)||(accept&&waiting(o))||
      (undo&&db().invoices.some(x=>x.orderId===id)))
@@ -11221,7 +12140,7 @@ globalThis.CDQPrices = Object.freeze([]);
   if(accept&&O.commerceReady?.())O.calibrations?.refresh(o)
   if(!sent)o.reviewNote=reason
   notify(o.number+' · '+stat(o)+(reason?' · '+reason:''),'order',{order:id},sent?[]:[...new Set(visits(id).flatMap(v=>v.userIds))])
-  await save(o.number+' · '+stat(o));redraw();toast('Bon enregistré.')
+  await save(o.number+' · '+stat(o));redraw();toast(sent?'Transmission enregistrée. Vérifie la synchronisation avec le Bureau.':accept?'Bon approuvé. Ouvre la préparation de facture.':'Bon rouvert.')
  })
  function stepFor(o,v){
   const me=who().id
@@ -11232,7 +12151,11 @@ globalThis.CDQPrices = Object.freeze([]);
    if(estimate)return step('Confirmer le retour','trips','move',{edit:estimate.id})
    return office()||O.visitDone(v.id,me)?null:step('Terminer ma journée','dayEnd','save')
   }
-  if(O.calibrations?.missing(o))return step('Vérifier les balances','order','etal',{balances:'1'})
+  if(O.calibrations?.missing(o)){
+   const partial=O.calibrations.sheets?.(o).some(row=>row.visitId===v.id)&&
+    visits(o.id).some(next=>next.id!==v.id&&next.date>v.date&&!O.signed(o.id,next.id))
+   if(!partial)return step('Vérifier les balances','order','etal',{balances:'1'})
+  }
   if(!O.workSummary(v.id)?.trim())return step('Décrire les travaux','work','note')
   // Même règle que le rapport. Une absence confirmée dispense le technicien
   // concerné, une heure interne ne constitue jamais une heure client.
@@ -11253,26 +12176,35 @@ globalThis.CDQPrices = Object.freeze([]);
   const control=$('#one-handoff')
   if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'start'})}
  })
- act('showMandate',()=>$('#one-mandate')?.scrollIntoView({block:'start'}))
+ function showBalances(){
+  const panel=$('#one-mandate')
+  if(!panel)return
+  panel.focus?.({preventScroll:true})
+  panel.scrollIntoView({block:'start'})
+ }
+ act('showMandate',showBalances)
  route('order','Bon de travail','bon',p=>{
   const o=order(p.order)
   if(!o)return link('Consulter les bons','orders')
   const id=o.id,vs=visits(id),c=addr(o),v=vs.find(x=>x.id===p.visit)||vs.find(v=>O.onVisitDay(v,today())&&(office()||v.userIds.includes(who().id)))||vs[0]
   const stats=O.totals(id),lines=O.charges(id),props={order:id},vp={order:id,visit:v?.id}
-  if(o.status==='cancelled')return '<section class="card stack"><h2>'+esc(o.number)+' · Annulé</h2><b>'+esc(c.name)+'</b><p>'+
+  if(o.status==='cancelled')return '<section class="card stack"><h2>'+esc(orderLabel(o))+' · Annulé</h2><b>'+esc(c.name)+'</b><p>'+
    esc(o.title)+'</p><p>'+esc(o.cancellation.reason)+' · '+esc(fmtDate(o.cancellation.at))+'</p>'+
-   vs.map(x=>'<small>'+esc([fmtDate(x.date),x.start,x.note].filter(Boolean).join(' · '))+'</small>').join('')+
+   vs.map(x=>'<small>'+esc([fmtDate(x.date),x.start.replace(':',' h '),x.note].filter(Boolean).join(' · '))+'</small>').join('')+
    link('Retour aux bons','orders',{},'','back')+'</section>'
   const access=v&&(office()||v.userIds.includes(who().id))
   const day=v&&O.totals(id,v.id)
   if(access&&p.balances==='1'&&o.kind==='calibration')after(()=>{
    const panel=$('#one-mandate')
-   if(panel?.dataset.visit===v.id)panel.scrollIntoView({block:'start'})
+   if(panel?.dataset.visit===v.id)showBalances()
   })
-  const team=v?.userIds.map(uid=>db().users.find(u=>u.id===uid)?.name).join(' · ')
+  const team=v?.userIds.map(uid=>{
+    const u=db().users.find(u=>u.id===uid)
+    return u&&(O.profileNameFor?.(u)||u.name)
+  }).join(' · ')
   const sub=(title,hint,ic,p)=>task(title,hint,ic,p,vp)
   const related=visible().filter(other=>other.sourceOrderId===id||other.id===o.sourceOrderId)
-  return '<div class="stack"><section class="slot featured"><div class="split"><strong>'+esc(o.number)+'</strong><span class="badge">'+esc(stat(o))+'</span></div><b>'+esc(c.name)+'</b><div>'+esc(o.title)+'</div>'+
+  return '<div class="stack"><section class="slot featured"><div class="split"><strong>'+esc(technicalRef(o.number)?'Bon de travail':o.number)+'</strong><span class="badge">'+esc(stat(o))+'</span></div><b>'+esc(c.name)+'</b><div>'+esc(o.title)+'</div>'+
    mandate(o)+O.visitContact(c)+(v&&access?O.roadSummary?.(o,v)||'':'')+
    (access&&o.status==='open'?nextStep(o,v,vp):dayJourney?.visit===v?.id&&v?dayReturn(v):'')+
    (o.description?'<p class="muted">'+esc(o.description)+'</p>':'')+
@@ -11281,34 +12213,44 @@ globalThis.CDQPrices = Object.freeze([]);
    (o.kind!=='service'&&o.status==='open'&&(office()||access)?
      '<a data-new-service class="btn small" href="'+esc(hash('newOrder',o.kind==='calibration'?
        {sourceOrderId:id,sourceVisitId:v?.id}:{client:c.id,service:'1'}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
-   related.map(other=>link((other.id===o.sourceOrderId?'Étalonnage ':'Appel de service ')+other.number,'order',{order:other.id},'small','bon')).join('')+
+   related.map(other=>link((other.id===o.sourceOrderId?'Étalonnage ':'Appel de service ')+orderLabel(other),'order',{order:other.id},'small','bon')).join('')+
    link('Dossier','drive',vp,'small','folder')+(office()?O.opportunities?.orderLink(id)||'':'')+'</div></section>'+
    '<div class="columns"><section class="stack">'+section('Journées du bon',o.status==='open'?link('Ajouter une visite','appointment',props,'small','add'):'')+
-   (vs.length?'<div class="tabs">'+vs.map(x=>link(fmtDate(x.date)+' · '+x.start,'order',{order:id,visit:x.id},'small '+(v===x?'primary':''))).join('')+'</div>':empty('Ce bon reste à planifier.'))+
+   (vs.length?'<div class="tabs">'+vs.map(x=>link(fmtDate(x.date)+' · '+x.start.replace(':',' h '),'order',{order:id,visit:x.id},'small '+(v===x?'primary':''))).join('')+'</div>':empty('Ce bon reste à planifier.'))+
    (v?'<div class="card stack"><div class="split"><strong>'+esc(fmtDate(v.date))+' · '+esc(visitTime(v))+'</strong>'+
-    (O.canMoveVisit(o,v)?link('Déplacer','appointment',vp,'small','deadline'):'')+'</div><div>'+esc(team)+'</div>'+
+    (O.canMoveVisit(o,v)?link('Date, équipe et véhicules','appointment',vp,'small','deadline'):'')+'</div><div>'+esc(team)+'</div>'+
     (v.note?'<p>'+esc(v.note)+'</p>':'')+'</div>'+
-    (access?'<div class="grid2">'+sub('Mes heures',duration(day.minutes)+' · équipe','time','time')+sub('Trajets',day.km+' km réels','move','trips')+
+    (access?'<div class="grid2">'+sub('Heures de la visite',duration(day.minutes)+' · équipe','time','time')+sub('Trajets',day.km+' km au bon','move','trips')+
      sub('Intervention',O.workSummary(v.id)||'Travaux et photos','photo','work')+
      sub('Pièces et services',O.charges(id,v.id).lines.length+' ligne(s)','inventory','lines')+'</div>'+
      (O.calibrations?.panel(o,v)||'')+O.deliveryPanel(o,v)+
-     sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Suivi requis':'Vérifier et signer','report','report')+
+     sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Signature client · suivi au Bureau':
+       O.calibrations?.missing(o)?'Signature · vérifier les balances et le rapport':'Faire signer ou documenter une absence ou un refus','report','report')+
      O.signedMailAction(db().reports.find(r=>r.status==='signed'&&r.orderId===id&&r.visitIds.includes(v.id)))+
      (o.status==='open'?link(office()?'Feuilles de l’équipe':O.visitDone(v.id,who().id)?'Feuille de la journée':'Terminer ma journée','dayEnd',vp,'','save'):''):
      '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+O.orderDate(o)+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
-   (vs.length?task('Rapport global','Toutes les visites','pdf','report',props):'')+
+   (vs.length?task('Rapport global','Vérifier les visites incluses','pdf','report',props):'')+
    task('Soumissions','Consulter ou préparer une demande','price','quotes',access?vp:props)+progress(o)+O.cancelPanel(o)+
    (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'','etal'))+'</aside></div></div>'
  })
  route('teamSettings','Consignes de l’équipe','users',()=>office()?O.settings.panel():'')
  route('alerts','Avis','bell',()=>{
   const list=notices()
-  return '<div class="stack">'+O.team.deliveryBox()+(O.hourChangesLink?.()||'')+(list.length?list.map(n=>button((n.read.includes(who().id)?'':'Nouveau · ')+n.message,'readNotice',{id:n.id},'notice',n.read.includes(who().id)?'note':'bell')).join(''):empty('Aucun message individuel pour ce profil.'))+'</div>'
+  return '<div class="stack">'+O.team.deliveryBox()+(O.hourChangesLink?.()||'')+(list.length?list.map(n=>button((n.read.includes(who().id)?'':'Nouveau · ')+noticeLabel(n),'readNotice',{id:n.id},'notice',n.read.includes(who().id)?'note':'bell')).join(''):empty('Aucun message individuel pour ce profil.'))+'</div>'
  })
  act('readNotice',async el=>{
-  const n=notices().find(x=>x.id===el.dataset.id);if(!n)return
-  if(!n.read.includes(who().id)){n.read.push(who().id);await save('Lecture d’un avis')}
+  const actor=who().id,findNotice=()=>notices().find(x=>x.id===el.dataset.id)
+  let n=findNotice();if(!n)return
+  if(!n.read.includes(actor)){
+   n.read.push(actor)
+   await save('Lecture d’un avis')
+   // Entre le clic et la fin de l’écriture locale, un autre onglet peut
+   // avoir modifié l’affectation ou la personne peut avoir changé d’écran.
+   if(!el.isConnected||who().id!==actor)return
+   n=findNotice()
+   if(!n)return redraw()
+  }
   if(n.page==='order'&&n.params.visit&&!visit(n.params.visit)&&canSee(n.params.order))
    return go('order',{order:n.params.order})
   if(office()&&n.params?.change&&['time','trips'].includes(n.page))
@@ -11323,18 +12265,18 @@ globalThis.CDQPrices = Object.freeze([]);
   const items=db().audit.filter(a=>office()||(a.actor?a.actor===me.id:(scoped||unique)&&a.by===me.name))
   const receipts=(db().expenses||[]).some(r=>office()||r.userId===me.id)
   const history=receipts?link('Reçus antérieurs','expenses',{},'small','folder'):''
-  return '<div class="stack">'+history+(items.map(a=>'<div class="card"><strong>'+esc(a.label)+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'long',timeStyle:'short'}))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
+  return '<div class="stack">'+history+(items.map(a=>'<div class="card"><strong>'+esc(auditLabel(a.label))+'</strong><p class="muted">'+esc(a.by)+' · '+esc(new Date(a.at).toLocaleString('fr-CA',{timeZone:'America/Toronto',dateStyle:'long',timeStyle:'short'}))+'</p></div>').join('')||empty('Aucune modification enregistrée.'))+'</div>'
  })
  route('drive','Dossiers des bons','folder',p=>{
   const o=order(p.order)
   const menu='<p class="muted">Documents des bons de travail.</p>'+
     (o?button('Étalonnage du client','oneCompany',{},'','etal'):button('Choisir une compagnie','hostReturn',{},'','folder'))
-  if(!o)return '<div class="stack">'+menu+visible().map(o=>task(addr(o).name,o.number+' · '+o.title,'folder','drive',{order:o.id})).join('')+task('Sauvegardes','Ouvrir ou transférer une copie','save','queue')+'</div>'
+  if(!o)return '<div class="stack">'+menu+visible().map(o=>task(addr(o).name,orderLabel(o)+' · '+o.title,'folder','drive',{order:o.id})).join('')+task('Sauvegardes','Ouvrir ou transférer une copie','save','queue')+'</div>'
   const files=db().attachments.filter(a=>a.orderId===o.id),reports=db().reports.filter(a=>a.orderId===o.id)
-  return '<div class="stack">'+section(o.number+' · '+addr(o).name,link('Ouvrir le bon','order',{order:o.id,visit:p.visit},'','bon'))+menu+
+  return '<div class="stack">'+section(orderLabel(o)+' · '+addr(o).name,link('Ouvrir le bon','order',{order:o.id,visit:p.visit},'','bon'))+menu+
    section('Rapports de service')+(reports.map(r=>task(r.number,fmtDate(r.created),'report','report',{order:o.id,id:r.id})).join('')||empty('Aucun rapport enregistré.'))+
    section('Photos et pièces jointes')+(files.map(f=>button(f.name,'fileOne',{id:f.id},'','download')).join('')||empty('Les documents joints à une intervention apparaissent ici.'))+
-   visits(o.id).filter(v=>office()||v.userIds.includes(who().id)).map(v=>task('Intervention · '+fmtDate(v.date),v.start,'photo','work',{order:o.id,visit:v.id})).join('')+'</div>'
+   visits(o.id).filter(v=>office()||v.userIds.includes(who().id)).map(v=>task('Intervention · '+fmtDate(v.date),v.start.replace(':',' h '),'photo','work',{order:o.id,visit:v.id})).join('')+'</div>'
  })
  act('fileOne',el=>{
   const f=db().attachments.find(a=>a.id===el.dataset.id)
@@ -11345,7 +12287,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
  })
  act('oneCompany',async el=>{
-  if(el.disabled || !O.host || !['order','drive'].includes(O.current().name))return
+  if(el.disabled || !O.host || !['order','drive','report'].includes(O.current().name))return
   const startRoute=O.current().name, pending=O.current().params.order
   el.disabled=true
   try{
@@ -11487,7 +12429,14 @@ globalThis.CDQPrices = Object.freeze([]);
     return {window,document,dispose,get ready(){return started},
       async start(){await One.init();started=!!One.db()&&!lifetime.signal.aborted;return started},
       busy(){return !!(One.busy?.()||One.team?.editing()||shell.querySelector('dialog[open]'))},
-      route(name){jump('#'+name)}};
+      route(name){
+        // Retour depuis la carte Bureau sans bascule. Relire les résumés
+        // pour le jour choisi, uniquement dans ce montage et ce profil.
+        const resume=this.resumeDay;
+        this.resumeDay=null;
+        if(name==='day'&&resume&&resume===route)One.redraw();
+        else jump('#'+name);
+      }};
   }catch(error){dispose();throw error}
 }
 
@@ -11576,12 +12525,14 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     return first;
   }
-  let switchingMode=false;
+  let switchingMode=false,modeRequest;
   function sessionBusy(){
     if(!workspace)return false;
     const w=workspace, one=w.window.One;
     if(!w.ready||w.busy())return true;
-    const remote=one.remote();
+    // Le profil peut contenir des PDF et des photos en attente. La garde
+    // lit seulement les mêmes indicateurs, y compris avant la validation.
+    const remote=one.remoteState?.()??one.remote();
     return !!(remote?.dirty||remote?.pending||remote?.reload||guardPanel()||
       w.document.querySelector('#plOrder,#plAppointment,[data-dirty]'));
   }
@@ -11668,6 +12619,11 @@ globalThis.CDQPrices = Object.freeze([]);
       .map(c=>({id:c.id,name:c.nom}));
     return {sessionId:d.sessionId,clients,selected:clients.some(c=>c.id===d.folderId)?d.folderId:''};
   }
+  // Drive et le registre peuvent encoder différemment le même accent.
+  // L’identifiant reste obligatoire. Ne pas gommer les signes, les sites ou la casse.
+  function sameCompanyName(a,b){
+    return typeof a==='string'&&typeof b==='string'&&a.trim()!==''&&a.trim().normalize('NFC')===b.trim().normalize('NFC');
+  }
   // Lecture éphémère uniquement. Le serveur confirme les deux profils
   // sur la même identité et le même espace, y compris après la lecture.
   async function loadPersonalDay(w,date){
@@ -11703,6 +12659,7 @@ globalThis.CDQPrices = Object.freeze([]);
          [v.number,v.name,v.title].some(x=>typeof x!=='string'))throw gate();
       ids.add(v.id);
     }
+    w.pairedActor=r.peer;
     return {peer:r.peer,visits:r.visits};
   }
   async function loadServiceSite(w,id){
@@ -11730,58 +12687,10 @@ globalThis.CDQPrices = Object.freeze([]);
     return {client,current};
   }
 
-  let serviceRow;
-  // En revenant par Étalonnage, afficher uniquement les résultats déjà
-  // liés au bon. La date du PDF ou son nom ne prouvent pas une visite.
-  function calibrationSummary(site){
-    if(!site||!workspace?.ready||!valid()||switchingMode)return '';
-    const one=workspace.window.One,m=one.remoteState(),scope=one.remoteScope();
-    if(!scope||scope.actor!==active.actor||scope.role!==active.role||scope.space!==active.space||
-       !one.team.active||one.team.status()==='denied'||m.reload||!one.calibrations)return '';
-    const data=one.db(),actor=one.who()?.id;
-    if(!actor||!data?.orders||!data.visits)return '';
-    const rows=[];
-    for(const o of data.orders){
-      if(o.clientId!==site||o.kind!=='calibration'||o.sourceOrderId||o.status!=='open'||
-         !one.canSee(o.id)||!data.visits.some(v=>v.orderId===o.id&&!v.cancelled&&!v.canceled&&
-           !['deleted','cancelled','canceled'].includes(v.status)&&v.userIds?.includes(actor)))continue;
-      const count=one.calibrations.sheets(o).length,skipped=one.calibrations.deferred(o).length;
-      const remaining=Math.max(0,o.scaleCount-count-skipped);
-      rows.push(o.number+' · '+count+' sur '+o.scaleCount+' au bon'+
-        (skipped?' · '+skipped+' reportée'+(skipped>1?'s':''):'')+
-        (remaining?' · '+remaining+' à vérifier':''));
-    }
-    if(!rows.length)return '';
-    if(one.team.status()!=='synced'||m.pending||m.dirty||navigator.onLine===false)
-      rows.push('État local · synchronisation à vérifier');
-    return rows.join('\n');
-  }
-  function serviceShortcut(){
-    const actions=document.getElementById('cdqClientActionsV2640');
-    const d=actions&&serviceDirectory();
-    const summary=d?.selected?calibrationSummary(d.selected):'';
-    if(!summary){serviceRow?.remove();serviceRow=null;return}
-    if(!serviceRow){
-      serviceRow=document.createElement('div');
-      serviceRow.style.cssText='grid-column:1/-1;flex:1 0 100%;min-width:0';
-      const progress=document.createElement('small');
-      progress.style.cssText='white-space:pre-line;overflow-wrap:anywhere;line-height:1.45';
-      progress.setAttribute('role','status');
-      serviceRow.append(progress);
-    }
-    const progress=serviceRow.firstElementChild;
-    if(progress.textContent!==summary)progress.textContent=summary;
-    if(serviceRow.parentNode!==actions)actions.insertBefore(serviceRow,actions.querySelector(':scope > #cdqSendPendingRowV2892'));
-  }
-  for(const name of ['cdq:mode-state','cdq:schedule-reset','cdq:client-content-ready-v2745','cdq:access-ready','cdq:drive-cleared-v2632','cdq:access-state-v2527'])
-    window.addEventListener(name,serviceShortcut);
-  new MutationObserver(rows=>{
-    if(rows.some(r=>r.target.id==='cdqClientActionsV2640'||r.target.closest?.('#companyButton')||
-      Array.from(r.addedNodes).some(n=>n.id==='cdqClientActionsV2640'||n.querySelector?.('#cdqClientActionsV2640'))))serviceShortcut();
-  }).observe(document.body,{subtree:true,childList:true});
+  // Le suivi des balances reste dans la visite et le bon de travail.
   // Nouveau rapport uniquement. L'adresse demeure liée à la sélection et à
   // l'affectation confirmée, même si le dossier met du temps à s'ouvrir.
-  async function reportServiceAddress(id,name,owner,sessionId){
+  async function reportServiceAddress(id,name,owner,sessionId,prepared=null){
     const pinned=active,w=workspace,one=w?.window.One;
     if(!pinned||!w?.ready||!sessionId||!name||!owner||!validCompanyKey(id))return null;
     const {base,serial}=one.remoteState();
@@ -11790,9 +12699,11 @@ globalThis.CDQPrices = Object.freeze([]);
     const addressFor=data=>{
       if(!data)return '';
       const companies=data.clients.filter(c=>c.id===id);
-      const sites=data.siteInstructions?.filter(s=>s.id===id);
-      if(companies.length!==1||companies[0].name!==name||sites?.length!==1)return '';
-      const address=sites[0].address;
+      const sites=(data.siteInstructions||[]).filter(s=>s.id===id);
+      if(companies.length!==1||!sameCompanyName(companies[0].name,name)||sites.length>1)return '';
+      // Même priorité que la fiche et l’itinéraire. Une fiche sans consigne
+      // peut contenir une adresse directement dans le répertoire partagé.
+      const address=sites[0]?.address||companies[0].address;
       if(typeof address!=='string'||address.length>1000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(address))return '';
       if(pinned.role==='terrain'){
         const orders=new Set(data.orders.filter(o=>o.clientId===id&&o.status==='open'&&one.canSee(o.id)).map(o=>o.id));
@@ -11801,18 +12712,40 @@ globalThis.CDQPrices = Object.freeze([]);
       }else if(pinned.role!=='bureau'||!one.office())return '';
       return address.trim().replace(/\s+/gu,' ');
     };
+    // En déplacement, accepter uniquement la révision confirmée lors de la
+    // préparation de ce dossier. Ne copier ni adresse ni jeton dans le témoin.
+    const offline=!!prepared;
+    if(offline&&(navigator.onLine!==false||!matches(prepared)||prepared.base!==base||
+      prepared.id!==id||prepared.owner!==owner||!sameCompanyName(prepared.name,name)))return null;
     const current=()=>{
-      if(!navigator.onLine||!valid()||switchingMode||pinned!==active||w!==workspace||!w.ready||
-         !one.team.active||one.team.status()!=='synced'||!matches(one.remoteScope()))return '';
+      if((offline?navigator.onLine!==false:!navigator.onLine)||!valid()||switchingMode||pinned!==active||w!==workspace||!w.ready||
+         !one.team.active||(!offline&&one.team.status()!=='synced')||!matches(one.remoteScope()))return '';
       const m=one.remoteState(),d=serviceDirectory();
       if(m.base!==base||m.serial!==serial||m.dirty||m.pending||m.reload||d?.selected!==id||
          d.sessionId!==sessionId||window.cdqDriveEntryV2632.approvedEmail()!==owner)return '';
       const clients=d.clients.filter(c=>c.id===id),actor=one.who();
-      if(clients.length!==1||clients[0].name!==name||actor.id!==pinned.actor||actor.role!==pinned.role)return '';
+      if(clients.length!==1||!sameCompanyName(clients[0].name,name)||actor.id!==pinned.actor||actor.role!==pinned.role)return '';
       return addressFor(one.db());
     };
     const address=current();
     if(!address||addressFor(one.remote().original)!==address)return null;
+    const read=()=>{try{return current()===address&&addressFor(one.remote().original)===address?address:''}catch{return ''}};
+    // Le numéro doit être celui de la même fiche confirmée. Ne jamais exposer
+    // les consignes, un autre dossier du même nom ou un numéro en modification.
+    const phoneFor=data=>{
+      const raw=data.siteInstructions?.find(s=>s.id===id)?.phone||data.clients.find(c=>c.id===id)?.phone;
+      if(typeof raw!=='string'||raw.length>80||/[\u0000-\u001f\u007f-\u009f]/.test(raw))return '';
+      const phone=raw.trim().replace(/\s+/gu,' ');
+      const digits=phone.replace(/\s*(?:poste|ext\.?|x|#)\s*\d+$/i,'').replace(/[\s().-]/g,'');
+      return /^\+?\d{7,15}$/.test(digits)?phone:'';
+    };
+    const phone=phoneFor(one.db());
+    if(phone&&phoneFor(one.remote().original)===phone){
+      read.phone3088=()=>{try{
+        return read()&&phoneFor(one.db())===phone&&phoneFor(one.remote().original)===phone?phone:'';
+      }catch{return ''}};
+    }
+    if(offline)return read;
     // Le contrôle depuis la révision courante ne modifie pas la file de One.
     // Une panne ou un accès retiré laisse l'adresse vide, sans bloquer la saisie.
     const controller=new AbortController();
@@ -11828,7 +12761,8 @@ globalThis.CDQPrices = Object.freeze([]);
       const reply=result.ok?await result.json():null;
       if(controller.signal.aborted||reply?.stage!=='cdq-one-v1'||reply.unchanged!==true||
          reply.rev!==base||!matches(reply)||current()!==address)return null;
-      return ()=>{try{return current()===address?address:''}catch{return ''}};
+      read.proof3088=()=>read()?{id,name,owner,base,actor:pinned.actor,role:pinned.role,space:pinned.space}:null;
+      return read;
     }
     try{return await Promise.race([confirm(),deadline])}
     finally{clearTimeout(timer)}
@@ -11836,7 +12770,7 @@ globalThis.CDQPrices = Object.freeze([]);
   function companyProfile(id){
     if(!valid()||switchingMode||!workspace?.ready||!window.cdqDriveEntryV2632?.canRead()||
        !document.getElementById('companyMenu')?.getClientRects().length)return null;
-    const one=workspace.window.One, scope=one.remote()?.scope;
+    const one=workspace.window.One, scope=one.remoteScope();
     if(scope?.actor!==active.actor||scope.role!==active.role||scope.space!==active.space||
        !one.team.active||one.team.status()==='denied')return null;
     const c=one.effectiveContact(one.client(id));
@@ -11846,19 +12780,38 @@ globalThis.CDQPrices = Object.freeze([]);
   function profileMatches(directory,c){
     if(!directory||!c)return false;
     const matches=directory.clients.filter(row=>row.id===c.id);
-    return matches.length===1&&matches[0].name===c.name;
+    return matches.length===1&&sameCompanyName(matches[0].name,c.name);
   }
-  function canOpenProfile(id,session){
+  function profileIssue(id,session){
     const d=window.cdqReaderWorkspaceV2767?.();
     if(!valid()||switchingMode||!d?.ready||!session||d.sessionId!==session||!validCompanyKey(id)||
-       d.clientId!==id||!d.owner||d.owner!==window.cdqDriveEntryV2632?.approvedEmail())return false;
+       d.clientId!==id||!d.owner||d.owner!==window.cdqDriveEntryV2632?.approvedEmail())
+      return {message:'Le dossier ou la session a changé. Rouvre la page depuis le client sélectionné.'};
     const directory=serviceDirectory();
-    if(!directory||directory.sessionId!==session||directory.selected!==id)return false;
-    if(!workspace?.ready)return true;
+    if(!directory||directory.sessionId!==session||directory.selected!==id)
+      return {message:'Le dossier sélectionné est absent du répertoire Drive actuel. Rouvre le sélecteur de compagnie.'};
+    if(!workspace?.ready)return null;
     const one=workspace.window.One, scope=one.remoteScope();
-    return scope?.actor===active.actor&&scope.role===active.role&&scope.space===active.space&&
-      one.team.active&&!['blocked','conflict','denied'].includes(one.team.status())&&
-      !one.remoteState().reload&&profileMatches(directory,one.client(id));
+    if(scope?.actor!==active.actor||scope.role!==active.role||scope.space!==active.space||
+       !one.team.active||one.team.status()==='denied')
+      return {message:'Le profil actif ne donne plus accès à cette fiche. Vérifie le compte dans Réglages.'};
+    if(['blocked','conflict'].includes(one.team.status())||one.remoteState().reload)
+      return {message:'Une synchronisation de l’équipe est à vérifier avant d’ouvrir la fiche.',backups:true};
+    const c=one.client(id);
+    if(!c)return {message:active.role==='terrain'?
+      'La fiche n’est pas disponible dans ce profil Terrain. Vérifie la synchronisation et l’affectation de la visite.':
+      'La fiche manque au répertoire du Bureau. Vérifie la synchronisation du répertoire.',backups:true};
+    if(!profileMatches(directory,c))
+      return {message:'Le nom du dossier ne correspond pas à une fiche unique. Vérifie la synchronisation du répertoire.',backups:true};
+    return null;
+  }
+  function canOpenProfile(id,session){
+    return !profileIssue(id,session);
+  }
+  function showProfileBackups(id,session){
+    const issue=profileIssue(id,session);
+    if((issue&&!issue.backups)||!window.cdqTerrainNav.routes().includes('queue'))return;
+    return go('queue');
   }
   function showProfile(id,session){
     if(!canOpenProfile(id,session))return;
@@ -11871,12 +12824,12 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
     ...(platform==='pc'?{beforeNative,backIfVisible:()=>visible&&back()}:{}),
-    canOpenProfile,companyProfile,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
+    canOpenProfile,profileIssue,showProfileBackups,companyProfile,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
     /* Lot 9 (30.45) : l'interrupteur Bureau/Terrain vit dans la coquille, a
        cote du compte (PC : bloc compte de la barre laterale). Le montage
        expose l'etat et la bascule; la coquille rend le bouton et ecoute
        l'evenement 'cdq:mode-state' pour se repeindre. */
-    modeState:()=>valid()&&active?{role:active.role,modes:[...active.modes]}:null,
+    modeState:()=>valid()&&active?{role:active.role,modes:[...active.modes],pending:switchingMode}:null,
     switchMode:()=>{switchView()},
     sessionBusy:()=>switchingMode||sessionBusy(),
     openResources:actor=>{
@@ -11907,22 +12860,30 @@ globalThis.CDQPrices = Object.freeze([]);
     switchButton?.remove();
     switchButton=null;
   }
+  function paintModeButton(b){
+    const next=active.role==='terrain'?'Bureau':'Terrain';
+    const label=switchingMode?'Vérification du profil '+next+'…':'Passer à CDQ '+next;
+    const text=b.querySelector('small');
+    if(text.textContent!==label)text.textContent=label;
+    if(b.disabled!==switchingMode)b.disabled=switchingMode;
+    if(b.getAttribute('aria-busy')!==String(switchingMode))b.setAttribute('aria-busy',String(switchingMode));
+    const title='Mode '+(active.role==='terrain'?'Terrain':'Bureau')+'. '+label;
+    if(b.getAttribute('aria-label')!==title)b.setAttribute('aria-label',title);
+    if(b.title!==label)b.title=label;
+  }
   function modeButton(){
     if(!valid()||active.modes.length!==2||window.cdqDesktopModel2)return removeModeButton();
     const modal=document.getElementById('cdqSettingsModalV2294');
     const area=modal?.querySelector('.cdq-settings-v2294');
     const open=()=>modal?.isConnected&&!modal.hidden&&getComputedStyle(modal).display!=='none';
     if(!area||!open())return;
-    if(switchButton?.parentNode===area&&switchButton.dataset.modeSwitch===active.role)return;
+    if(switchButton?.parentNode===area&&switchButton.dataset.modeSwitch===active.role)return paintModeButton(switchButton);
     removeModeButton();
     const current=active.role==='terrain'?'Terrain':'Bureau';
-    const next=current==='Terrain'?'Bureau':'Terrain';
     const b=document.createElement('button');
     b.type='button';
     b.id='cdqModeToggle';
     b.dataset.modeSwitch=active.role;
-    b.setAttribute('aria-label','Mode '+current+'. Passer à CDQ '+next);
-    b.title='Passer à CDQ '+next;
     b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 10px;padding:9px 4px;background:none;border:none;cursor:pointer;text-align:left;color:inherit';
     const track=document.createElement('span');
     track.style.cssText='position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:linear-gradient(180deg,#1785ed,#0c58ae);border:1px solid #77ceff';
@@ -11934,9 +12895,9 @@ globalThis.CDQPrices = Object.freeze([]);
     const caption=document.createElement('b');
     caption.textContent='Mode '+current;
     const name=document.createElement('small');
-    name.textContent='Passer à CDQ '+next;
     texts.append(caption,name);
     b.append(track,texts);
+    paintModeButton(b);
     b.addEventListener('click',e=>{
       e.preventDefault();
       if(switchingMode||switchButton!==b||!b.isConnected||!open()||!valid()||
@@ -11988,15 +12949,31 @@ globalThis.CDQPrices = Object.freeze([]);
   async function switchView(settings){
     if(switchingMode||!valid()||active.modes.length!==2)return;
     if(unsafeModeChange()){
-      window.alert('Termine ta saisie et attends la sauvegarde avant de changer de mode.');return;
+      const state=workspace?.window.One.remoteState?.();
+      showDirectoryNotice(state?.dirty||state?.pending||state?.reload?
+        'Un changement reste à synchroniser. Ouvre Sauvegardes avant de changer de mode.':
+        'Termine ta saisie et attends la sauvegarde avant de changer de mode.');return;
     }
     const old=active,previousView=visible,route=attempt;
     switchingMode=true;
-    
+    const request=modeRequest=new AbortController();
+    const closing=settings&&new MutationObserver(()=>{
+      if(!settings.open())request.abort();
+    });
+    closing?.observe(settings.modal,{attributes:true,attributeFilter:['hidden','style']});
+    let progress;
+    const timer=setTimeout(()=>{
+      if(!request.signal.aborted&&valid()&&active===old&&attempt===route){
+        showDirectoryNotice('Vérification du profil en cours. Choisis un onglet pour garder le profil actuel.');
+        progress=directoryNotice;
+      }
+    },800);
     try{
+      announceMode();
       const next=await api.switchMode(old.role==='bureau'?'terrain':'bureau',old.stamp,
         ()=>valid()&&active===old&&visible===previousView&&route===attempt&&
-          (!settings||settings.open())&&!unsafeModeChange());
+          (!settings||settings.open())&&!unsafeModeChange(),request?.signal);
+      closing?.disconnect();
       const restore=settings&&rememberSettings(settings.modal);
       lock();
       await check();
@@ -12004,12 +12981,32 @@ globalThis.CDQPrices = Object.freeze([]);
         // Le nouveau profil est autorisé. Laisser le dernier clic choisir la
         // destination pendant le chargement commun, protégé par attempt.
         if(!settings)void go('day');
-        else if(active.actor===next.actor&&active.space===next.space&&active.role===next.role)restore();
+        else if(active.actor===next.actor&&active.space===next.space&&active.role===next.role){
+          restore();
+          // Android reste dans Réglages. Charger les avis du nouveau profil
+          // avec le montage normal, partagé avec le prochain clic sur le menu.
+          // Ne jamais attendre le réseau pour rendre la main ou changer la page.
+          const pinned=active,ticket=attempt;
+          void prepare().catch(error=>{
+            if(pinned!==active || visible || workspace?.ready)return;
+            // Une page demandée entre-temps traite elle-même son erreur.
+            // Sinon libérer le montage pour permettre une véritable reprise.
+            unmount();
+            if(ticket!==attempt || !valid())return;
+            if(error?.status===409 && error.code==='ONE_COMPANY_CHANGED')showDirectoryNotice();
+            else if(error?.status!==401)showDirectoryNotice('Avis indisponibles. Touche la cloche pour réessayer.');
+          });
+        }
       }
     }catch(error){
       if(!valid())lock();
-      if(error.status!==401)window.alert('Changement de mode impossible. Vérifie tes accès, la connexion et les sauvegardes en attente.');
-    }finally{switchingMode=false;announceMode()}
+      if(!request?.signal.aborted&&error.status!==401)showDirectoryNotice('Changement de mode impossible. Vérifie tes accès, la connexion et les sauvegardes en attente.');
+    }finally{
+      clearTimeout(timer);
+      closing?.disconnect();
+      if(progress&&progress===directoryNotice)clearDirectoryNotice();
+      modeRequest=null;switchingMode=false;announceMode();
+    }
   }
     const gate=()=>Object.assign(Error('Session CDQ One interrompue.'),{status:401});
   async function relay(method,args){
@@ -12157,6 +13154,7 @@ globalThis.CDQPrices = Object.freeze([]);
       if(!host())return 'busy';
       const one=child.One, route=one.current();
       const documents=portal==='documents',fromCard=route.name==='client'&&validCompanyKey(route.params.client)
+      if(portal==='sites'&&(!fromCard||typeof window.cdqRapportsV2578?.sites!=='function'))return 'unavailable'
       const state=one.remote()
       const shift=documents&&state.original?.visits?.find(v=>v.id===visitKey)
       const jobId=documents?shift?.orderId:route.params.order
@@ -12167,7 +13165,7 @@ globalThis.CDQPrices = Object.freeze([]);
           (one.office()||v.userIds.includes(one.who().id)&&shift.userIds.includes(one.who().id))&&
           typeof window.cdqOffline24?.open==='function'&&!window.cdqOffline24.job?.running
       }
-      if(!one.team?.active||!(documents?canPrepare():fromCard||['order','drive'].includes(route.name)&&jobId&&one.canSee(jobId)))return 'unavailable'
+      if(!one.team?.active||!(documents?canPrepare():fromCard||['order','drive','report'].includes(route.name)&&jobId&&one.canSee(jobId)))return 'unavailable'
       const row=state.original?.orders?.find(o=>o.id===jobId);
       const company=state.original?.clients?.find(c=>c.id===(fromCard?route.params.client:row?.clientId));
       if(!company || !state.scope || !Number.isSafeInteger(state.base)||state.base<1)return 'pending';
@@ -12203,6 +13201,12 @@ globalThis.CDQPrices = Object.freeze([]);
           if(!valid()||active!==pinned||!target?.ready||target.clientId!==company.id||
              target.owner!==window.cdqDriveEntryV2632?.approvedEmail()||String(compagnieSelectionnee)!==company.id)return 'unavailable'
           await window.cdqOffline24.open()
+        }
+        if(fromCard&&portal==='sites'){
+          const target=window.cdqReaderWorkspaceV2767?.()
+          if(!valid()||active!==pinned||!target?.ready||target.clientId!==company.id||
+             target.owner!==window.cdqDriveEntryV2632?.approvedEmail()||String(compagnieSelectionnee)!==company.id)return 'unavailable'
+          await window.cdqRapportsV2578.sites(company.id)
         }
         if(fromCard&&portal===true&&valid()&&active===pinned&&String(compagnieSelectionnee)===company.id){
           const button=document.getElementById('cdqClientPortalButton20261028');
@@ -12254,7 +13258,6 @@ globalThis.CDQPrices = Object.freeze([]);
     visible=false;root.removeAttribute('data-terrain-view');
     if(panel){panel.hidden=true;panel.inert=true}
     if(active)window.cdqTerrainNav.update('calibration');
-    serviceShortcut();
     window.cdqWorkspaceV2638?.measure?.();
     finish();
   }
@@ -12276,20 +13279,23 @@ globalThis.CDQPrices = Object.freeze([]);
     if(visible)return calibration();
     // Empêcher une ouverture lente de recouvrir le dernier choix. Laisser
     // au sélecteur ses retours dans une même catégorie et ses propres gardes.
+    if(switchingMode)modeRequest?.abort();
     ++attempt;finish();
     return true;
   }
   function calibration(){
     if(!valid()||blocked()||visible&&guardPanel())return false;
     if(!dismissSettings())return false;
+    if(switchingMode)modeRequest?.abort();
     leave();clearPage();
     document.getElementById('companyButton')?.focus({preventScroll:true});
     return true;
   }
   function selected(){
     announceMode();
-    if(valid() && workspace?.window.One?.db()){
-      window.cdqTerrainNav.noticeCount(workspace.window.One.noticeCount());
+    const one=workspace?.window.One,scope=valid() && one?.db() && one.remoteScope?.();
+    if(scope && scope.actor===active.actor && scope.space===active.space && scope.role===active.role){
+      window.cdqTerrainNav.noticeCount(one.noticeCount());
     }
     if(visible&&workspace?.ready)window.cdqTerrainNav.update(workspace.window.One.current().name);
   }
@@ -12312,6 +13318,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function unmount(){
     workspace?.dispose();workspace=null;panel?.remove();panel=null;mounting=null;
+    window.cdqTerrainNav.noticeCount?.(null);
   }
   // L'indicateur global de Drive est caché dans certaines pages de
   // Réglages. Garder les destinations accessibles, même pendant l'avis.
@@ -12320,7 +13327,7 @@ globalThis.CDQPrices = Object.freeze([]);
     directoryNotice?.remove();
     directoryNotice=null;
   }
-  function showDirectoryNotice(){
+  function showDirectoryNotice(message){
     clearDirectoryNotice();
     const tip=directoryNotice=document.createElement('div');
     tip.id='cdq-directory-notice';
@@ -12330,7 +13337,7 @@ globalThis.CDQPrices = Object.freeze([]);
       'border:1px solid #ffbd61;border-radius:12px;padding:12px 16px;pointer-events:none;'+
       'background:linear-gradient(120deg,#132c49,#071324);color:#fff;font:600 16px/1.4 system-ui';
     document.body.append(tip);
-    tip.textContent='Le répertoire des clients doit être synchronisé avec CDQ Drive. Avise le bureau, puis rouvre l’onglet.';
+    tip.textContent=message||'Le répertoire des clients doit être synchronisé avec CDQ Drive. Avise le bureau, puis rouvre l’onglet.';
     setTimeout(()=>{if(directoryNotice===tip)clearDirectoryNotice()},10000);
   }
   async function prepare(){
@@ -12346,6 +13353,25 @@ globalThis.CDQPrices = Object.freeze([]);
       authorize:async()=>{live();return authority.authorize()},
       dispatch:async(...args)=>{live();return authority.dispatch(...args)}});
     const w=workspace=mountPages(panel,platform,apiForSession,t=>{if(initial===panel)action(t)},selected);
+    // Le nom de rapport appartient au titulaire de cette session. L'autre
+    // profil ne devient admissible qu'après confirmation explicite par myDay.
+    // Aucun rapprochement par nom, courriel partiel ou rang dans un tableau.
+    w.window.One.profileNameFor=user=>{
+      if(!user||user.active===false||w!==workspace||pinned!==active||switchingMode)return;
+      const self=user.id===pinned.actor&&user.role===pinned.role;
+      const peer=pinned.modes?.length===2&&!!w.pairedActor&&user.id===w.pairedActor&&
+        user.role===(pinned.role==='bureau'?'terrain':'bureau');
+      if(!self&&!peer)return;
+      if(!valid()||w.window.One.team?.status()==='denied')return;
+      const d=window.cdqReaderWorkspaceV2767?.();
+      if(!d?.ready||!d.owner||!d.sessionId||d.owner!==window.cdqDriveEntryV2632?.approvedEmail?.())return;
+      const name=window.cdqTechniciansV2767?.()?.current;
+      if(typeof name!=='string'||name.length>80||name.includes('@'))return;
+      return name.replace(/\s+/g,' ').trim()||undefined;
+    };
+    w.window.One.paintTeamIndicator=(state,label,alert)=>{
+      if(w===workspace&&pinned===active&&valid())window.cdqTerrainNav.teamIndicator?.(state,label,alert);
+    };
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
     w.window.One.canReadSeals=()=>w===workspace&&pinned===active&&sealAdmin();
     w.window.One.openSeals=async holder=>{
@@ -12384,6 +13410,20 @@ globalThis.CDQPrices = Object.freeze([]);
     w.window.One.dayVisible=()=>w===workspace&&valid()&&visible&&!panel?.inert;
     w.window.One.pairedDay=()=>w===workspace&&valid()&&active.modes?.length===2;
     w.window.One.loadPersonalDay=date=>loadPersonalDay(w,date);
+    w.window.One.profileSwitchInRail=()=>platform==='pc'&&!!window.cdqDesktopModel2;
+    w.window.One.openProfilePicker=()=>{
+      const one=w.window.One;
+      if(!one.dayVisible()||!one.pairedDay()||one.office()||one.current().name!=='day'||switchingMode)return;
+      if(one.profileSwitchInRail()){
+        const toggle=document.getElementById('cdqPcModeToggleV3045');
+        if(!toggle||toggle.disabled||!toggle.getClientRects().length)return one.toast('Sélecteur de mode indisponible.','warn');
+        toggle.focus();
+        one.toast('Choisis Bureau au bas du menu, près de ton compte.');
+      }else if(calibration()){
+        w.resumeDay=w.window.location.hash;
+        window.cdqUnifiedSettings.open();
+      }
+    };
     // Le WebView exige le pont de téléchargement des PDF. Le navigateur
     // confirme seulement la demande et Android retourne son propre reçu.
     w.window.One.exportQuote=async(name,blob,current)=>{
@@ -12394,6 +13434,11 @@ globalThis.CDQPrices = Object.freeze([]);
       const receipt=await downloadPdf(blob,name);
       if(w===workspace&&valid()&&visible&&current())w.window.One.toast(receipt);
     };
+    // Le module partagé avec le nouveau rapport est facultatif. Ne jamais
+    // retarder l’accès à Ma journée si sa lecture prend du temps.
+    if(pinned.role==='bureau')import(new URL('./creation-contact.mjs',document.baseURI).href)
+      .then(module=>{if(w===workspace)w.window.One.serviceAddressFields=module.serviceAddressFields})
+      .catch(()=>{ /* L’adresse libre reste modifiable. */ });
     mounting=w.start().then(ok=>{
       if(!ok||w!==workspace||initial!==panel)throw gate();
       return w;
@@ -12402,28 +13447,32 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   const validCompanyKey=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,160}$/.test(value);
   async function go(route,clientKey,request,fromRail=false){
-    if(!valid()||switchingMode&&route!=='day')return;
+    // La barre reste utilisable pendant la demande de profil. Un clic
+    // accepté annule la requête avant toute adoption du nouveau profil.
+    const railPC=fromRail&&platform==='pc';
+    if(!valid()||switchingMode&&!fromRail&&route!=='day')return;
     const shortcut=route==='clients'||route==='client'&&validCompanyKey(clientKey)||['audit','feedback','alerts'].includes(route) || (['teamSettings','team'].includes(route)&&active.role==='bureau');
     if(!shortcut&&!window.cdqTerrainNav.routes().includes(route))return;
     // Seul un clic volontaire sur une destination PC peut terminer une
     // sélection. Un changement de compte, de choix ou une tâche la protège.
-    const leaving=fromRail&&platform==='pc'&&!visible&&document.body.classList.contains('selection-active');
+    const leaving=railPC&&!visible&&document.body.classList.contains('selection-active');
     const selection=()=>JSON.stringify(window.cdqSelectionStateV20261208?.().capture());
     const busy=()=>window.cdqDriveWritesPendingV2746?.()||
       window.cdqFileDeletionV2746?.activeForClient?.(String(typeof compagnieSelectionnee==='undefined'?'':compagnieSelectionnee||''));
     if(blocked(leaving)||visible&&guardPanel()||leaving&&busy()){finish();return}
-    if(fromRail&&platform==='pc')finish();
+    if(fromRail&&switchingMode)modeRequest?.abort();
+    if(railPC)finish();
     const chosen=leaving&&selection();
     const ticket=++attempt;
     try{
       const w=workspace?.ready?workspace:await prepare();
       if(ticket!==attempt||!valid()||w!==workspace)return;
-      const one=w.window.One,scope=one.remote().scope;
+      const one=w.window.One,scope=one.remoteScope?one.remoteScope():one.remote().scope;
       if(!scope||scope.actor!==active.actor||scope.space!==active.space||scope.role!==active.role)throw gate();
       if(route==='client'&&request?.profileSession&&!canOpenProfile(clientKey,request.profileSession)){
         finish();
         if(window.cdqReaderWorkspaceV2767?.()?.clientId===clientKey)
-          window.alert('Ouverture impossible. Vérifie le client, tes affectations et la synchronisation dans Sauvegardes.');
+          window.alert(profileIssue(clientKey,request.profileSession)?.message||'Rouvre le dossier client.');
         return;
       }
       if(booting&&priority()){cancelInitial();return}

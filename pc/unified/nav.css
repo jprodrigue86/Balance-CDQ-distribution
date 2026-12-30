@@ -45,6 +45,12 @@ html body .bottom-nav[data-cdq-platform=android] > .cdq-terrain-link[aria-curren
   box-shadow:var(--cdq-nav-indicator-shadow,0 0 5px var(--cdq-accent));
 }
 html body .bottom-nav > .cdq-terrain-link {user-select:none;cursor:pointer}
+html body .bottom-nav > button[data-terrain-page=queue][data-team-signal]::before {
+  content:attr(data-team-signal);position:absolute;inset:1px 2px auto auto;
+  display:grid;place-items:center;z-index:2;width:16px;height:16px;
+  border:1px solid #111b2a;border-radius:50%;background:#ffcb75;color:#111827;
+  font:800 13px/1 system-ui;pointer-events:none;
+}
 html body .bottom-nav > .cdq-terrain-link > :is(span,small) {pointer-events:none}
 html body .bottom-nav > :is(.cdq-terrain-link,[data-cdq-etal]) > span > img {filter:var(--cdq-ice-art,none)}
 @layer cdqWinter {

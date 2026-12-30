@@ -141,7 +141,7 @@ export function monterBris(root,{actif,rpc,telecharger}){
    res[box]=Math.max(0,res[box]-1)
    res[destination]++
    afficherComptes(res)
-   annoncer(r.client+' · '+r.scale+(sent?' — Envoi confirmé et bris archivé.':' — Bris remis dans « À traiter ».'))
+   annoncer((sent?'Envoi confirmé et bris archivé.':'Bris remis dans « À traiter ».')+' '+r.name)
    resume()
    relire=ids.size===0
   }catch{
@@ -164,10 +164,12 @@ export function monterBris(root,{actif,rpc,telecharger}){
   const date=jour.format(new Date(r.date+'T12:00:00Z'))
   info.append(el('small','muted',date+' · '+r.technician),el('h3','',r.client),
    el('p','',r.scale+(r.serial?' · N° '+r.serial:'')))
-  // Le nom automatique répète les quatre renseignements déjà visibles.
-  // Garder les noms différents, notamment deux visites le même jour.
+  // L'heure de création du formulaire ne date ni la coupe ni l'envoi.
+  // Un ancien moteur fournit seulement le nom, avec son éventuel numéro de copie.
+  if(nombre(r.createdAt)&&r.createdAt>0&&r.createdAt<=8640000000000000)
+   info.append(el('small','muted','Formulaire créé le '+horodatage.format(r.createdAt)))
   download.title=r.name
-  if(r.name!==[r.client,r.scale,r.technician,r.date].join(' - ')+'.pdf')info.append(el('small','muted',r.name))
+  info.append(el('small','muted',r.name))
   if(r.version>0)info.append(el('small',sent?'sceau-transmis':'sceau-attente',
    (sent?'Envoi confirmé':'Remis à traiter')+' le '+horodatage.format(r.changedAt)+' par '+r.changedBy))
   if(r.state==='archived')info.append(el('strong','sceau-attente','Lien avec le rapport à confirmer'))
@@ -181,8 +183,8 @@ export function monterBris(root,{actif,rpc,telecharger}){
    status.textContent=''
    const q=el('div','sceau-question'),buttons=el('div','sceau-reponse')
    const cancel=bouton('Annuler','','cancel'),confirm=bouton(sent?'Remettre à traiter':'Confirmer l’envoi','primary','confirm')
-   const prompt=sent?'Remettre ce bris dans « À traiter » ? Le PDF reste disponible.':
-    'Avez-vous déjà transmis ce PDF à Mesures Canada ? Votre confirmation archive ce bris. CDQ n’envoie aucun fichier.'
+   const prompt=sent?'Remettre « '+r.name+' » dans « À traiter » ? Le PDF reste disponible.':
+    'Avez-vous déjà transmis « '+r.name+' » à Mesures Canada ? Votre confirmation archive ce bris. CDQ n’envoie aucun fichier.'
    q.setAttribute('role','group')
    q.setAttribute('aria-label',prompt)
    buttons.append(cancel,confirm)
@@ -206,7 +208,7 @@ export function monterBris(root,{actif,rpc,telecharger}){
     const pdf=await rpc('download',{id:r.id})
     if(!actif())return
     if(pdf?.ok!==true||pdf.sha256!==r.sha256||pdf.name!==r.name)throw Error()
-    const message=await telecharger(pdf,actif)
+    const message=await telecharger({...pdf,scale:r.scale},actif)
     if(actif())status.textContent=message||'Téléchargement demandé.'
    }catch{
     if(actif())status.textContent='Téléchargement interrompu. Vérifiez la connexion et réessayez.'

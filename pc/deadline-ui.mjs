@@ -613,6 +613,9 @@ function fitPage(){
  panel.style.setProperty('--deadline-left',(side?Math.max(0,bar.right):0)+'px');
  if(banner?.height)panel.style.setProperty('--deadline-top',Math.max(0,banner.bottom)+'px');
  panel.style.setProperty('--deadline-bottom',(side?0:Math.max(0,innerHeight-bar.top))+'px');
+ // Le dégradé des cartes peut laisser le fond du dialogue transparent
+ // pendant le chargement. Conserver le décor au-dessus d'un fond opaque.
+ panel.style.setProperty('background-color','var(--cdq-bg-base-v2793,var(--cdq-page,#05070a))','important');
 }
 window.addEventListener('resize',()=>{if(panel.open)fitPage();});
 field('unknown').onclick=()=>showBand('verify');

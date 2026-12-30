@@ -100,21 +100,29 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
  }
  return {
   read,current,
-  write(context,{fields=null,dirty=false,viewport=null,interventionCDQ=null,clearDirty=false}={}){
+  write(context,{fields=null,dirty=false,viewport=null,interventionCDQ=null,clearDirty=false,edit3088=false}={}){
    const key=stable(context);if(!key)return false;
    // Lot G-2 : write() ne migre plus en passant (currentStored, sans
    // migrate). read()/restore() continuent de migrer, comme avant.
    if(!currentStored(context))throw Error('La copie du bris de sceau a changé. Rouvrez le rapport avant de continuer.');
    let existing=null;try{existing=JSON.parse(storage.getItem(prefix+key)||'null');}catch{existing=null;}
-   if(existing?.dirty&&!dirty&&!clearDirty&&!interventionCDQ&&!existing.interventionCDQ){
+   // Une frappe effacée ou Annuler peut revenir à la valeur initiale. Le
+   // dernier cliché doit être exactement celui créé ici, pour cette révision.
+   const ownEdit=observed?.edit3088&&observed.key===key&&existing?.dirty&&
+     existing.context.sessionId===context.sessionId&&existing.context.revision===context.revision&&
+     observed.raw===storage.getItem(prefix+key);
+   const reverted=edit3088===true&&ownEdit&&!dirty&&!clearDirty&&!interventionCDQ&&
+     !existing.interventionCDQ&&!existing.imported&&fields&&journalDraftEventV3045(storage,{
+      owner:context.owner,cause:'retour-valeur-initiale',identity:key,fileId:context.fileId,
+      clientId:context.clientId,draftAt:existing.at});
+   if(existing?.dirty&&!dirty&&!clearDirty&&!reverted&&!interventionCDQ&&!existing.interventionCDQ){
      // Lot G-2 : un point de contrôle propre (ouverture, défilement,
      // pagehide) ne doit pas éteindre un travail non enregistré. On ne
      // rafraîchit que le viewport; champs, dirty et at restent ceux du
-     // brouillon conservé. Seul un enregistrement confirmé (clearDirty,
-     // posé par le lecteur après le reçu) peut éteindre le brouillon.
+     // brouillon conservé. Une réversion explicite est traitée ci-dessus.
      const kept={...existing,viewport:viewport??existing.viewport};
      storage.setItem(prefix+key,JSON.stringify(kept));
-     remember(context,kept);
+     remember(context,kept);observed.edit3088=!!ownEdit;
      storage.setItem(pointer(context),JSON.stringify({...context,at:kept.at}));return true;
    }
    if(existing?.dirty&&!dirty&&clearDirty)
@@ -123,7 +131,7 @@ export function createReaderResumeV2767({storage=globalThis.localStorage,now=Dat
    const value={identity:key,context:{...context},fields:dirty?fields:null,dirty:!!dirty,viewport,at:now(),...(interventionCDQ?{interventionCDQ}:{})};
    const bytes=JSON.stringify(value);if(bytes.length>1024*1024)throw Error('Le brouillon dépasse la taille locale autorisée. Enregistrez le rapport.');
    storage.setItem(prefix+key,bytes);
-   remember(context,value);
+   remember(context,value);observed.edit3088=!!(dirty&&!interventionCDQ&&(edit3088===true||ownEdit));
    storage.setItem(pointer(context),JSON.stringify({...context,at:value.at}));
    const previous=imported.get(identity(context));
    if(previous&&value.dirty){

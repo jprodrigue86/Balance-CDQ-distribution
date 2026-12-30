@@ -208,7 +208,10 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   function state(){
     if(detached)return null;
     assertCurrent();
-    if(!mesures.size&&!journal.required)return null;
+    // Après un OK « Non », les gestes restent en mémoire dans ce lecteur
+    // pour un éventuel passage à Oui. Le brouillon propre n'est pas un
+    // formulaire en attente et ne doit pas être indexé comme tel.
+    if(!journal.required&&(!mesures.size||apresNonAcquitte&&texte(capture()?.[m.legal])==='Non'))return null;
     if(lastSave?.local&&!journal.sealId&&!journal.requestId)journal.intermediateSave=lastSave.id;
     else delete journal.intermediateSave;
     journal.localRevision=crypto.randomUUID();journal.mesures=[...mesures.values()];return journal;
@@ -283,7 +286,12 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     return definitions(t.name).some(d=>d.id&&(!id||id===d.id)&&d.type==='text'&&!d.hidden&&d.editable!==false&&
       !d.readOnly&&!(Number(d.fieldFlags??d.flags??0)&1));
   }
+  // La provenance appartient à cette intervention, pas à la révision du PDF.
+  // Avec Non, une sauvegarde ne doit ni redemander le dépôt, ni oublier les
+  // mesures que le technicien vient de saisir s’il rectifie ensuite le statut.
+  let apresNonAcquitte=false;
   function note(field,value,source){
+    apresNonAcquitte=false;
     intentions.delete(field);
     mesures.set(field,{field,value:String(value??''),source});
     persist();
@@ -567,8 +575,13 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     if(journal.required)return;
     intermediate=true;
     // Un enregistrement intermédiaire n'est pas une réponse à la question.
-    if(c.model==='precision'||!mesures.size||!statutManquant(capture())){
-      clearPointer();expectedRevision=null;mesures.clear();
+    const fields=capture();
+    apresNonAcquitte=c.model!=='precision'&&texte(fields?.[m.legal])==='Non'&&
+      [...mesures.values()].some(({field,source})=>
+        (source==='input'||source==='sandbox')&&autorises.has(field)&&!absente(fields?.[field]));
+    if(apresNonAcquitte||c.model==='precision'||!mesures.size||!statutManquant(fields)){
+      clearPointer();expectedRevision=null;
+      if(!apresNonAcquitte)mesures.clear();
     }
     intentions.clear();
     if(lastSave?.id===requestId){
@@ -621,7 +634,8 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   }
   return {decision,legal,statutManquant,acknowledged,intermediate:()=>intermediate&&!answered,state,assertCurrent,pointer,receive,sandbox,gate,beforeSend,progress,confirm,detach,assess,history,
     measure:name=>mesures.get(name)||null,
-    pending:()=>journal.required,tracked:()=>!!(mesures.size||intentions.size||journal.required),
+    pending:()=>journal.required,tracked:()=>!!(intentions.size||journal.required||
+      mesures.size&&(!apresNonAcquitte||texte(capture()?.[m.legal])!=='Non')),
     receipt:()=>journal.requestId&&(journal.acknowledged||c.request===journal.requestId)?journal.requestId:'',
     back:()=>question?question.abort():presentation?.back(),visible:()=>!!(question||presentation)};
 }

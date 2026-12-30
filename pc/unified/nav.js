@@ -118,7 +118,8 @@
   }
   function update(name) {
     if (!row) return;
-    const next = sections.get(name) || name;
+    const next = links.has('clients') && (name === 'clients' || name === 'client') ?
+      'clients' : sections.get(name) || name;
     if (current === next) return;
     current = next;
     row.toggleAttribute('data-terrain-active', current !== 'calibration');
@@ -146,7 +147,7 @@
   const titleObserver = new MutationObserver(title);
   // La page d’équipe conserve sa propre cloche dans son en-tête.
   // Une seule commande est déplacée entre les en-têtes du sélecteur.
-  let bell, bellFrame = 0, count = 0, bellLastRun = 0, bellTrail = 0;
+  let bell, bellFrame = 0, count = null, bellLastRun = 0, bellTrail = 0;
   const headers = '.cdq-settings-head-v2967,.deadline-head,.cdq-cal-head,.cdq-invoice-title,.cdq-im-top,.cdq-workspace-head,.cdq-home-head-v3044,#cdqPcHomeHeading';
   function positionBell() {
     bellFrame = 0;
@@ -214,12 +215,28 @@
     }
   }
   const headerChanges = new MutationObserver(queueBellOnChange);
+  // Le repère appartient au bouton Sauvegardes du profil courant. Il ne
+  // représente ni la connexion réseau du PC, ni les tâches de CDQ Drive.
+  function teamIndicator(state,label,alert) {
+    const b=links.get('queue');
+    if (!b) return;
+    const mark=alert || ['blocked','conflict','denied'].includes(state) ? '!' :
+      ['offline','retrying'].includes(state) ? '…' : '';
+    const text='Sauvegardes · Équipe · '+label;
+    if (b.getAttribute('aria-label') !== text) {
+      b.title=text;
+      b.setAttribute('aria-label',text);
+    }
+    if (mark) {
+      if (b.dataset.teamSignal !== mark) b.dataset.teamSignal=mark;
+    } else if (b.hasAttribute('data-team-signal')) delete b.dataset.teamSignal;
+  }
   function noticeCount(n) {
-    if (!bell || !Number.isSafeInteger(n) || n < 0) return;
+    if (!bell || (n !== null && (!Number.isSafeInteger(n) || n < 0))) return;
     if (n !== count) {
       count = n;
       bell.querySelector('em').textContent = n ? String(n) : '';
-      bell.setAttribute('aria-label','Avis, ' + n + ' non lus');
+      bell.setAttribute('aria-label',n === null ? 'Avis, nombre à vérifier' : 'Avis, ' + n + (n === 1 ? ' non lu' : ' non lus'));
     }
     queueBell();
   }
@@ -227,7 +244,7 @@
     bell = document.createElement('button');
     bell.type = 'button';
     bell.id = 'cdqNoticeBell';
-    bell.setAttribute('aria-label','Avis, 0 non lus');
+    bell.setAttribute('aria-label','Avis, nombre à vérifier');
     bell.innerHTML = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 24c0-3 3-3 3-11a8 8 0 1 1 16 0c0 8 3 8 3 11ZM16 3v2M13 27a3.5 3.5 0 0 0 6 0"/></svg><em aria-hidden="true"></em>';
     bell.onclick = event => {
       if (event.currentTarget !== bell || !bell.isConnected || !actions) return;
@@ -250,7 +267,7 @@
     headerChanges.disconnect();
     cancelAnimationFrame(bellFrame);
     clearTimeout(bellTrail);
-    bellFrame = count = 0;
+    bellFrame = 0; count = null;
     bellTrail = 0;
     bellLastRun = 0;
     bell?.remove();
@@ -316,13 +333,15 @@
     const art = document.createElement('span');
     art.className = 'cdq-etal-art';
     saved.icon.replaceWith(art);
-    artwork.set(art, 'calibration');
+    artwork.set(art, 'list');
     if (desktop) {
       titleObserver.observe(document.body, {childList:true, subtree:true});
       title();
     }
     const buttons = document.createDocumentFragment();
     const destinations = [...primary, ...shared, ...(bureau ? office : [])];
+    if (bureau && desktop)
+      destinations.splice(destinations.findIndex(([id])=>id==='ops')+1,0,['clients','Compagnies','users']);
     if (bureau && callbacks.seals === true)
       destinations.splice(destinations.findIndex(([id])=>id==='ops')+1,0,['seals','Bris de sceau','report']);
     for (const [id, compact, icon, label = compact] of destinations) {
@@ -395,5 +414,5 @@
     actions.go('quotes',undefined,info);
     return true;
   }
-  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount, requestQuote, role:()=>actions?.role});
+  window.cdqTerrainNav = Object.freeze({attach, update, detach, routes, order, noticeCount, teamIndicator, requestQuote, role:()=>actions?.role});
 })();

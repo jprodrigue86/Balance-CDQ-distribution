@@ -41,6 +41,23 @@ function checkDestination(response,id,client){
   return folder.fichiers;
 }
 
+// Aucun fichier distant avant validation du modèle approuvé par le lecteur PDF local.
+export async function verifierFormulaire3088(lib,blob){
+  const doc=await lib.PDFDocument.load(await blob.arrayBuffer(),{updateMetadata:false});
+  if(!doc.getPageCount()||!doc.getForm().getFields().length)throw Error('Ce modèle PDF ne possède aucun champ utilisable.');
+}
+
+// Les délais bornent seulement les préparatifs et le reçu de création. Une réponse
+// tardive ne peut ni ouvrir le lecteur ni faire perdre le ticket de reprise.
+function preparation3088(check,timeoutMs){
+  let expired=false,timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{expired=true;reject(Error('Délai de création dépassé. Réessayez le même modèle pour reprendre la demande.'));},timeoutMs);
+  });
+  return {guard(){check();if(expired)throw Error('Demande expirée.');},
+    wait:task=>Promise.race([task,deadline]),finish:()=>clearTimeout(timer)};
+}
+
 // Seul un choix du catalogue correspondant donne accès à son PDF approuvé.
 export function createExam(options){
   return createTemplate(examens.find(m=>m.id===options.id),false,options);
@@ -52,46 +69,63 @@ export async function createSilo(options){
 
 // Une réponse perdue doit reprendre exactement le même envoi, y compris son nom
 // même si la première création est déjà visible. Ne garder ni PDF ni client en clair.
-async function createTemplate(model,silo,{owner,client,guard,destination,readFolder,encode,upload,open,storage=localStorage,read=fetch}){
+async function createTemplate(model,silo,{owner,client,guard:check,destination,readFolder,encode,upload,open,storage=localStorage,read=fetch,preflight,timeoutMs=35000}){
   if(!model||!owner||!client)throw Error(silo?'Sélectionnez une compagnie et un silo de 3 à 8 pattes.':'Sélectionnez une compagnie et une fiche valide.');
-  guard();
-  const [blob,folder]=await Promise.all([readTemplate(model,read,silo),destination(model.family)]);
-  guard();
-  if(!folder?.id||folder.id===client||folder.kind!=='report')throw Error('Dossier de rapports introuvable.');
-  const slot=(silo?'cdq.silo.create.3086.':'cdq.exam.create.3086.')+await hash(JSON.stringify([owner,client,folder.id,model.family,model.sha256]));
-  guard();
-  const files=checkDestination(await readFolder(folder.id,client),folder.id,client);
-  guard();
-  const bytes=await encode(blob);
-  guard();
-  let ticket;
+  const stage=preparation3088(check,timeoutMs),guard=stage.guard;
+  let saved;
   try{
-    const existing=storage.getItem(slot);
-    if(existing!==null){
-      ticket=JSON.parse(existing);
-      if(!Number.isSafeInteger(ticket.n)||ticket.n<1||!/^copy-[a-f0-9]{64}$/.test(ticket.key))throw Error();
-    }else{
-      const key='copy-'+await hash(slot+crypto.randomUUID());
-      guard();
-      if(storage.getItem(slot)!==null)throw Error();
-      ticket={key,n:nextName(model,files)};
-      storage.setItem(slot,JSON.stringify(ticket));
-    }
-  }catch{throw Error('Impossible de réserver cette création. Vérifiez le stockage de CDQ avant de réessayer.');}
-  guard();
-  const name=nameAt(model,ticket.n);
-  const result=await upload([model.family,folder.id,client,name,ticket.key,bytes]);
-  guard();
-  if(!result?.ok||!result.id||!result.revision||result.clientId!==client||result.destinationId!==folder.id||
-      typeof result.nom!=='string'||!result.nom.endsWith('.pdf')||
-      (silo&&(result.ok!==true||(result.family!==undefined&&result.family!==model.family)||result.nom!==name)))
-    throw Error(silo?'Création non confirmée. Réessayez le même nombre de pattes pour reprendre cette demande.':
-      'Création non confirmée. Réessayez la même fiche pour reprendre cette demande.');
-  try{
-    if(await open(result,blob)===false)throw Error('Ouverture annulée.');
-  }catch{
-    throw Error('« '+result.nom+' » est '+(silo?'enregistré':'enregistrée')+' dans le dossier client. Réessayez pour ouvrir cette copie.');
+    saved=await stage.wait(prepare());
+  }finally{stage.finish();}
+  return saved();
+
+  async function prepare(){
+    guard();
+    const blob=await readTemplate(model,read,silo);
+    guard();
+    if(preflight){await preflight(blob);guard();}
+    const folder=await destination(model.family);
+    guard();
+    if(!folder?.id||folder.id===client||folder.kind!=='report')throw Error('Dossier de rapports introuvable.');
+    const slot=(silo?'cdq.silo.create.3086.':'cdq.exam.create.3086.')+await hash(JSON.stringify([owner,client,folder.id,model.family,model.sha256]));
+    guard();
+    const files=checkDestination(await readFolder(folder.id,client),folder.id,client);
+    guard();
+    const bytes=await encode(blob);
+    guard();
+    let ticket;
+    try{
+      const existing=storage.getItem(slot);
+      if(existing!==null){
+        ticket=JSON.parse(existing);
+        if(!Number.isSafeInteger(ticket.n)||ticket.n<1||!/^copy-[a-f0-9]{64}$/.test(ticket.key))throw Error();
+      }else{
+        const key='copy-'+await hash(slot+crypto.randomUUID());
+        guard();
+        if(storage.getItem(slot)!==null)throw Error();
+        ticket={key,n:nextName(model,files)};
+        storage.setItem(slot,JSON.stringify(ticket));
+      }
+    }catch{throw Error('Impossible de réserver cette création. Vérifiez le stockage de CDQ avant de réessayer.');}
+    guard();
+    const name=nameAt(model,ticket.n);
+    const result=await upload([model.family,folder.id,client,name,ticket.key,bytes]);
+    guard();
+    if(!result?.ok||!result.id||!result.revision||result.clientId!==client||result.destinationId!==folder.id||
+        typeof result.nom!=='string'||!result.nom.endsWith('.pdf')||
+        (silo&&(result.ok!==true||(result.family!==undefined&&result.family!==model.family)||result.nom!==name)))
+      throw Error(silo?'Création non confirmée. Réessayez le même nombre de pattes pour reprendre cette demande.':
+        'Création non confirmée. Réessayez la même fiche pour reprendre cette demande.');
+    return async function reopen(){
+      check();
+      try{
+        if(await open(result,blob)===false)throw Error('Le lecteur n’a pas confirmé l’ouverture.');
+      }catch(cause){
+        check();
+        const detail=String(cause?.message||'').slice(0,180);
+        throw Object.assign(Error('« '+result.nom+' » est '+(silo?'enregistré':'enregistrée')+' dans le dossier client. '+detail+' Réessayez pour ouvrir cette copie.'),{retryOpening:reopen});
+      }
+      if(storage.getItem(slot)===JSON.stringify(ticket))storage.removeItem(slot);
+      return result;
+    };
   }
-  if(storage.getItem(slot)===JSON.stringify(ticket))storage.removeItem(slot);
-  return result;
 }

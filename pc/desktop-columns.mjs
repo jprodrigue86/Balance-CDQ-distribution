@@ -1,3 +1,4 @@
+import {mesureListe3088} from './balance-list-index-v2751.mjs';
 const columns = [
   ['name','Nom'], ['make','Indicateur'], ['model','Modèle'], ['capacity','Capacité'],
   ['division','Division'], ['modified','Modifié'], ['type','Type']
@@ -30,7 +31,7 @@ export function decorateRow(row) {
   const file=row.cdqDesktopSourceFile;
   const client=typeof compagnieSelectionnee==='undefined'?'':String(compagnieSelectionnee||'');
   const details=file&&client?window.cdqBalanceListV2638?.desktopColumns?.(file,client):null;
-  const info={make:details?.make||'',model:details?.model||'',capacity:details?.capacity||'',division:details?.division||''};
+  const info={make:details?.make||'',model:details?.model||'',capacity:mesureListe3088(details?.capacity??''),division:mesureListe3088(details?.division??'')};
   if(row.classList.contains('file-row')) {
     for(const [key,v] of Object.entries(info))placeCell(row,key,v);
     return {name:row.dataset.fileName||'',...info,modified:row.dataset.fileDate||'',type:row.querySelector('.cdq-pc-file-type')?.textContent||row.dataset.fileType||''};

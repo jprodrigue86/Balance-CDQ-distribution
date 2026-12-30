@@ -21,6 +21,11 @@ export function selectedSite(card,clientId) {
   }
   return {values,siteId:site.id,revision:card.revision,verified};
 }
+// L’identifiant et le site restent obligatoires. Seuls les espaces autour
+// du nom et la représentation Unicode des accents peuvent varier.
+export function sameCreationName(a,b){
+  return typeof a==='string'&&typeof b==='string'&&a.trim()!==''&&a.trim().normalize('NFC')===b.trim().normalize('NFC');
+}
 export async function loadCreationContact({clientId,owner,guard,readCard,readContext}) {
   guard();let contact,blankName='';
   try {
@@ -41,7 +46,7 @@ export async function loadCreationContact({clientId,owner,guard,readCard,readCon
     // Une référence historique sans choix d'utilisateur peut être remplacée
     // par l'adresse de service confirmée. Jamais une fiche ou un site explicite.
     const missing=old.cdqContactNeedsReviewV2866===true&&!old.cdqContactReference&&!keys.some(k=>old[k]);
-    if(old.client_nom!==blankName||old.cdqContactLookupV2866!==true||old.cdqContactRevisionV2866||
+    if(!sameCreationName(old.client_nom,blankName)||old.cdqContactLookupV2866!==true||old.cdqContactRevisionV2866||
        old.cdqContactSiteV2866||(!missing&&!verified))blankName='';
     contact={values:verified?Object.fromEntries(keys.map(k=>[k,text(old[k])])):empty(),verified,
       revision:Number.isSafeInteger(old.cdqContactRevisionV2866)?old.cdqContactRevisionV2866:0,siteId:''};
@@ -70,8 +75,12 @@ export function serviceAddressFields(address){
   const parts=full.replace(/,\s*Canada$/iu,'').split(',').map(v=>v.trim())
   if(/^\d+(?:[ -]?[a-z])?$/i.test(parts[0])&&parts.length>=3)parts.splice(0,2,parts[0]+', '+parts[1])
   // Une unité explicitement nommée fait partie de la ligne de rue.
-  if(parts.length>=4&&/^(?:(?:local|suite|bureau|porte|unité|kiosque)\s+|parc industriel nº\s+)[a-z0-9-]+$/iu.test(parts[1]))
+  if(parts.length>=3&&/^(?:(?:local|suite|bureau|porte|unité|kiosque)\s+|parc industriel nº\s+)[a-z0-9-]+$/iu.test(parts[1]))
     parts.splice(0,2,parts[0]+', '+parts[1])
+  // La province entre parenthèses reste explicite même sans code postal.
+  const parenthesized=parts.length===2&&parts[1].match(/^(.+?)\s+\(([^()]+)\)$/);
+  if(parenthesized)parts.splice(1,1,parenthesized[1],parenthesized[2]);
+  if(parts.length===3)parts[2]=parts[2].replace(/^\(([^()]+)\)$/,'$1');
   if(parts.length===3&&parts.every(Boolean)&&/^\d/.test(parts[0])&&provinces.has(provinceKey(parts[2])))
     return {...raw,client_adresse:parts[0],client_ville:parts[1],client_province:provinces.get(provinceKey(parts[2]))}
   // « Ville (QC) J2T 3Y6 » et « Ville QC, J2T 3Y6 » sont également explicites.

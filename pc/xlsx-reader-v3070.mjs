@@ -34,6 +34,9 @@ async function inflate(data, size) {
   } finally { await r.cancel().catch(() => {}); }
 }
 export function openArchive(input) {
+  return archiveReader(input, false);
+}
+function archiveReader(input, valuesOnly) {
   check(input instanceof Uint8Array && input.length >= 22);
   limit(input.length <= 16 * MiB);
   const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
@@ -61,7 +64,16 @@ export function openArchive(input) {
     p = next;
   }
   check(p === end, 'XLSX_ZIP');
-  check(![...files.keys()].some(n => /(?:vbaProject\.bin$|^xl\/(?:macrosheets|activeX)\/)/i.test(n)), 'XLSX_MACRO');
+  if (valuesOnly) {
+    // Réservé à l’aperçu XLSM. Ne décompresser que les données des feuilles.
+    // Le projet VBA, les contrôles et les relations externes restent inaccessibles.
+    for (const name of files.keys()) {
+      if (!/^xl\/(?:workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[a-zA-Z0-9_.-]+\.xml)$/.test(name))
+        files.delete(name);
+    }
+  } else {
+    check(![...files.keys()].some(n => /(?:vbaProject\.bin$|^xl\/(?:macrosheets|activeX)\/)/i.test(n)), 'XLSX_MACRO');
+  }
   const bytes = async name => {
     const file = files.get(name);
     check(file, 'XLSX_MISSING_PART');
@@ -192,7 +204,7 @@ function sharedStrings(xml) {
   });
   return result;
 }
-function formats(xml) {
+function numberFormats(xml) {
   const custom = new Map(), styles = [];
   if (!xml) return styles;
   let inside = false;
@@ -323,10 +335,19 @@ export async function readWorkbook(bytes) {
   const read = openArchive(bytes);
   const contentTypes = await read('[Content_Types].xml', true);
   check(!/macroEnabled|vbaProject|macrosheet/i.test(contentTypes), 'XLSX_MACRO');
+  return readSheets(read);
+}
+
+// Aucune archive ni pièce binaire exposée. L’éditeur et la grille XLSX
+// passent toujours par openArchive, qui refuse les classeurs avec macros.
+export async function readXlsmValues(bytes) {
+  return readSheets(archiveReader(bytes, true));
+}
+async function readSheets(read) {
   const {list,date1904} = await workbook(read);
   const state = {date1904, cells:120000, chars:3 * MiB,
     strings:sharedStrings(await read('xl/sharedStrings.xml', true)),
-    styles:formats(await read('xl/styles.xml', true))};
+    styles:numberFormats(await read('xl/styles.xml', true))};
   const sheets = [];
   for (const sheet of list) {
     const rows = sheetRows(await read(sheet.file), state);
@@ -334,4 +355,334 @@ export async function readWorkbook(bytes) {
   }
   check(sheets.some(s=>!s.hidden), 'XLSX_SHEET');
   return {sheets};
+}
+
+// Vue de lecture OOXML, sans injection de balisage ni chargement de relation externe.
+
+const nodes=(el,name)=>Array.from(el?.getElementsByTagNameNS('*',name)||[]);
+const first=(el,name)=>el?.getElementsByTagNameNS('*',name)[0];
+const attr=(el,name)=>el?.getAttribute(name);
+const bounded=(v,low,high,def)=>v!=null && Number.isFinite(+v)?Math.min(high,Math.max(low,+v)):def;
+const layoutXml=text=>{
+  if(!text || /<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(text))throw Error('XML');
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.doctype||first(doc,'parsererror'))throw Error('XML');
+  return doc;
+};
+// Les indices Excel ne suivent pas l’ordre des balises du thème.
+function themeColors(xml){
+  if(!xml)return [];
+  const scheme=first(layoutXml(xml),'clrScheme');
+  return ['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'].map(k=>{
+    const entry=first(scheme,k);
+    return attr(first(entry,'srgbClr'),'val')||attr(first(entry,'sysClr'),'lastClr');
+  });
+}
+export function columnLabel(n){
+ let label='';
+ for(;n>0;n=Math.floor((n-1)/26))label=String.fromCharCode(65+(n-1)%26)+label;
+ return label;
+}
+function point(address){
+ const m=/^([A-Z]{1,3})([1-9]\d{0,6})$/.exec(address);
+ if(!m)throw Error('CELL');
+ return [Array.from(m[1]).reduce((x,k)=>x*26+k.charCodeAt(0)-64,0),Number(m[2])];
+}
+function palette(text,theme){
+ const color=node=>{
+   const v=attr(node,'rgb')||theme[attr(node,'theme')];
+   if(!/^(?:[a-f0-9]{2})?[a-f0-9]{6}$/i.test(v))return null;
+   const rgb=v.slice(-6),t=bounded(attr(node,'tint'),-1,1,0);
+   if(!t)return '#'+rgb;
+   // Éclaircir ou assombrir en préservant la teinte (luminance HSL).
+   const channels=rgb.match(/../g).map(q=>parseInt(q,16)/255);
+   const l=(Math.max(...channels)+Math.min(...channels))/2;
+   const next=t<0?l*(1+t):l+(1-l)*t;
+   const scale=l===0||l===1?0:Math.min(next,1-next)/Math.min(l,1-l);
+   return 'rgb('+channels.map(c=>Math.round(255*(next+(c-l)*scale))).join(',')+')';
+ };
+ if(!text)return [];
+ const doc=layoutXml(text);
+ const list=(name,child)=>nodes(first(doc,name),child);
+ const fonts=list('fonts','font'),fills=list('fills','fill'),edges=list('borders','border');
+ return list('cellXfs','xf').slice(0,4096).map(xf=>{
+   const font=fonts[attr(xf,'fontId')],fill=fills[attr(xf,'fillId')],border=edges[attr(xf,'borderId')],align=first(xf,'alignment');
+   const bg=color(first(fill,'fgColor')),fg=color(first(font,'color'));
+   const style={};
+   if(bg)style.backgroundColor=bg;
+   if(fg)style.color=fg;
+   if(first(font,'b') && attr(first(font,'b'),'val')!=='0')style.fontWeight='bold';
+   if(first(font,'i')&&attr(first(font,'i'),'val')!=='0')style.fontStyle='italic';
+   style.fontSize=bounded(attr(first(font,'sz'),'val'),7,26,10)+'pt';
+   const h=attr(align,'horizontal');
+   if(['center','left','right'].includes(h))style.textAlign=h;
+   if(['1','true'].includes(attr(align,'wrapText')))style.whiteSpace='pre-wrap';
+   const vertical=attr(align,'vertical');
+   if(['top','bottom','center'].includes(vertical))style.verticalAlign=vertical==='center'?'middle':vertical;
+   for(const dir of ['Top','Bottom','Left','Right']){
+     const side=first(border,dir.toLowerCase()),kind=attr(side,'style');
+     if(kind&&kind!=='none')style['border'+dir]=(kind==='thick'?3:kind==='medium'?2:1)+'px solid '+(color(first(side,'color'))||'#35495e');
+   }
+   return style;
+ });
+}
+export function mergePlan(doc){
+ const spans=new Map(),covered=new Set();
+ for(const el of nodes(doc,'mergeCell')){
+   const p=attr(el,'ref').split(':');
+   if(p.length!==2)throw Error('MERGE');
+   const [x,y]=point(p[0]),[u,v]=point(p[1]);
+   if(u<x||v<y||u>160||v>1500||(v-y+1)*(u-x+1)+covered.size>26000)throw Error('MERGE');
+   for(let a=x;a<=u;a++)for(let b=y;b<=v;b++){
+     const key=a+','+b;
+     if(spans.has(key)||covered.has(key))throw Error('MERGE');
+     if(a===x&&b===y)spans.set(key,{w:u-x+1,h:v-y+1,u,v});else covered.add(key);
+   }
+ }
+ return {spans,covered};
+}
+async function links(read,file){
+ const dir=file.slice(0,file.lastIndexOf('/')+1),name=file.slice(dir.length);
+ const rels=await read(dir+'_rels/'+name+'.rels',true);
+ const out=new Map();
+ if(rels)for(const rel of nodes(layoutXml(rels),'Relationship')){
+   const target=attr(rel,'Target');
+   if(attr(rel,'TargetMode')||!target||!/^\/?[\w./-]+$/.test(target))continue;
+   const path=new URL(target,'https://invalid.test/'+file);
+   if(path.origin==='https://invalid.test'&&path.pathname.startsWith('/xl/'))out.set(attr(rel,'Id'),path.pathname.slice(1));
+ }
+ return out;
+}
+const relation=(node,k)=>Array.from(node?.attributes||[]).find(a=>a.localName===k)?.value;
+async function pictures(read,file,doc){
+ const drawing=first(doc,'drawing');
+ if(!drawing)return [];
+ const part=(await links(read,file)).get(relation(drawing,'id'));
+ if(!/^xl\/drawings\/[\w.-]+\.xml$/i.test(part))return [];
+ const shape=layoutXml(await read(part)),rels=await links(read,part),images=[];
+ let bytes=0;
+ for(const anchor of [...nodes(shape,'twoCellAnchor'),...nodes(shape,'oneCellAnchor')].slice(0,12)){
+   const target=rels.get(relation(first(anchor,'blip'),'embed'));
+   if(!/^xl\/media\/[\w.-]+\.(?:png|jpe?g)$/i.test(target)||!(read.size(target)>0)||(bytes+=read.size(target))>2500000)continue;
+   const from=first(anchor,'from'),to=first(anchor,'to'),ext=first(anchor,'ext');
+   if(!from)continue;
+   const get=(n,k)=>Number(first(n,k)?.textContent||0);
+   const mark=n=>({x:get(n,'col'),y:get(n,'row'),dx:get(n,'colOff')/9525,dy:get(n,'rowOff')/9525});
+   const buf=await read.bytes(target);
+   const png=buf[0]===137&&buf[1]===80&&buf[2]===78&&buf[3]===71;
+   if(!png&&!(buf[0]===255&&buf[1]===216&&buf[2]===255))continue;
+   let data='';
+   for(let i=0;i<buf.length;i+=8192)data+=String.fromCharCode(...buf.subarray(i,i+8192));
+   images.push({from:mark(from),to:to&&mark(to),w:Number(attr(ext,'cx'))/9525,h:Number(attr(ext,'cy'))/9525,
+     src:'data:image/'+(png?'png':'jpeg')+';base64,'+btoa(data)});
+ }
+ return images;
+}
+// Une ancre OOXML est indexée à partir de zéro. La fin à décalage nul
+// désigne le bord de la cellule précédente, y compris au bout de la grille.
+// Ne jamais rabattre une ancre hors limites sur la dernière cellule visible.
+function imageExtent(sizes,start,offset,stop,endOffset,length){
+ if(!Number.isInteger(start)||start<0||start>=sizes.length)return 0;
+ if(stop!=null&&(!Number.isInteger(stop)||stop<0||stop>sizes.length))return 0;
+ // Certains exports décalent un bord vers la cellule précédente.
+ const position=(index,delta)=>sizes.slice(0,index).reduce((sum,n)=>sum+n,0)+delta;
+ const from=position(start,offset),to=stop==null?from+length:position(stop,endOffset);
+ if(!Number.isFinite(to)||!(from>=0&&from<to))return 0;
+ let remaining=to;
+ for(let i=0;i<sizes.length;i++){
+   remaining-=sizes[i];
+   if(remaining<=0.001)return Math.max(i+1,start+1,stop??0);
+ }
+ return 0;
+}
+// Laisser les formulaires à leurs coordonnées et replier uniquement les
+// grands vides qui séparent des valeurs situées au-delà de la grille.
+// Les zéros matérialisent une coupure, jamais une cellule du classeur.
+function extraAxis(numbers,edge,limit){
+ const tail=[];
+ for(const n of Array.from(numbers).sort((a,b)=>a-b)){
+   if(n>edge+1)tail.push(0);
+   tail.push(n);edge=n;
+   if(tail.length>limit)return null;
+ }
+ return tail;
+}
+export async function layout3088(bytes,sheet){
+ const read=openArchive(bytes),doc=layoutXml(await read(sheet.file));
+ const styles=await read('xl/styles.xml',true);
+ const theme=await read('xl/theme/theme1.xml',true).then(themeColors).catch(()=>[]);
+ const style=palette(styles,theme),numbers=numberFormats(styles),{spans,covered}=mergePlan(doc);
+ const cells=new Map(),formats=new Map(),farX=new Set(),farY=new Set();
+ let cols=0,rows=0;
+ for(const r of sheet.rows)for(const c of r.cells){
+   const key=c.column+','+r.number;
+   if(covered.has(key))throw Error('MERGE');
+   if(c.column>160)farX.add(c.column);else cols=Math.max(cols,c.column);
+   if(r.number>1500)farY.add(r.number);else rows=Math.max(rows,r.number);
+   if(farX.size>160||farY.size>1500||cells.size>=26000)return null;
+   cells.set(key,c);
+ }
+ for(const s of spans.values()){cols=Math.max(cols,s.u);rows=Math.max(rows,s.v);}
+ // Les modèles ont aussi des champs expressément vides, parfois fusionnés.
+ // N'inventer ni coordonnées absentes, ni valeurs pour des dates, des
+ // pourcentages ou les cases recouvertes par une fusion.
+ const blanks=[];
+ let endCol=cols,endRow=rows;
+ for(const node of nodes(first(doc,'sheetData'),'c')){
+   const ref=attr(node,'r'),index=attr(node,'s');
+   if(!ref||index==null||node.childElementCount||node.hasAttribute('cm')||node.hasAttribute('vm'))continue;
+   const type=attr(node,'t')||'n',fmt=numbers[index];
+   if(!['n','inlineStr','str'].includes(type)||!fmt||fmt.date||fmt.percent!=null)continue;
+   const [x,y]=point(ref),id=x+','+y;
+   if(x>160||y>1500||covered.has(id)||cells.has(id))continue;
+   blanks.push({id,address:ref,column:x,row:y,type,blank:true,value:'',raw:null,hasFormula:false,formula:null});
+   endCol=Math.max(endCol,x);endRow=Math.max(endRow,y);
+ }
+ if(endCol*endRow<=26000){cols=endCol;rows=endRow;}
+ if(cols>160||rows>1500||cols*rows>26000)return null;
+ for(const c of blanks)if(c.column<=cols&&c.row<=rows)cells.set(c.id,c);
+ const defaults=first(doc,'sheetFormatPr');
+ const colWidth=(v,fallback)=>v==null?fallback:bounded(Number(v)*7+5,11,575,fallback);
+ const rowHeight=bounded(attr(defaults,'defaultRowHeight'),9,180,15.75);
+ const defaultWidth=colWidth(attr(defaults,'defaultColWidth'),74);
+ const width=Array(160).fill(defaultWidth);
+ const outsideWidths=new Map(),outsideHeights=new Map();
+ const height=Array(1500).fill(rowHeight*4/3);
+ const hidden=el=>['1','true'].includes(attr(el,'hidden'));
+ for(const el of nodes(doc,'col')){
+   const a=Number(attr(el,'min')),b=Number(attr(el,'max'));
+   if(!Number.isInteger(a)||!Number.isInteger(b)||a<1||a>b)continue;
+   if(!hidden(el)&&!el.hasAttribute('width'))continue;
+   const value=hidden(el)?0:colWidth(attr(el,'width'),74);
+   width.fill(value,a-1,b);
+   if(b>width.length)for(const x of farX)if(x>=a&&x<=b)outsideWidths.set(x,value);
+ }
+ for(const r of nodes(doc,'row')){
+   const y=Number(attr(r,'r'));
+   const value=hidden(r)?0:bounded(attr(r,'ht'),9,180,rowHeight)*4/3;
+   if(Number.isInteger(y)&&y>=1&&y<=height.length)height[y-1]=value;
+   else if(farY.has(y))outsideHeights.set(y,value);
+ }
+ // Les logos sont souvent posés sur des cellules vides. Agrandir la zone
+ // de dessin sans créer de champs éditables ni déborder le budget de la vue.
+ const images=[];
+ for(const image of await pictures(read,sheet.file,doc).catch(()=>[])){
+   const {from,to,w,h}=image;
+   const x=imageExtent(width,from.x,from.dx,to?.x,to?.dx,w);
+   const y=imageExtent(height,from.y,from.dy,to?.y,to?.dy,h);
+   if(!x||!y||Math.max(cols,x)*Math.max(rows,y)>26000)continue;
+   cols=Math.max(cols,x);rows=Math.max(rows,y);images.push(image);
+ }
+ const tailX=extraAxis(farX,cols,160-cols),tailY=extraAxis(farY,rows,1500-rows);
+ if(!tailX||!tailY||!(cols+tailX.length)||!(rows+tailY.length)||
+     (cols+tailX.length)*(rows+tailY.length)>26000)return null;
+ width.length=cols;height.length=rows;
+ const axisX=width.map((_,i)=>i+1).concat(tailX),axisY=height.map((_,i)=>i+1).concat(tailY);
+ for(const x of tailX)width.push(x?(outsideWidths.get(x)??defaultWidth):30);
+ for(const y of tailY)height.push(y?(outsideHeights.get(y)??rowHeight*4/3):20);
+ for(const c of nodes(doc,'c'))if(c.hasAttribute('s')&&c.hasAttribute('r'))formats.set(point(attr(c,'r')).join(','),style[attr(c,'s')]);
+ // Les exports tableur peuvent porter les traits de droite et du bas
+ // sur la dernière colonne ou la dernière ligne de la fusion. Ces cellules
+ // ne sont pas dessinées. Ne pas modifier le style partagé d'autres champs.
+ for(const [anchor,span] of spans){
+   const [x,y]=anchor.split(',').map(Number);
+   const merged={...formats.get(anchor)};
+   const corner=formats.get(span.u+','+span.v);
+   if(span.w>1&&!merged.borderRight){
+     const edge=formats.get(span.u+','+y)?.borderRight||corner?.borderRight;
+     if(edge)merged.borderRight=edge;
+   }
+   if(span.h>1&&!merged.borderBottom){
+     const edge=formats.get(x+','+span.v)?.borderBottom||corner?.borderBottom;
+     if(edge)merged.borderBottom=edge;
+   }
+   formats.set(anchor,merged);
+ }
+ const gridLines=!['0','false'].includes(attr(first(doc,'sheetView'),'showGridLines'));
+ return {spans,covered,cells,formats,width,height,images,gridLines,axisX,axisY,compact:!!(tailX.length||tailY.length)};
+}
+const add=(p,tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;p.append(n);return n;};
+export function renderGrid3088(area,layout,sheet,decorate,scale){
+ const {width,height,spans,covered,cells,formats,images,axisX,axisY}=layout;
+ const root=add(area,'div');root.className='cdq-grid-3088';
+ Object.assign(root.style,{position:'relative',width:'max-content',minHeight:'100%',background:'#fff',color:'#182b3d',zoom:String(scale)});
+ const table=add(root,'table');table.setAttribute('aria-label',sheet.title);
+ Object.assign(table.style,{tableLayout:'fixed',width:(width.reduce((a,b)=>a+b,0)+42)+'px',borderCollapse:'collapse',font:'13px Arial,sans-serif'});
+ const colgroup=add(table,'colgroup');
+ for(const w of [42,...width]){const c=add(colgroup,'col');c.style.width=w+'px';if(!w)c.style.visibility='collapse';}
+ const header=(tr,v)=>{const n=add(tr,'th',v);Object.assign(n.style,{background:'#e6edf4',color:'#274665',border:'1px solid #c2cfdb',height:'23px',overflow:'hidden',fontSize:'12px'});return n;};
+ const line=add(add(table,'thead'),'tr');header(line,'');
+ Object.assign(line.parentNode.style,{position:'sticky',top:'0',zIndex:'2'});
+ Object.assign(line.cells[0].style,{position:'sticky',left:'0'});
+ width.forEach((w,x)=>{const th=header(line,columnLabel(axisX[x])||'…');if(!w)th.textContent='';});
+ const body=add(table,'tbody'),trList=[];
+ for(let y=1;y<=height.length;y++){
+   const tr=add(body,'tr');trList.push(tr);tr.style.height=height[y-1]+'px';
+   if(!height[y-1]){tr.style.visibility='collapse';continue;}
+   const sourceRow=axisY[y-1];
+   const rowLabel=header(tr,sourceRow?String(sourceRow):'…');rowLabel.style.height='auto';rowLabel.scope='row';Object.assign(rowLabel.style,{position:'sticky',left:'0',zIndex:'1'});
+   for(let x=1;x<=width.length;x++){
+     const sourceCol=axisX[x-1],k=sourceCol+','+sourceRow;
+     if(!sourceCol||!sourceRow){
+       const gap=add(tr,'td');gap.style.background='#e6edf4';
+       gap.title=sourceCol?'Lignes vides repliées':'Colonnes vides repliées';
+       continue;
+     }
+     if(covered.has(k))continue;
+     const td=add(tr,'td'),c=cells.get(k),span=spans.get(k);
+     if(span){td.colSpan=span.w;td.rowSpan=span.h;}
+     Object.assign(td.style,{padding:'0 3px',boxSizing:'border-box',border:layout.gridLines===false?'none':'1px solid #dde5ed',overflow:'hidden',whiteSpace:'pre',verticalAlign:'middle',textAlign:c?.type==='n'?'right':'left'},formats.get(k));
+     if(!c||!width[x-1])continue;
+     td.dataset.address=c.address;
+     td.textContent=c.hasFormula&&!c.cached?'À recalculer':c.value;
+     td.title=c.address+' · '+(c.hasFormula?'='+c.formula:c.value);
+     if(c.type==='b'&&!c.hasFormula&&/^[01]$/.test(c.raw)){
+       td.textContent='';
+       const check=add(td,'input');
+       check.type='checkbox';check.checked=c.raw==='1';check.disabled=true;
+       check.setAttribute('aria-label',sheet.title+' · '+c.address);
+       td.style.textAlign='center';
+     }
+     decorate?.(td,sheet,c);
+     const input=td.querySelector('input');
+     // Un libellé peut s'étendre vers la droite dans les colonnes vides.
+     // Le couper avant le prochain champ, style, masquage ou groupe fusionné.
+     let textWidth='100%';
+     if((!input||input.type==='text')&&!span&&!c.hasFormula&&c.value&&['s','str','inlineStr'].includes(c.type)&&
+       td.style.textAlign==='left'&&td.style.whiteSpace==='pre'){
+       let extra=0;
+       for(let i=x+1;i<=width.length;i++){
+         if(!axisX[i-1])break;
+         const id=axisX[i-1]+','+sourceRow;
+         if(!width[i-1]||cells.has(id)||formats.has(id)||spans.has(id)||covered.has(id))break;
+         extra+=width[i-1];
+       }
+       if(extra){
+         td.style.overflow='visible';
+         // En édition, le champ doit pouvoir occuper le même espace que le
+         // texte en lecture. Ne pas empiéter sur la prochaine cellule utile.
+         if(input)textWidth='calc(100% + '+extra+'px)';
+         td.style.clipPath='inset(0 -'+(extra-3)+'px 0 0)';
+       }
+     }
+     if(input?.type==='checkbox'){
+       Object.assign(input.style,{margin:'auto',display:'block',width:'18px',height:'18px',accentColor:'#1263a5'});
+       // À faible zoom la coche seule devient une cible minuscule sur téléphone.
+       if(!input.disabled){
+         const label=add(td,'label');
+         Object.assign(label.style,{display:'block',width:'100%',cursor:'pointer',margin:'0',padding:'0'});
+         label.append(input);
+       }
+     }
+     else if(input)Object.assign(input.style,{boxSizing:'border-box',display:'block',width:textWidth,minWidth:'0',padding:'0',background:'transparent',color:'inherit',textAlign:'inherit',border:'none',font:'inherit',boxShadow:'inset 0 -1px #3490cf'});
+   }
+ }
+ const pos=m=>[(line.cells[m.x+1]?.offsetLeft??table.offsetWidth)+m.dx,(trList[m.y]?.offsetTop??table.offsetHeight)+m.dy];
+ for(const img of images){
+   const [x,y]=pos(img.from),[xx,yy]=img.to?pos(img.to):[x+img.w,y+img.h];
+   if(!(x>=0&&y>=0&&xx>x&&yy>y&&xx<=table.offsetWidth+2&&yy<=table.offsetHeight+2))continue;
+   const n=add(root,'img');n.alt='Illustration du classeur';n.src=img.src;
+   Object.assign(n.style,{position:'absolute',left:x+'px',top:y+'px',width:(xx-x)+'px',height:(yy-y)+'px',objectFit:'contain',pointerEvents:'none'});
+ }
+ return root;
 }

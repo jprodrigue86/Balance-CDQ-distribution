@@ -7,6 +7,7 @@ import {equipmentValuesV2697} from './equipment-list-v2697.mjs';
 import {pdfReportConformityV2727} from './report-conformity-v2727.mjs';
 import {identificationReportName} from './report-name-v2648.mjs';
 import {renderBalanceListV2728} from './balance-list-renderer-v2728.mjs';
+import {presentationListe3088} from './balance-list-index-v2751.mjs';
 
 // The audited repairs are unchanged. Workers can process objects without
 // yielding; the fallback keeps yielding so it does not monopolize the screen.
@@ -46,7 +47,7 @@ export function createPdfWorkEngineV2729({limit=96*1024*1024,worker=false}={}){
   const generation=epoch,current=()=>{if(generation!==epoch)throw Error('Le compte a changé.');},L=await tools(worker);current();if(type==='warm')return {ready:true};
   if(type==='list'){
    if(!Array.isArray(payload.rows)||payload.rows.length>500)throw Error('Liste de balances invalide.');
-   const bytes=await renderBalanceListV2728(payload.rows,payload.name,payload.author,payload.warnings||[],L,payload.notes||[]);
+   const bytes=await renderBalanceListV2728(presentationListe3088(payload.rows),payload.name,payload.author,payload.warnings||[],L,payload.notes||[]);
    current();const pdf=await L.PDFDocument.load(bytes,{updateMetadata:false});pdf.catalog.set(L.PDFName.of('CDQBalanceListV2728'),L.PDFString.of(payload.digest));
    const output=await pdf.save({updateFieldAppearances:false});current();return {bytes:output};
   }
