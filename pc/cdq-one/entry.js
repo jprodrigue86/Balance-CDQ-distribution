@@ -398,6 +398,53 @@ function mountPages(panel,platform,authority,action,selected){
     .cdq-unified-root #mast .notify svg{width:28px;height:28px;pointer-events:none}
     .cdq-unified-root #mast .notify em{right:-1px;top:-2px;font:700 11px/17px Arial,sans-serif}
     .cdq-unified-root #mast .mobile-mode{align-self:stretch;margin:0;min-height:36px}
+    .tabs:has(> a[href="#catalog"] + a[href="#inventory"]) {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+      & > .btn {gap:5px;padding-inline:4px}
+    }
+    .ops-overview {
+      container-type:inline-size;
+      & > .cat-box > .split:first-child {
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(0,49%);gap:8px;
+        & > .btn {gap:5px;padding-inline:4px}
+        @container (width < 19rem) {grid-template-columns:minmax(0,1fr)}
+      }
+      & > .section {
+        display:grid;grid-template-columns:minmax(0,1fr);
+        & > .row {
+          display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;
+          & > .btn {min-width:0;gap:5px;padding-inline:4px}
+        }
+      }
+      @container (width < 21rem) {
+        & > .section > .row > .btn {flex-direction:column}
+      }
+    }
+    /* Terrain garde ses trois périodes sur une ligne. Le Bureau a une
+       période de plus et deux actions, toutes de même hauteur. */
+    #plPlan > .pl-split {
+      align-items:stretch;
+      & > .pl-actions {
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+        flex:1 1 19rem;align-items:stretch;gap:6px;
+      }
+      & > .pl-actions > .btn {padding-inline:3px}
+      &:has(> .pl-actions > :nth-child(4)) {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;
+        & > .pl-actions {display:contents}
+        & .btn {padding:7px 5px;gap:6px}
+        & > .pl-actions + .btn:last-child {grid-column:1/-1}
+        @container (min-width:62rem) {
+          grid-template-columns:repeat(6,minmax(0,1fr));
+          & > .pl-actions + .btn:last-child {grid-column:span 2}
+        }
+      }
+    }
+    #plOrder > .pl-actions:has(> a[href^="#order"]) {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+      & > [data-commit] > button {width:100%;height:100%}
+      & .btn {padding-inline:5px;gap:6px}
+    }
   }
   `;
   // Le panneau PC est isolé du CSS de la page hôte. Il hérite des mêmes
@@ -1291,7 +1338,7 @@ function pairedProfileInfo(p,main){
  const host=main.querySelector(p.name==='plan'?'#plPlan':'.search-line')
  if(!host)return
  profileDay=(p.name==='plan'?main.querySelector('#plPlan input[name="date"]')?.value:profileDay)||today()
- const hint='<div class="row" data-profile-scope><small>Les filtres portent sur ton profil Terrain. Ma journée affiche aussi tes visites du profil Bureau.</small>'+
+ const hint='<div class="row" data-profile-scope>'+
   link('Ma journée · '+fmtDate(profileDay),'day',{date:profileDay},'small ghost','home')+'</div>'
  host.insertAdjacentHTML(p.name==='plan'?'afterbegin':'afterend',hint)
 }
@@ -7456,6 +7503,7 @@ globalThis.CDQPrices = Object.freeze([]);
         form.querySelector('#plOptional').hidden = skip.checked;
       });
     });
+    const cancelStyle = typeof platform !== 'undefined' && platform==='android' ? '' : 'ghost';
     return formOpen('plOrder') + '<h2>' + (o ? 'Modifier ' + esc(orderLabel(o)) : service ? 'Nouvel appel de service' : 'Nouveau bon de travail') + '</h2>' +
       (office()&&p.delivery==='1'?tip('Affecte la visite au technicien. Dans le bon, sélectionne « Prévoir une livraison » pour indiquer la commande et les quantités.'):'')+
       '<div class="pl-editor">' + card(heading(1,'Client et lieu') +
@@ -7476,8 +7524,8 @@ globalThis.CDQPrices = Object.freeze([]);
         (office() ? '<label class="pl-check"><input type="checkbox" name="skip">Garder à planifier sans rendez-vous</label>' : '') +
         '<fieldset id="plOptional" class="pl-presets">' + scheduleEditor(p,null,null,null,previous) + '</fieldset>')) + '</div>' +
       errorBox + group(commit(o ? 'Enregistrer' : 'Créer le bon','plSaveOrder') +
-        (o ? buttonLink(o) : source ? link('Annuler','order',{order:source.id,visit:previous?.id},'ghost','cancel') :
-          link('Annuler','orders',{},'ghost','cancel'))) + '</form>';
+        (o ? buttonLink(o) : source ? link('Annuler','order',{order:source.id,visit:previous?.id},cancelStyle,'cancel') :
+          link('Annuler','orders',{},cancelStyle,'cancel'))) + '</form>';
   });
   function nextNumber() {
     // Le technicien ne dispose pas du dernier numéro de tous les sites.
@@ -11966,7 +12014,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
   const list=assigned().filter(v=>O.onVisitDay(v,today()))
   const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Bons approuvés','orders',{view:'approved'}]]
-  return '<div class="stack">'+O.team.deliveryBox()+(O.quoteInbox?.()||'')+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'','add')+'</div>')+
+  return '<div class="stack ops-overview">'+O.team.deliveryBox()+(O.quoteInbox?.()||'')+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'','add')+'</div>')+
    '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
    [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
