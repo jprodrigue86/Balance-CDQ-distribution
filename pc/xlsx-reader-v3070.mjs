@@ -358,7 +358,13 @@ function sheetRows(xml, state) {
         const cached = raw !== null && (raw !== '' || type === 'str');
         limit(--state.cells >= 0 && (state.chars -= value.length + (formula?.length || 0)) >= 0);
         const runs=type==='s'?state.rich.get(+raw):cell.runs;
-        current.cells.push({address:address(x,y),column:x,type,raw,value,formula,hasFormula,cached,...(runs?{runs}:{})});
+        // Un champ de mesure vide peut être représenté par <c ...><v/></c>
+        // au lieu de <c .../>. Même traitement pour ces deux formes.
+        const fmt=state.styles[cell.a.s];
+        const blank=type==='n'&&!hasFormula&&raw===''&&fmt&&!fmt.date&&fmt.percent==null&&
+          cell.a.cm==null&&cell.a.vm==null;
+        current.cells.push({address:address(x,y),column:x,type,raw,value,formula,hasFormula,cached,
+          ...(runs?{runs}:{}),...(blank?{blank:true}:{})});
       }
       cell = null;
     }

@@ -9,7 +9,7 @@ const originaux={
   1674351:['train','c42e9d423535ac38b1bd530b941a16c9863571ae9b260414656a89ee98311515','e83ccdd88150d62c018b873204cebe883a3f9682389abffba91cf1afc26881a7']
 };
 export const empreintesPonts3090=Object.freeze({
-  camion:'7db06ea32c1887d1bc160f9c121fc2dca04f6af9b2cd763572305cb15d53f087',
+  camion:'cbde8ea77fc32d03b4a07403225a5a878525dd50a85657dead4af6eda7384667',
   train:'c06c2004ffa033ae0091a13685ee74f7cf2d9ad8f789bd6ed7e5c12263df49a9'
 });
 const empreinte=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');

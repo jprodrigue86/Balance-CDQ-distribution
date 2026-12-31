@@ -66,7 +66,8 @@
       const onlyLists = !pending.length && !jobs.nativeQueuedCount && !sends && !invoices && jobs.pendingCount === count;
       if (jobs.pendingCount) {
         const scopes = [['report-engine','Rapports d’étalonnage'],['copies','Copies PDF'],['outbox','Sauvegardes'],['balance-list','Listes de balances'],
-          ['deletion','Suppressions'],['server-sends','Envois au serveur'],['send-requests-2967','Demandes d’envoi']];
+          ['deletion','Suppressions'],['server-sends','Envois au serveur'],['send-requests-2967','Demandes d’envoi'],
+          ['send-notification-receipts','Avis de transfert à confirmer sur cet appareil']];
         const breakdown = scopes.map(([key,label]) => [label,window.cdqDriveBackgroundV2746.pendingFor?.(key)])
           .filter(([,count]) => count > 0).map(([label,count]) => label+' · '+count);
         pending.push((breakdown.length ? breakdown.join(', ') : 'Opérations Drive en attente · ' + jobs.pendingCount)+'.');
@@ -144,8 +145,15 @@
       const drive = window.cdqDriveBackgroundV2746;
       let timer;
       try {
-        if (!lists?.recheckBackground3088 || (!drive?.pendingFor?.('balance-list') && !listWaits(owner).length)) return true;
-        return await Promise.race([lists.recheckBackground3088(),
+        const checks = [];
+        if (drive?.pendingFor?.('copies') || drive?.pendingFor?.('outbox')) {
+          checks.push(window.cdqOffline24?.reviewPending3095?.(owner,epoch));
+        }
+        if (drive?.pendingFor?.('balance-list') || listWaits(owner).length) {
+          checks.push(lists?.recheckBackground3088?.());
+        }
+        if (!checks.length) return true;
+        return await Promise.race([Promise.all(checks).then(results => results.every(ok => ok === true)),
           new Promise(done => { timer = setTimeout(() => done(false), 4500); })]) === true;
       } catch { return false; } finally { clearTimeout(timer); }
     }

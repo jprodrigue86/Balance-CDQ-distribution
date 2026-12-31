@@ -52,6 +52,26 @@ async function open(){
    if(!host?.canOpenProfile?.(id,session)){
      const issue=host?.profileIssue?.(id,session);
      profileAlert.textContent=issue?.message||'La fiche est indisponible. Rouvre le dossier client.';
+     if(issue?.refresh&&host.refreshProfile){
+       const refresh=button('Actualiser la fiche',async()=>{
+         if(!valid()||refresh.disabled||profile.disabled)return;
+         profile.disabled=refresh.disabled=true;
+         refresh.textContent='Vérification…';
+         let timer,ready=false;
+         try{
+           ready=await Promise.race([host.refreshProfile(id,session),
+             new Promise(resolve=>{timer=setTimeout(()=>resolve(false),6000)})]);
+         }catch{ /* Conserver le dossier courant et permettre une autre tentative. */ }
+         finally{clearTimeout(timer);profile.disabled=refresh.disabled=false}
+         if(!valid()||!refresh.isConnected||host!==window.cdqTerrainHost)return;
+         if(ready&&host.canOpenProfile(id,session)){close();host.showProfile(id,session);return}
+         refresh.textContent='Réessayer';
+         const current=host.profileIssue(id,session);
+         profileAlert.firstChild.textContent=current?.message||
+           'Le répertoire a changé. Sélectionne à nouveau « Fiche du client ».';
+       });
+       refresh.dataset.refreshProfile='';profileAlert.append(' ',refresh);
+     }
      if(issue?.backups&&host.showProfileBackups){
        const backups=button('Voir les sauvegardes',()=>{
          if(!valid())return;

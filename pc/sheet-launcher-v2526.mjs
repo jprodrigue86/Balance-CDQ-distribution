@@ -199,23 +199,33 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
       if (!latest()) return;
       const workbook = await readWorkbook(bytes);
       if (!latest()) return;
-      // Borner le coût des fichiers clairsemés et ne pas remplacer le lecteur
-      // détaillé quand un classeur ou une feuille dépasse la grille.
-      const layouts=new Map();
-      let budget=26000;
-      for(const sheet of workbook.sheets.filter(s=>!s.hidden).slice(0,12)){
-        if(!latest())return;
+      // La grille de l’onglet visible a toujours la priorité sur les autres
+      // feuilles, y compris après le douzième onglet.
+      const sheets = workbook.sheets.filter(s=>!s.hidden);
+      const active = (title.textContent===filename && sheets.find(s=>s.title===selected)) || sheets[0];
+      const loadLayout=async sheet=>{
         const layout=await layout3088(bytes,sheet).catch(()=>null);
-        if(!layout||layout.width.length*layout.height.length>budget)continue;
+        if(!layout||layout.width.length*layout.height.length>26000)return null;
         // Conserver la vue des formules pour les petites listes sans présentation.
         // Un rapport avec peu de valeurs peut aussi porter un logo et des champs.
         if(!initialFile&&!layout.images.length&&!layout.spans.size&&!layout.formats.size&&layout.gridLines&&
-          sheet.rows.length<=5&&(layout.compact||sheet.rows.every(r=>r.cells.every(c=>c.column<=3))))continue;
-        budget-=layout.width.length*layout.height.length;
-        layouts.set(sheet,layout);
-      }
+          sheet.rows.length<=5&&(layout.compact||sheet.rows.every(r=>r.cells.every(c=>c.column<=3))))return null;
+        return layout;
+      };
+      let renderedSheet=active,layout=await loadLayout(active);
       if(!latest())return;
-      let grid=layouts.has(workbook.sheets.find(s=>!s.hidden)),zoom=0;
+      // Garder la feuille voisine en mémoire si elle tient dans le même
+      // budget. Le passage entre les onglets d’un petit classeur reste
+      // immédiat même pendant la saisie et le défilement.
+      const cost=view=>view?view.width.length*view.height.length:0;
+      let neighbor;
+      if(sheets.length===2 && cost(layout)<26000){
+        const sheet=sheets.find(s=>s!==active);
+        const view=await loadLayout(sheet);
+        if(!latest())return;
+        if(cost(view)+cost(layout)<=26000)neighbor={sheet,view};
+      }
+      let grid=true,zoom=0;
       const verified = matches(bytes);
       if (!verified && !discard()) {
         message.textContent = previous;
@@ -236,15 +246,13 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
       tabs.replaceChildren();
       pages.replaceChildren();
       area.replaceChildren();
-      const sheets = workbook.sheets.filter(s=>!s.hidden);
-      const active = sheets.find(s=>s.title===selected) || sheets[0];
       const perPage = 80;
       let decorate,previousGrid;
       const positions=new Map();
       const display = draw=>{
         if(!live())return;
         decorate=draw;
-        show(sheets.find(s=>s.title===selected)||active);
+        show(renderedSheet);
         tools.scrollTop=editor.getBoundingClientRect().top-tools.getBoundingClientRect().top+tools.scrollTop;
       };
       const protect = (check,compare=()=>false)=>{if(live()){pending=check;matches=compare;}};
@@ -261,7 +269,6 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
         area.replaceChildren();
         area.scrollTop = area.scrollLeft = 0;
         pages.replaceChildren();
-        const layout=layouts.get(sheet);
         if (!total&&!layout) {element(area,'p','Cette feuille est vide.');return;}
         if(layout){
           button(pages,grid?'Détails et formules':'Voir la grille',()=>{grid=!grid;show(sheet);});
@@ -298,7 +305,33 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
         element(pages,'span',(1+start/perPage)+' / '+Math.ceil(total/perPage));
         button(pages,'Suivant',()=>{start+=perPage;show(sheet);}).disabled=start+perPage>=total;
       }
-      for (const sheet of sheets) button(tabs,sheet.title,()=>show(sheet));
+      // Pendant une lecture, garder la saisie visible. En cas de clics
+      // rapides, honorer le dernier onglet sans lancer de lectures parallèles.
+      let loading=false,requested;
+      async function activate(sheet){
+        requested=sheet;
+        if(loading)return;
+        loading=true;
+        tabs.setAttribute('aria-busy','true');
+        try{
+          while(requested&&live()){
+            const next=requested;
+            requested=null;
+            const view=next===renderedSheet?layout:next===neighbor?.sheet?neighbor.view:await loadLayout(next);
+            if(!live()||requested)continue;
+            if(next!==renderedSheet)
+              neighbor=cost(view)+cost(layout)<=26000?{sheet:renderedSheet,view:layout}:null;
+            layout=view;
+            renderedSheet=next;
+            show(next);
+          }
+        }finally{
+          loading=false;
+          if(live())tabs.removeAttribute('aria-busy');
+        }
+      }
+      tabs.removeAttribute('aria-busy');
+      for (const sheet of sheets) button(tabs,sheet.title,()=>activate(sheet));
       show(active);
       message.textContent = (verified?'Copie téléchargée vérifiée. ':'')+'Copie locale · résultats enregistrés, sans recalcul. Aucun envoi à CDQ Drive.'+
         (workbook.sheets.length!==sheets.length?' Les onglets masqués ne sont pas affichés.':'');
@@ -330,7 +363,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
             external();
           }
         }
-        if (live()) await attach({bytes,filename,workbook,layouts,current:live,container,display,protect,shelf,redraw,external});
+        if (live()) await attach({bytes,filename,workbook,current:live,container,display,protect,shelf,redraw,external});
       } catch {
         if (live()) container.textContent='Modification indisponible. La copie reste consultable.';
       }

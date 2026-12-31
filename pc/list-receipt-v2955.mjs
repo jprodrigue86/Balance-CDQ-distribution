@@ -1,5 +1,5 @@
 // Legacy index entries and managed reports together describe the rows used by the publisher.
-export function sourceRevisions(result,clientId) {
+export function sourceRevisions(result,clientId,forSave=false) {
   if(result?.clientId!==clientId||result.baselineComplete!==true||
      !Array.isArray(result.sources)||!Array.isArray(result.managedReports))return null;
   const revisions=new Map(),managed=new Set();
@@ -9,8 +9,15 @@ export function sourceRevisions(result,clientId) {
   }
   for(const row of result.managedReports){
     const pdf=row.pdf;
-    if(row.clientId!==clientId||pdf?.status!=='confirmed'||!pdf.fileId||!pdf.driveRevision||
-       pdf.fileId!==row.fileId||pdf.revision!==row.revision||managed.has(pdf.fileId))return null;
+    if(row.clientId!==clientId||row.deletionPending||!pdf?.fileId||!pdf.driveRevision||
+       pdf.fileId!==row.fileId||managed.has(pdf.fileId))return null;
+    // Le moteur peut prouver les sept colonnes d'une ancienne ligne sans
+    // confirmer le nouveau PDF voisin. Jamais pour un retrait ou le PDF visé.
+    const proof=row.listSource3092;
+    const voisin=forSave&&pdf.status==='conflict'&&proof&&proof.reportId===row.reportId&&
+       proof.fileId===row.fileId&&Number.isSafeInteger(pdf.revision)&&pdf.revision>0&&
+       proof.revision===pdf.revision&&row.revision===pdf.revision+1&&proof.driveRevision===pdf.driveRevision;
+    if(!voisin&&(pdf.status!=='confirmed'||pdf.revision!==row.revision))return null;
     managed.add(pdf.fileId);revisions.set(pdf.fileId,pdf.driveRevision);
   }
   return revisions;
@@ -23,9 +30,10 @@ export function sameSaveContext(t,r){
 export function matchesReceipt(t,r){
  if(!sameSaveContext(t,r)||r.pdf.errorCode||r.pdf.status!=='confirmed'||r.pdf.revision!==r.revision||
     !Number.isSafeInteger(r.revision)||!(Date.parse(r.pdf.driveRevision)>Date.parse(t.fileRevision)))return false;
- const actual=sourceRevisions(r,t.clientId);
+ const actual=sourceRevisions(r,t.clientId,true);
  if(!actual||actual.get(t.file)!==t.fileRevision||!r.managedReports.some(row=>row.reportId===t.report&&
-       row.fileId===t.file&&row.revision===t.reportRevision))return false;
+       row.fileId===t.file&&row.revision===t.reportRevision&&row.pdf?.status==='confirmed'&&
+       row.pdf.revision===t.reportRevision))return false;
  // A known baseline must match all files except the one just saved. With a cold
  // session the subsequent exhaustive Drive comparison and published revision are required.
  if(!t.prior)return true;
@@ -36,7 +44,7 @@ export function matchesReceipt(t,r){
  return expected.size===actual.size&&[...expected].every(([id,rev])=>actual.get(id)===rev);
 }
 export function matchesSources(snapshot,result,ticket){
- const expected=sourceRevisions(result,ticket.clientId);
+ const expected=sourceRevisions(result,ticket.clientId,!!ticket.report&&!!ticket.reportRevision);
  if(!expected||!snapshot||!ticket.name||snapshot.name!==ticket.name||snapshot.listFolderId!==ticket.folder||
     snapshot.list?.id!==ticket.listFile||!Array.isArray(snapshot.files))return false;
  return snapshot.files.length===expected.size&&new Set(snapshot.files.map(f=>f.id)).size===expected.size&&

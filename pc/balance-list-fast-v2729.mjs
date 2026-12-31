@@ -177,15 +177,22 @@ export async function readListSnapshot2955({clientId,fileId,bootstrap,listDestin
   if(listFolders.some(f=>!f.id)||new Set(listFolders.map(f=>String(f.id))).size!==listFolders.length)throw Error('Dossier de liste incomplet.');
   // The list destination is distinct from report sources. Re-read every eligible
   // report subtree, including RE, while keeping PDF discovery's historical scope.
-  const folderRows=await groups(listFolders,async folder=>{const r=await rpc('obtenirContenuDossierParesseux',folder.id,clientId);guard();return folderContent(r,folder.id);},{stillCurrent,concurrency:1});
-  for(let i=0;i<listFolders.length;i++)for(const file of folderRows[i].fichiers)if(norm(file.nom||file.name)==='liste de balance.pdf'&&pdf(file))lists.push({file,folderId:String(listFolders[i].id)});
-  const selected=lists.filter(row=>String(row.file.id)===String(fileId));
-  if(bootstrap){
-   // Even a list that another technician created in the meantime prohibits
-   // this path; never publish a second canonical list.
-   if(!listDestinationId||listFolders.length!==1||String(listFolders[0].id)!==String(listDestinationId)||lists.length)throw Error('CONFLICT_LIST_FILE : la première liste ne peut pas être créée sans destination unique et vide.');
-  }else if(selected.length!==1||(uniqueList&&(listFolders.length!==1||lists.length!==1)))throw Error('La liste a été déplacée, remplacée ou supprimée.');
-  const tree=await readReportSourceTreeV2895(root,{stillCurrent,readFolder:async id=>{const response=await rpc('obtenirContenuDossierParesseux',id,clientId);guard();return folderContent(response,id);}});
+  let selected;
+  async function checkDestination(){
+   const folderRows=await groups(listFolders,async folder=>{const r=await rpc('obtenirContenuDossierParesseux',folder.id,clientId);guard();return folderContent(r,folder.id);},{stillCurrent,concurrency:1});
+   for(let i=0;i<listFolders.length;i++)for(const file of folderRows[i].fichiers)if(norm(file.nom||file.name)==='liste de balance.pdf'&&pdf(file))lists.push({file,folderId:String(listFolders[i].id)});
+   selected=lists.filter(row=>String(row.file.id)===String(fileId));
+   if(bootstrap){
+    // Even a list that another technician created in the meantime prohibits
+    // this path; never publish a second canonical list.
+    if(!listDestinationId||listFolders.length!==1||String(listFolders[0].id)!==String(listDestinationId)||lists.length)throw Error('CONFLICT_LIST_FILE : la première liste ne peut pas être créée sans destination unique et vide.');
+   }else if(selected.length!==1||(uniqueList&&(listFolders.length!==1||lists.length!==1)))throw Error('La liste a été déplacée, remplacée ou supprimée.');
+  }
+  // Valider d’abord la destination lors d’une création. Pour une Liste
+  // existante unique, sa lecture peut chevaucher celles des sources.
+  const readDestination=!bootstrap&&listFolders.length===1?checkDestination:null;
+  if(!readDestination)await checkDestination();
+  const tree=await readReportSourceTreeV2895(root,{stillCurrent,readDestination,readFolder:async id=>{const response=await rpc('obtenirContenuDossierParesseux',id,clientId);guard();return folderContent(response,id);}});
   const sorted=tree.files;
   if(sorted.length>500||sorted.some(f=>!sourceRev(f)||f._cdqPendingSaveV2660||String(f.id).startsWith('cdq-local-')))throw Error('Révisions des rapports non confirmées.');
   return {name:root.nom||root.name||'',files:sorted,folders:tree.folders,

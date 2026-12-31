@@ -602,11 +602,13 @@ function openTrash() {
     finally{if(current())lock(false)}
     if(current())await load(null);
   }
-  // Deux libellés de l’ancien import. Ne jamais reconstruire un chemin
+  // Libellés de l’ancien import. Ne jamais reconstruire un chemin
   // à partir du libellé affiché ni interpréter les autres soulignements.
   const importedFolders=new Map([
     ['Rapports d_étalonnage','Rapports d’étalonnage'],
-    ['Rapports d_étalonnages','Rapports d’étalonnages']
+    ['Rapports d_étalonnages','Rapports d’étalonnages'],
+    ['Rapports de service, d_étalonnage et fiches d_examen associés aux clients_',
+     'Rapports de service, d’étalonnage et fiches d’examen associés aux clients']
   ]);
   let cancelConfirmation=null;
   function render(item){
@@ -623,19 +625,20 @@ function openTrash() {
     const title=make('strong','',item.name);
     title.style.whiteSpace='pre-wrap';
     text.append(title);
+    const parts=destination.split('/');
+    const known=parts.filter(part=>importedFolders.has(part));
+    const readable=known.length&&new Set(known.map(part=>importedFolders.get(part))).size===known.length&&
+      known.filter(part=>part.startsWith('Rapports d_')).length<=1
+      ?known.map(part=>importedFolders.get(part)).join(' / '):'';
     if(available){
       const line=make('small','',destination?'Destination · '+destination:'Destination non précisée');
       line.style.whiteSpace='pre-wrap';
       text.append(line);
-    }else{
-      const parts=typeof item.location==='string'?item.location.split('/'):[];
-      const matches=parts.filter(part=>importedFolders.has(part));
-      if(matches.length===1){
-        text.append(make('small','','Libellé habituel · '+importedFolders.get(matches[0])));
-        const origin=parts.length===1?'Dossier actuel':'Chemin actuel';
-        text.append(make('small','',origin+' · '+item.location));
-      }else text.append(make('small','',item.location));
-    }
+      if(readable)text.append(make('small','','Libellé habituel · '+readable));
+    }else if(readable){
+      text.append(make('small','','Libellé habituel · '+readable));
+      text.append(make('small','',(parts.length===1?'Dossier actuel':'Chemin actuel')+' · '+destination));
+    }else text.append(make('small','',destination));
     text.append(make('small','','Suppression le '+date));
     if(item.incomplete===true&&item.report===true)text.append(make('strong','','Restauration à terminer'));
     label.append(text);row.append(label);
@@ -933,8 +936,11 @@ function opportunityClients(){
 function opportunityAccount(form){
   const value=form.elements.clientNom.value.trim();
   if(!value)throw Error('Indiquez une compagnie ou un prospect.');
-  if(form.querySelector('[data-op-prospect]').checked)return {clientId:'',clientNom:value};
-  const matching=opportunityClients().filter(c=>c.nom.localeCompare(value,'fr-CA',{sensitivity:'accent'})===0);
+  const matching=opportunityClients().filter(c=>c.nom.trim().localeCompare(value,'fr-CA',{sensitivity:'accent'})===0);
+  if(form.querySelector('[data-op-prospect]').checked){
+    if(matching.length)throw Error('Cette compagnie existe déjà. Décochez « Nouveau prospect » et choisissez son dossier.');
+    return {clientId:'',clientNom:value};
+  }
   const chosen=matching.length===1?matching[0]:matching.find(c=>c.id===companyId()&&c.nom===companyName());
   if(!chosen)throw Error(matching.length?'Plusieurs sites portent ce nom. Sélectionnez le site dans Étalonnage.':
     'Choisissez une compagnie dans le répertoire ou cochez « Nouveau prospect ».');
@@ -942,14 +948,39 @@ function opportunityAccount(form){
 }
 function prepareOpportunityAccount(form){
   const list=form.querySelector('datalist'),input=form.elements.clientNom,flag=form.querySelector('[data-op-prospect]');
-  const repaint=()=>{
-    list.replaceChildren(...opportunityClients().map(c=>new Option(c.nom,c.nom)));
-    if(flag.checked)input.removeAttribute('list');
-    else input.setAttribute('list',list.id);
+  const hits=form.querySelector('[data-op-hits]');
+  const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr-CA');
+  const repaint=(search=false,refreshOptions=true)=>{
+    const directory=opportunityClients();
+    hits.replaceChildren();hits.hidden=true;
+    input.removeAttribute('list');
+    input.placeholder=flag.checked?'Nom du nouveau prospect':'Rechercher dans le répertoire';
+    if(refreshOptions||!directory.length)list.replaceChildren(...(flag.checked?[]:directory.map(c=>new Option(c.nom,c.nom))));
+    if(flag.checked||!canWrite()||!search){if(!flag.checked)input.setAttribute('list',list.id);return;}
+    const terms=fold(input.value.trim()).split(/\s+/);
+    const rows=directory.filter(c=>{const name=fold(c.nom);return terms.every(t=>name.includes(t))});
+    const info=document.createElement('small');
+    info.textContent=rows.length?(rows.length>8?'Précisez le nom pour affiner la recherche.':'Sélectionnez la compagnie.'):
+      'Aucune correspondance. Pour une nouvelle compagnie, cochez « Nouveau prospect ».';
+    hits.append(info);hits.hidden=false;
+    for(const c of rows.slice(0,8)){
+      const pick=document.createElement('button');
+      pick.type='button';pick.textContent=c.nom;pick.style.cssText='display:block;width:100%;margin-top:6px;overflow-wrap:anywhere';
+      pick.onclick=()=>{
+        if(!pick.isConnected||flag.checked||!canWrite()||!opportunityClients().some(x=>x.id===c.id&&x.nom===c.nom)){
+          repaint();return;
+        }
+        input.value=c.nom;repaint();
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      hits.append(pick);
+    }
   };
-  flag.onchange=repaint;
-  input.onfocus=repaint;
-  form.onreset=()=>queueMicrotask(repaint);
+  flag.onchange=()=>repaint();
+  input.onfocus=()=>repaint(true);
+  input.oninput=()=>repaint(true,false);
+  input.onkeydown=e=>{if(e.key==='ArrowDown'&&!hits.hidden){e.preventDefault();hits.querySelector('button')?.focus()}};
+  form.onreset=()=>queueMicrotask(()=>repaint());
   repaint();
 }
 function readableDay(value){
@@ -960,7 +991,7 @@ function readableDay(value){
 function openOpportunities(){
   const p=page(pageByRoute.opportunities,'Opportunités','Suivi commercial CDQ');p.hidden=false;if(!canRead()){$('.cdq-workspace-body',p).innerHTML='<section class="cdq-workspace-card"><h3>Lecture seule</h3><p>Les opportunités et les modifications restent masquées sans accès Drive.</p></section>';return;}
   if(!$('[data-op-form]',p)){
-    $('.cdq-workspace-body',p).innerHTML=opportunityTabs('create')+'<section class="cdq-workspace-card"><h3>Nouvelle opportunité</h3><form data-op-form><div class="cdq-workspace-grid"><label class="wide cdq-op-required">Nom de l’opportunité<input name="titre" maxlength="180" required placeholder="Projet ou besoin du client"></label><label class="cdq-op-required">Compagnie ou site<input name="clientNom" maxlength="180" required placeholder="Rechercher dans le répertoire" autocomplete="off" value="'+esc(companyName())+'"><datalist id="cdqOpClients"></datalist></label><label><input type="checkbox" data-op-prospect style="width:auto"> Nouveau prospect (hors répertoire)</label><label>Contact<input name="contact" maxlength="180"></label><label class="cdq-op-required">Type de vente<select name="typeVente" required><option value="">Aucune</option>'+saleTypesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Date de réception<input name="dateReception" type="date" required></label><label class="cdq-op-required">Pipeline<select name="pipeline" required>'+pipelinesV2699.map(t=>'<option '+(t===pipelinesV2699[1]?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Étape<select name="etape" required>'+stagesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label>Date de clôture<input name="dateCloture" type="date"></label><label>Valeur estimée (CAD)<input name="montant" inputmode="decimal"></label><label>Prochain suivi<input name="suivi" type="date"></label><label>Responsable<input name="responsable" value="'+esc(typeof utilisateurCourantNomRapport!=='undefined'?utilisateurCourantNomRapport:'')+'" maxlength="120"></label><label class="wide">Notes<textarea name="notes" maxlength="1450"></textarea></label></div><div class="cdq-workspace-actions"><button class="primary" data-op-save>Créer l’opportunité</button></div></form></section><input type="search" class="cdq-workspace-search" data-op-search aria-label="Rechercher une opportunité" placeholder="Client, titre ou étape"><div data-op-list class="cdq-workspace-list"></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
+    $('.cdq-workspace-body',p).innerHTML=opportunityTabs('create')+'<section class="cdq-workspace-card"><h3>Nouvelle opportunité</h3><form data-op-form><div class="cdq-workspace-grid"><label class="wide cdq-op-required">Nom de l’opportunité<input name="titre" maxlength="180" required placeholder="Projet ou besoin du client"></label><label class="cdq-op-required">Compagnie ou site<input name="clientNom" maxlength="180" required placeholder="Rechercher dans le répertoire" autocomplete="off" value="'+esc(companyName())+'"><datalist id="cdqOpClients"></datalist></label><label><input type="checkbox" data-op-prospect style="width:1.2rem;height:1.2rem;min-height:0;vertical-align:middle"> Nouveau prospect (hors répertoire)</label><div class="wide" data-op-hits hidden></div><label>Contact<input name="contact" maxlength="180"></label><label class="cdq-op-required">Type de vente<select name="typeVente" required><option value="">Aucune</option>'+saleTypesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Date de réception<input name="dateReception" type="date" required></label><label class="cdq-op-required">Pipeline<select name="pipeline" required>'+pipelinesV2699.map(t=>'<option '+(t===pipelinesV2699[1]?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label><label class="cdq-op-required">Étape<select name="etape" required>'+stagesV2699.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><label>Date de clôture<input name="dateCloture" type="date"></label><label>Valeur estimée (CAD)<input name="montant" inputmode="decimal"></label><label>Prochain suivi<input name="suivi" type="date"></label><label>Responsable<input name="responsable" value="'+esc(typeof utilisateurCourantNomRapport!=='undefined'?utilisateurCourantNomRapport:'')+'" maxlength="120"></label><label class="wide">Notes<textarea name="notes" maxlength="1450"></textarea></label></div><div class="cdq-workspace-actions"><button class="primary" data-op-save>Créer l’opportunité</button></div></form></section><input type="search" class="cdq-workspace-search" data-op-search aria-label="Rechercher une opportunité" placeholder="Client, titre ou étape"><div data-op-list class="cdq-workspace-list"></div><p data-workspace-status role="status" class="cdq-workspace-status"></p>';
     $('[data-opportunity-view=manage]',p).onclick=()=>navigate('opportunityBoard');
     $('[data-opportunity-view=create]',p).onclick=()=>{};
     $('[data-op-search]',p).oninput=()=>renderOpportunities(p);

@@ -307,7 +307,25 @@ async function storeAction(name,mode,fn) {
     tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error('Espace local indisponible. Le PDF n’a pas été enregistré.'));};
   });
 }
+async function visitCopyRows(visit){
+  const db=await database();
+  try {
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('copies','readonly');
+      const cursor=tx.objectStore('copies').openCursor();
+      cursor.onsuccess=()=>{
+        const item=cursor.result;
+        if(!item)return;
+        try{visit(item.value);item.continue();}catch(error){reject(error);tx.abort();}
+      };
+      tx.oncomplete=resolve;
+      tx.onerror=tx.onabort=()=>reject(tx.error||Error('Lecture des tâches locales interrompue.'));
+    });
+  }finally{db.close();}
+}
 const nativeStorage={
+ copyKeys:()=>storeAction('copies','readonly',store=>store.getAllKeys()),
+ visitCopies:visitCopyRows,
  get:async(s,id)=>{const value=await storeAction(s,'readonly',o=>o.get(id));return s==='copies'?tagCopyV2816(value):value;},
  put:(s,v)=>s==='copies'?writeCopyV2816(database,v):storeAction(s,'readwrite',o=>o.put(v)),
  all:async s=>{const rows=await storeAction(s,'readonly',o=>o.getAll());return s==='copies'?rows.map(tagCopyV2816):rows;},
@@ -401,6 +419,13 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     if(cancelFencesV2933.has(id)||retryTimersV2740.has(id))return;
     const count=(retryCountsV2740.get(id)||0)+1;
     retryCountsV2740.set(id,count);
+    // Après la première attente du sélecteur, ne sonder que le reçu. La
+    // copie et sa clé restent disponibles pour une vérification manuelle.
+    if(keepTrying==='receipt'&&count>12){
+      pausedSyncV2740.add(id);
+      const note='Reçu PDF à vérifier. Les réponses sont enregistrées, le PDF sur Drive reste à confirmer.';
+      status.textContent=note;reportSyncFailureV2740(id,note,uploadId).catch(()=>{});return;
+    }
     if(keepTrying==='publishing'&&count>8){
       pausedSyncV2740.add(id);
       const note='Confirmation Drive à vérifier. Copie locale conservée.';
@@ -412,7 +437,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       if(count===1&&keepTrying===true)reportSyncFailureV2740(id,info,uploadId).catch(()=>{});
     }
     if(count>2&&!keepTrying){pausedSyncV2740.add(id);status.textContent=message||'Envoi Drive non confirmé. Le PDF reste conservé dans les rapports locaux. Réessayez la synchronisation.';reportSyncFailureV2740(id,status.textContent,uploadId).catch(()=>{});return;}
-    const delay=keepTrying?engineRetryDelayV2967(count):(count===1?2000:8000);
+    const delay=keepTrying==='receipt'?Math.min(engineRetryDelayV2967(count),8000):keepTrying?engineRetryDelayV2967(count):(count===1?2000:8000);
     retryDeadlinesV2967.schedule(id,delay,()=>{
       if(epoch!==stamp||session?.email!==owner||!session?.canWrite)return;
       sync(false,id,keepTrying==='receipt'?uploadId:'').catch(error=>{status.textContent=error?.message||String(error);});
@@ -441,11 +466,14 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
   }
   const sessionStorage=sessionCopyStorageV2664(storage,id=>readers.has(id));
   const {get,put:storeCopy,all}=sessionStorage,pendingWork=new Map(),copyIdentities=new Map();
-  function notePending(c){
+  let pendingGeneration3092=0;
+  function notePending(c,announce=true){
     if(c?.email!==session?.email)return;
     copyIdentities.set(c.id,c.driveId||c.filledDriveId||('cdq-local-'+c.id));
     const pending=pendingCopyWork(c);
     if(pending)pendingWork.set(c.id,true);else pendingWork.delete(c.id);
+    if(!announce)return;
+    pendingGeneration3092++;
     send({type:'CDQ_DRIVE_PENDING_V2746',email:c.email,count:pendingWork.size});
   }
   async function put(store,value){
@@ -583,7 +611,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
   }
 
   function notifyLocalReportV2713(c){if(session?.email===c?.email&&c?.kind!=='prepared'&&c?.kind!=='sheet'&&c?.readerRequestId&&!c.removed)send({type:'CDQ_LOCAL_REPORT_UPDATED_V2713',email:c.email,localId:c.id,driveId:c.driveId||'',...engineDataV2754(c),blob:c.blob,readerPreparedVersion:c.readerPreparedVersion,equipmentSignature:c.equipmentSignature,name:c.name,clientId:c.destination.clientId,folderId:c.destination.folderId,ancestorIds:c.destination.ancestorIds||[],uploadId:c.uploadId,editVersion:c.editVersion||0,error:String(c.error||'').slice(0,350),taskCancellationV2933:taskCancellationInfoV2933(c),pending:!c.driveId||c.uploadId!==c.syncedUploadId});}
-  async function notifySnapshotV2714(){const current=session,stamp=epoch;if(!current)return;const copies=await all('copies');if(stamp!==epoch||session!==current)return;send({type:'CDQ_LOCAL_REPORT_SNAPSHOT_V2714',email:current.email,localIds:copies.filter(c=>c.email===current.email&&localReportVisibleV2714(c)).map(c=>c.id)});}
+  async function notifySnapshotV2714(){const current=session,stamp=epoch;if(!current)return;const localIds=await sessionStorage.projectCopies(c=>c.email===current.email&&localReportVisibleV2714(c)?c.id:null);if(stamp!==epoch||session!==current)return;send({type:'CDQ_LOCAL_REPORT_SNAPSHOT_V2714',email:current.email,localIds});}
   async function retireCopyV2714(c,reason){
     const current=session,stamp=epoch;if(!current?.canWrite||c.email!==current.email)throw Error('Retrait non autorisé.');
     const archived={...retiredLocalReportV2714(c,reason),taskCancellationV2933:null,...(c.reportEngineV2754&&['user','deleted'].includes(reason)?{engineDeletionV2754:true,engineDeleteConfirmedV2754:false}:{})};await put('copies',archived);
@@ -790,9 +818,23 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     // A complete draft is already durable. Scanning and detaching every other
     // pending PDF must not compete with this reader's first canvas and fields.
     if(!targetId&&[...readers.values()].some(reader=>reader.opening&&reader.epoch===stamp&&reader.email===current.email&&reader.accessVersion===accessVersion))return;
-    const copies=targetId?[await get('copies',targetId)].filter(Boolean):await all('copies');if(!currentSync())return;
-    if(!targetId){pendingWork.clear();for(const copy of copies)notePending(copy);send({type:'CDQ_DRIVE_PENDING_V2746',email:current.email,count:pendingWork.size});}
-    for(let c of copies){
+    // Ne pas décoder les PDF terminés à chaque réveil. Seules les copies
+    // candidates sont relues juste avant vérification sous le compte courant.
+    let ids=[targetId];
+    if(!targetId){
+      const generation=pendingGeneration3092;
+      ids=await sessionStorage.projectCopies(c=>c.email===current.email&&pendingCopyWork(c)?c.id:null);
+      if(!currentSync())return;
+      if(generation===pendingGeneration3092){
+        pendingWork.clear();
+        for(const id of ids)pendingWork.set(id,true);
+      }
+      send({type:'CDQ_DRIVE_PENDING_V2746',email:current.email,count:pendingWork.size});
+    }
+    for(const copyId of ids){
+      let c=await get('copies',copyId);
+      if(!currentSync())return;
+      if(!c)continue;
       try {
       if(c?.email===current.email&&inflight.has(c.id))releaseExpiredReport3073(c);
       if(receiptUpload3065&&(c?.uploadId!==receiptUpload3065||!(missing3073?lostReceipt3073(c):acceptedPublication3065(c))))continue;
@@ -894,7 +936,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       if(!currentSync()||cancelledV2933(c)||inflight.has(c.id)||retryTimersV2740.has(c.id)||pausedSyncV2740.has(c.id))continue;
       const message=missing3073?receiptRead3073(c):nextSync(c,current.protocol);if(!message)continue;
       if(receiptUpload3065&&(!message.statusOnlyV2757||message.uploadId!==receiptUpload3065))continue;
-      if(message.statusOnlyV2757&&retryCountsV2740.get(c.id))message.receiptProbe3065=true;
+      if(message.statusOnlyV2757&&(c.error||retryCountsV2740.get(c.id)))message.receiptProbe3065=true;
       if(message.type==='CDQ_REPORT_ENGINE_SAVE_V2754'&&!message.statusOnlyV2757){
        message.firstSend3072=!!(message.payload.preparedPdfV2759&&!message.ancestorRecoveryV20261103&&
          c.draftKeyV2816&&c.sendStartedRequestIdV2816!==message.payload.requestId);
@@ -990,8 +1032,10 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
       const announcedSession=session;
       navigator.storage?.persist?.().catch(()=>{}); // Droits conservés en mémoire seulement.
       if(session.protocol<38)requestModel('camion');
-      for(const c of await all('copies'))if(c.email===session?.email&&taskCancellationInfoV2933(c)){cancelFencesV2933.add(c.id);if(c.taskCancellationV2933.state==='arret_demande'&&!inflight.has(c.id))await serialCopy(c.id,async()=>{const latest=await get('copies',c.id);if(latest?.email===session?.email&&taskCancellationInfoV2933(latest))await finishCancellationV2933(latest,'unconfirmed');},true);else notifyCancellationV2933(c);}
-      await refresh();await notifySnapshotV2714();for(const c of await all('copies'))if(stamp===epoch&&session?.email===data.email&&c.email===data.email){notePending(c);rememberNames(c);if(resumptionIdentityV2933(c)?.pending)notifyResumptionV2933(c);if(c.removed&&c.retiredAt)notifyRetiredV2749(c);else notifyLocalReportV2713(c);}await sync(true);
+      for(const c of await sessionStorage.projectCopies(c=>c.email===session?.email&&taskCancellationInfoV2933(c)?{id:c.id,email:c.email,destination:c.destination,taskCancellationV2933:c.taskCancellationV2933}:null))if(c.email===session?.email&&taskCancellationInfoV2933(c)){cancelFencesV2933.add(c.id);if(c.taskCancellationV2933.state==='arret_demande'&&!inflight.has(c.id))await serialCopy(c.id,async()=>{const latest=await get('copies',c.id);if(latest?.email===session?.email&&taskCancellationInfoV2933(latest))await finishCancellationV2933(latest,'unconfirmed');},true);else notifyCancellationV2933(c);}
+      await refresh();await notifySnapshotV2714();for await(const c of sessionStorage.copyEntries())if(stamp===epoch&&session?.email===data.email&&c.email===data.email){notePending(c,false);rememberNames(c);if(resumptionIdentityV2933(c)?.pending)notifyResumptionV2933(c);if(c.removed&&c.retiredAt)notifyRetiredV2749(c);else notifyLocalReportV2713(c);}
+      if(stamp===epoch&&session?.email===data.email)send({type:'CDQ_DRIVE_PENDING_V2746',email:data.email,count:pendingWork.size});
+      await sync(true);
       if(stamp===epoch&&session===announcedSession){appliedSession=session;appliedOnline=online;}return;
     }
     const current=session;if(!current||(data.email&&data.email!==current.email))return;
@@ -1036,24 +1080,54 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         notifyDocument(updated);notifyCancellationV2933(updated);reply({ok:true,...cancellationIdentityV2933(updated)});refresh().catch(()=>{});
       }catch(error){cancelFencesV2933.delete(data.localId);reply({ok:false,message:error.message});}return;
     }
+    if(data.type==='CDQ_OFFLINE_RECHECK_V3095'){
+      // Le panneau masque les suppressions encore à confirmer et limite sa
+      // liste à cent éléments. Il ne fait donc pas foi pour quitter le compte.
+      if(data.email!==current.email||!/^offline24_[a-f0-9-]{36}$/i.test(data.requestId))return;
+      const access=readAccessVersion,generation=pendingGeneration3092;
+      const stable=()=>stamp===epoch&&session===current&&allowed(current.email)&&
+        access===readAccessVersion&&!pendingAccessTransitions&&generation===pendingGeneration3092&&!inflight.size;
+      let count=null;
+      try{
+        if(stable()){
+          const ids=await sessionStorage.projectCopies(c=>c.email===current.email&&pendingCopyWork(c)?c.id:null);
+          if(stable()){
+            pendingWork.clear();
+            for(const id of ids)pendingWork.set(id,true);
+            count=pendingWork.size;
+          }
+        }
+      }catch{ /* Une erreur de lecture ne vaut jamais un reçu. */ }
+      if(stamp===epoch&&session===current)send({type:'CDQ_OFFLINE_DOCUMENT_RESULT',requestId:data.requestId,email:current.email,ok:count!==null,count});
+      return;
+    }
     if(data.type==='CDQ_OFFLINE_TASKS_REQUEST_V2902'){
       if(typeof data.requestId!=='string'||!/^task-query-[a-z0-9]{3,32}$/.test(data.requestId))return;
-      const allCopies=await all('copies');if(stamp!==epoch||session!==current)return;
-      const own=allCopies.filter(c=>c?.email===current.email&&!c.removed);
-      const relevant=own.filter(pendingCopyWork);
-      const pendingCount3009=allCopies.filter(c=>c?.email===current.email&&pendingCopyWork(c)).length;
-      const tasks=relevant.slice(0,100).map(c=>({source:'offline',owner:current.email,jobId:String(c.id),cancelVersion:revisionAnnulation(c),
+      const summaries=await sessionStorage.projectCopies(c=>{
+        if(c.email!==current.email)return null;
+        const pending=pendingCopyWork(c);
+        if(c.removed)return pending?{pending}:null;
+        const cancel=cancellationIdentityV2933(c),resume=resumptionIdentityV2933(c);
+        const task=pending?{source:'offline',owner:current.email,jobId:String(c.id),cancelVersion:revisionAnnulation(c),
         clientId:String(c.destination?.clientId||''),clientName:String(c.destination?.name||'').trim().slice(0,180),
         folderId:String(c.destination?.folderId||'').slice(0,160),fileName:String(c.name||'PDF local').slice(0,180),count:1,createdAt:Number(c.createdAt)||0,
         canVerifyReceipt3070:!!current.canWrite&&(acceptedPublication3065(c)||lostReceipt3073(c)),
         recoverMissing3073:lostReceipt3073(c),dataSaved:acceptedPublication3065(c),
+        followingPdf3092:!!current.canWrite&&acceptedPublication3065(c)&&!pausedSyncV2740.has(c.id),
+        receiptPaused3092:acceptedPublication3065(c)&&pausedSyncV2740.has(c.id)&&retryCountsV2740.get(c.id)>12,
+        errorCode:acceptedPublication3065(c)?c.enginePdfV2754?.errorCode||'':'',
         reportRevision:acceptedPublication3065(c)?c.reportRevisionV2754:lostReceipt3073(c)?c.reportPayloadV2754.baseRevision+1:0,
         status:taskCancellationInfoV2933(c)?'arret_demande':c.error?'bloque':inflight.has(c.id)?'en_cours':'en_attente',
         description:taskCancellationInfoV2933(c)?'Relances arrêtées; attente de la requête déjà engagée.':String(c.error||'Confirmation Drive en attente').slice(0,180),
-        canCancel:!!(current.canWrite&&!taskCancellationInfoV2933(c)&&c.kind!=='sheet'&&identifier(c.destination?.clientId)),canResume:false}));
-      send({type:'CDQ_OFFLINE_TASKS_RESULT_V2902',email:current.email,requestId:data.requestId,pendingCount3009,tasks,
-        cancellations:own.filter(taskCancellationInfoV2933).slice(0,100).map(cancellationIdentityV2933),
-        resumptions:own.map(resumptionIdentityV2933).filter(r=>r?.pending).slice(0,100),truncated:relevant.length>100});return;
+        canCancel:!!(current.canWrite&&!taskCancellationInfoV2933(c)&&c.kind!=='sheet'&&identifier(c.destination?.clientId)),canResume:false}:null;
+        return task||cancel||resume?.pending?{pending,task,cancel,resume}:null;
+      });
+      if(stamp!==epoch||session!==current)return;
+      const tasks=summaries.map(row=>row.task).filter(Boolean);
+      send({type:'CDQ_OFFLINE_TASKS_RESULT_V2902',email:current.email,requestId:data.requestId,
+        pendingCount3009:summaries.filter(row=>row.pending).length,tasks:tasks.slice(0,100),
+        cancellations:summaries.map(row=>row.cancel).filter(Boolean).slice(0,100),
+        resumptions:summaries.map(row=>row.resume).filter(r=>r?.pending).slice(0,100),truncated:tasks.length>100});return;
     }
 
     if(data.type==='CDQ_REPORT_DRAFT_PRESERVED_V2816'){
@@ -1078,11 +1152,15 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
     if(data.type==='CDQ_REPORT_ENGINE_SEND_STATE_V2754'){
       try{
         if(!current.canWrite||typeof data.clientId!=='string'||!data.clientId||!Array.isArray(data.resumeReportIds)||data.resumeReportIds.length>500||!data.resumeReportIds.every(id=>typeof id==='string'))throw Error('Vérification des copies locales non autorisée.');
-        const copies=(await all('copies')).filter(copy=>copy.email===current.email&&copy.reportEngineV2754?.clientId===data.clientId&&copy.reportPayloadV2754?.requestId&&(!copy.removed||copy.engineDeletionV2754&&!copy.engineDeleteConfirmedV2754));
+        const copies=await sessionStorage.projectCopies(copy=>copy.email===current.email&&
+          copy.reportEngineV2754?.clientId===data.clientId&&copy.reportPayloadV2754?.requestId&&
+          (!copy.removed||copy.engineDeletionV2754&&!copy.engineDeleteConfirmedV2754)?
+          {id:copy.id,record:{context:copy.reportEngineV2754,requestId:copy.reportPayloadV2754.requestId,
+            pending:copy.uploadId!==copy.syncedUploadId,deleted:!!copy.removed}}:null);
         if(stamp!==epoch||current!==session)return;
-        const records=copies.map(copy=>({context:copy.reportEngineV2754,requestId:copy.reportPayloadV2754.requestId,pending:copy.uploadId!==copy.syncedUploadId,deleted:!!copy.removed}));
+        const records=copies.map(copy=>copy.record);
         send({type:'CDQ_REPORT_ENGINE_SEND_STATE_V2754_RESULT',email:current.email,requestId:data.requestId,clientId:data.clientId,ok:true,records});
-        const selected=new Set(data.resumeReportIds);for(const copy of copies)if(selected.has(copy.reportEngineV2754.reportId))sync(false,copy.id).catch(()=>{});
+        const selected=new Set(data.resumeReportIds);for(const copy of copies)if(selected.has(copy.record.context.reportId))sync(false,copy.id).catch(()=>{});
       }catch(error){if(stamp===epoch&&current===session)send({type:'CDQ_REPORT_ENGINE_SEND_STATE_V2754_RESULT',email:current.email,requestId:data.requestId,clientId:data.clientId,ok:false,message:error.message});}return;
     }
     if(data.type==='CDQ_OFFLINE_VERIFY_RECEIPT_V3070'){
@@ -1483,7 +1561,7 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
   }
   window.addEventListener('online',()=>{
     const current=session,stamp=epoch;
-    if(current?.canWrite)all('copies').then(rows=>{
+    if(current?.canWrite)sessionStorage.projectCopies(c=>c.email===current.email&&taskCancellationInfoV2933(c)?{id:c.id,email:c.email,destination:c.destination,taskCancellationV2933:c.taskCancellationV2933}:null).then(rows=>{
       if(session!==current||epoch!==stamp)return;
       for(const row of rows)if(row.email===current.email&&taskCancellationInfoV2933(row)?.remoteOutcome==='unconfirmed')notifyCancellationV2933(row);
     }).catch(()=>{});

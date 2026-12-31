@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-cdq-pc-version="30.91" data-cdq-pc-release="6e8bcfd941fe90215bd64d98f178e357fa43ab0af037816eca1a32da81f5b8e1">
+<html data-cdq-pc-version="30.96" data-cdq-pc-release="7c1b348573eee3e3b4996462d6a5a76cd068218f5f39273fc7b9329037a68e4a">
 <head><meta charset="utf-8">
 <script id="cdq-storage-gate">
 // Inlined before the first script of both shells. Only the pinned engine
@@ -1245,7 +1245,7 @@ function coalesceReportAliasesV2757(root,client,owner,remember=()=>{}){
 <link rel="stylesheet" href="./icon-artwork-baseline-v2540.css">
 <script src="./embedded-rpc.js"></script>
 <script src="./send-progress-v2893.js"></script>
-<meta name="cdq-package-build" content="30.91-pc-production">
+<meta name="cdq-package-build" content="30.96-pc-production">
 
 
 <script id="cdqBridgeV23">
@@ -1300,7 +1300,7 @@ function cdqAnnounceSelectorReadyV42(){
     type:'CDQ_SELECTOR_READY',
     authProtocol:42,
     accessState:cdqAccessState,
-    build:'30.91-pc-production'
+    build:'30.96-pc-production'
   });
 }
 
@@ -1313,7 +1313,7 @@ function cdqAnnounceHealthReadyV97(){
         type:'CDQ_HEALTH_READY',
         authProtocol:42,
         accessState:cdqAccessState,
-        build:'30.91-pc-production'
+        build:'30.96-pc-production'
       });
     }
   } catch(e) {}
@@ -13982,7 +13982,7 @@ function changerMode(){
 (function(){
   "use strict";
 
-  const CDQ_BUILD = "30.91-pc-production";
+  const CDQ_BUILD = "30.96-pc-production";
   let cdqRootContent = null;
   let cdqFolderMap = Object.create(null);
   let cdqParentMap = Object.create(null);
@@ -17449,7 +17449,7 @@ window.addEventListener('online', () => {
 (function(){
 "use strict";
 
-const CDQ_V19_BUILD = "30.91-pc-production";
+const CDQ_V19_BUILD = "30.96-pc-production";
 const CDQ_V19_DAY_KEY = "cdqV19OfflineDay";
 let cdqV19SyncRunning = false;
 let cdqV19OfflineToggleRunning = false;
@@ -19094,7 +19094,8 @@ function cdqDriveWriteV2746(name,args,email,requestId,uploadId='',guard=cdqReade
 }
 window.cdqDriveWriteV2746=cdqDriveWriteV2746;
 window.cdqDriveSaveStatusV2749=(fileId,saveId,clientId)=>{const email=String(utilisateurCourantEmail||''),epoch=cdqDriveAccessEpochV2745;return resolveDriveSaveStatusV2749({fileId,saveId,clientId,email,queue:cdqV19QueueGet,get:cdqV19GetRecord,guard:owner=>{cdqReaderGuardV2520(owner);if(epoch!==cdqDriveAccessEpochV2745)throw Error('Le compte ou l’accès a changé.');}});};
-window.addEventListener('message',event=>{const d=event.data||{};if(!cdqFromPwa(event)||d.type!=='CDQ_DRIVE_PENDING_V2746'||d.email!==String(utilisateurCourantEmail||'')||!Number.isInteger(d.count)||d.count<0)return;cdqDriveBackgroundV2746.setPending('copies',d.count,d.email);});
+let cdqCopiesVersion3095=0;
+window.addEventListener('message',event=>{const d=event.data||{};if(!cdqFromPwa(event)||d.type!=='CDQ_DRIVE_PENDING_V2746'||d.email!==String(utilisateurCourantEmail||'')||!Number.isInteger(d.count)||d.count<0)return;cdqCopiesVersion3095++;cdqDriveBackgroundV2746.setPending('copies',d.count,d.email);});
 window.addEventListener('cdq:access-state-v2527',event=>{if(event.detail!=='ready')cdqDriveBackgroundV2746.reset();else{
  const email=String(utilisateurCourantEmail||''),epoch=cdqDriveAccessEpochV2745;
  cdqV19QueueGet().then(queue=>{if(email===String(utilisateurCourantEmail||'')&&epoch===cdqDriveAccessEpochV2745&&cdqAccessState==='ready')cdqDriveBackgroundV2746.setPending('outbox',queue.length,email);}).catch(()=>{});
@@ -20166,7 +20167,8 @@ function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,curre
     reportTasks3070.set(id,{source:'report-save',owner:record.account,jobId:id,requestId:record.payload?.requestId,
       clientId:context.clientId,folderId:context.destinationId,fileId:record.pdf?.fileId||context.fileId||'',
       fileName:record.name||'Rapport.pdf',createdAt:Number(record.savedAt)||0,recoverMissing3073,reportRevision:recoverMissing3073?record.payload.baseRevision+1:record.serverRevision,
-      error:String(record.error||''),errorCode:record.errorDetailsV2979?.code,blocked:!!record.blocked,dataSaved:record.dataSaved===true,
+      error:String(record.error||''),errorCode:record.errorDetailsV2979?.code||record.pdf?.errorCode,blocked:!!record.blocked,dataSaved:record.dataSaved===true,
+      followingPdf3092:canWrite()&&isOnline()&&!record.unresolvedAncestorV20261103,
       count:1,status:record.error?'sauvegarde_a_verifier':'en_attente',description:phase,phase});
   }
   function changed(record){
@@ -21986,7 +21988,7 @@ const cdqOffline24 = (() => {
     if(!cdqPwaAvailable())return Promise.resolve(null);
     const email=account(),requestId='offline24_'+crypto.randomUUID();
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('Le stockage de l’application n’a pas confirmé la copie. Réessayez.'));},60000);
+      const timer=setTimeout(()=>{pending.delete(requestId);reject(Error('Le stockage de l’application n’a pas confirmé la copie. Réessayez.'));},type==='CDQ_OFFLINE_RECHECK_V3095'?3500:60000);
       pending.set(requestId,{resolve,reject,timer,email});cdqPostToPwa({type,email,requestId,...data});
     });
   }
@@ -22010,6 +22012,30 @@ const cdqOffline24 = (() => {
       })().catch(afficherErreur);
     }
   });
+  // Revérifier les compteurs locaux sans envoyer ou abandonner de travail.
+  // La lecture habituelle du cache traite une erreur comme une absence.
+  // Pour la déconnexion, une erreur doit au contraire conserver le blocage.
+  async function reviewPending3095(email,epoch){
+    const drive=window.cdqDriveBackgroundV2746;
+    const current=()=>epoch===cdqDriveAccessEpochV2745&&account()===email;
+    const start=Date.now(),mutation=cdqV19QueueMutation,version=cdqCopiesVersion3095;
+    if(!current()||job?.running||!drive?.isQueueOwner(email))return false;
+    const copies=drive.pendingFor('copies'),outbox=drive.pendingFor('outbox');
+    if(!copies&&!outbox)return true;
+    await mutation;
+    if(!current())return false;
+    const [queue,proof]=await Promise.all([
+      outbox?lireCacheLocal(cdqV19Key('queue','actions')):null,
+      copies?bridge('CDQ_OFFLINE_RECHECK_V3095'):null
+    ]);
+    if(!current()||job?.running||Date.now()-start>4000||!drive.isQueueOwner(email)||
+       mutation!==cdqV19QueueMutation||version!==cdqCopiesVersion3095||
+       (queue!==null&&!Array.isArray(queue?.actions))||
+       (copies&&(!proof?.ok||proof.email!==email||!Number.isSafeInteger(proof.count)||proof.count<0)))return false;
+    if(outbox&&!drive.setPending('outbox',queue?.actions.length||0,email))return false;
+    if(copies&&!drive.setPending('copies',proof.count,email))return false;
+    return true;
+  }
   async function scan(){
     const email=account(),prefix=cdqV19Key('document-pdf',''),db=await ouvrirBaseCache();valid(email);
     return new Promise((resolve,reject)=>{
@@ -22239,7 +22265,7 @@ const cdqOffline24 = (() => {
     const id=String(file.id),clientId=String(j.company.id);
     // The read-only endpoint already checks that this sheet belongs to this client.
     // It returns displayed values; no Drive copy, change, export or email is created.
-    const result=await cdqV19Gs('obtenirSnapshotGoogleSheetHorsLigne',[id,clientId]);checkJob(j);
+    const result=await (j.read||cdqV19Gs)('obtenirSnapshotGoogleSheetHorsLigne',[id,clientId]);checkJob(j);
     if(!result||String(result.id||'')!==id||!Array.isArray(result.onglets)||
        !result.onglets.length||result.onglets.length>20)throw Error('Copie du classeur CDQ non reçue.');
     const incomplete=result.complete!==true||result.totalOnglets!==result.onglets.length||result.onglets.some(t=>t?.tronque===true||
@@ -22613,15 +22639,15 @@ const cdqOffline24 = (() => {
   // ce sont les seuls documents que l'application sait ouvrir sans
   // réseau. Les manifestes de chaque dossier sont mis en cache au
   // passage, pour que la navigation hors ligne suive.
-  async function collectFilesV3042(comp){
-    const email=account();valid(email);
-    const cached=await cdqV19GetRecord('offline-folder-v2658',comp.id);valid(email);
+  async function collectFilesV3042(comp,j){
+    checkJob(j);
+    const cached=await cdqV19GetRecord('offline-folder-v2658',comp.id);checkJob(j);
     let manifest=cached?.content;
     if(navigator.onLine&&(!manifest||Date.now()-Number(cached?.savedAt||0)>300000)){
-      manifest=await cdqV19Gs('obtenirContenuClientOptimise',[comp.id,false]);valid(email);
-      await cdqV19PutRecord('offline-folder-v2658',comp.id,{content:manifest,savedAt:Date.now()});valid(email);
+      manifest=await readOffline3095(j,'obtenirContenuClientOptimise',[comp.id,false]);checkJob(j);
+      await cdqV19PutRecord('offline-folder-v2658',comp.id,{content:manifest,savedAt:Date.now()});checkJob(j);
     }
-    if(manifest)await cdqV19PutRecord('documents-manifest',comp.id,{manifest});
+    if(manifest){await cdqV19PutRecord('documents-manifest',comp.id,{manifest});checkJob(j);}
     if(!manifest)throw Error('Le dossier de ce client n’a pas pu être lu. Reconnectez Internet et réessayez.');
     const files=new Map(),visited=new Set(),queue=[{id:String(comp.id),content:manifest?.contenu||manifest||{},ancestors:[String(comp.id)]}];
     while(queue.length){
@@ -22636,17 +22662,29 @@ const cdqOffline24 = (() => {
       for(const folder of level.content?.dossiers||[]){
         const fid=String(folder.id);
         if(level.ancestors.includes(fid)||visited.has(fid))continue;
-        const fc=await cdqV19GetRecord('offline-folder-v2658',fid);valid(email);
+        const fc=await cdqV19GetRecord('offline-folder-v2658',fid);checkJob(j);
         let content=fc?.content;
         if(navigator.onLine&&(!content||Date.now()-Number(fc?.savedAt||0)>300000)){
-          content=await cdqV19Gs('obtenirContenuDossierParesseux',[fid,comp.id]);valid(email);
-          await cdqV19PutRecord('offline-folder-v2658',fid,{content,savedAt:Date.now()});valid(email);
+          content=await readOffline3095(j,'obtenirContenuDossierParesseux',[fid,comp.id]);checkJob(j);
+          await cdqV19PutRecord('offline-folder-v2658',fid,{content,savedAt:Date.now()});checkJob(j);
         }
         if(!content)throw Error('Un sous-dossier n’a pas pu être lu ('+(folder.nom||fid)+'). Reconnectez Internet et réessayez.');
         queue.push({id:fid,content:content?.contenu||content||{},ancestors:[...level.ancestors,fid]});
       }
     }
     return [...files.values()];
+  }
+  // Seule l’attente réseau est interrompue. Une écriture déjà engagée
+  // se termine normalement avant de libérer la préparation.
+  async function readOffline3095(j,method,args){
+    checkJob(j);
+    let timer;
+    try{
+      return await Promise.race([cdqV19Gs(method,args),new Promise((_,reject)=>{
+        j.stopRead=()=>reject(Object.assign(Error('Préparation annulée.'),{name:'AbortError'}));
+        timer=setTimeout(()=>reject(Object.assign(Error('Drive ne répond pas. Touchez Hors ligne pour reprendre.'),{code:'OFFLINE_READ_TIMEOUT'})),45000);
+      })]);
+    }finally{clearTimeout(timer);delete j.stopRead;}
   }
   // Le geste de l'interrupteur. Premier tap : tout le dossier du client
   // courant est préparé. Deuxième tap (état prêt) : le mode se désactive
@@ -22662,8 +22700,8 @@ const cdqOffline24 = (() => {
     if(!comp){afficherMessage('Choisissez d’abord une compagnie.',false);return;}
     const clientId=String(comp.id);
     if(job?.running){
-      if(String(job.company?.id||'')!==clientId)throw Error('Une préparation est déjà en cours pour un autre client. Attendez qu’elle se termine.');
-      job.cancelled=true;job.message='Annulation demandée. Les fichiers déjà conservés restent disponibles.';
+      if(job.email!==email||String(job.company?.id||'')!==clientId)throw Error('Une préparation est déjà en cours pour un autre client. Attendez qu’elle se termine.');
+      job.cancelled=true;job.stopRead?.();job.message='Annulation demandée. Les fichiers déjà conservés restent disponibles.';
       togglePatchV3042(clientId,null);progress();status();
       afficherMessage('Préparation annulée. Les fichiers déjà conservés restent disponibles.',true);
       return;
@@ -22688,41 +22726,64 @@ const cdqOffline24 = (() => {
       await refresh();return;
     }
     if(navigator.onLine===false)throw Error('Reconnectez Internet pour préparer le dossier de ce client.');
-    const started3088=Date.now();
-    togglePatchV3042(clientId,{state:'preparing',site3088:null,day:cdqV19Today(),activatedAt:started3088,preparedAt:0,total:0,done:0,name:comp.nom||''});
-    status();
-    // Demander la fiche en parallèle des copies, sans bloquer leur préparation
-    // si les coordonnées n'ont pas encore été vérifiées pour le site.
-    let readSite=null;
-    const preparingSite=Promise.resolve().then(()=>window.cdqCreationV2523?.context(clientId,proof=>{readSite=proof;})).catch(()=>null);
-    let files;
-    try{files=await collectFilesV3042(comp);}
-    catch(e){togglePatchV3042(clientId,{state:'failed',done:0,total:0,message:e.message||''});status();throw e;}
-    valid(email);
-    if(!files.length){togglePatchV3042(clientId,null);status();afficherMessage('Ce dossier ne contient aucun PDF ni classeur CDQ à conserver hors ligne.',false);return;}
-    togglePatchV3042(clientId,{total:files.length});
-    await run(files,comp);
-    valid(email);
-    const j=job;
-    try{await refreshSheets();}catch(_){}
-    const missing=files.filter(f=>f.type==='GOOGLE_SHEETS'
-      ?!sheets.some(s=>String(s.fileId)===String(f.id)&&s.snapshotReady)
-      :!records.some(r=>String(r.id)===String(f.id)));
-    if(j&&!j.cancelled&&!j.error&&j.failures.length===0&&!missing.length){
-      let timer,site3088=null;
-      try{
-        await Promise.race([preparingSite,new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
-        site3088=readSite?.()||null;
-      }catch{}finally{clearTimeout(timer);}
+    // Réserver le travail AVANT de lire le premier dossier. Même sans le
+    // menu de sélection, un deuxième appui peut maintenant l’annuler.
+    const started3088=Date.now(),reading=job={company:comp,email,running:true,cancelled:false,
+      total:0,ready:0,finished:0,fraction:0,failures:[],message:'Lecture du dossier…'};
+    const finish=window.cdqDriveBackgroundV2746?.begin?.('offline-prepare-v3042',email);
+    const current=()=>account()===email&&toggleRecordV3042(clientId)?.activatedAt===started3088;
+    try{
+      togglePatchV3042(clientId,{state:'preparing',site3088:null,day:cdqV19Today(),activatedAt:started3088,preparedAt:0,total:0,done:0,name:comp.nom||''});
+      status();
+      window.cdqPendingTasksV20261112?.refreshPresence?.();
+      let readSite=null;
+      const preparingSite=Promise.resolve().then(()=>window.cdqCreationV2523?.context(clientId,proof=>{readSite=proof;})).catch(()=>null);
+      const files=await collectFilesV3042(comp,reading);
       valid(email);
-      if(job!==j||j.cancelled||toggleRecordV3042(clientId)?.activatedAt!==started3088)return;
-      togglePatchV3042(clientId,{state:'ready',preparedAt:Date.now(),done:files.length,total:files.length,site3088,preparedIds3088:files.map(f=>String(f.id))});
-      afficherMessage('Dossier prêt hors ligne : '+files.length+' fichier(s) conservé(s) sur cet appareil.'+(site3088?'':' Adresse à vérifier lors de la saisie.'),true);
-    }else if(j?.cancelled){
-      togglePatchV3042(clientId,null);
-    }else{
-      togglePatchV3042(clientId,{state:'failed',done:files.length-missing.length,total:files.length,message:(j?.failures||[]).join('\n')});
-      afficherMessage('Préparation incomplète : '+(files.length-missing.length)+' / '+files.length+' fichier(s) prêt(s). Touchez de nouveau l’icône Hors ligne pour reprendre les fichiers manquants.',false);
+      if(reading.cancelled||!current())return;
+      if(!files.length){reading.cancelled=true;togglePatchV3042(clientId,null);afficherMessage('Ce dossier ne contient aucun PDF ni classeur CDQ à conserver hors ligne.',false);return;}
+      togglePatchV3042(clientId,{total:files.length});
+      reading.batch=files;
+      await run(files,comp);
+      valid(email);
+      const j=job;
+      if(!j||j.cancelled||!current())return;
+      if(files.some(f=>f.type==='GOOGLE_SHEETS'))await refreshSheets();
+      valid(email);
+      if(job!==j||j.cancelled||!current())return;
+      const missing=files.filter(f=>f.type==='GOOGLE_SHEETS'
+        ?!sheets.some(s=>String(s.fileId)===String(f.id)&&s.snapshotReady)
+        :!records.some(r=>String(r.id)===String(f.id)));
+      if(!j.error&&j.failures.length===0&&!missing.length){
+        let timer,site3088=null;
+        try{
+          await Promise.race([preparingSite,new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
+          site3088=readSite?.()||null;
+        }catch{}finally{clearTimeout(timer);}
+        valid(email);
+        if(job!==j||j.cancelled||!current())return;
+        togglePatchV3042(clientId,{state:'ready',preparedAt:Date.now(),done:files.length,total:files.length,site3088,preparedIds3088:files.map(f=>String(f.id))});
+        afficherMessage('Dossier prêt hors ligne : '+files.length+' fichier(s) conservé(s) sur cet appareil.'+(site3088?'':' Adresse à vérifier lors de la saisie.'),true);
+      }else{
+        const reason=(j.failures||[])[0]||(j.error&&j.message)||'Copie locale à vérifier.';
+        j.error=true;
+        togglePatchV3042(clientId,{state:'failed',done:files.length-missing.length,total:files.length,message:reason});
+        afficherMessage('Préparation incomplète · '+(files.length-missing.length)+' / '+files.length+' fichier(s) prêt(s). '+reason+' Touchez Hors ligne pour reprendre.',false);
+      }
+    }catch(e){
+      if(!reading.cancelled&&job===reading&&current()){
+        reading.error=true;
+        togglePatchV3042(clientId,{state:'failed',done:reading.ready,total:reading.total,message:e.message||''});
+        throw e;
+      }
+    }finally{
+      reading.running=false;
+      delete reading.batch;
+      finish?.();
+      if(job===reading&&email===account()){
+        progress();
+        window.cdqPendingTasksV20261112?.refreshPresence?.();
+      }
     }
     status();
     refresh().catch(()=>{});
@@ -22777,6 +22838,18 @@ const cdqOffline24 = (() => {
     });
   }
   function progress(){
+    if(job?.email){try{valid(job.email);}catch{return;}}
+    // Le raccourci fonctionne aussi quand le menu historique est fermé.
+    status();
+    // Phase 1.1c : la progression alimente l'état de l'interrupteur, le
+    // panneau des tâches et — quand le lot 1.4b/c est présent — le détail
+    // de la notification Android (même libellé, même compte « x sur N »).
+    if(job?.running&&job.company&&!job.cancelled){
+      const cid=String(job.company.id),rec=toggleRecordV3042(cid);
+      if(rec?.state==='preparing'&&rec.done!==job.finished)togglePatchV3042(cid,{done:job.finished,total:job.total});
+      try{window.cdqDriveBackgroundV2746?.setDetailV3042?.({label:'Préparation hors ligne — '+(job.company.nom||'Client'),done:job.finished,total:job.total});}catch(_){}
+      try{window.cdqPendingTasksV20261112?.refreshPresence?.();}catch(_){}
+    }
     const host=document.querySelector('#cdqDocumentPrepare [data-progress24]');if(!host)return;
     // A prior client's completed job must never appear on the next client's menu.
     if(!job || (menuClient && job.company?.id && String(job.company.id)!==String(menuClient))){host.replaceChildren();host.classList.remove('cdq-offline-complete-v2862');return;}
@@ -22798,18 +22871,8 @@ const cdqOffline24 = (() => {
       host.append(label);
       if(job.running){const bar=el('progress');bar.max=100;bar.value=percent();host.append(bar);}
       if(job.message)host.append(el('p',job.message));
-      if(job.running){const b=button(host,job.cancelled?'Annulation en cours…':'Annuler la préparation',()=>{job.cancelled=true;job.message='Arrêt après la requête en cours. Les fichiers déjà conservés restent disponibles.';progress();});b.disabled=job.cancelled;}
+      if(job.running){const b=button(host,job.cancelled?'Annulation en cours…':'Annuler la préparation',()=>{job.cancelled=true;job.stopRead?.();job.message='Arrêt après la requête en cours. Les fichiers déjà conservés restent disponibles.';progress();});b.disabled=job.cancelled;}
       else if(job.failures.length)host.append(el('p',job.failures.join('\n')));
-    }
-    status();
-    // Phase 1.1c : la progression alimente l'état de l'interrupteur, le
-    // panneau des tâches et — quand le lot 1.4b/c est présent — le détail
-    // de la notification Android (même libellé, même compte « x sur N »).
-    if(job?.running&&job.company){
-      const cid=String(job.company.id),rec=toggleRecordV3042(cid);
-      if(rec?.state==='preparing'&&rec.done!==job.finished)togglePatchV3042(cid,{done:job.finished,total:job.total});
-      try{window.cdqDriveBackgroundV2746?.setDetailV3042?.({label:'Préparation hors ligne — '+(job.company.nom||'Client'),done:job.finished,total:job.total});}catch(_){}
-      try{window.cdqPendingTasksV20261112?.refreshPresence?.();}catch(_){}
     }
   }
   async function removeLocal(id){
@@ -23062,12 +23125,12 @@ const cdqOffline24 = (() => {
     scheduleRetirementV186(0);
   }
 
-  function checkJob(j){valid(j.email);if(j.cancelled){const e=Error('Préparation annulée');e.name='AbortError';throw e;}}
+  function checkJob(j){valid(j.email);if(j.cancelled){const e=Error('Préparation annulée');e.name='AbortError';throw e;}if(navigator.onLine===false)throw Error('Connexion perdue. Reconnectez Internet pour reprendre la préparation.');}
   async function download(file,j){
     checkJob(j);const old=await cdqV19GetRecord('document-pdf',file.id);checkJob(j);
     const q=await cdqV19QueueGet();checkJob(j);
     if(q.some(a=>String(a.targetId)===String(file.id)&&/pdf/.test(a.kind)))throw Error('Modifications en attente : synchronisez ce PDF avant sa préparation.');
-    const meta=await cdqV19Gs('obtenirPdfLecteurCDQV2520',[file.id,old?.revision||'']);checkJob(j);
+    const meta=await readOffline3095(j,'obtenirPdfLecteurCDQV2520',[file.id,old?.revision||'']);checkJob(j);
     let blob=old?.blob;
     if(!meta.unchanged||!blob||blob.size!==meta.taille){
       const parts=[];
@@ -23075,7 +23138,7 @@ const cdqOffline24 = (() => {
       if(meta.base64)parts.push(cdqV2112Base64ToBytes(meta.base64));
       else{if(!meta.chunks||meta.chunks>32)throw Error('PDF trop volumineux.');
         for(let i=0;i<meta.chunks;i++){
-          checkJob(j);const part=await cdqV19Gs('obtenirChunkDocumentPdfCDQ',[file.id,meta.revision,i]);checkJob(j);
+          checkJob(j);const part=await readOffline3095(j,'obtenirChunkDocumentPdfCDQ',[file.id,meta.revision,i]);checkJob(j);
           if(part.revision!==meta.revision)throw Error('Le PDF a changé. Réessayez.');
           parts.push(cdqV2112Base64ToBytes(part.base64));j.fraction=(i+1)/meta.chunks*.9;progress();
         }
@@ -23092,16 +23155,19 @@ const cdqOffline24 = (() => {
     records=records.filter(r=>r.id!==rec.id).concat(rec);paintDots();
   }
   async function run(files,comp){
-    if(job?.running)return;
+    const batch=job?.batch===files?job:null;
+    if(job?.running&&!batch)return;
     if(!files.length)throw Error('Cochez au moins un fichier à préparer.');
     if(navigator.onLine===false)throw Error('Reconnectez Internet pour préparer des fichiers.');
-    const j=job={email:account(),company:comp,total:files.length,pdfCount:files.filter(f=>f.type==='PDF').length,sheetCount:files.filter(f=>f.type==='GOOGLE_SHEETS').length,ready:0,finished:0,fraction:0,running:true,cancelled:false,failures:[],message:''};progress();renderStored();
+    const j=job=Object.assign(batch||{},{email:account(),company:comp,total:files.length,pdfCount:files.filter(f=>f.type==='PDF').length,sheetCount:files.filter(f=>f.type==='GOOGLE_SHEETS').length,ready:0,finished:0,fraction:0,running:true,cancelled:false,failures:[],message:''});
+    j.read=(method,args)=>readOffline3095(j,method,args);
     // Phase 1.1c : la préparation est un travail déclaré — le bail
     // d'arrière-plan la couvre pendant qu'elle roule, au lieu de la
     // laisser mourir avec la page.
-    const endBackgroundV3042=window.cdqDriveBackgroundV2746?.begin?.('offline-prepare-v3042',j.email)||(()=>{});
+    const endBackgroundV3042=batch?null:window.cdqDriveBackgroundV2746?.begin?.('offline-prepare-v3042',j.email);
     try{
-      try{await navigator.storage?.persist?.();}catch(_){}
+      progress();renderStored();
+      try{navigator.storage?.persist?.()?.catch(()=>{});}catch(_){}
       try{j.retirementBatchV186=await (await retirementModuleV186()).registerRetirementBatch(j.email,String(comp.id),files,()=>checkJob(j));}
       catch(e){checkJob(j);j.retirementWarningV186='Le retrait automatique de ce lot reste indisponible.';}
       for(const f of files){checkJob(j);j.fraction=0;j.message=f.nom||f.id;progress();
@@ -23110,12 +23176,16 @@ const cdqOffline24 = (() => {
           else await download(f,j);
           j.ready++;
         }
-        catch(e){if(e.name==='AbortError')throw e;j.failures.push((f.nom||f.id)+' : '+(e.message||e));}
+        catch(e){if(e.name==='AbortError'||e.code==='OFFLINE_READ_TIMEOUT'||navigator.onLine===false)throw e;j.failures.push((f.nom||f.id)+' : '+(e.message||e));}
         j.finished++;j.fraction=0;progress();
       }
       j.message=j.failures.length?'Certains fichiers ne sont pas prêts. Reconnectez Internet et recommencez seulement ceux qui ont échoué.':(files.some(f=>f.type==='GOOGLE_SHEETS')?'Les copies de classeurs CDQ sont consultables dans CDQ hors connexion en lecture seule.':'Les PDF cochés sont conservés, même après fermeture de CDQ.');
     }catch(e){j.error=e.name!=='AbortError';j.message=e.message;}
-    finally{j.running=false;progress();renderStored();paintDots();scheduleRetirementV186();endBackgroundV3042();}
+    finally{
+      if(!batch)j.running=false;
+      try{if(job===j){progress();renderStored();paintDots();scheduleRetirementV186();}}
+      finally{endBackgroundV3042?.();}
+    }
   }
   async function open(comp=company()){
     const email=account(),ticket=++view,o=cdqV19CreateModal('cdqDocumentPrepare','Documents hors ligne','cdq-v19-offline-modal');
@@ -23227,7 +23297,7 @@ const cdqOffline24 = (() => {
   const dotRowSelV3045='.file-row,.cdq23-drive-row,[data-file-id],.pc17-files';
   new MutationObserver(changes=>{if(changes.some(c=>Array.from(c.addedNodes).some(n=>n.nodeType===1&&!n.classList.contains('cdq24-offline-dot')&&(n.matches(dotRowSelV3045)||n.querySelector(dotRowSelV3045)||n.closest('#filesContainer,.pc17-files'))))&&!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(cdqAccessState==='ready')paintDots();});}}).observe(document.body,{childList:true,subtree:true});
   function lock(){
-    if(job?.running)job.cancelled=true;
+    if(job?.running){job.cancelled=true;job.stopRead?.();}
     retirementNoticesV186.clear();clearTimeout(retirementTimerV186);
     job=null;records=[];sheets=[];view++;cdqPdfSessionV2664.clear();cdqPdfStorageGenerationV2664++;
     const modal=document.getElementById('cdqDocumentPrepare');if(modal)modal.style.display='none';
@@ -23308,7 +23378,7 @@ const cdqOffline24 = (() => {
   }
   return {open,refresh,reconcile,legacySaved,load,stateV2835,clientStateV2835,save,remove,removeScope,afficherCopiesPreparees,
     openSheetSnapshotV2863,consultSheet,closeSheetViewer(){if(!closeSheet)return false;closeSheet();return true;},
-    toggle,preparedSite3088,retryRetirementV3042,get job(){return job;}};
+    toggle,reviewPending3095,preparedSite3088,retryRetirementV3042,get job(){return job;}};
 })();
 window.cdqOffline24=cdqOffline24;
 // 28.42: Only this private IIFE may read the account-scoped V19 outbox and PDF cache.
@@ -23825,7 +23895,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V20_BUILD = "30.91-pc-production";
+const CDQ_V20_BUILD = "30.96-pc-production";
 let cdqV20Inventory = null;
 let cdqV20Tab = "stock";
 let cdqV20Location = "";
@@ -24678,7 +24748,7 @@ window.addEventListener("load",function(){
 (function(){
 "use strict";
 
-const CDQ_V21_BUILD = "30.91-pc-production";
+const CDQ_V21_BUILD = "30.96-pc-production";
 let cdqV21PushPending = false;
 function v21IsAdmin(){return String(utilisateurCourantRole||'')==='admin';}
 
@@ -29164,7 +29234,7 @@ html.windows #cdqPcV16 tr.pc22-swiped .pc22-copy-swipe{display:inline-flex!impor
 <script id="cdqfeedbackV2522">
 (function(){
 'use strict';
-const BUILD='30.91-pc-production';
+const BUILD='30.96-pc-production';
 const jobs=new Map();let serial=0,indicator;
 function paint(){
  if(!document.documentElement.classList.contains('windows'))return;
@@ -29286,8 +29356,22 @@ window.cdqCreationV2523={
   guard();const fields=cdqCreationFieldsV2866({...values,client_nom:String(nomCompagnieSelectionnee??''),client_technicien:String(utilisateurCourantNomRapport||'').trim()});
   const prepared=pin?.one&&!raw?pin.one:null;
   if((card?.serviceSiteName||prepared)&&sameCreationName(fields.client_nom,card?.serviceSiteName||prepared.name)&&sessionId){
+    // Après une connexion, Drive peut être prêt avant le répertoire de One.
+    // Attendre seulement le démarrage local, sans relire Drive ni réessayer
+    // un refus d’accès. La fiche et le profil doivent rester les mêmes.
+    const host=window.cdqTerrainHost;
+    if(!prepared&&navigator.onLine!==false&&host?.reportAddressStarting){
+      const mode=host.navMode?.(),end=Date.now()+2500;
+      for(let i=0;i<25&&navigator.onLine!==false&&Date.now()<end;i++){
+        if(!host.reportAddressStarting())break;
+        await new Promise(done=>setTimeout(done,Math.max(0,Math.min(100,end-Date.now()))));
+        guard();
+        if(host!==window.cdqTerrainHost||role!==utilisateurCourantRole||mode&&mode!==host.navMode?.())
+          throw Error('Le profil a changé. Rouvrez le rapport depuis le dossier sélectionné.');
+      }
+    }
     let read;
-    try{read=await window.cdqTerrainHost?.reportServiceAddress?.(clientId,fields.client_nom,email.trim().toLowerCase(),sessionId,prepared);}catch{}
+    try{read=await host?.reportServiceAddress?.(clientId,fields.client_nom,email.trim().toLowerCase(),sessionId,prepared);}catch{}
     guard();
     if(typeof read==='function'){
       // Remplacer le bloc complet, sans associer la nouvelle rue à une
@@ -32214,7 +32298,8 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       if(message==='Le compte actif est en lecture seule.')return state('Lecture seule');
       if(message==='Le suivi de cette liste est en pause.')return state('Suivi en pause');
       if(message==='Le service des rapports est indisponible.')return warn('Service indisponible');
-      if(s.publishing)return running('Liste en mise à jour');
+      // Un reçu attendu entre deux sondages reste un travail actif du serveur.
+      if(s.publishing||s.publication||s.starting3092)return running('Liste en mise à jour');
       if(!s.running&&(s.saving||wait?.kind==='rapport'))return state('Attente du rapport');
       if(!s.running&&(s.publication||wait?.kind==='publication'||review))return state('Liste en attente');
       const scan=step.match(/Analyse des rapports\s+(\d+)\s*\/\s*(\d+)/i);
@@ -32239,11 +32324,21 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       if(code==='local_read')return warn('File à vérifier','La lecture des copies locales reste à confirmer.');
       if(code==='interrupted')return state('Reprise automatique','pending','Le transfert reprendra à la prochaine ouverture.');
       if(['network','ENGINE_UNAVAILABLE'].includes(code))return state('Service indisponible',blocked?'warning':'pending','Vérifiez la connexion et la file des tâches.');
+      if(t.dataSaved&&['report-save','offline'].includes(t.source)){
+        if(code==='CONFLICT_PUBLICATION_UNCONFIRMED')
+          return stop('PDF non confirmé dans Drive','Les réponses sont enregistrées. Le PDF sur Drive peut encore contenir l’ancienne version. Vérifiez le reçu avant de le transmettre.');
+        if(code==='CONFLICT_PUBLICATION_CONTENT')
+          return stop('PDF différent dans Drive','Vos réponses sont conservées. Comparez les versions avant de transmettre le PDF.');
+        if(code==='REPORT_STATUS_DELAYED'||t.receiptPaused3092)
+          return warn('Reçu PDF à vérifier','Les réponses sont enregistrées. Le suivi automatique est en pause. Utilisez « Vérifier le reçu PDF ».');
+      }
       if(blocked)return stop('Sauvegarde bloquée',reason);
       if(review||t.error)return warn('Copie à vérifier',reason||'Vérifiez la synchronisation.');
       if(!network)return state('Copie locale','pending','En attente du réseau.');
       if(t.source==='sync-detail')return state('Synchronisation');
-      if(t.dataSaved)return state('PDF à confirmer',active?'working':'pending','Données enregistrées'+(Number.isSafeInteger(t.reportRevision)&&t.reportRevision>0?' (rév. '+t.reportRevision+')':'')+'. PDF en attente dans Drive. Liste à vérifier ensuite.');
+      // L'activité de chaque appel peut cesser sans que la publication soit terminée.
+      if(t.followingPdf3092&&!t.dataSaved)return running('Enregistrement du PDF');
+      if(t.dataSaved)return state('PDF à confirmer',active||t.followingPdf3092?'working':'pending','Données enregistrées'+(Number.isSafeInteger(t.reportRevision)&&t.reportRevision>0?' (rév. '+t.reportRevision+')':'')+'. PDF en attente dans Drive. Liste à vérifier ensuite.');
       if(t.uncertain3053)return state('Vérification locale');
       if(!active)return state(t.source==='native'&&t.count?t.count+' en attente':'Envoi en attente');
       if(t.activity==='preparing'||/^Préparation/.test(step))return running('Préparation du PDF');
@@ -32287,7 +32382,9 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     for(const item of items){
       const t=item.task||item,view=taskView2968(t);
       if(view.running)working=true;
-      if(rank[view.kind]>best){first={t,view};best=rank[view.kind];}
+      // Le PDF précède sa liste, même si le navigateur énumère la liste en premier.
+      const score=rank[view.kind]+(view.running&&t.followingPdf3092?0.5:0);
+      if(score>best){first={t,view};best=score;}
     }
     return {first,working,attention:best>=3};
   }
@@ -32569,7 +32666,7 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     if(typeof cdqFromPwa!=='function'||!cdqFromPwa(event))return;
     const data=event.data||{};let context;try{context=current();guardOwner(context);if(data.email!==normalized(context.owner))return;}catch{return;}
     if(data.type==='CDQ_DRIVE_PENDING_V2746'&&Number.isSafeInteger(data.count)&&data.count>=0||
-       data.type==='CDQ_OFFLINE_DOCUMENT_UPDATED'||data.type==='CDQ_LOCAL_REPORT_RETIRED_V2714'){
+       data.type==='CDQ_LOCAL_REPORT_ERROR_V2713'||data.type==='CDQ_OFFLINE_DOCUMENT_UPDATED'||data.type==='CDQ_LOCAL_REPORT_RETIRED_V2714'){
       invalidateCopies3009();return;
     }
     if(data.type==='CDQ_OFFLINE_TASK_CANCEL_V2933_RESULT'){
@@ -32737,15 +32834,15 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     try{const map=JSON.parse(localStorage.getItem('cdq-offline-toggle-v3042:'+normalized(context.owner))||'{}');rec=map?.[clientId]||null;}catch{return [];}
     if(!rec||!['preparing','failed'].includes(rec.state))return [];
     const name=pendingCompanyLabel3011({clientId,owner:context.owner},context)||'Compagnie non identifiée';
-    const job=window.cdqOffline24?.job,running=!!job?.running&&String(job.company?.id||'')===clientId;
+    const job=window.cdqOffline24?.job,running=!!job?.running&&normalized(job.email)===normalized(context.owner)&&String(job.company?.id||'')===clientId;
     const text=rec.state==='preparing'
-      ?(running?'Préparation hors ligne · '+(job.finished||0)+' sur '+(job.total||rec.total||0)
+      ?(running?(job.total?'Préparation hors ligne · '+(job.finished||0)+' sur '+job.total:'Lecture du dossier…')
                :'Préparation hors ligne interrompue — touchez l’icône Hors ligne du dossier pour la reprendre.')
       :'Préparation hors ligne incomplète · '+(rec.done||0)+' sur '+(rec.total||0)+' fichiers prêts — touchez l’icône Hors ligne du dossier pour reprendre les fichiers manquants.';
     return [{scope:'offline-toggle',source:'offline-toggle',count:1,text:name+' · Préparation hors ligne',
       task:{owner:context.owner,source:'offline-toggle',jobId:'offline-toggle:'+clientId,clientId,
         status:running&&rec.state==='preparing'?'en_cours':'a_verifier',phase:text,
-        done:job?.finished??rec.done??0,total:job?.total||rec.total}}];
+        done:running?job.finished:rec.done||0,total:running?job.total:rec.total}}];
   }
   // Phase 1.1d + exigence du 2026-12-23 21 h 07 : les copies hors ligne
   // CONSERVÉES faute de confirmation forment des entrées de PROBLÈME
@@ -32906,6 +33003,23 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
       typeof utilisateurCourantRole!=='undefined'&&['admin','technicien'].includes(utilisateurCourantRole);
     row.dataset.authorized=String(ready);row.hidden=!ready;
   }
+  // La copie, le brouillon et la liste peuvent décrire une seule opération.
+  // Le résumé de copie ne porte pas encore d’identifiant. Dans ce cas,
+  // garder les détails et le signal de progression sans annoncer un faux total.
+  function taskCaption3092(items,count){
+    const title='Tâches en cours';
+    if(count){
+      let draft=false,save=false,list=false;
+      for(const item of items){
+        const t=item.task||item;
+        if(t.source==='reader-draft')draft=true;
+        if(t.source==='balance-list'&&(t.listState3053?.saving||t.listState3053?.starting3092||t.listState3053?.running))list=true;
+        if(['offline-summary','offline','report-save'].includes(t.source))save=true;
+      }
+      if((list&&(count===1||draft||save))||(save&&draft))return title;
+    }
+    return count?title+' ('+count+')':title;
+  }
   function refreshPresence(){
     const row=document.getElementById('cdqSendPendingRowV2892'),trigger=document.getElementById(buttonId);if(!row||!trigger)return;
     let context;try{context=current();guardOwner(context);}catch{close();idleTaskStrip3011(row,trigger);return;}
@@ -32914,16 +33028,18 @@ window.cdqCompanyControlsV2760=companyControlsV2760;
     const count=pendingCount(),local=folderTasks3088(context.clientId),total=count+local.reduce((sum,item)=>sum+(item.count||1),0);
     const tasks=(listed.get(contextKey(context))||[]).filter(task=>!terminal(task));
     const {first,working,attention}=priority3053([...tasks,...local]);
-    trigger.dataset.working=String(working);
     const failed=discoveryError3053===discoveryKey(context);
     const detail=first?taskSummary2968(first.t,first.view):total?'Consulter les tâches':failed?'Liste indisponible':
       listed.has(contextKey(context))?'Aucune tâche':'Vérification des tâches…';
-    const label='Tâches en cours'+(total?' ('+total+')':''),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
+    const label=taskCaption3092(local,total),caption=trigger.querySelector('.cdq-task-caption'),idle=trigger.querySelector('.cdq-task-idle-v2967');
     if(caption.textContent!==label)caption.textContent=label;
     const short=cdqTaskText3026(detail)||'Traitement en cours…';if(idle.textContent!==short)idle.textContent=short;
     idle.title=short;idle.setAttribute('aria-label',short);idle.setAttribute('aria-live','polite');taskTone3053(idle,first?.view.kind||(failed?'warning':'pending'));
     const node=document.getElementById('cdqGlobalProgressV2293');
     const visible=!!node&&(!attention&&!first?.view.running&&!first?.t.progressV2968||node.dataset.activityKind==='error')&&!!node.querySelector('.cdq-progress-label')?.textContent?.trim()&&node.classList.contains('show')&&node.dataset.taskActivity==='true'&&node.dataset.activityOwner===normalized(context.owner)&&node.dataset.activityClient===context.clientId;
+    // Le dernier reçu du PDF peut précéder la tâche de liste d'une image.
+    // Garder uniquement la progression active de ce compte et de ce dossier.
+    trigger.dataset.working=String(working||!!(visible&&node.getAttribute('aria-busy')==='true'&&node.dataset.activityKind!=='error'));
     if(node){if(node.parentElement!==trigger)trigger.append(node);node.hidden=!visible;}
     idle.hidden=visible;row.dataset.authorized='true';row.hidden=false;
     renderLocalTasks(local);

@@ -357,7 +357,7 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
   // Les valeurs reprises du PDF seul ne prouvent pas une intervention.
   // Seules les saisies de cette visite comptent, y compris un zéro.
   function statutManquant(fields){
-    if(c.model==='precision'||journal.required||!mesures.size||texte(fields?.[m.legal]))return false;
+    if(journal.required||!mesures.size||texte(fields?.[m.legal]))return false;
     for(const {field,value,source} of mesures.values()){
       if((source==='input'||source==='sandbox')&&autorises.has(field)&&
          !absente(value)&&!absente(fields?.[field]))return true;
@@ -576,10 +576,10 @@ export function suivreBris3013({c,engine,context,saved,surface,definitions,captu
     intermediate=true;
     // Un enregistrement intermédiaire n'est pas une réponse à la question.
     const fields=capture();
-    apresNonAcquitte=c.model!=='precision'&&texte(fields?.[m.legal])==='Non'&&
+    apresNonAcquitte=texte(fields?.[m.legal])==='Non'&&
       [...mesures.values()].some(({field,source})=>
         (source==='input'||source==='sandbox')&&autorises.has(field)&&!absente(fields?.[field]));
-    if(apresNonAcquitte||c.model==='precision'||!mesures.size||!statutManquant(fields)){
+    if(apresNonAcquitte||!mesures.size||!statutManquant(fields)){
       clearPointer();expectedRevision=null;
       if(!apresNonAcquitte)mesures.clear();
     }

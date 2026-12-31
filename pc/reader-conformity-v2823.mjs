@@ -27,10 +27,88 @@ export function transformConformitySourceV2823(source){
  return next;
 }
 
+// Le choix de ne pas faire l’essai appartient à la charge du bloc 4.
+// Un tiret à un point individuel compte comme une lecture manquante.
+// Limiter l’adaptation aux actions connues, sans toucher à la série centrale.
+function lecturesExcentriques3096(js){
+  const skip="if(v==='-'&&!requireAll)continue;";
+  if(!js.includes('function CDQ_nativeGroup(')||!js.includes('function phaseState(isAfter,requireAll)')||
+     !js.includes("raw('charge_excentricite')")||js.split(skip).length!==2)return js;
+  return js.replace(skip,'');
+}
+
+export function calculTiret3086(js,family){
+  // Un document historique différent garde intégralement sa propre logique.
+  js=lecturesExcentriques3096(js);
+  let ok=true;
+  function once(s,before,after){
+    if(s.split(before).length!==2){ok=false;return s;}
+    return s.replace(before,()=>after);
+  }
+  const omit="Essai non effectué. Seules les charges centrales sont évaluées."
+  const conflict="Mesures présentes. Rétablir la charge d’excentricité."
+  if (family==='plancher') {
+    // Le bloc 4 n'est jamais marqué vert à la place d'un essai manquant.
+    js=once(js,'var complete=central.complete&&ecc.complete,bad=central.bad||ecc.bad;',
+      'var tiret4=CDQ_get(d,"charge_excentricite").trim()==="-";\n'+
+      '    var conflit4=tiret4&&["avant","apres"].some(function(phase){return CDQ_positions.some(function(pos){var r=CDQ_get(d,"excentricite_"+phase+"_"+pos).trim();return r!==""&&r!=="-"&&r!=="N/É";});});\n'+
+      '    var omis4=tiret4&&!conflit4;\n'+
+      '    var complete=central.complete&&(omis4||(!tiret4&&ecc.complete)),bad=central.bad||ecc.bad;')
+    js=once(js,'CDQ_status(d,"bloc4",ecc.state);','CDQ_status(d,"bloc4",omis4?"gray":ecc.state);')
+    js=once(js,'var second=CDQ_summaryRow(d,"ecc",secondKey);',
+      'var second=CDQ_summaryRow(d,"ecc",secondKey,omis4?"'+omit+'":conflit4?"'+conflict+'":undefined);')
+    return ok?js:null
+  }
+  js=once(js,'var any=group.some(function(n){return entered(raw(n));});',
+    "var any=group.some(function(n){return entered(raw(n));});\n"+
+    " var tiret4=!multi&&second&&before.length>0&&raw('charge_excentricite')==='-';")
+  js=once(js,'available:before.length>0,entered:any','available:before.length>0,omis:tiret4&&!any,conflit:tiret4&&any,entered:any')
+  if(js.split('(!ecc.available||ecc.complete)').length!==3)return null;
+  js=js.replaceAll('(!ecc.available||ecc.complete)','(!ecc.available||ecc.omis||(!ecc.conflit&&ecc.complete))')
+  js=once(js,"if(ecc.available)CDQ_status(d,'bloc4',eccState);",
+    "if(ecc.available)CDQ_status(d,'bloc4',ecc.omis?'gray':eccState);")
+  js=once(js,'function summary(g){','function summary(g){if(g.omis)return "'+omit+'";if(g.conflit)return "'+conflict+'";')
+  return ok?js:null
+}
+
+// Le pont CDQ a deux points par section. La première version autorisait
+// à sauter une section entière lorsqu'aucune lecture n'y avait été faite.
+// Limiter la modification aux actions natives connues du pont réglable.
+function actionsPont3095(source){
+ if(source.includes('function CDQ_nativeGroup(')&&source.includes('function CDQ_update(d,selectedProblem)')){
+  const initial='var partial=before.some(function(n){return /^B4_/.test(n);});';
+  const filtre='if(partial&&!entered(b)&&!entered(a))continue;';
+  const debut='var before=group.filter(function(n){return CDQ_nativeBefore(n)&&CDQ_nativeVisible(d.getField(n));});';
+  if(![initial,filtre,debut].every(x=>source.split(x).length===2))return source;
+  const actif=[
+   '// CDQSections3095',
+   ' if(second&&!multi){',
+   "  var nombre=Number(raw('section'));",
+   '  if(!(nombre>=1&&nombre<=6&&nombre===Math.floor(nombre)))nombre=6;',
+   '  group=group.filter(function(n){var m=/^B4_(?:Aller|Retour)_P([1-6])_/.exec(n);return m&&Number(m[1])<=nombre;});',
+   ' }',
+   ' var before=group.filter(function(n){return CDQ_nativeBefore(n)&&(second&&!multi||CDQ_nativeVisible(d.getField(n)));});'
+  ].join('\n');
+  const next=source.replace(debut,()=>actif).replace(initial,'').replace(filtre,'')
+   .replace('parameters=isFinite(c)&&isFinite(t)&&isFinite(e)&&e>0;', 'parameters=before.length===2*nombre&&isFinite(c)&&isFinite(t)&&isFinite(e)&&e>0;');
+  return calculTiret3086(next,'camion')||next;
+ }
+ // La couche de calcul intermédiaire traite notamment O.L et les tirets.
+ const groupes='var groups=cfg.groups,ns=groups?groups.avant.slice(0):[],as=groups?groups.apres.slice(0):[];';
+ if(source.includes('// CDQMeasurementRulesV2736')&&source.includes('"partial":true,"groups":{"avant":["B4_Aller_P1_AvantCorrection"')&&source.includes(groupes)){
+  return source.replace('"partial":true,"groups":','"partial":false,"groups":')
+   .replace(groupes,groupes+"\n var sections=Number(raw('section'));\n"+
+    " if(sections>=1&&sections<=6){var actif=function(n){return Number(n.split('_P')[1].charAt(0))<=sections;};ns=ns.filter(actif);as=as.filter(actif);}");
+ }
+ return source;
+}
+
 // Change JavaScript actions only. Every field, appearance, image and page
 // resource remains owned by the exact approved v28.22 document.
 export function normalizeConformityV2823(pdf,L){
  const N=L.PDFName.of,seen=new Set(),actions=new WeakMap();let changed=false;
+ const pont=pdf.catalog.lookupMaybe(N('CDQSections3090'),L.PDFNumber)?.asNumber()===3090;
+ const remplacements=new Map();
  const read=j=>{if(!(j instanceof L.PDFRawStream))return j?.decodeText?.()||'';const b=L.decodePDFRawStream(j).decode();return b[0]===254&&b[1]===255?new TextDecoder('utf-16be').decode(b.subarray(2)):new TextDecoder().decode(b);};
  function visit(o){
   if(o instanceof L.PDFRef)o=pdf.context.lookup(o);
@@ -42,11 +120,20 @@ export function normalizeConformityV2823(pdf,L){
     const js=o.lookup(N('JS'));
     let next=actions.get(js);
     if(next===undefined){
-      const source=read(js),result=transformConformitySourceV2823(source);
+      const source=read(js),ancien=transformConformitySourceV2823(source);
+      const adapte=pont?actionsPont3095(ancien):ancien;
+      const result=lecturesExcentriques3096(adapte);
       next=result===source?null:result;
       if(js && typeof js==='object')actions.set(js,next);
     }
-    if(next!==null){o.set(N('JS'),L.PDFHexString.fromText(next));changed=true;}
+    if(next!==null){
+     if(pont||next.includes('function CDQ_nativeGroup(')){
+      // Une même formule dessert plusieurs cases. Conserver un seul flux PDF.
+      if(!remplacements.has(next))remplacements.set(next,pdf.context.register(pdf.context.flateStream(L.PDFHexString.fromText(next).asBytes())));
+      o.set(N('JS'),remplacements.get(next));
+     }else o.set(N('JS'),L.PDFHexString.fromText(next));
+     changed=true;
+    }
    }
    for(const[,v]of o.entries())visit(v);
   }else if(o instanceof L.PDFArray)for(const v of o.asArray())visit(v);

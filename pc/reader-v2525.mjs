@@ -1,3 +1,4 @@
+import {calculTiret3086} from './reader-conformity-v2823.mjs';
 import {nombreSections3090,verifierSections3090,adapterSections3090} from './reader-sections-v3090.mjs';
 import {nombrePattes3090,transfererSilo3090,modelePattes3090,verifierOrigine3090,liaisonPattes3090} from './reader-silo-points-v3090.mjs';
 import {protegerSiloSansPreuve} from './bris-silo-v3087.mjs';
@@ -132,7 +133,19 @@ let parentOrigin='',autoReportName=false;
 const formattedFields=new Map(),fieldTypography=new Map();
 // Measure only populated identity fields. Work in PDF coordinates instead
 // of forcing a layout for each widget during a refresh. No value is cached.
+function clientExamen3096(field){
+  if(field.name!=='client'||field.maxLength!==80)return false;
+  const rect=cdqFieldDefinitionsV2581('client')[0]?.rect;
+  return rect?.length===4&&Math.abs(rect[2]-rect[0]-213)<.01&&
+    ['gravite','archive','resultat','rs','ville'].every(n=>cdqFieldDefinitionsV2581(n).length);
+}
 function identitySize3007(field,base){
+  if(field.value&&clientExamen3096(field)){
+    const css=getComputedStyle(field);
+    const width=cdqTrialDomTextWidthV2935(field,field.value,base*16,
+      {cssFontWeight:css.fontWeight,cssFontFamily:css.fontFamily})/16;
+    if(width>207)return Math.floor(100*base*207/width)/100;
+  }
   if(!field.value||field.tagName!=='INPUT'||
      !/^(?:essai_cdq_)?client_(?:nom|adresse|ville)$/.test(field.name)||
      !/^(?:FUniform|FRCB)$/.test(fieldFontNamesV2871.get(field.name)))return base;
@@ -338,6 +351,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberRea
 window.addEventListener('pagehide',rememberReaderV2767);
 $('container').addEventListener('scroll',scheduleReaderResumeV2767,{passive:true});
 let editingBuffer3011=null;
+$('viewer').addEventListener('beforeinput',verifierInsertion3096,true);
 for(const event of ['beforeinput','input','change'])$('viewer').addEventListener(event,e=>{
  if(cdqTextEntryFieldV2550(e.target))editingBuffer3011=e.target;
  scheduleReaderResumeV2767();
@@ -499,7 +513,7 @@ function cdqApplyConstraintDefaultsV2583(){
 // Adapt them before Open so the annotations, saved snapshot and arithmetic
 // see the same marker. Do not rewrite the template or infer use from row count.
 // Décision propre au document ouvert dans CDQ. Les modèles originaux restent intacts.
-const rapportsTiret3086=new Set(['plancher','table','chariot','convoyeur','cuve3','cuve4','tremie3','tremie4','camion','train','trackscale']);
+const rapportsTiret3086=new Set(['plancher','precision','table','chariot','convoyeur','cuve3','cuve4','tremie3','tremie4','camion','train','trackscale']);
 // Le formulaire de silo est un document éditable, avec le calcul du tiret
 // déjà inclus. Limiter la validation de charge à sa véritable grille.
 function grilleSilo3086(data){
@@ -517,13 +531,15 @@ function grilleSilo3086(data){
       list.some(js=>typeof js==='string'&&js.includes('function CDQ_update(d,selectedProblem)')&&js.includes('omis:tiret4')));
 }
 function installerTiret3086(scriptsByEvent,family){
-  if(!scriptsByEvent||!rapportsTiret3086.has(family))return false;
+  if(!scriptsByEvent||family&&!rapportsTiret3086.has(family))return false;
   const pending=[];
   for(const scripts of scriptsByEvent instanceof Map?scriptsByEvent.values():Object.values(scriptsByEvent)){
     if(!Array.isArray(scripts))continue;
     for(const [i,js] of scripts.entries()){
       if(typeof js!=='string'||!js.includes('function CDQ_update(d,selectedProblem)'))continue;
-      const next=calculTiret3086(js,family);
+      const pont=js.includes('// CDQSections3095')&&js.includes('omis:tiret4');
+      if(!family&&!pont)return false;
+      const next=pont?js:calculTiret3086(js,family);
       if(!next)return false;
       pending.push({scripts,i,next});
     }
@@ -533,39 +549,6 @@ function installerTiret3086(scriptsByEvent,family){
   scripts[i]=next;
   return true;
 }
-function calculTiret3086(js,family){
-  // Un document historique différent garde intégralement sa propre logique.
-  let ok=true;
-  function once(s,before,after){
-    if(s.split(before).length!==2){ok=false;return s;}
-    return s.replace(before,()=>after);
-  }
-  const omit="Essai non effectué. Seules les charges centrales sont évaluées."
-  const conflict="Mesures présentes. Rétablir la charge d’excentricité."
-  if (family==='plancher') {
-    // Le bloc 4 n'est jamais marqué vert à la place d'un essai manquant.
-    js=once(js,'var complete=central.complete&&ecc.complete,bad=central.bad||ecc.bad;',
-      'var tiret4=CDQ_get(d,"charge_excentricite").trim()==="-";\n'+
-      '    var conflit4=tiret4&&["avant","apres"].some(function(phase){return CDQ_positions.some(function(pos){var r=CDQ_get(d,"excentricite_"+phase+"_"+pos).trim();return r!==""&&r!=="-"&&r!=="N/É";});});\n'+
-      '    var omis4=tiret4&&!conflit4;\n'+
-      '    var complete=central.complete&&(omis4||(!tiret4&&ecc.complete)),bad=central.bad||ecc.bad;')
-    js=once(js,'CDQ_status(d,"bloc4",ecc.state);','CDQ_status(d,"bloc4",omis4?"gray":ecc.state);')
-    js=once(js,'var second=CDQ_summaryRow(d,"ecc",secondKey);',
-      'var second=CDQ_summaryRow(d,"ecc",secondKey,omis4?"'+omit+'":conflit4?"'+conflict+'":undefined);')
-    return ok?js:null
-  }
-  js=once(js,'var any=group.some(function(n){return entered(raw(n));});',
-    "var any=group.some(function(n){return entered(raw(n));});\n"+
-    " var tiret4=!multi&&second&&before.length>0&&raw('charge_excentricite')==='-';")
-  js=once(js,'available:before.length>0,entered:any','available:before.length>0,omis:tiret4&&!any,conflit:tiret4&&any,entered:any')
-  if(js.split('(!ecc.available||ecc.complete)').length!==3)return null;
-  js=js.replaceAll('(!ecc.available||ecc.complete)','(!ecc.available||ecc.omis||(!ecc.conflit&&ecc.complete))')
-  js=once(js,"if(ecc.available)CDQ_status(d,'bloc4',eccState);",
-    "if(ecc.available)CDQ_status(d,'bloc4',ecc.omis?'gray':eccState);")
-  js=once(js,'function summary(g){','function summary(g){if(g.omis)return "'+omit+'";if(g.conflit)return "'+conflict+'";')
-  return ok?js:null
-}
-
 function cdqInstallPointNE3013(actions){
   if(!actions)return;
   const helpers=String.raw`
@@ -889,6 +872,42 @@ async function resetClosedDocumentV2730(){
 }
 function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant la fermeture.');return;}protectionSilo3087?.detach();protectionSilo3087=null;bris3013?.detach();bris3013=null;releaseRetirementReaderV186();releaseRetirementReaderV186=()=>{};reportHistory.reset(null);if(resumeContextV2767&&!opening&&!closed&&doc&&!resumeSavedV2767?.conflict&&!(readOnly&&resumeSavedV2767?.interventionCDQ))resumeJournalV2767.close(resumeContextV2767);clearTimeout(resumeTimerV2767);if(closed)return;clearSavePreparationV20261103();readerSaveProgressV2758.close();clearReaderTemplatePaintV2753();qaFirstPaintOwnerV2731=null;qaFirstPageLeaseCleanupV2731();qaFirstPageLeaseCleanupV2731=()=>{};closedViewportV2730=readerViewportV2730(viewer);closed=true;documentGenerationV2730++;dirty=false;$('viewer').inert=true;$('viewer').style.opacity='0';try{$('closeDialog').close()}catch(_){};tell({type:'CDQ_READER_CLOSE',reusable:hosted});if(hosted)resetPromiseV2730=resetClosedDocumentV2730();else history.back();}
 // Limiter le contrôle aux formulaires CDQ reconnus et aux saisies du lecteur.
+// La validation embarquée peut ouvrir deux alertes natives au départ de la
+// case. Intercepter les insertions invalides avant PDF.js et le journal de saisie.
+function mesureRapport3096(field){
+  const match=/^(essai_cdq_)?(capacite_maximale|echelon)$/.exec(field?.name);
+  if(!match)return false;
+  if(reportEngineV2754?.family||actifSilo3090||actifPont3090)return true;
+  // Ouverture du fichier autonome, sans le contexte du dossier client.
+  const prefix=match[1]||'';
+  return cdqFieldDefinitionsV2581('essai_cdq_statut_global').length>0&&
+    ['capacite_maximale','echelon','etendue_verifiee','identification_balance']
+      .every(name=>cdqFieldDefinitionsV2581(prefix+name).length);
+}
+function verifierInsertion3096(event){
+  const field=event.target;
+  if(!event.cancelable||event.isComposing||!event.inputType?.startsWith('insert')||
+     !doc||opening||saving||readOnly||closed||field.disabled||field.readOnly)return;
+  const client=clientExamen3096(field);
+  if(!client&&!mesureRapport3096(field))return;
+  const text=event.data??event.dataTransfer?.getData('text/plain');
+  if(!text)return;
+  const value=field.value.slice(0,field.selectionStart)+text+field.value.slice(field.selectionEnd);
+  if(client){
+    if(value.length<=field.maxLength)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    status('Nom du client · 80 caractères maximum. Raccourcis le nom pour le saisir en entier.');
+    return;
+  }
+  // Conserver les formes en cours de saisie comme « 0, ». Les règles métier
+  // (valeur, précision, avertissements) restent celles du rapport à la validation.
+  if(/^\+?\d*(?:[.,]\d*)?$/.test(value.replace(/\s/g,'')))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const label=field.name.endsWith('echelon')?'Échelon':'Capacité';
+  status(label+' · Entrez un nombre avec une seule virgule ou un seul point décimal.');
+}
 function isDivision3088(field){
   return !!field&&(field.name===ECHELON_FIELD_V22||
     field.name==='echelon'&&(rapportsTiret3086.has(reportEngineV2754?.family)||chargeTiret3086('charge_excentricite')));
@@ -1119,14 +1138,16 @@ const reportHistory = (() => {
         }catch(error){reject(error);}
       }
       queued.set(run, sandbox);
-      // Sur table, PDF.js intercepte beforeinput. Une sortie immédiate du champ
-      // ne doit pas valider le texte antérieur avant le traitement de la frappe.
-      const frappeTable = event.name === 'Keystroke' && !event.willCommit &&
-        reportEngineV2754?.family === 'table' && isCorrectionReadingV2736(document.activeElement?.name) &&
-        document.activeElement?.getAttribute('data-element-id') === event.id;
+      // Traiter la frappe avant qu’un clic ou Tab valide le texte antérieur.
+      const actif = document.activeElement;
+      const famille = reportEngineV2754?.family;
+      const frappeImmediate = event.name === 'Keystroke' && !event.willCommit &&
+        actif?.getAttribute('data-element-id') === event.id &&
+        ((famille === 'table' && isCorrectionReadingV2736(actif.name)) ||
+         mesureRapport3096(actif));
       queueMicrotask(() => {
         if (!queued.has(run)) return;
-        if (!frappeTable) { setTimeout(run, 0); return; }
+        if (!frappeImmediate) { setTimeout(run, 0); return; }
         // Conserver l’ordre des actions (y compris Focus) jusqu’à cette frappe.
         for (const [action, moteur] of queued) {
           if (moteur === sandbox) action();
@@ -1674,6 +1695,13 @@ async function open(data,transfer=null){
           }
           if(labels.length===14)for(const detail of labels)
             viewer.eventBus.dispatch('updatefromsandbox',{source:window,detail});
+        }
+        // Libellé fixe des anciennes captures et des modèles sur rail. Le même
+        // widget alimente l’écran, l’instantané transmis et la copie PDF.
+        if(!readOnly&&$('viewer').dataset.cdqFamily==='trackscale'){
+          const name='type_balance',defs=cdqFieldDefinitionsV2581(name),state=cdqStoredFieldStateV2581(name);
+          if(defs.length===1&&defs[0].id&&state.readOnly&&state.value==='Balance track scale')
+            restoreSnapshotV2754([{id:defs[0].id,name,value:'Balance sur rail',formattedValue:'Balance sur rail'}]);
         }
         if(engineDefaultsAppliedV2754&&!readOnly){dirty=true;version++;}
         cdqRestoreInteractiveFieldsV2581();choices.refresh();

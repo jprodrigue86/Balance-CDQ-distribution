@@ -114,12 +114,21 @@ export function installReaderChoices({surface,onConfirm,siloPoints=null,sections
   // option (including an annual alias) when an old choice is confirmed.
   const frequencyNames=new Set(['frequence','frequence_etalonnage','essai_cdq_frequence_etalonnage']);
   const inMonths=label=>label==='1 an'?'12 mois':label==='2 ans'?'24 mois':label;
+  // Le formulaire de compteuse est conçu sans colonne, y compris dans la
+  // Liste. Filtrer le dialogue CDQ sans réécrire les options PDF de la table.
+  function colonneCompteuse(){
+    const type=entries.get('type_balance')?.select,col=entries.get('colonne')?.select;
+    if(type?.value!=='Balance compteuse'||!col||col.disabled||col.multiple)return null;
+    const valeurs=select=>Array.from(select.options,o=>o.value).filter(Boolean).join('|');
+    return valeurs(type)==='Balance de table|Balance compteuse'&&valeurs(col)==='Sans|Avec'?col:null;
+  }
   function options(entry){
     if(entry.quantity)return entry.quantity.values.map(n=>({value:String(n),label:entry.quantity.label(n)}));
     if((entry.kind==='kit-text'||entry.kind==='kit-native'))return CDQ_STANDARD_KITS.map(value=>({value,label:value}));
     const all=Array.from(entry.select.options)
       .filter(option=>option.value.trim())
       .map(option=>({value:option.value,label:option.textContent.trim()}));
+    if(nameOf(entry)==='colonne'&&colonneCompteuse())return all.filter(o=>o.value==='Sans');
     if(multipleOf(entry)||nameOf(entry)!=='frequence')return all;
     const unique=new Map();
     for(const option of all){
@@ -213,6 +222,12 @@ export function installReaderChoices({surface,onConfirm,siloPoints=null,sections
     }
     for(const option of entry.select.options)option.selected=draft.has(option.value);
     if(!entry.select.multiple&&!draft.size)entry.select.value='';
+    const colonne=nameOf(entry)==='type_balance'&&colonneCompteuse();
+    if(colonne&&colonne.value!=='Sans'){
+      colonne.value='Sans';
+      colonne.dispatchEvent(new Event('input',{bubbles:true}));
+      colonne.dispatchEvent(new Event('change',{bubbles:true}));
+    }
     entry.select.dispatchEvent(new Event('input',{bubbles:true}));
     entry.select.dispatchEvent(new Event('change',{bubbles:true}));
     paint(entry);

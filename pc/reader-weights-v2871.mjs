@@ -35,7 +35,15 @@ export function installWeightsControlsV2871({surface,doc,fields,writeReference})
  const segmented=name=>definitions(name+'_jour').length>0;
  function writeOne(name,value){
    for(const def of definitions(name)){def.value=value;def.formattedValue=value;doc.annotationStorage.setValue(def.id,{value,formattedValue:value});}
-   const el=live(name);if(el){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur'));}
+   const el=live(name);
+   if(!el)return;
+   // PDF.js rétablit sa valeur mémorisée au focus suivant. La mettre à jour
+   // avec la date calculée avant le passage automatique au prochain champ.
+   el.dispatchEvent(new CustomEvent('updatefromsandbox',{detail:{value,formattedValue:value}}));
+   el.value=value;
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+   el.dispatchEvent(new Event('blur'));
  }
  function write(name,value){
   writing=true;

@@ -9,10 +9,57 @@
   const inside=window.parent!==window;
   let state={available:false,checking:false,message:'Version PC '+version},scheduled=false;
   function text(node,value){if(node&&node.textContent!==value)node.textContent=value;}
+  let androidCheck={busy:false,message:''};
+  function androidControls(center){
+    let button=center.querySelector('#cdqCompareAndroid3096');
+    if(!button){
+      const actions=center.querySelector('.cdq-update-actions');
+      if(!actions)return;
+      button=document.createElement('button');
+      button.id='cdqCompareAndroid3096';button.type='button';
+      button.textContent='Vérifier avec Android';
+      button.title='Comparer avec la version Android publiée pour l’équipe';
+      button.addEventListener('click',compareAndroid);
+      actions.append(button);
+    }
+    button.disabled=androidCheck.busy;
+    let info=center.querySelector('#cdqCompareResult3096');
+    if(!info){
+      info=document.createElement('div');info.id='cdqCompareResult3096';
+      info.setAttribute('role','status');center.append(info);
+    }
+    info.hidden=!androidCheck.message;
+    text(info,androidCheck.message);
+  }
+  // Le manifeste Android est à la racine de la distribution. Il ne décrit
+  // pas les installations individuelles. Aucune URL d'APK n'est utilisée.
+  async function compareAndroid(){
+    if(androidCheck.busy)return;
+    androidCheck={busy:true,message:'Vérification de la version Android publiée…'};
+    render();
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{
+      const response=await fetch(new URL('../android-release-update.json',canonicalBase),
+        {cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+      if(!response.ok)throw Error();
+      const meta=await response.json();
+      if(meta?.channel!=='stable'||typeof meta.versionName!=='string'||
+         !/^[1-9]\d\.\d{2}$/.test(meta.versionName)||
+         meta.versionCode!==Number(meta.versionName.replace('.',''))||
+         !/^[0-9a-f]{64}$/.test(meta.sha256))throw Error();
+      androidCheck.message='PC installé '+version+' · Android publié '+meta.versionName+
+        (version===meta.versionName?' · Même version.':' · Versions différentes.');
+    }catch{
+      androidCheck.message='Version Android publiée indisponible. Vérifie la connexion et réessaie.';
+    }finally{
+      clearTimeout(timer);androidCheck.busy=false;render();
+    }
+  }
   function render(){
     scheduled=false;
     const center=document.querySelector('.cdq-update-center');
     if(center){
+      androidControls(center);
       text(center.querySelector('.cdq-update-help'),'Application PC : les mises à jour se téléchargent automatiquement et s’installent après la fermeture de vos documents, pendant une période d’inactivité.');
       text(center.querySelector('#cdqUpdateInstalled'),'V'+version);
       text(center.querySelector('#cdqUpdateLatest'),state.latestVersion?'V'+state.latestVersion:'—');
@@ -223,7 +270,7 @@
           const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3091||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3096||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         // waiting() a déjà reconnu la bonne version. Une version intermédiaire

@@ -664,7 +664,7 @@ const today=()=>new Intl.DateTimeFormat('fr-CA',{timeZone:'America/Toronto',year
 const fmtDate = s=>s && !isNaN(Date.parse(s))?new Intl.DateTimeFormat('fr-CA',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'}).format(new Date(s.length===10?s+'T12:00:00-05:00':s)):'Date à préciser'
 // Les clés d’un bon Terrain servent aux liens, aux recherches et aux échanges.
 // Les afficher uniquement comme des libellés métier dans les menus.
-const technicalRef=s=>/^(?:BT|AP)-T-[A-Z0-9]{8,}(?:-[A-Z0-9]+)*$/i.test(String(s).trim())
+const technicalRef=s=>/^(?:(?:BT|AP)-T-[A-Z0-9]{8,}(?:-[A-Z0-9]+)*|AP-\d+-[A-Z0-9]+)$/i.test(String(s).trim())
 const orderDate=new Intl.DateTimeFormat('fr-CA',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Toronto'})
 function orderLabel(o,prefix=''){
  if(!technicalRef(o?.number))return prefix+(o?.number||'')
@@ -673,7 +673,8 @@ function orderLabel(o,prefix=''){
 }
 function appointmentLabel(number){
  if(!technicalRef(number))return number
- const letter=String(number).trim().split('-')[3]
+ const parts=String(number).trim().split('-')
+ const letter=parts[1]==='T'?parts[3]:parts[2]
  return letter?'Visite '+letter:'Visite'
 }
 const currency = new Intl.NumberFormat('fr-CA',{style:'currency',currency:'CAD',minimumFractionDigits:2,maximumFractionDigits:3})
@@ -1064,7 +1065,9 @@ function bindForm(p,form,kind){
   token=row.token
   const legacy=form.closest('[data-legacy-quote]')
   if(legacy&&form.isConnected&&draftStates.get(form)===state)legacy.hidden=false
-  if(edited||base!==row.base){
+  const tripFields=!edited&&kind==='trips'&&base!==row.base&&form.resumeTripDraft?.(row,base)
+  if(tripFields)row={...row,fields:tripFields}
+  if(edited||base!==row.base&&!tripFields){
    blocked=true
    show('Un brouillon local existe et le formulaire a changé. Vérifie les deux versions avant de poursuivre.',true)
    const diff=document.createElement('details'),heading=document.createElement('summary')
@@ -1101,7 +1104,8 @@ function bindForm(p,form,kind){
   form.querySelectorAll('[data-local-time]').forEach(el=>showLocalTime(el.previousElementSibling))
   const parentDetails=form.closest('details');if(parentDetails)parentDetails.open=true
   form.dataset.teamEdit='1';form.dataset.draftReady='1'
-  show(form.id==='one-rates'?'Brouillon repris · clique sur Enregistrer le forfait':'Brouillon repris sur cet appareil · à valider')
+  show(tripFields?'Trajet repris · vérifie le véhicule et la distance avant de confirmer.':
+    form.id==='one-rates'?'Brouillon repris · clique sur Enregistrer le forfait':'Brouillon repris sur cet appareil · à valider')
  }).catch(failure)
 }
 const storage={
@@ -1358,6 +1362,24 @@ function pairedProfileInfo(p,main){
  const hint='<div class="row" data-profile-scope>'+
   link('Ma journée · '+fmtDate(profileDay),'day',{date:profileDay},'small ghost','home')+'</div>'
  host.insertAdjacentHTML(p.name==='plan'?'afterbegin':'afterend',hint)
+ const day=profileDay,entry=main.querySelector('[data-profile-scope] a')
+ if(!entry||!One.countOfficeDay)return
+ // Ne pas demander un horaire à chaque frappe dans le filtre de date.
+ const current=()=>entry.isConnected&&One.dayVisible?.()&&One.pairedDay?.()&&
+  !office()&&profileDay===day&&One.current().name===p.name&&One.team.status()!=='denied'
+ setTimeout(async()=>{
+  if(!current()||navigator.onLine===false)return
+  try{
+   const n=await One.countOfficeDay(day,p.name)
+   if(n>0&&current()){
+    const badge=document.createElement('span')
+    badge.className='badge'
+    badge.textContent='Bureau · '+n
+    badge.setAttribute('aria-label',n+' visite'+(n>1?'s':'')+' au profil Bureau')
+    entry.append(badge)
+   }
+  }catch{ /* L'accès normal à Ma journée garde sa propre vérification. */ }
+ },200)
 }
 // Conserver le select et ses événements pour les brouillons et le calcul
 // du trajet. La recherche ne porte que sur les options du formulaire actif.
@@ -2819,7 +2841,11 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   const labels={starting:'Connexion',pending:'En attente',synced:'À jour',editing:'Saisie en cours',
     offline:'Hors ligne',retrying:'Nouvel essai prévu',conflict:'Conflit',blocked:'À vérifier',denied:'Accès refusé'}
   const recheck='Un rapport d’étalonnage a changé ou sa publication reste à confirmer. Vérifie le rapport avec le Bureau.'
-  const upgrade='Mise à jour de l’équipe requise. Le serveur a refusé cet envoi. La saisie reste dans ce profil sur cet appareil. Réessaie après la mise à jour.'
+  const upgrade='Mise à jour de l’équipe requise. Le serveur a refusé cet envoi. '
+  let refusedOrder='',refusalAt=''
+  function upgradeIssue(e){
+    return upgrade+(e.context||'')+'Copie locale conservée. Vérifie cette saisie avec le Bureau. Réessaie après sa correction ou la mise à jour du service.'
+  }
   const reviewQuantity='Dans Pièces et services, vérifie et enregistre la quantité de la ligne '
   const problem=e=>e?.code==='ONE_TEAM_RECEIPT_UNCONFIRMED'?
     'Confirmation de l’envoi incomplète. Ta copie reste sur cet appareil. Utilise « Réessayer maintenant » pour vérifier le même envoi.':
@@ -2828,7 +2854,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       '. Puis choisis « Réessayer maintenant ».':
     e?.code==='ONE_SERVICE_UNAVAILABLE'&&O.sync.serviceMessage?.(e.feature)?
     O.sync.serviceMessage(e.feature)+' La copie locale reste en attente. Réessayez après rétablissement du service.':
-    e?.code==='ONE_TEAM_UPGRADE_REQUIRED'?upgrade:
+    e?.code==='ONE_TEAM_UPGRADE_REQUIRED'?upgradeIssue(e):
     e?.code==='ONE_CALIBRATION_RECHECK'?recheck:
     e?.teamWriteRefused?'Envoi refusé par le serveur (422). '+(e.context||'')+
       'Vérifie ta dernière saisie, enregistre la correction puis utilise « Réessayer maintenant ». Ta copie locale est conservée.':({
@@ -2886,7 +2912,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   function affectedOrder(original,local){
     if(!original||!local)return ''
     const ids=new Set()
-    for(const k of ['orders','visits','hours','lines','attachments','daySheets','reports']){
+    for(const k of ['orders','visits','hours','lines','attachments','daySheets','reports','billingLines']){
       const before=new Map((original[k]||[]).map(x=>[x.id,x]))
       for(const r of local[k]||[]){
         if(!same(before.get(r.id),r)){
@@ -2936,6 +2962,21 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     if(!paused()||state==='denied')return
     if(running){retryAfterRead=true;paint();return}
     show('pending');schedule(0)
+  }
+  // Seul l'enregistrement volontaire du forfait refusé peut réveiller
+  // cette opération. La vérification du reçu d'origine reste obligatoire.
+  function retryFlat(orderId,lineId){
+    if(state!=='blocked'||retryAfterRead||!refusedRequest||!orderId||refusedOrder!==orderId||
+       scope?.role!=='bureau'||!O.office()||!O.canSee(orderId))return false
+    const m=O.remote()
+    if(!m.dirty||m.pending?.requestId!==refusedRequest||m.scope?.actor!==scope.actor||
+       m.scope?.role!==scope.role||m.scope?.space!==scope.space)return false
+    const find=doc=>doc?.billingLines?.find(row=>row.id===lineId&&row.orderId===orderId&&row.ref==='CDQ-CAL-FLAT')
+    const sent=find(m.pending.value),saved=find(O.db())
+    if(!sent||!saved||same(sent,find(m.original))||saved.by!==scope.actor||
+       !['price','included','extraPrice'].some(key=>saved[key]!==sent[key]))return false
+    retry()
+    return true
   }
   function paintIssue(){
     const pane=document.querySelector('#team-issue')
@@ -2992,12 +3033,20 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       document.querySelector('#team-resolve').hidden=scope.role!=='bureau'||!['blocked','conflict'].includes(state)||detail.startsWith(upgrade)
       const refresh=document.querySelector('#team-refresh')
       if(refresh){refresh.hidden=!['blocked','conflict'].includes(state);refresh.disabled=retryAfterRead}
-      document.querySelector('#team-base').textContent='Version reçue · '+remoteState().base
+      document.querySelector('#team-base').textContent='Dernière version d’équipe reçue · '+remoteState().base+
+        (refusalAt?' · Dernier refus à '+refusalAt:'')
+      const order=document.querySelector('#team-order')
+      if(order){
+        order.hidden=!refusedOrder||!mayLeaveRefusal(scope)||!O.canSee(refusedOrder)
+        order.onclick=()=>{
+          if(refusedOrder&&mayLeaveRefusal(scope)&&O.canSee(refusedOrder))O.go('order',{order:refusedOrder})
+        }
+      }
     }
   }
   function show(s,message=''){
     state=s;detail=message;issue=paused()?message:''
-    if(!paused())refusedRequest=''
+    if(!paused()||state==='denied'){refusedRequest='';refusedOrder='';refusalAt=''}
     paint()
   }
   async function database(){
@@ -3158,22 +3207,48 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   // CDQ_EXCESS_END
   const sections={orders:'Bons de travail',visits:'Horaire',hours:'Heures',daySheets:'Journée',
     lines:'Pièces et services',attachments:'Pièces jointes',reports:'Rapports de service',
-    billingLines:'Facturation',quotes:'Soumissions',stock:'Stock'}
+    billingLines:'Facturation',quotes:'Soumissions',stock:'Stock',siteInstructions:'Fiche du client',
+    notices:'Avis',deliveryNotes:'Livraison',equipmentRequests:'Demandes de soumission'}
+  // Identifier les éléments du lot refusé sans afficher le contenu des saisies.
+  // Un autre bon modifié pendant l’attente ne corrige pas le premier.
+  function changesInLot(before,sent,key){
+    const byId=items=>new Map((items||[]).map(item=>[item.id,item]))
+    const a=byId(before[key]), b=byId(sent[key])
+    const changes=[]
+    for(const id of new Set([...a.keys(),...b.keys()])){
+      if(id&&!same(a.get(id),b.get(id)))changes.push({id,old:a.get(id),value:b.get(id)})
+    }
+    return changes
+  }
+  function describeLot(m,now,error){
+    const sent=m.pending.value
+    const id=affectedOrder(m.original,sent)
+    const number=id&&(sent.orders||[]).find(o=>o.id===id)?.number
+    const labels=[]
+    let corrected=false
+    for(const [key,title] of Object.entries(sections)){
+      if(same(m.original[key],sent[key]))continue
+      const delta=changesInLot(m.original,sent,key)
+      if(!delta.length)continue
+      const latest=new Map((now[key]||[]).map(r=>[r.id,r]))
+      for(const row of delta)if(!same(row.value,latest.get(row.id)))corrected=true
+      if(key==='billingLines'&&delta.some(x=>(x.value||x.old).ref==='CDQ-CAL-FLAT'))labels.push('Forfait d’étalonnage')
+      else if(key==='visits'&&delta.some(x=>!same(x.old?.work?.deferred||[],x.value?.work?.deferred||[])))labels.push('Balances reportées')
+      else labels.push(title)
+    }
+    if(/^BT-\d{1,10}$/.test(number))labels.unshift(number)
+    if(labels.length)error.context='Envoi concerné · '+labels.slice(0,4).join(' · ')+'. '
+    refusedOrder=id
+    return corrected
+  }
   async function retryCorrected(m,refusal){
     const row=await O.storage.read('document')
     if(follow(row))return
     if(row.remote.serial!==m.serial||row.remote.pending?.requestId!==m.pending.requestId){again=true;return}
     if(refusal){
       const sent=m.pending.value
-      const keys=Object.keys(sections).filter(k=>!same(m.original[k],sent[k]))
-      const id=affectedOrder(m.original,sent)
-      const number=id&&(sent.orders||[]).find(o=>o.id===id)?.number
-      const labels=keys.slice(0,3).map(k=>sections[k])
-      if(/^BT-\d{1,10}$/.test(number))labels.unshift(number)
-      if(labels.length)refusal.context='Envoi concerné · '+labels.join(' · ')+'. '
-      // L'ajout d'une entrée au journal ou une modification étrangère
-      // au lot refusé ne suffit pas pour remplacer l'instantané.
-      if(!(row.data.revision>sent.revision)||!keys.some(k=>!same(sent[k],row.data[k])))throw refusal
+      const corrected=describeLot(m,row.data,refusal)
+      if(!(row.data.revision>sent.revision)||!corrected)throw refusal
     }
     const stale=quantityReview3088(m.original,row.data)
     if(stale)throw Object.assign(Error(),{status:422,code:'ONE_QUANTITY_REVIEW',
@@ -3216,9 +3291,14 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
         if([403,409,413,426].includes(e.status)||e.status===422&&
            (e.teamWriteRefused||e.code==='ONE_TEAM_UPGRADE_REQUIRED'||e.code==='ONE_CALIBRATION_RECHECK'))refusedRequest=m.pending.requestId
         if(e.status===422&&m.original){
+          if(refusedRequest)refusalAt=new Date().toLocaleTimeString('fr-CA',{timeZone:'America/Toronto',hour12:false})
           if(e.code==='ONE_TEAM_UPGRADE_REQUIRED'){
             if(quantityReview3088(m.original,m.pending.value))return retryCorrected(m)
-          }else if(e.teamWriteRefused)return retryCorrected(m,e)
+            // Le serveur a refusé ce lot précis. Une saisie corrigée a besoin
+            // d'un nouveau reçu après la comparaison de la version d'équipe.
+            return retryCorrected(m,e)
+          }
+          if(e.teamWriteRefused)return retryCorrected(m,e)
         }
         if(e.status!==409)throw e
         const r=await O.sync.exchange(scope)
@@ -3275,9 +3355,30 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     gate.querySelector('#team-login').onclick=()=>location.reload()
     action("revoked")
   }
+  // La page client peut avoir été ouverte avant que le répertoire de l’équipe
+  // ne reflète une nouvelle compagnie. Réutiliser le seul cycle de lecture.
+  let lectureEnCours=null
+  async function refreshDirectory(){
+    const autorise=()=>active()&&!paused()&&!lifetime.signal.aborted&&!editing()&&
+      !queued(remoteState())&&navigator.onLine!==false&&state!=='denied'
+    if(!autorise())return false
+    // Une réponse déjà en route peut encore contenir l’ancien nom. Laisser
+    // finir ce cycle avant la relecture demandée, sans chevaucher les envois.
+    if(lectureEnCours){
+      const debut=Date.now()
+      await lectureEnCours
+      if(Date.now()-debut>=6000||!autorise())return false
+    }
+    if(running)return false
+    clearTimeout(timer)
+    await cycle()
+    return !lifetime.signal.aborted&&state==='synced'&&!queued(remoteState())
+  }
   async function cycle(){
     if(running||state==='denied')return
     running=true;again=false
+    let finLecture
+    lectureEnCours=new Promise(resolve=>{finLecture=resolve})
     try{
       if(O.followTeam && (tabChanged||!tabs)){
         tabChanged=false
@@ -3320,6 +3421,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       wait=Math.min(30000,Math.max(450,wait*2))
     }finally{
       running=false
+      lectureEnCours=null;finLecture()
       // Une demande explicite pendant une sonde ne doit pas être perdue.
       // Un refus métier n’est pas une coupure réseau. Espacer les lectures
       // et ne jamais renvoyer en boucle une écriture refusée.
@@ -3467,6 +3569,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
       '<p>La synchronisation est automatique. En cas de conflit, vérifie les changements avant de reprendre la version de l’équipe.</p>'+
       '<div class="row"><button type="button" class="btn" id="team-refresh" hidden>'+O.icon('refresh')+'Réessayer maintenant</button>'+
+      '<button type="button" class="btn" id="team-order" hidden>Ouvrir le bon</button>'+
       '<button type="button" class="btn" id="team-resolve" hidden>Reprendre la version de l’équipe</button></div></section>'+
       (bureau?'<details class="card"><summary>Outils avancés de l’administration</summary>'+local+
       '<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
@@ -3478,7 +3581,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       '<button type="button" class="btn" id="team-copy">'+O.icon('download')+'Exporter la dernière copie de récupération</button>'+
       '<div class="stack" id="team-collisions" hidden></div></section></details>':'')+'</div>'
   }
-  O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,paintIssue,mayLeaveRefusal,panel,deliveryBox,combine,announce,checkTabs})
+  O.team=Object.freeze({get active(){return active()},database,initial,account,start,stage,wake,status,problem,editing,paint,paintIssue,mayLeaveRefusal,retryFlat,refreshDirectory,panel,deliveryBox,combine,announce,checkTabs})
 })()
 
 ;
@@ -3546,7 +3649,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   O.route('queue','Sauvegardes','offline',()=>{
     const d=db()
     const local=card('Sur cet appareil','save',
-      '<div class="split"><span class="badge">Révision '+d.revision+'</span><span class="good">Mémoire locale</span></div>'+
+      '<div class="split"><span class="badge">Révision locale '+d.revision+'</span><span class="good">Mémoire locale</span></div>'+
       text(last(d.audit[0]?.at) || 'Dossier d’essai initial')+
       (office()?text(summary(d)):text('Tes modifications enregistrées restent disponibles après la fermeture de l’application.')))
     if (O.team.active) return O.team.panel(local)
@@ -3808,7 +3911,10 @@ globalThis.CDQPrices = Object.freeze([]);
     if(l.extra&&l.unit==='km'&&O.visit(l.visitId)?.roadPlan?.basis==='office-out-x2')
       return sub('Km depuis le bureau CDQ · '+fmt(l.qty)+' km')
     const actual=l.adjustment?.originalQty??l.qty
-    return sub('Prévu · '+fmt(l.plannedQty)+' '+l.unit+' · '+(l.ref.startsWith('P')?'Remis':'Réalisé')+
+    const piece=l.ref.startsWith('P')
+    const gap=piece&&receiptGap(O.visit(l.visitId),l.adjustment?{...l,qty:actual}:l)
+    const label=!piece?'Réalisé':gap?'Au bon':'Remis'
+    return sub('Prévu · '+fmt(l.plannedQty)+' '+l.unit+' · '+label+
       ' · '+fmt(actual)+' '+l.unit)+(l.reason?sub('Motif · '+l.reason):'')
   }
   function listLine(l,extra='',showMoney=true) {
@@ -3905,29 +4011,39 @@ globalThis.CDQPrices = Object.freeze([]);
     .map(p=>({id:p.id,sku:p.sku,name:p.name,price:rateFor(p)})):[]
   const canChange=(o,v)=>o&&v&&o.status==='open'&&v.orderId===o.id&&O.canSee(o.id)&&
     (office()||v.userIds.includes(who().id))&&!O.signed(o.id,v.id)&&!invoices(o).length
-  function receiptGap(o,v,line){
+  function receiptItem(v,line){
     const m=v.delivery
-    if(!m?.receipts?.length||line.version!=='visite-v1'||line.stock||!line.ref?.startsWith('P'))return
+    if(!m||line.version!=='visite-v1'||line.stock||!line.ref?.startsWith('P'))return
     const key=s=>s.trim().normalize('NFC').toUpperCase()
     const names=[line.ugs,line.name].filter(Boolean).map(key)
     const items=m.items.map((x,i)=>names.includes(key(x.name))?i:-1).filter(i=>i>=0)
-    if(items.length!==1)return
-    const i=items[0],qty=m.receipts.reduce((n,r)=>n+r.delivered[i],0)
+    if(items.length===1)return items[0]
+  }
+  function receiptGap(v,line){
+    const m=v?.delivery
+    if(!m?.receipts?.length)return
+    const i=receiptItem(v,line)
+    if(i===undefined)return
+    const qty=m.receipts.reduce((n,r)=>n+r.delivered[i],0)
     if(qty!==line.qty)return {qty,reference:m.reference}
+  }
+  function gapNotice(o,v,line,gap,billing=false){
+    const title=(line.ugs||line.name)+' · '+fmt(line.qty)+' au bon, '+fmt(gap.qty)+' sur les reçus.'
+    return warn(title+(billing?' Quantités à rapprocher.':' Vérifie la quantité avant signature.'))+
+      (canChange(o,v)?link('Vérifier la quantité · '+(line.ugs||line.name),'catalog',{order:o.id,visit:v.id,ref:line.ref},'small','rename'):'')
   }
   O.deliveryGaps=(o,v)=>{
     if(!v?.delivery?.receipts?.length||!canChange(o,v))return ''
     return orderLines(o,v).map(line=>{
-      const gap=receiptGap(o,v,line)
+      const gap=receiptGap(v,line)
       if(!gap)return ''
-      return warn((line.ugs||line.name)+' · '+fmt(line.qty)+' au bon, '+fmt(gap.qty)+' sur les reçus. Vérifie la quantité avant signature.')+
-        link('Vérifier la quantité · '+(line.ugs||line.name),'catalog',{order:o.id,visit:v.id,ref:line.ref},'small','rename')
+      return gapNotice(o,v,line,gap)
     }).join('')
   }
   act('useReceipt',el=>{
     const p=param(),{o,v}=ctx(p)
     check(el.isConnected&&canChange(o,v),'Rouvre la visite pour vérifier la remise.')
-    const line=orderLines(o,v).find(l=>l.ref===p.ref),gap=line&&receiptGap(o,v,line)
+    const line=orderLines(o,v).find(l=>l.ref===p.ref),gap=line&&receiptGap(v,line)
     check(gap&&gap.qty>0&&gap.qty===Number(el.dataset.qty),'Les reçus ont changé. Rouvre la ligne.')
     field('actualQty').value=String(gap.qty)
     if(!value('qtyReason'))field('qtyReason').value='Quantité remise · '+gap.reference
@@ -3939,13 +4055,28 @@ globalThis.CDQPrices = Object.freeze([]);
   const largePlan=qty=>qty>=1000
   const requireConfirmationService=()=>check(currentRef?.confirmQuantity,
     O.sync?.serviceMessage?.('confirmQuantity')||'Mise à jour du service requise pour confirmer ce dépassement.')
+  function deliveryForLine(o,v,line){
+    const target={order:o.id,visit:v.id,delivery:'1'}
+    if(!v.delivery)return office()?
+      link('Prévoir la livraison et les numéros de série','order',target,'small','list'):
+      sub('Pour inscrire les numéros de série, demande au Bureau de prévoir la livraison de cette visite.')
+    const item=receiptItem(v,line)
+    if(item===undefined)return sub('Vérifie la pièce sur le bordereau avant de saisir les numéros de série.')+
+      link('Consulter le bordereau','order',target,'small','list')
+    const history=v.delivery.receipts.map((r,i)=>{
+      const values=v.deliverySerials?.find(s=>s.receipt===r.id&&s.item===item)?.values
+      return values?.length?sub('Remise '+(i+1)+' · Nº '+values.join(', ')):''
+    }).join('')
+    return history+link('Remise et numéros de série','order',{...target,deliveryLine:line.id},'small','list')
+  }
+  O.receiptItem=receiptItem
   function visitLineEditor(card,o,v){
     if(!canChange(o,v)||!card.unit)return sub(!card.unit?'Unité à valider par le Bureau.':'Choisis une visite ouverte pour ajouter cette référence.')
     const active=rateFor(card)
     const matches=orderLines(o,v).filter(l=>l.ref===card.id)
     const [saved]=matches
     if(matches.length>1||saved&&(saved.version!=='visite-v1'||saved.stock||!visitCard(saved)))return sub('Cette ligne existante doit être vérifiée au Bureau.')
-    const gap=saved&&receiptGap(o,v,saved)
+    const gap=saved&&receiptGap(v,saved)
     const rate=saved?.price??active
     if(active)O.after(()=>{
       const input=field('actualQty'),summary=field('quantityCheck')
@@ -3970,7 +4101,8 @@ globalThis.CDQPrices = Object.freeze([]);
       (active?'<output id="cat-quantityCheck" for="cat-actualQty" aria-live="polite"></output>':'')+
       (saved?input('qtyReason','Motif si quantité différente ou retrait',saved.reason||'','maxlength="240"'):'')+
       (active?row(button(saved?'Enregistrer la quantité':'Ajouter au bon','jobLine',{},'primary','save')+
-       (saved?button('Retirer','jobLine',{remove:'1'},'danger','delete'):'')):'')+'</div>'
+       (saved?button('Retirer','jobLine',{remove:'1'},'danger','delete'):'')):'')+
+      (saved&&piece(card)?deliveryForLine(o,v,saved):'')+'</div>'
   }
   act('jobLine',async el=>{
     const p=param(),{o,v,c}=ctx(p)
@@ -4369,8 +4501,10 @@ globalThis.CDQPrices = Object.freeze([]);
         (lines.map(l=>listLine(l,canEdit&&l.version==='visite-v1'?link('Modifier','catalog',{...scope,ref:l.ref},'small','rename'):'')).join('') ||
           empty('Aucune ligne pour cette visite.'))+
         O.deliveryGaps(o,x)+
-        (canEdit&&(x.delivery||office()&&lines.some(l=>l.ref?.startsWith('P')))?
-          link(x.delivery?'Remise et numéros de série':'Prévoir la livraison des pièces','order',{...scope,delivery:'1'},'small','list'):'')+
+        (x.delivery&&(office()||x.userIds.includes(who().id))?link(canEdit?'Remise et numéros de série':'Consulter les reçus de livraison','order',{...scope,delivery:'1'},'small','list'):
+          canEdit&&lines.some(l=>l.ref?.startsWith('P'))?(office()?
+            link('Prévoir la livraison des pièces','order',{...scope,delivery:'1'},'small','list'):
+            sub('Les numéros de série se saisissent à la remise, après planification de la livraison par le Bureau.')):'')+
         (canEdit?link('Ajouter une pièce ou un service','catalog',scope,'','add'):'')+
         (o.kind==='calibration'?sub('La livraison ne modifie pas le nombre de balances étalonnées. Pour une réparation imprévue, crée un appel de service distinct.'):'')+
         row(link('Travaux','work',scope,'small','note')+link('Continuer au rapport','report',scope,'small','report')+link('Heures','time',scope,'small','time')+link('Trajets','trips',scope,'small','move')))
@@ -5358,13 +5492,14 @@ globalThis.CDQPrices = Object.freeze([]);
       supplements.length!==(contract.extras?1:0)||supplements.some(l=>
         l.qty!==contract.extras||l.price!==contract.unit||l.visitId!==flat[0].visitId||l.unit!=='chaque'))
     const changes=changedExtras(o)
-    const kmChanged=o.kind==='service'&&visits(o).some(v=>officeChanged(o,v))
+    const days=visits(o)
+    const kmChanged=o.kind==='service'&&days.some(v=>officeChanged(o,v))
     const uncertain=kmChanged||changes.length||duplicates||mismatch||excessive||unpriced.length||contract?.blocked||incomplete
     const centsOpen=o.noBill?0:uncertain?null:rows.filter(l=>l.left>0).reduce((n,l)=>n+amount(l,l.left,l.used),0)
     const po=O.siteInstructions?.(O.client(o.clientId))?.poRequired
     const remote=O.remoteState?.()||O.remote()
     const pending=remote?.dirty||remote?.pending
-    const poList=[o.po,...visits(o).map(v=>v.work?.po),
+    const poList=[o.po,...days.map(v=>v.work?.po),
       ...arr('reports').filter(r=>r.orderId===o.id&&r.status==='signed').flatMap(r=>(r.snapshot?.days||[]).map(d=>d.po))]
     const numbers=O.orderPurchaseNumbers?.(o)??[...new Set(poList.map(v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean))]
     const parts=partPairs(db(),o)
@@ -5389,9 +5524,21 @@ globalThis.CDQPrices = Object.freeze([]);
     const prepared=sent.reduce((n,i)=>n+i.cents,0),received=sent.reduce((n,i)=>n+i.received,0)
     const issuedTotal=sent.reduce((n,i)=>n+(i.issued?.total||0),0)
     const toIssue=sent.filter(i=>!i.issued).reduce((n,i)=>n+i.cents-i.received,0)
-    return {rows,parts,projected,centsOpen,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
+    // Comparer les quantités d’origine du bon, indépendamment des ajustements
+    // commerciaux. La préparation garde ses contrôles et ses prix propres.
+    const gaps=new Map()
+    if(!o.noBill&&days.some(v=>v.delivery?.receipts?.length)){
+      const byVisit=new Map(days.map(v=>[v.id,v]))
+      for(const line of orderLines(o)){
+        const v=byVisit.get(line.visitId)
+        const gap=receiptGap(v,line)
+        if(gap)gaps.set(line.id,{v,line,gap})
+      }
+    }
+    return {rows,parts,projected,centsOpen,gaps,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
   }
   const remaining=n=>n===null?'À vérifier':dollars(n)
+  const remainingLabel=(gaps,n)=>gaps.size?'Quantités à rapprocher':remaining(n)
   // La série et le reçu sont sur la visite. Le motif financier reste au Bureau.
   const canLinkDelivery=()=>O.sync?.deliveryLinksAllowed?.(O.remoteScope?.()||O.remote?.()?.scope)
   const savedLinks=o=>invoices(o).find(i=>i.deliveryLinks)?.deliveryLinks
@@ -5533,7 +5680,8 @@ globalThis.CDQPrices = Object.freeze([]);
       (c?sub(c.count+' balance(s) · '+(c.included??'—')+' comprise(s) · '+(c.extras??'—')+' en supplément')+
         (!c.blocked?sub((c.extras?c.extras+' × '+money(c.unit)+' = '+money(c.delta):'Aucun supplément')+
           ' · Forfait ajusté à '+money(c.total)):''):'')+
-      stat('Déjà préparé',e(dollars(r.prepared)))+stat('Reste à préparer',e(remaining(r.centsOpen)))+
+      stat('Déjà préparé',e(dollars(r.prepared)))+stat('Reste à préparer',e(remainingLabel(r.gaps,r.centsOpen)))+
+      [...r.gaps.values()].map(({v,line,gap})=>gapNotice(o,v,line,gap,true)).join('')+
       (r.issuedTotal?stat('Factures émises, taxes comprises',e(dollars(r.issuedTotal)))+
         (r.toIssue?stat('Préparations restantes avant taxes',e(dollars(r.toIssue))):'')+
         sub('Le paiement se vérifie séparément à la comptabilité.'):
@@ -5544,12 +5692,12 @@ globalThis.CDQPrices = Object.freeze([]);
   O.toBill=()=>{
     if(!office())return ''
     const dueRows=orders().filter(o=>['review','approved','closed'].includes(o.status)&&!o.noBill)
-      .map(o=>({o,...review(o)})).filter(r=>r.centsOpen||r.concerns.length||r.unpaid)
+      .map(o=>({o,...review(o)})).filter(r=>r.gaps.size||r.centsOpen||r.concerns.length||r.unpaid)
     return box(split(h('Travaux et soldes'),link('Finances','finances',{},'small','invoices'))+
-      (dueRows.map(({o,centsOpen,unpaid,concerns,projected,issuedTotal,toIssue})=>{
+      (dueRows.map(({o,gaps,centsOpen,unpaid,concerns,projected,issuedTotal,toIssue})=>{
         const vs=visits(o),last=vs.at(-1), delay=last?Math.max(0,Math.round((Date.parse(today())-Date.parse(last.date))/86400000)):null
         const names=(last?.userIds||[]).map(id=>userLabel(byId('users',id))).filter(Boolean).join(', ')
-        return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(orderLabel(o)+' · '+remaining(centsOpen),'invoices',{order:o.id},'small','invoices'))+
+        return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(orderLabel(o)+' · '+remainingLabel(gaps,centsOpen),'invoices',{order:o.id},'small','invoices'))+
           sub([names,delay!==null?delay+' j':'',issuedTotal?'Facturé avec taxes '+dollars(issuedTotal):'',toIssue?'À facturer avant taxes '+dollars(toIssue):''].filter(Boolean).join(' · '))+
           sub(concerns.join(' · ')||(projected?'Estimation interne du supplément':centsOpen?'Vérifier et préparer la facture':toIssue?'Vérifier les préparations':'Vérifier le règlement en comptabilité'))+'</div>'
       }).join('')||empty('Aucun solde sur les bons disponibles.')))
@@ -6045,7 +6193,8 @@ globalThis.CDQPrices = Object.freeze([]);
     const list=rows.map(l=>{
       const qty=now?input('qty-'+l.id,'Quantité sur cette tranche',fmt(l.left),'inputmode="decimal"'):''
       const left='Reste '+fmt(l.left)+' '+l.unit+(l.used?' · Déjà préparé '+fmt(l.used):'')
-      const balanceText=left+' · Reste à préparer '+dollars(amount(l,l.left,l.used))
+      const balanceText=r.gaps.has(l.id)?'Quantités à rapprocher · Montant du bon provisoire':
+        left+' · Reste à préparer '+dollars(amount(l,l.left,l.used))
       return listLine(l,sub(balanceText+' · '+fmtDate(l.date)+(l.ref==='CDQ-CAL-FLAT'?' · Forfait':l.extra?' · Complément':''))+
         (l.adjustment?sub('Ajustement · '+l.adjustment.reason):!l.version?sub('Relevé non daté. Confirmer le prix en CAD.'):'')+qty+
         (l.extra&&!['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref)&&now&&!invoices(o).length?button('Retirer le complément','catDelExtra',{id:l.id},'small danger','delete'):''))
@@ -6379,7 +6528,7 @@ globalThis.CDQPrices = Object.freeze([]);
   function preparationStatus(o,r){
     if(o.noBill)return badge('Sans facture')
     if(!['approved','review','closed'].includes(o.status))return badge('À vérifier')
-    if(r.centsOpen===null||r.concerns.length)return badge('À vérifier')
+    if(r.gaps.size||r.centsOpen===null||r.concerns.length)return badge('À vérifier')
     if(r.centsOpen>0)return badge((r.prepared?'Reste à préparer ':'À préparer ')+dollars(r.centsOpen),canPrepare(o)?'good':'')
     const issued=invoices(o).filter(i=>i.issued)
     if(issued.length&&issued.length===invoices(o).length)return badge(issued.length===1?'Facture '+issued[0].issued.number:issued.length+' factures','good')
@@ -6409,7 +6558,8 @@ globalThis.CDQPrices = Object.freeze([]);
           return '<div class="cat-line stack">'+
             split(link([orderLabel(o),name,O.technicalRef?.(o.number)&&o.title].filter(Boolean).join(' · '),'invoices',{order:o.id},'small','invoices'),preparationStatus(o,r))+
             sub(['Approuvé','En révision','Ouvert','Fermé','Sans facture'][priority(o)]||'Autre état')+
-            split('Déjà préparé · '+e(dollars(r.prepared)),(r.projected?'Estimation':'Reste à préparer')+' · '+e(remaining(open)))+'</div>'
+            split('<span>Déjà préparé · '+e(dollars(r.prepared))+'</span> ',
+              '<span>'+(r.projected?'Estimation':'Reste à préparer')+' · '+e(remainingLabel(r.gaps,open))+'</span>')+'</div>'
         }).join('')
         const step=(n,label)=>'<button type="button" class="btn small" data-bill-step="'+n+'">'+label+'</button>'
         return (lines?sub((start+1)+' à '+Math.min(start+size,found.length)+' sur '+found.length)+lines:
@@ -6889,9 +7039,13 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   // Affectation tardive réservée au Bureau. Aucun changement d'horaire,
   // de technicien, de travail saisi ou de trajet déjà réalisé.
+  // Un temps de route déjà saisi sans véhicule et sans kilométrage
+  // reste intact. La prévision est verrouillée dès le premier trajet.
+  const hasRides=v=>db().trips.some(t=>t.visitId===v.id);
   const assignFirstVehicle=(o,v)=>!!(office()&&o?.status==='open'&&v&&v.orderId===o.id&&canSee(o.id)&&
     !v.vehicleIds.length&&!v.roadPlan&&o.location!=='Atelier'&&!O.signed(o.id,v.id)&&
-    !v.completedAt&&!db().roadArchive?.includes(v.id)&&!db().trips.some(t=>t.visitId===v.id)&&
+    !v.completedAt&&!db().roadArchive?.includes(v.id)&&
+    !db().trips.some(t=>t.visitId===v.id&&(t.orderId!==o.id||t.vehicleId||t.km!==0||t.sharedTripId||t.estimate))&&
     !db().daySheets?.some(s=>s.visitId===v.id&&s.done)&&!db().invoices.some(i=>i.orderId===o.id));
   O.canAssignFirstVehicle=assignFirstVehicle;
   const lateAssignment=(p,o,v)=>p.vehicleOnly==='1'&&!p.sheet&&assignFirstVehicle(o,v);
@@ -6918,7 +7072,7 @@ globalThis.CDQPrices = Object.freeze([]);
   O.roadSummary=(o,v)=>{
     const plan=v?.roadPlan;
     if(!plan){
-      if(assignFirstVehicle(o,v)&&!movable(o,v))
+      if(assignFirstVehicle(o,v))
         return card(link('Affecter un véhicule','appointment',{order:o.id,visit:v.id,vehicleOnly:'1'},'small','move')+
           soft('La date, les heures et le travail déjà inscrits seront conservés.'));
       return office()&&v?.vehicleIds?.length&&o.location!=='Atelier'&&o.status==='open'?
@@ -7147,7 +7301,8 @@ globalThis.CDQPrices = Object.freeze([]);
       v.userIds.map(id=>hidden('user',id)).join('')+fieldset('vehicle','Véhicules',db().vehicles,[])+
       (defaults.length?'<div class="pl-tools"><span class="pl-soft" id="plVehicleHint"></span>'+
         '<button type="button" class="btn small" id="plSuggestVehicles">Reprendre les véhicules habituels</button></div>':'')+
-      roadEditor(v)+'<div id="plDuration" hidden></div><div id="plAvailability" aria-live="polite"></div></div>';
+      (hasRides(v)?soft('Les trajets déjà saisis restent sans véhicule et sans kilométrage. Pour les modifier, ouvre Trajets.'):roadEditor(v))+
+      '<div id="plDuration" hidden></div><div id="plAvailability" aria-live="polite"></div></div>';
     return '<div id="plSchedule" class="pl-block">' +
       input('date','Date de la visite',date,'date','required') +
       '<div class="pl-two">' + input('start','Début',start,'time','required') +
@@ -7426,7 +7581,7 @@ globalThis.CDQPrices = Object.freeze([]);
             soft('Modifié par ' + person(a.by) + ' le ' + O.fmtDate(a.at)) + '</div>')) + '</details>' : '') +
         soft('Un avis sera ajouté dans CDQ One pour chaque personne concernée.') + errorBox +
         commit(v ? 'Confirmer la modification' : 'Planifier','plSaveAppointment') +
-        (canUnplan(o,v) ? button('Annuler ce rendez-vous','plUnplan',{visit:v.id},'danger','cancel') : '') +
+        (!limited&&canUnplan(o,v) ? button('Annuler ce rendez-vous','plUnplan',{visit:v.id},'danger','cancel') : '') +
         link('Retour à l’horaire','plan',{date:validDate(p.date) ? p.date : v?.date || today()},'ghost','back')) + '</div></form>';
   });
   act('plSaveAppointment',async el => {
@@ -7442,6 +7597,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const {error,batch,warning} = readSchedule(form);
     if (error) return issue(form,error);
     if (v && batch.length !== 1) return;
+    if(limited&&hasRides(v)&&batch[0].roadPlan)return issue(form,'Un trajet est déjà enregistré. Rouvre la visite avant l’affectation.');
     if(limited&&!unchangedTeam(v,batch[0]))return issue(form,'Choisis un véhicule sans modifier la visite.');
     const previous = sheet && visit(sheet.visitId);
     if (previous && batch[0].date+batch[0].start <= previous.date+previous.start)
@@ -7464,8 +7620,11 @@ globalThis.CDQPrices = Object.freeze([]);
     const ids = register(o,batch,v,sheet);
     if (v) O.reviewFollowups({orderId:o.id});
     await save(join([o.number,limited?'Véhicules affectés':v ? 'Rendez-vous modifié' : 'Visites planifiées',summary]));
-    go('order',{order:o.id,visit:ids[0]});
-    toast(v ? 'Rendez-vous modifié.' : 'Planification enregistrée.');
+    const resume=p.resumeTrips==='1'&&!!v;
+    go(resume?'trips':'order',{order:o.id,visit:ids[0],
+      ...(resume&&p.tripUser&&v.userIds.includes(p.tripUser)?{user:p.tripUser}:{}),
+      ...(resume&&p.tripEdit?{edit:p.tripEdit}:{})});
+    toast(limited?'Affectation enregistrée.':v ? 'Rendez-vous modifié.' : 'Planification enregistrée.');
   });
 
   const editable = o => o.status === 'open' && !inUse(o) && (office() || o.createdBy === who().id);
@@ -8314,7 +8473,12 @@ globalThis.CDQPrices = Object.freeze([]);
     const requested=O.current?.()?.params?.delivery==='1'&&O.current().params.visit===v.id
     if(requested)O.after(()=>{
       const panel=document.querySelector('[data-delivery-panel]')
-      panel?.focus?.({preventScroll:true});panel?.scrollIntoView?.({block:'start'})
+      const lineId=O.current().params.deliveryLine
+      const line=lineId&&db().lines?.find(l=>l.id===lineId&&l.orderId===o.id&&l.visitId===v.id)
+      const index=line?O.receiptItem?.(v,line):undefined
+      const field=index===undefined?null:panel?.querySelector('[name=serial'+index+']')
+      const target=field?.closest('fieldset')||panel
+      panel?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:'start'})
     })
     if(!m){
       if(!office()||!can)return ''
@@ -8324,19 +8488,22 @@ globalThis.CDQPrices = Object.freeze([]);
       return '<details class="card" data-delivery-panel tabindex="-1"'+(requested?' open':'')+'><summary>Prévoir une livraison</summary><div class="stack" data-manifest>'+
       '<label class="field">Commande<input maxlength="120" name="reference"></label>'+
       '<label class="field">Articles · une ligne par pièce<textarea name="items" maxlength="6000" placeholder="2 x Câble 10 m&#10;1 x Indicateur">'+esc(proposed)+'</textarea></label>'+
-      (proposed?'<small>Pièces prévues avec code et quantité entière. Vérifie les articles avant de confirmer. Les séries seront saisies à la remise.</small>':'')+
+      (proposed?'<small>Pièces prévues avec code et quantité entière. Vérifie les articles avant de confirmer.'+
+        (allowSerials()?' Les séries seront saisies à la remise.':'')+'</small>':'')+
       button('Affecter à cette visite','plManifest',{visit:v.id},'','save')+'</div></details>'
     }
-    const due=remaining(m), status=deliveryState(m)
+    const due=remaining(m), status=deliveryState(m),serials=allowSerials()
     const photos=db().attachments.filter(a=>a.visitId===v.id && a.type==='image/jpeg')
     return '<section class="card stack" data-delivery-panel tabindex="-1"><div class="split"><h2>Livraison · '+esc(m.reference)+'</h2><b class="badge">'+status+'</b></div>'+
       receiptHistory(v)+
       (can?O.deliveryGaps?.(o,v)||'':'')+
       (can&&due.some(Boolean)?'<div class="stack" data-remise data-delivery-visit="'+esc(v.id)+'" data-delivery-base="'+
-        esc(deliveryBase(m,due))+'">'+m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
+        esc(deliveryBase(m,due))+'">'+
+        (serials?'':'<small class="warn" role="status">Les numéros de série sont indisponibles dans cette session. Si la pièce en a un, vérifie la connexion avec le Bureau avant de confirmer la remise.</small>')+
+        m.items.map((line,i)=>!due[i]?'':'<fieldset><legend>'+esc(line.name)+' · '+due[i]+' à remettre</legend>'+
         '<div class="grid2">'+[['loaded','Chargées'],['delivered','Livrées']].map(([kind,label])=>
           '<label class="field">'+label+'<input type="number" min="0" max="'+due[i]+'" step="1" name="'+kind+i+'" required inputmode="numeric"></label>').join('')+'</div>'+
-          (allowSerials()?'<label class="field">Nº de série si applicable · un par article livré<input name="serial'+i+'" maxlength="8200" placeholder="Séparer par une virgule"></label>':'')+'</fieldset>').join('')+
+          (serials?'<label class="field">Nº de série si applicable · un par article livré<input name="serial'+i+'" maxlength="8200" placeholder="Séparer par une virgule"></label>':'')+'</fieldset>').join('')+
         '<label class="field">Destinataire<input name="recipient" maxlength="160"></label>'+
         '<label class="field">Motif si incomplet<input name="reason" maxlength="500"></label>'+
         '<label class="field">Photo de remise<select name="proof"><option value="">Aucune</option>'+
@@ -8939,7 +9106,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(trip){
       const ids=c.v.vehicleIds,usual=db().users.find(u=>u.id===currentUser)?.vehicleId;
       const started=rides.find(t=>t.kind==='out'&&t.userIds.includes(currentUser)&&
-        (ids.includes(t.vehicleId)||!t.vehicleId)&&!recorded(t.vehicleId,'back'));
+        (ids.includes(t.vehicleId)||!ids.length&&!t.vehicleId)&&!recorded(t.vehicleId,'back'));
       const free=ids.filter(id=>!recorded(id,c.signed?'back':'out'));
       truck=r?.vehicleId??started?.vehicleId??(free.includes(usual)?usual:free[0])??ids[0]??'';
     }
@@ -8948,6 +9115,8 @@ globalThis.CDQPrices = Object.freeze([]);
     const user = !trip ? options('user','Technicien',users.map(id=>[id,displayName(id)]),r?.userId||currentUser) : '';
     const days = options('date','Jour du départ ou du début',[[c.v.date,fmtDate(c.v.date)],[nextDay,fmtDate(nextDay)]],r?.date||c.v.date);
     const type = options('kind','Activité',allowedKinds.map(id=>[id,kinds[id]]),r?.kind||kind);
+    const assignment=trip&&!c.v.vehicleIds.length&&c.o.location!=='Atelier'&&
+      (O.canAssignFirstVehicle?.(c.o,c.v)?{vehicleOnly:'1'}:O.canMoveVisit?.(c.o,c.v)?{}:null);
     const vehicle = trip ? options('vehicle','Véhicule',[...c.v.vehicleIds.map(id=>[id,vehicleName(id)]),['','Sans véhicule facturé']],truck) : '';
     const targets = trip ? db().trips.filter(t=>!t.estimate && !t.sharedTripId && t.vehicleId &&
       t.orderId!==c.o.id && O.canSee(t.orderId) && c.v.vehicleIds.includes(t.vehicleId) &&
@@ -8967,6 +9136,22 @@ globalThis.CDQPrices = Object.freeze([]);
       const control=document.querySelector('[data-hr] [name=km]');
       if(!control)return;
       const box=control.closest('[data-hr]');
+      // L'affectation du premier véhicule change les valeurs proposées,
+      // sans rendre obsolète le kilométrage saisi avant l'affectation.
+      // Ne reprendre que les formulaires neufs dont seule cette base a changé.
+      if(!r&&c.v.vehicleIds.length&&truck)box.resumeTripDraft=(saved,base)=>{
+        const initialFields=JSON.parse(base);
+        const before=initialFields.filter(([name])=>name!=='sharedTripId').map(([name,type,id,value])=>
+          [name,type,id,name==='vehicle'?'':name==='km'?'0':name==='kind'?suggestedLeg(''):value]);
+        if(JSON.stringify(before)!==saved.base||saved.fields.length!==before.length||
+           !saved.fields.some(([name,,,value])=>name==='vehicle'&&value===''))return;
+        const fields=saved.fields.slice();
+        const shared=initialFields.findIndex(([name])=>name==='sharedTripId');
+        if(shared>=0)fields.splice(shared,0,initialFields[shared]);
+        automatic=null;
+        manualLeg=true;
+        return fields;
+      };
       let automatic=r?null:String(initial),manualLeg=!!r;
       box.addEventListener('input',event=>{
         if(event.target===control){automatic=null;distanceToConfirm.delete(box);}
@@ -8995,8 +9180,8 @@ globalThis.CDQPrices = Object.freeze([]);
       note('Une fin plus tôt que le début indique le lendemain.')+
       pause+vehicle+(trip&&!c.v.vehicleIds.length&&c.o.location!=='Atelier'?
         note('Sans véhicule affecté, aucun kilomètre ne peut être enregistré.','warn')+
-        (O.canMoveVisit?.(c.o,c.v)?link('Affecter un véhicule','appointment',c.ids,'small','move'):
-          O.canAssignFirstVehicle?.(c.o,c.v)?link('Affecter un véhicule','appointment',{...c.ids,vehicleOnly:'1'},'small','move'):
+        (assignment?link('Affecter un véhicule','appointment',{...c.ids,...assignment,resumeTrips:'1',
+          tripUser:preferred,tripEdit:r?.id},'small','move'):
           note('Le Bureau doit vérifier l’affectation. Une visite déjà utilisée conserve ses données.')):'')+
       shared+km+people+estimate+
       (trip?note('Chaque occupant reçoit son temps de route. Les kilomètres ne comptent qu’une fois.'):note('Enregistrez la route dans Trajets. Une présence planifiée ne crée aucune heure.'))+
@@ -9176,6 +9361,12 @@ globalThis.CDQPrices = Object.freeze([]);
     const old=original(c,trip,p.id);
     check(!p.id || old, 'Cette ligne n’existe plus.');
     const entry=remove?null:readEntry(el,c,trip,old);
+    if(trip&&entry?.km>0&&!entry.vehicleId){
+      el.closest('[data-hr]').querySelector('[name=vehicle]')?.focus();
+      check(false,c.v.vehicleIds.length?'Choisis le véhicule qui a parcouru ces kilomètres.':
+        O.canAssignFirstVehicle?.(c.o,c.v)||O.canMoveVisit?.(c.o,c.v)?
+          'Utilise « Affecter un véhicule » sous le choix du véhicule.':'Demande au Bureau d’affecter un véhicule à cette visite.');
+    }
     const actor=who().id, originalRows=[db().hours,db().trips], warning=applyEntry(c,old,entry,trip,true);
     const reviewKm=trip&&entry&&distanceToConfirm.has(el.closest('[data-hr]'));
     const kmPrompt=reviewKm?'Confirmez la distance après le changement de trajet · '+vehicleName(entry.vehicleId)+' · '+kinds[entry.kind]+' · '+kmText(entry.km):'';
@@ -9866,7 +10057,10 @@ globalThis.CDQPrices = Object.freeze([]);
   const band = (title,right='') => '<div class="rep-band"><strong>' + txt(title) + '</strong><span>' + txt(right) + '</span></div>';
   const bodyLine = (name, value, colored=false) => value ?
     '<div class="rep-body' + (colored?' rep-tint':'') + '">' + (name?'<b>'+txt(name)+'</b> · ':'') + txt(value) + '</div>':'';
-  const qty = row => [fmt(row.qty),row.unit].filter(Boolean).join(' ');
+  const qty = row => {
+    const unit=row.unit==='unité'&&Number(row.qty)!==1?'unités':row.unit;
+    return [fmt(row.qty),unit].filter(Boolean).join(' ');
+  };
   const totalText = t => hrs(t.minutes) + ' · ' + fmt(t.km) + ' km';
   function dayHtml(d) {
     const rows = d.time.map(t => '<tr><td>' + txt(t.person) + '</td><td>' + txt(label[t.kind]) +
@@ -10134,7 +10328,7 @@ globalThis.CDQPrices = Object.freeze([]);
         label.forEach((v,k)=>write(33,y+18+k*13,v,10.5,true))
         desc.forEach((v,k)=>write(33,y+18+label.length*13+k*12,v,9,false,grey))
         const mid=y+height/2+3
-        fit(376,mid,display(l.qty)+' '+l.unit,98,10,true,ink,true)
+        fit(376,mid,qty(l),98,10,true,ink,true)
         fit(476,mid,display(l.price,2)+' $',91,10,false,ink,true)
         fit(578,mid,cash(l.amount),93,10.5,true,ink,true)
         y+=height;rect(24,y-.4,564,.4,border)
@@ -10226,7 +10420,10 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     const t=totals(s.days);
     if(remote){
-      const names=wrap(r.tech,220,10,true),height=Math.max(174,121+names.length*13);
+      // Réserver plusieurs lignes pour les 110 caractères du nom sans
+      // réduire la hauteur disponible pour la signature électronique.
+      const nameHeight=52,signatureTop=44+nameHeight+22;
+      const names=wrap(r.tech,220,10,true),height=Math.max(signatureTop+55+31,121+names.length*13);
       if(height>588)throw Error('Vérifie le nom du technicien avant de produire la copie.');
       room(27+height);
       total('Cumul confirmé',totalText(t)+' · dont '+hrs(t.travel)+' de route');
@@ -10239,15 +10436,15 @@ globalThis.CDQPrices = Object.freeze([]);
       write(288,y+15,'Signature du client',10,true,white);
       write(288,y+39,'Nom et prénom',9,true,blue);
       write(468,y+39,'Date (AAAA-MM-JJ)',9,true,blue);
-      write(288,y+83,'Signature électronique',9,true,blue);
+      write(288,y+signatureTop-5,'Signature électronique',9,true,blue);
       const fields=pages.at(-1).fields=[];
-      function field(name,type,x,top,w,h,max){
+      function field(name,type,x,top,w,h,max,points,multiline=false){
         rect(x,y+top,w,h,white);rect(x,y+top+h,w,.6,blue);
-        fields.push({name,type,x,bottom:792-y-top-h,w,h,max});
+        fields.push({name,type,x,bottom:792-y-top-h,w,h,max,points,multiline});
       }
-      field('NomClient','Tx',288,44,170,22,110);
-      field('DateClient','Tx',468,44,110,22,10);
-      field('SignatureClient','Sig',288,88,290,height-119);
+      field('NomClient','Tx',288,44,170,nameHeight,110,9,true);
+      field('DateClient','Tx',468,44,110,22,10,11);
+      field('SignatureClient','Sig',288,signatureTop,290,height-signatureTop-31);
       write(288,y+height-12,'Enregistrez et retournez cette copie signée par courriel.',9);
     }else{
     if (r) room(168);
@@ -10283,10 +10480,11 @@ globalThis.CDQPrices = Object.freeze([]);
       // Les trois champs sont à la fois champs terminaux et annotations
       // de la dernière page. La signature du client n'a aucune valeur initiale.
       if(p.fields){
-        const fields=p.fields.map(({name,type,x,bottom,w,h,max})=>{
+        const fields=p.fields.map(({name,type,x,bottom,w,h,max,points,multiline})=>{
           const appearance=put('<< /Type /XObject /Subtype /Form /BBox [0 0 '+w+' '+h+'] /Resources << >> /Length 3 >>\nstream\nq Q\nendstream');
-          const text=max?' /MaxLen '+max+' /DA (/Helv 0 Tf 0 g)':'';
-          const field=put('<< /Type /Annot /Subtype /Widget /F 4 /P '+page+' 0 R /FT /'+type+' /Ff 2 /T ('+name+')'+text+
+          const text=max?' /MaxLen '+max+' /Q 1 /DA (/Helv '+points+' Tf 0 g)':'';
+          const flags=2|(multiline?4096:0); // obligatoire, éventuellement multiligne
+          const field=put('<< /Type /Annot /Subtype /Widget /F 4 /P '+page+' 0 R /FT /'+type+' /Ff '+flags+' /T ('+name+')'+text+
             ' /Rect ['+[x,bottom,x+w,bottom+h].join(' ')+'] /BS << /W 0 >> /AP << /N '+appearance+' 0 R >> >>');
           return field+' 0 R';
         }).join(' ');
@@ -11599,8 +11797,12 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   function flatReceipt(line){
     const state=O.team?.status?.()
-    if(['denied','blocked','conflict'].includes(state))return 'Forfait à vérifier. Copie locale conservée.'
+    if(state==='denied')return 'Forfait à vérifier. Copie locale conservée.'
+    // Un autre envoi bloqué n'annule pas un reçu identique du bon courant.
     const ack=O.forfaitRecu?.(line)
+    if(!ack&&['blocked','conflict'].includes(state))return 'Forfait non confirmé par l’équipe. Copie locale conservée. Vérifie l’envoi dans Sauvegardes.'
+    if(!ack&&state==='offline')return 'Hors ligne · forfait enregistré ici. Envoi au retour du réseau.'
+    if(!ack&&state==='editing')return 'Forfait à confirmer · termine la saisie en cours pour actualiser le bon.'
     if(!ack)return 'Forfait enregistré ici · confirmation du serveur en attente.'
     const at=new Date(ack.at)
     return 'Forfait synchronisé · version '+ack.revision+(Number.isFinite(at.getTime())?
@@ -11854,8 +12056,10 @@ globalThis.CDQPrices = Object.freeze([]);
     else (db().billingLines ||= []).push(l)
     refresh(o)
     await save('Forfait d’étalonnage · '+o.number,{form:field('rates')})
+    const retry=O.team?.retryFlat?.(o.id,l.id)
     redraw()
-    toast('Forfait enregistré sur cet appareil. Consulte son état de synchronisation sur le bon.')
+    toast(retry?'Forfait corrigé. Nouvelle vérification auprès de l’équipe.':
+      'Forfait enregistré sur cet appareil. Consulte son état de synchronisation sur le bon.')
   })
   O.calibrations={panel,missing,deferred,settlement,supplement,refresh,sheets,linkedChecks3078}
 })()
@@ -12144,22 +12348,32 @@ globalThis.CDQPrices = Object.freeze([]);
   const vs=visits(o.id)
   return task((technicalRef(o.number)?(vs.length?fmtDate(vs[0].date)+' · ':''):o.number+' · ')+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
  }
+ // La recherche reste en mémoire dans cette vue, sans nom de client dans
+ // l’adresse ou le stockage partagé. Le filtre de statut suit le fil de retour.
+ let orderSearch='',orderSearchOwner=''
  route('orders','Bons de travail','bon',p=>{
+  const owner=JSON.stringify([who()?.id,office()])
+  if(owner!==orderSearchOwner){orderSearch='';orderSearchOwner=owner}
   const tabs=[['','Tous'],['open','Ouverts'],['waiting','À planifier'],['review','À vérifier'],['approved','Approuvés'],['closed','Fermés'],['cancelled','Annulés']]
   let list=visible().filter(o=>!p.view||(p.view==='waiting'?O.needsPlan(o):p.view===o.status))
   list=[...list].sort((a,b)=>String(b.number).localeCompare(String(a.number),'fr-CA',{numeric:true}))
+  const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  function results(){
+   const value=normalize(orderSearch.trim())
+   const rows=value?list.filter(o=>normalize([o.title,o.number,orderLabel(o),addr(o).name,o.equipment,addr(o).site].join(' ')).includes(value)):list
+   return rows.map(orderRow).join('')||empty(value?'Aucun bon correspondant.':'Aucun bon dans cette catégorie.')
+  }
   after(()=>{
    const el=$('#order-search')
+   el.value=orderSearch
    el.oninput=()=>{
-    const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-    const value=normalize(el.value.trim())
-    const rows=list.filter(o=>normalize([o.title,o.number,orderLabel(o),addr(o).name,o.equipment,addr(o).site].join(' ')).includes(value))
-    $('#results').innerHTML=rows.map(orderRow).join('')||empty('Aucun bon correspondant.')
+    orderSearch=el.value
+    $('#results').innerHTML=results()
    }
   })
   const directory=O.serviceDirectory?.(),site=directory?.clients.find(c=>c.id===directory.selected)
   return '<div class="stack">'+task('Appel de service',site ? 'Nouveau bon · '+site.name : 'Créer un bon de réparation distinct','add','newOrder',O.serviceParams())+
-   '<div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+(list.map(orderRow).join('')||empty('Aucun bon dans cette catégorie.'))+'</div></div>'
+   '<div class="search-line"><input type="search" aria-label="Rechercher un bon" id="order-search" placeholder="Numéro, client ou équipement">'+link('Nouveau bon','newOrder',{},'','add')+link('Dossiers des bons','drive',{},'small','folder')+'</div><div class="tabs">'+tabs.map(([k,t])=>link(t,'orders',{view:k},'small '+(k===(p.view||'')?'primary':''))).join('')+'</div><div id="results" class="grid2">'+results()+'</div></div>'
  })
  function checks(id){
   const vs=visits(id),hours=O.totals(id),warnings=[]
@@ -12692,7 +12906,10 @@ globalThis.CDQPrices = Object.freeze([]);
   function firstView(){
     if(!asked&&booting){
       asked=true;
-      if(!navigator.onLine||denied()||priority())cancelInitial();
+      if(!navigator.onLine||denied()||priority()){
+        cancelInitial();
+        if(platform==='android'&&!document.hidden)reportAddressStarting();
+      }
       else{
         deadline=setTimeout(cancelInitial,10000);
         if(valid())begin();else check();
@@ -12804,12 +13021,13 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   // Lecture éphémère uniquement. Le serveur confirme les deux profils
   // sur la même identité et le même espace, y compris après la lecture.
-  async function loadPersonalDay(w,date){
+  async function loadPersonalDay(w,date,page='day'){
     const pinned=active,one=w.window.One;
     const live=()=>{
       const account=one.who();
       if(!valid()||active!==pinned||w!==workspace||!navigator.onLine||
-         pinned.modes?.length!==2||one.current()?.name!=='day'||one.team.status()==='denied'||
+         pinned.modes?.length!==2||one.current()?.name!==page||one.team.status()==='denied'||
+         (page!=='day'&&(!['plan','orders'].includes(page)||pinned.role!=='terrain'))||
          !visible||account.id!==pinned.actor||account.role!==pinned.role)throw gate();
     };
     live();
@@ -12868,6 +13086,25 @@ globalThis.CDQPrices = Object.freeze([]);
   // Le suivi des balances reste dans la visite et le bon de travail.
   // Nouveau rapport uniquement. L'adresse demeure liée à la sélection et à
   // l'affectation confirmée, même si le dossier met du temps à s'ouvrir.
+  // Une reprise directement dans Étalonnage peut sauter la première page One.
+  // Réutiliser le montage normal, sans ouvrir de page ni créer une autre session.
+  function reportAddressStarting(){
+    if(switchingMode||navigator.onLine===false||denied())return false;
+    if(!valid())return !!checking;
+    if(!workspace?.ready){
+      if(!mounting&&window.cdqDriveEntryV2632?.canRead?.()){
+        const pinned=active;
+        void prepare().catch(()=>{
+          if(pinned===active&&!visible&&!workspace?.ready&&workspace)unmount();
+        });
+      }
+      return !!mounting;
+    }
+    const one=workspace.window.One;
+    if(!one?.team?.active)return false;
+    const m=one.remoteState();
+    return !m.dirty&&!m.pending&&['starting','pending'].includes(one.team.status());
+  }
   async function reportServiceAddress(id,name,owner,sessionId,prepared=null){
     const pinned=active,w=workspace,one=w?.window.One;
     if(!pinned||!w?.ready||!sessionId||!name||!owner||!validCompanyKey(id))return null;
@@ -12977,12 +13214,21 @@ globalThis.CDQPrices = Object.freeze([]);
     // En cas de refus, le formulaire commun reste en consultation seulement.
     const backups=active.role==='bureau'&&window.cdqTerrainNav.routes().includes('queue');
     const c=one.client(id);
+    const m=one.remoteState();
+    const refresh=directory.clients.filter(row=>row.id===id).length===1&&
+      !m.pending&&!m.dirty&&!m.reload&&!['blocked','conflict','denied'].includes(one.team.status());
     if(!c)return {message:active.role==='terrain'?
       'La fiche n’est pas disponible dans ce profil Terrain. Vérifie la synchronisation et l’affectation de la visite.':
-      'La fiche manque au répertoire du Bureau. Vérifie la synchronisation du répertoire.',backups};
+      'La fiche manque au répertoire du Bureau. Vérifie la synchronisation du répertoire.',backups,refresh};
     if(!profileMatches(directory,c))
-      return {message:'Le nom du dossier ne correspond pas à une fiche unique. Vérifie la synchronisation du répertoire.',backups};
+      return {message:'Le nom du dossier ne correspond pas à une fiche unique. Vérifie la synchronisation du répertoire.',backups,refresh};
     return null;
+  }
+  async function refreshProfile(id,session){
+    const pinned=active,w=workspace
+    if(!profileIssue(id,session)?.refresh||!w?.ready)return false
+    await w.window.One.team.refreshDirectory()
+    return w===workspace&&pinned===active&&w.ready&&!profileIssue(id,session)
   }
   function canOpenProfile(id,session){
     return !profileIssue(id,session);
@@ -13003,7 +13249,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   Object.defineProperty(window,'cdqTerrainHost',{value:Object.freeze({
     ...(platform==='pc'?{beforeNative,backIfVisible:()=>visible&&back()}:{}),
-    canOpenProfile,profileIssue,showProfileBackups,companyProfile,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
+    canOpenProfile,profileIssue,refreshProfile,showProfileBackups,companyProfile,reportAddressStarting,reportServiceAddress,showProfile,firstView,cancelInitial,deadlineSchedule,planDeadline,navMode:()=>valid()&&active.modes.length===2?active.role:'',
     /* Lot 9 (30.45) : l'interrupteur Bureau/Terrain vit dans la coquille, a
        cote du compte (PC : bloc compte de la barre laterale). Le montage
        expose l'etat et la bascule; la coquille rend le bouton et ecoute
@@ -13472,12 +13718,15 @@ globalThis.CDQPrices = Object.freeze([]);
     document.getElementById('companyButton')?.focus({preventScroll:true});
     return true;
   }
+  function paintNotices(){
+    const one=workspace?.window.One,scope=valid() && one?.db() && one.remoteScope?.();
+    const allowed=scope && scope.actor===active.actor && scope.space===active.space &&
+      scope.role===active.role && one.team.active && one.team.status()!=='denied';
+    window.cdqTerrainNav.noticeCount(allowed?one.noticeCount():null);
+  }
   function selected(){
     announceMode();
-    const one=workspace?.window.One,scope=valid() && one?.db() && one.remoteScope?.();
-    if(scope && scope.actor===active.actor && scope.space===active.space && scope.role===active.role){
-      window.cdqTerrainNav.noticeCount(one.noticeCount());
-    }
+    paintNotices();
     if(visible&&workspace?.ready)window.cdqTerrainNav.update(workspace.window.One.current().name);
   }
   function action(type){
@@ -13551,7 +13800,10 @@ globalThis.CDQPrices = Object.freeze([]);
       return name.replace(/\s+/g,' ').trim()||undefined;
     };
     w.window.One.paintTeamIndicator=(state,label,alert)=>{
-      if(w===workspace&&pinned===active&&valid())window.cdqTerrainNav.teamIndicator?.(state,label,alert);
+      if(w!==workspace||pinned!==active||!valid())return;
+      window.cdqTerrainNav.teamIndicator?.(state,label,alert);
+      // Une confirmation peut arriver sans navigation ni redessin du panneau.
+      if(w.ready&&(state==='synced'||state==='denied'))paintNotices();
     };
     w.window.One.canManageUsers=()=>w===workspace&&canManageUsers();
     w.window.One.canExportTeam=()=>platform==='pc'&&w===workspace&&pinned===active&&
@@ -13593,6 +13845,9 @@ globalThis.CDQPrices = Object.freeze([]);
     w.window.One.dayVisible=()=>w===workspace&&valid()&&visible&&!panel?.inert;
     w.window.One.pairedDay=()=>w===workspace&&valid()&&active.modes?.length===2;
     w.window.One.loadPersonalDay=date=>loadPersonalDay(w,date);
+    // Pour Horaire et Bons, exposer uniquement le nombre des visites de
+    // l'autre profil du même compte. Aucun détail de bon ni stockage local.
+    w.window.One.countOfficeDay=(date,page)=>loadPersonalDay(w,date,page).then(r=>r.visits.length);
     w.window.One.profileSwitchInRail=()=>platform==='pc'&&!!window.cdqDesktopModel2;
     w.window.One.openProfilePicker=()=>{
       const one=w.window.One;
@@ -13760,6 +14015,7 @@ globalThis.CDQPrices = Object.freeze([]);
         if(!window.cdqTerrainNav.attach({go,calibration,role,seals:sealAdmin()})){lock();return}
         window.cdqUnifiedSettings.attach({role,show:go});
         announceMode();begin();
+        if(asked&&!booting&&!document.hidden&&platform==='android')reportAddressStarting();
       }else{active.modes=auth.modes;announceMode();window.cdqUnifiedSettings.attach({role:active.role,show:go})}
     }catch(error){
       if(ticket===epoch){

@@ -33,7 +33,7 @@ export function loadedReportSourcesV2895(tree,{includeConfirmedPdf=()=>false,inc
 
 // Every source snapshot re-reads each eligible folder with the original client
 // scope. No cached child, partial page, or limit can authorize a list import.
-export async function readReportSourceTreeV2895(root,{readFolder,stillCurrent=()=>true}={}){
+export async function readReportSourceTreeV2895(root,{readFolder,stillCurrent=()=>true,readDestination}={}){
  const files=new Map(),folders=[],visited=new Set();
  const guard=()=>{if(!stillCurrent())throw Object.assign(Error('Le client, le compte ou une sauvegarde a changé.'),{code:'LIST_CONTEXT_CHANGED'});};
  function take(file,includePdf){
@@ -57,18 +57,31 @@ export async function readReportSourceTreeV2895(root,{readFolder,stillCurrent=()
   }
  }
  collect(root,0,true);
- // At most two outstanding folder reads. Drain both before releasing the scan lease.
- for(let i=0;i<pending.length;){
-  guard();
-  const pair=pending.slice(i,i+2);i+=pair.length;
-  const replies=await Promise.allSettled(pair.map(async item=>readFolder(item.childId)));
-  guard();
-  for(const [j,response] of replies.entries()){
-   if(response.status==='rejected')throw response.reason;
-   const item=pair[j],node=response.value;
+ // La destination et les sources partagent deux places. Une réponse rapide
+ // libère immédiatement la sienne. Attendre les lectures engagées avant de
+ // rendre le bail, même sur changement de compte ou erreur de pagination.
+ const active=new Set();
+ function launch(item,read){
+  const task=Promise.resolve().then(()=>{guard();return read();}).then(node=>({task,item,node}));
+  active.add(task);
+ }
+ if(readDestination)launch(null,readDestination);
+ try{
+  for(let next=0;next<pending.length||active.size;){
+   guard();
+   while(active.size<2&&next<pending.length){
+    const item=pending[next++];
+    launch(item,()=>readFolder(item.childId));
+   }
+   const {task,item,node}=await Promise.race(active);
+   active.delete(task);
+   guard();
+   if(!item)continue;
    if(id(node)!==item.childId||Array.isArray(node.parents)&&!node.parents.map(String).includes(item.parent))fail('Le dossier retourné ne correspond pas au dossier demandé.');
    collect(node,item.depth,item.includePdf);
   }
+ }finally{
+  await Promise.allSettled(active);
  }
  guard();return {files:[...files.values()].sort((a,b)=>id(a).localeCompare(id(b))),folders:folders.sort()};
 }

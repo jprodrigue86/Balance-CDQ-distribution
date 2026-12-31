@@ -1,5 +1,5 @@
 // Une copie locale explicite. Jamais de modification d'un instantané Drive.
-import {openArchive,readWorkbook,crc32,mergePlan} from './xlsx-reader-v3070.mjs';
+import {openArchive,readWorkbook,crc32,mergePlan,columnLabel} from './xlsx-reader-v3070.mjs';
 
 const requireSimple = ok => {if (!ok) throw Error('XLSX_COMPLEX');};
 const children = (n,name) => [...n.children].filter(c=>c.localName===name);
@@ -45,7 +45,10 @@ function source(c) {
   if (c.hasFormula || c.runs) return null;
   if (c.blank) return '';
   if (c.type==='b') return /^[01]$/.test(c.raw)?c.raw:null;
-  if (c.type==='n') return c.raw===c.value && /^-?\d+(\.\d+)?$/.test(c.raw)?c.raw:null;
+  // Les anciens exports écrivent parfois 17.0 pour 17. Ne pas étendre
+  // cette exception aux dates, aux pourcentages ou aux numéros formatés.
+  if (c.type==='n') return /^-?\d+(\.\d+)?$/.test(c.raw) &&
+    (c.raw===c.value || c.raw.replace(/\.0+$/,'')===c.value)?c.value:null;
   return ['s','str','inlineStr'].includes(c.type) && !/[\r\n]/.test(c.value)?c.value:null;
 }
 function normalized(c,value) {
@@ -58,6 +61,42 @@ function normalized(c,value) {
   return number;
 }
 function key(sheet,c) {return sheet.file+'#'+c.address;}
+
+// Certaines feuilles ont des cases à cocher Excel avec une liste de deux
+// valeurs. Ne permettre que les plages dont chaque cellule est un booléen
+// explicite. La copie gardera la validation XML et le type b (0 ou 1).
+function checkBooleanLists(doc) {
+  const groups=descendants(doc,'dataValidations'),rules=descendants(doc,'dataValidation');
+  if(!groups.length&&!rules.length)return;
+  const group=groups[0];
+  requireSimple(groups.length===1 && group.parentNode===doc.documentElement &&
+    group.namespaceURI===doc.documentElement.namespaceURI && rules.length>0 &&
+    group.childElementCount===rules.length && rules.length===Number(group.getAttribute('count')));
+  const allowed=new Set();
+  for(const cell of descendants(doc,'c')){
+    const v=children(cell,'v')[0];
+    if(cell.getAttribute('t')==='b' && cell.childElementCount===1 && v && /^[01]$/.test(v.textContent))
+      allowed.add(cell.getAttribute('r'));
+  }
+  const coord=ref=>{
+    const m=/^([A-Z]{1,3})([1-9]\d{0,6})$/.exec(ref);
+    requireSimple(m);
+    return [Array.from(m[1]).reduce((v,c)=>v*26+c.charCodeAt(0)-64,0),Number(m[2])];
+  };
+  for(const rule of rules){
+    const f=children(rule,'formula1')[0];
+    requireSimple(rule.parentNode===group && rule.namespaceURI===group.namespaceURI &&
+      rule.getAttribute('type')==='list' && rule.childElementCount===1 &&
+      f && !f.childElementCount && f.namespaceURI===group.namespaceURI &&
+      /^"(?:TRUE,FALSE|FALSE,TRUE)"$/.test(f.textContent));
+    for(const range of (rule.getAttribute('sqref')||'').trim().split(/\s+/)){
+      const [start,stop=start,...more]=range.split(':');
+      const [x,y]=coord(start),[u,v]=coord(stop);
+      requireSimple(!more.length && x<=u && y<=v && (u-x+1)*(v-y+1)<=allowed.size);
+      for(let i=x;i<=u;i++)for(let j=y;j<=v;j++)requireSimple(allowed.delete(columnLabel(i)+j));
+    }
+  }
+}
 
 async function contents(bytes) {
   const read = openArchive(bytes), parts = new Map();
@@ -78,8 +117,10 @@ async function contents(bytes) {
         requireSimple(!rel.hasAttribute('TargetMode') && !/^[a-z]+:|^\/\//i.test(rel.getAttribute('Target')));
     }
     if (name==='xl/workbook.xml' || name.startsWith('xl/worksheets/')) {
-      for (const tag of ['sheetProtection','workbookProtection','protectedRanges','fileSharing','externalReferences','dataValidations'])
+      for (const tag of ['sheetProtection','workbookProtection','protectedRanges','fileSharing','externalReferences'])
         requireSimple(!doc.getElementsByTagNameNS('*',tag).length);
+      if(name==='xl/workbook.xml')requireSimple(!descendants(doc,'dataValidations').length);
+      else checkBooleanLists(doc);
       for (const formula of descendants(doc,'f')) requireSimple(!formula.hasAttribute('ref') && ['normal',null].includes(formula.getAttribute('t')));
     }
     if (name.startsWith('xl/drawings/')) {
@@ -115,7 +156,7 @@ function writtenCell(c,value) {
   }
   return {type:'inlineStr',raw};
 }
-async function change(parts,book,edits,layouts) {
+async function change(parts,book,edits,blanks) {
   const output = new Map(parts), expected = new Map(), parser = new DOMParser();
   const serialize = doc=>new XMLSerializer().serializeToString(doc);
   for (const sheet of book.sheets) {
@@ -128,7 +169,7 @@ async function change(parts,book,edits,layouts) {
       if (children(node,'f').length) for (const cache of children(node,'v')) cache.remove();
     }
     const fields=sheet.rows.flatMap(r=>r.cells);
-    for(const c of layouts?.get(sheet)?.cells.values()||[])if(c.blank)fields.push(c);
+    for(const c of blanks.get(sheet)?.values()||[])fields.push(c);
     for (const c of fields) {
       const id = key(sheet,c);
       if (!edits.has(id)) continue;
@@ -137,7 +178,8 @@ async function change(parts,book,edits,layouts) {
         !node.hasAttribute('cm') && !node.hasAttribute('vm') &&
         [...node.children].every(n=>['v','is'].includes(n.localName)));
       requireSimple(!descendants(node,'r').length);
-      if(c.blank)requireSimple(!node.childElementCount&&node.hasAttribute('s'));
+      if(c.blank)requireSimple(node.hasAttribute('s')&&(!node.childElementCount||
+        (node.childElementCount===1&&children(node,'v')[0]?.textContent==='')));
       const value = writtenCell(c,edits.get(id));
       expected.set(id,value);
       if (value.type==='n'||value.type==='b') {
@@ -216,7 +258,7 @@ async function writeCopy(handle,filename,result,current) {
   return current() && saved.size===result.length && sameBytes(new Uint8Array(await saved.arrayBuffer()),result);
 }
 
-export async function attachCopy({bytes,filename,workbook,layouts,current,container,display,protect,shelf,redraw,external}) {
+export async function attachCopy({bytes,filename,workbook,current,container,display,protect,shelf,redraw,external}) {
   if (!current()) return;
   // Le pont BalanceCDQNative.downloadPdf refuse les classeurs. La WebView de
   // CDQ ne reçoit pas non plus les liens blob en téléchargement.
@@ -229,7 +271,7 @@ export async function attachCopy({bytes,filename,workbook,layouts,current,contai
     container.textContent='Lecture seule. L’enregistrement XLSX est indisponible ici. Ouvre ce fichier dans un tableur, enregistre une copie, puis utilise « Rouvrir une copie XLSX ».';
     return;
   }
-  const edits = new Map();
+  const edits = new Map(), blanks = new Map();
   let exported = new Map(), requested = null, savedFile = null;
   // Un clic sur un lien ne confirme ni le téléchargement ni son contenu.
   protect(()=>edits.size>0 && !unchanged(edits,exported),
@@ -290,7 +332,7 @@ export async function attachCopy({bytes,filename,workbook,layouts,current,contai
         }
         stage='prepare';
         status.textContent='Préparation de la copie…';
-        result = await change(parts,workbook,snapshot,layouts);
+        result = await change(parts,workbook,snapshot,blanks);
         if (!current()) return;
         if (local) {
           stage='write';
@@ -344,7 +386,7 @@ export async function attachCopy({bytes,filename,workbook,layouts,current,contai
     const saveLocal = shelf && action('Conserver dans CDQ sur cet appareil',()=>exportCopy(false,true));
     const undo = action('Annuler les modifications',()=>{
       if (!current() || busy || !window.confirm('Annuler les modifications de cette copie ?')) return;
-      edits.clear(); requested=null; display(draw); info();
+      edits.clear(); blanks.clear(); requested=null; display(draw); info();
     });
     function draw(td,sheet,c) {
       // Les résultats en cache appartiennent au fichier d’origine. Dès la
@@ -369,6 +411,13 @@ export async function attachCopy({bytes,filename,workbook,layouts,current,contai
         const changed=edits.size>0;
         const value=boolean?(input.checked?'1':'0'):input.value;
         if (value===old) edits.delete(id); else edits.set(id,value);
+        // Une case de saisie sans <v> existe seulement dans la grille.
+        // Mémoriser les cases touchées, pas les autres onglets et images.
+        if(c.blank && c.raw===null){
+          if(!blanks.has(sheet))blanks.set(sheet,new Map());
+          if(edits.has(id))blanks.get(sheet).set(id,c);
+          else blanks.get(sheet).delete(id);
+        }
         if (changed!==(edits.size>0)) {
           for (const result of td.closest('table').querySelectorAll('[data-original-result]'))
             result.textContent=edits.size?'À recalculer':result.dataset.originalResult;
