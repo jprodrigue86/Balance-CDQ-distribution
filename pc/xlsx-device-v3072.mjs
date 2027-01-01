@@ -1,5 +1,5 @@
 // Copies explicitement enregistrées sur cet appareil. Aucune écriture Drive.
-// Les clés associent un compte et un rôle à chaque copie, jamais un nom de fichier.
+// Les clés isolent les copies par compte et rôle. Le nom seul ne sert jamais de clé.
 const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const dbName='cdq-classeurs-locaux-3072';
 const matches=(a,b)=>a?.length===b.length && b.every((v,i)=>v===a[i]);
@@ -59,11 +59,19 @@ export function localCopies(access,current){
       guard();
       if(!live()||!name.toLowerCase().endsWith('.xlsx')||!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>16*1024*1024)
         throw Error('COPY_INVALID');
-      const id=crypto.randomUUID(),key=fileKey(id);
+      // Deux onglets peuvent conserver la même copie. L'identité inclut le nom
+      // et les octets vérifiés, dans l'espace du compte et du rôle courants.
+      const digest=await crypto.subtle?.digest('SHA-256',bytes);
+      const id=digest?Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')+':'+name:crypto.randomUUID();
+      const key=fileKey(id);
       await run('readwrite',(index,data)=>{
         if(!live())throw Error('CHANGED');
-        index.add({id,name,created:Date.now()},key);
-        data.add(bytes,key);
+        const existing=index.get(key);
+        existing.onsuccess=()=>{
+          if(existing.result || !live())return;
+          index.add({id,name,created:Date.now()},key);
+          data.add(bytes,key);
+        };
       });
       if(!live())throw Error('CHANGED');
       const stored=await read(id);

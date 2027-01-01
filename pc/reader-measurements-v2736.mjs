@@ -23,22 +23,42 @@ export function isCompleteMeasurementInputV2736(value){
  return v===''||v==='-'||/^o\.l$/i.test(v)||/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(v);
 }
 export const isAppliedLoadV2874=name=>/^(?:etendue_verifiee|charge_excentricite|charge_point_\d+_charge_utilisee(?:_2)?)$/.test(String(name||'').replace(/^essai_cdq_/,''));
-export function installMeasurementValidationV2736({surface,allowDash=()=>false,getEchelon,getCapacity=()=>'',getUnit=()=>'',status,owner=document}){
- let blocked=null;
- const reading=el=>el?.matches?.('input,textarea')&&!el.readOnly&&!el.disabled&&(isCorrectionReadingV2736(el.name)||isAppliedLoadV2874(el.name));
+export function validMeasurementStep3097(value){
+ const e=String(value??'').replace(/\s/g,'').replace(',','.');
+ return /^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(e)&&Number(e)>0&&Number.isFinite(Number(e));
+}
+export function installMeasurementValidationV2736({surface,allowDash=()=>false,getEchelon,getCapacity=()=>'',getUnit=()=>'',extraError=()=>'',status,owner=document}){
+ let blocked=null,notice='';
+ const clearNotice=()=>{if(notice&&owner.getElementById?.('status')?.textContent===notice)status?.('');notice='';};
+ const reading=el=>el?.matches?.('input,textarea')&&!el.readOnly&&!el.disabled&&(isCorrectionReadingV2736(el.name)||isAppliedLoadV2874(el.name)||!!extraError(el));
  const setting=el=>/^(?:echelon|capacite_maximale|unite_mesure)$/.test(String(el?.name||'').replace(/^essai_cdq_/,''));
  function validate(field=owner.activeElement){
   if(!reading(field))return true;
-  const message=allowDash(field.name)&&String(field.value).trim()==='-'?'':isAppliedLoadV2874(field.name)?capacityErrorV2874(field.value,getCapacity(),getUnit()):measurementErrorV2736(field.value,getEchelon());
+  const message=extraError(field)||(allowDash(field.name)&&String(field.value).trim()==='-'?'':isAppliedLoadV2874(field.name)?capacityErrorV2874(field.value,getCapacity(),getUnit()):measurementErrorV2736(field.value,getEchelon()));
   field.setCustomValidity(message);if(message)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
   if(!message){if(blocked===field)blocked=null;return true;}
-  blocked=field;field.focus({preventScroll:true});field.reportValidity();return false;
+  blocked=field;notice=message;status?.(message);field.focus({preventScroll:true});field.reportValidity();return false;
  }
  function stop(e){e.preventDefault();e.stopImmediatePropagation();}
  owner.addEventListener('keydown',e=>{if(!e.isComposing&&['Tab','Enter'].includes(e.key)&&!validate(e.target))stop(e);},true);
- owner.addEventListener('pointerdown',e=>{const active=owner.activeElement;if(!reading(active)||active===e.target)return;const target=e.target.closest?.('input,textarea,select,button,a');if(target&&!setting(target)&&(surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(active))stop(e);},true);
- owner.addEventListener('click',e=>{const target=e.target.closest?.('input,textarea,select,button,a');if(!target||target===blocked||setting(target))return;if((surface.contains(target)||['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target.id))&&!validate(blocked||owner.activeElement))stop(e);},true);
- surface.addEventListener('input',e=>{if(reading(e.target)){e.target.setCustomValidity('');e.target.removeAttribute('aria-invalid');if(blocked===e.target)blocked=null;}},true);
+ // Autoriser le réglage d’un prérequis manquant. Une lecture dont la
+ // précision est déjà définie doit toutefois rester visible si elle est
+ // refusée. PDF.js l’effacerait lors du passage direct à l’échelon.
+ const allowSetting=(target,active)=>setting(target)&&
+   (!isCorrectionReadingV2736(active?.name)||!validMeasurementStep3097(getEchelon()));
+ const moves=target=>surface.contains(target)||
+   ['back','nextField','previousField','doneFields','dismissKeyboard','save','saveClose','file'].includes(target?.id);
+ owner.addEventListener('pointerdown',e=>{
+  const active=owner.activeElement;
+  if(!reading(active)||active===e.target)return;
+  const target=e.target.closest?.('input,textarea,select,button,a')||e.target;
+  if(moves(target)&&!allowSetting(target,active)&&!validate(active))stop(e);
+ },true);
+ owner.addEventListener('click',e=>{
+  const target=e.target.closest?.('input,textarea,select,button,a'),active=blocked||owner.activeElement;
+  if(target&&target!==blocked&&moves(target)&&!allowSetting(target,active)&&!validate(active))stop(e);
+ },true);
+ surface.addEventListener('input',e=>{if(reading(e.target)||e.target===blocked||e.target?.dataset?.invalidCharge3098){clearNotice();if(e.target.dataset)delete e.target.dataset.invalidCharge3098;e.target.setCustomValidity('');e.target.removeAttribute('aria-invalid');if(blocked===e.target)blocked=null;}},true);
  return {validate,validateAll(){if(!validate())return false;for(const el of surface.querySelectorAll('input,textarea'))if(reading(el)&&el.getClientRects().length&&!validate(el))return false;return true;}};
 }
 

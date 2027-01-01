@@ -67,7 +67,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
   const box = element(dialog,'section',null,'panel');
   const heading = element(box,'header',null,'header');
   const title = element(heading,'div','Copie XLSX sur cet appareil','title');
-  let pending = ()=>false, matches = ()=>false;
+  let pending = ()=>false, matches = ()=>false, removed;
   const discard = ()=>!pending() || window.confirm('Copie non vérifiée. Quitter et perdre les modifications qui ne sont pas enregistrées ?');
   const close = button(heading,'Fermer',()=>{if(discard())dismiss();});
   close.dataset.cancel = '';
@@ -157,7 +157,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
       for(const row of rows) {
         const item=element(savedList,'div');
         item.style.cssText='width:100%;display:flex;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere';
-        const date=new Date(row.created).toLocaleString('fr-CA');
+        const date=new Date(row.created).toLocaleString('fr-CA',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
         element(item,'small',date).style.width='100%';
         button(item,row.name,async()=>{
           if(!fresh())return;
@@ -168,7 +168,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
         });
         button(item,'Supprimer',async()=>{
           if(!fresh()||!window.confirm('Supprimer la copie « '+row.name+' » du '+date+' dans CDQ sur cet appareil ? Le fichier d’origine reste intact.'))return;
-          try{await shelf.remove(row.id);if(fresh())await redraw();}
+          try{await shelf.remove(row.id);if(valid())removed?.(row.id);if(fresh())await redraw();}
           catch{if(fresh())message.textContent='Suppression non confirmée. Rouvre la liste des copies.';}
         });
       }
@@ -233,6 +233,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
       }
       if (!latest()) return;
       pending = matches = ()=>false;
+      removed=undefined;
       const ticket = ++generation;
       const live = () => generation===ticket && valid();
       if (title.textContent!==filename) {selected = ''; start = 0;}
@@ -255,7 +256,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
         show(renderedSheet);
         tools.scrollTop=editor.getBoundingClientRect().top-tools.getBoundingClientRect().top+tools.scrollTop;
       };
-      const protect = (check,compare=()=>false)=>{if(live()){pending=check;matches=compare;}};
+      const protect = (check,compare=()=>false,onRemoved)=>{if(live()){pending=check;matches=compare;removed=onRemoved;}};
       function show(sheet) {
         if (!live()) return;
         if(previousGrid)positions.set(previousGrid,[area.scrollLeft,area.scrollTop]);
@@ -296,7 +297,7 @@ export function openLocalWorkbook({current,initialFile,allowChanges=true,onClose
         const body = element(table,'tbody');
         for (const c of visible) {
           const tr = element(body,'tr');
-          element(tr,'th',c.address).scope='row';
+          element(tr,'th',c.address+(c.hiddenRow?' · ligne masquée':'')).scope='row';
           const value = element(tr,'td',c.hasFormula&&!c.cached?'À recalculer':c.value);
           decorate?.(value,sheet,c);
           element(tr,'td',c.hasFormula?(c.formula?'='+c.formula:'Formule partagée ou matricielle'):'');

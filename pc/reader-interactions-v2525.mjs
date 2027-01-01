@@ -183,7 +183,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     if(typeof reveal==='function'){reveal(target);return;}
     try{target.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});}catch(_){}
   }
-  function go(step, from = active) {
+  function go(step, from = active, activate = true) {
     if(choiceIsOpen())return false;
     if(from&&!validate(from))return true; // handled: keep native Tab/Enter from leaving an invalid reading
     let list=fields(), index=list.indexOf(from), target=list[index+step];
@@ -194,6 +194,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     autoChoice=null;
     target.focus({preventScroll:true});
     revealTarget(target);
+    if(!activate)return true; // Tab parcourt les commandes. Entrée ou un clic les active.
     if(target.dataset?.cdqChoice){openChoice?.(target);return true;}
     if(step>0&&isChoice(target))openChoicePicker(target);
     return true;
@@ -236,7 +237,7 @@ export function installFormNavigation({surface, toolbar, previous, next, done, o
     }
   }, {capture:true});
   surface.addEventListener('keydown', e => {
-    if (e.key === 'Tab' && !e.isComposing && e.target.matches(selector) && isNavigableField(e.target) && go(e.shiftKey ? -1 : 1, e.target)) e.preventDefault();
+    if (e.key === 'Tab' && !e.isComposing && e.target.matches(selector) && isNavigableField(e.target) && go(e.shiftKey ? -1 : 1, e.target, false)) e.preventDefault();
   });
   surface.addEventListener('change', e => {
     if(e.target.dataset?.cdqChoiceSource)return;

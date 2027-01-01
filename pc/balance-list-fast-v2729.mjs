@@ -170,8 +170,37 @@ async function prepareBalanceListFastV2792({clientId,fileId,rpc,loadPdf,loadShee
 }
 
 
-export async function readListSnapshot2955({clientId,fileId,bootstrap,listDestinationId,stillCurrent,guard,rpc,uniqueList=false}){
-  const response=await rpc('obtenirContenuDossierParesseux',clientId,clientId);guard();const root=folderContent(response,clientId);
+// Le moteur 309 ignore cette préférence et livre la racine seule. Une
+// réponse groupée, si présente, doit couvrir exactement le même parcours.
+// Ne jamais compléter un inventaire partiel avec des dossiers d'un autre instant.
+function inventoryFolders3098(response,clientId){
+  if(!Object.hasOwn(response,'inventory3098'))return null;
+  const batch=response.inventory3098,folders=new Map();
+  const invalid=()=>{throw Object.assign(Error('Inventaire des rapports incomplet.'),{code:'LIST_SOURCE_TREE_INCOMPLETE'});};
+  if(response.source!=='drive'||response.idCompagnie!==clientId||batch?.clientId!==clientId||
+     incomplete(batch)||!Array.isArray(batch.folders)||batch.folders.length>499)invalid();
+  const named=item=>typeof item?.id==='string'&&item.id&&typeof item.nom==='string'&&item.nom.trim();
+  const ids=new Set([clientId]);
+  for(const node of batch.folders){
+    if(!named(node)||ids.has(node.id)||node.charge!==true||incomplete(node)||
+       !Array.isArray(node.dossiers)||!Array.isArray(node.fichiers)||!node.dossiers.every(named))invalid();
+    ids.add(node.id);
+    for(const file of node.fichiers){
+      if(!named(file)||ids.has(file.id)||!['PDF','GOOGLE_SHEETS','EXCEL'].includes(file.type)||
+         typeof file.dateModification!=='string'||file.mimeType||file.revision||file.modifiedTime)invalid();
+      ids.add(file.id);
+    }
+    folders.set(node.id,node);
+  }
+  return folders;
+}
+
+export async function readListSnapshot2955({clientId,fileId,bootstrap,listDestinationId,stillCurrent,guard,rpc,uniqueList=false,inventory3098=false}){
+  const grouped=inventory3098&&uniqueList&&!bootstrap;
+  const response=await rpc('obtenirContenuDossierParesseux',clientId,clientId,...(grouped?['inventory3098']:[]));
+  guard();
+  const root=folderContent(response,clientId);
+  const folders=grouped?inventoryFolders3098(response,clientId):null;
   const lists=root.fichiers.filter(f=>norm(f.nom||f.name)==='liste de balance.pdf'&&pdf(f)).map(file=>({file,folderId:String(clientId)}));
   const listFolders=root.dossiers.filter(f=>norm(f.nom||f.name)==='liste de balance').sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   if(listFolders.some(f=>!f.id)||new Set(listFolders.map(f=>String(f.id))).size!==listFolders.length)throw Error('Dossier de liste incomplet.');
@@ -192,7 +221,12 @@ export async function readListSnapshot2955({clientId,fileId,bootstrap,listDestin
   // existante unique, sa lecture peut chevaucher celles des sources.
   const readDestination=!bootstrap&&listFolders.length===1?checkDestination:null;
   if(!readDestination)await checkDestination();
-  const tree=await readReportSourceTreeV2895(root,{stillCurrent,readDestination,readFolder:async id=>{const response=await rpc('obtenirContenuDossierParesseux',id,clientId);guard();return folderContent(response,id);}});
+  const tree=await readReportSourceTreeV2895(root,{stillCurrent,readDestination,readFolder:async id=>{
+    if(folders)return folderContent({contenu:folders.get(id)},id);
+    const reply=await rpc('obtenirContenuDossierParesseux',id,clientId);
+    guard();return folderContent(reply,id);
+  }});
+  if(folders&&tree.folders.length!==folders.size)throw Error('Dossier inattendu dans l’inventaire des rapports.');
   const sorted=tree.files;
   if(sorted.length>500||sorted.some(f=>!sourceRev(f)||f._cdqPendingSaveV2660||String(f.id).startsWith('cdq-local-')))throw Error('Révisions des rapports non confirmées.');
   return {name:root.nom||root.name||'',files:sorted,folders:tree.folders,

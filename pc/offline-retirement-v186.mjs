@@ -225,10 +225,37 @@ function refreshDeadline(state,batch,hasReceipt){
   };
 }
 const readMembers=(state,g)=>Promise.all(g.members.map(m=>read(state.get(memberKey(g.email,m.id)))));
+// Un retrait manuel confirmé conserve le témoin dans IndexedDB. Il ne
+// constitue plus un fichier à retirer. Filtrer uniquement les avis, sans
+// modifier les lots ni les contrôles de protection du retrait automatique.
+export function removedLocally3097(g,m,row,c){
+  return !!c&&g.phase==='active'&&row?.batch===g.id&&!row.intent&&c.email===g.email&&
+    c.destination?.clientId===g.clientId&&c.driveId===m.id&&c.retirementBatchV186===g.id&&
+    c.removed===true&&!c.autoRetiredBatchV186&&!c.pendingSaveId&&!c.driveUploadErrorV2740&&
+    !c.error&&!c.taskCancellationV2933&&!c.engineDeletionV2754&&!c.creationTransferV2751&&
+    (m.sheet?c.kind==='sheet':c.kind==='prepared'&&c.retirementReason==='offline-local-only'&&
+      c.status==='retired'&&!!c.retiredAt&&(c.uploadId||'')===(c.syncedUploadId||''));
+}
 export function retirementPlans(email,guard){
-  return transaction(retirementDatabase,['state'],'readonly',async tx=>{
+  return transaction(retirementDatabase,['state','copies'],'readonly',async tx=>{
     const state=tx.objectStore('state'),start=prefix(email),groups=await read(state.getAll(IDBKeyRange.bound(start,start+'\uffff')));
-    const plans=await Promise.all(groups.filter(g=>g.email===email&&g.phase!=='done').map(async g=>evaluateRetirementBatchV3042(g,await readMembers(state,g))));
+    const owners=new Map(groups.filter(g=>g.email===email).map(g=>[g.id,g]));
+    const plans=await Promise.all(groups.filter(g=>g.email===email&&g.phase!=='done').map(async g=>{
+      const rows=await readMembers(state,g),plan=evaluateRetirementBatchV3042(g,rows);
+      if(!plan.held.length)return plan;
+      const byId=new Map(g.members.map((m,i)=>[m.id,rows[i]]));
+      const notices=await Promise.all(plan.held.map(async m=>{
+        const row=byId.get(m.id),owner=owners.get(row?.batch);
+        // Un même fichier peut avoir été préparé de nouveau. Seul le
+        // dernier lot ayant effectivement repris ce membre peut en parler.
+        if(owner&&owner.id!==g.id&&owner.clientId===g.clientId&&owner.members.some(f=>f.id===m.id))return null;
+        if(row?.batch!==g.id||row.intent||row.facts?.clean)return m;
+        const copy=await read(tx.objectStore('copies').get(m.sheet?sheetKey(email,m.id):preparedKey(email,m.id)));
+        return removedLocally3097(g,m,row,copy)?null:m;
+      }));
+      plan.notices3097=notices.filter(Boolean);
+      return plan;
+    }));
     guard();return plans;
   });
 }

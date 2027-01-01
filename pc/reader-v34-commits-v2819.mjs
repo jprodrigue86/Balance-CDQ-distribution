@@ -51,8 +51,9 @@ export function installV34Commits({surface,getDocument,getDefinitions,getEchelon
   const edited3013=new WeakSet();
   for(const type of ['beforeinput','input','change'])surface.addEventListener(type,e=>{
     const el=e.target;
-    if(eligible(el)&&!el.name.startsWith('essai_cdq_')&&isCorrectionReadingV2736(el.name))
-      edited3013.add(el);
+    // Tous les paramètres du calcul doivent parvenir au même moteur, même
+    // si le clavier est fermé sans passer directement à une autre case.
+    if(eligible(el)&&!el.name.startsWith('essai_cdq_'))edited3013.add(el);
   },true);
   surface.addEventListener('blur',e=>{
     if(!edited3013.delete(e.target)||e.relatedTarget)return;

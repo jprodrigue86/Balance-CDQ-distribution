@@ -59,7 +59,9 @@ async function open(){
          refresh.textContent='Vérification…';
          let timer,ready=false;
          try{
-           ready=await Promise.race([host.refreshProfile(id,session),
+           // Une actualisation en arrière-plan peut avoir résolu le décalage
+           // depuis le refus initial. Toujours revérifier la session après l’attente.
+           ready=host.canOpenProfile(id,session)||await Promise.race([host.refreshProfile(id,session),
              new Promise(resolve=>{timer=setTimeout(()=>resolve(false),6000)})]);
          }catch{ /* Conserver le dossier courant et permettre une autre tentative. */ }
          finally{clearTimeout(timer);profile.disabled=refresh.disabled=false}

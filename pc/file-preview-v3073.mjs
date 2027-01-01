@@ -230,7 +230,7 @@ export function openPreview({current,xlsmOnly=false,docxOnly=false,pdfOnly=false
   const note=el(panel,'p',docxOnly?
     'Sélectionne un DOCX de cet appareil pour lire les paragraphes et tableaux sans envoi.':xlsmOnly?
     'Sélectionne la copie .xlsm téléchargée sur cet appareil. Lecture seule, sans envoi ni exécution de macros.':
-    'ZIP, PDF, DOCX, photo JPEG, PNG ou WebP, CSV, TSV, texte, XLSX ou XLSM. Choisis un fichier déjà téléchargé. Lecture seule, sans envoi.','notice');
+    'ZIP, PDF, DOCX, photo JPEG, PNG ou WebP, CSV, TSV, texte, XLSX ou XLSM. Choisis un fichier déjà téléchargé. XLSX ouvre le lecteur de copies. Autres formats en lecture seule, sans envoi.','notice');
   note.setAttribute('role','status');
   const options=el(panel,'div');
   const area=el(panel,'div',null,'content');
@@ -445,6 +445,14 @@ export function openPreview({current,xlsmOnly=false,docxOnly=false,pdfOnly=false
       if(xlsmOnly)check(type==='xlsm','Sélectionne un fichier .xlsm sans le renommer.');
       check(type==='zip'||supported.includes(type),unsupported);
       check(file.size<=16*MiB,'Sélectionne un fichier de 16 Mo ou moins.');
+      if(type==='xlsx'&&!source&&!docxOnly&&!xlsmOnly&&!pdfOnly){
+        const {openLocalWorkbook}=await import('./sheet-launcher-v2526.mjs');
+        if(!live())return;
+        if(openLocalWorkbook({current,initialFile:file,allowChanges:!!access.canWrite&&!access.provisionalV3042})){
+          close();
+          return;
+        }
+      }
       const bytes=new Uint8Array(await file.arrayBuffer());
       if(!live())return;
       if(type==='zip')archive(bytes,file.name);

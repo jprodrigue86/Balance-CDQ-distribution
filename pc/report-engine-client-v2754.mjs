@@ -152,6 +152,20 @@ function checkActiveReportV3053(result,{reportId,clientId,fileId}){
      pdf.status==='confirmed'&&pdf.revision!==revision)
     throw incompleteRestoreV3053();
 }
+// Sur certains WebView, IndexedDB interrompt l’écriture interne d’une
+// grande valeur (InvalidBlob). Chaque opération rouvre la base et recontrôle
+// l’identité ou la révision. Aucun appel réseau ne passe par cette reprise.
+export async function ecritureLocale3097(write,current){
+ for(let attempt=0;attempt<2;attempt++){
+  if(!current())throw Error('Le compte ou l’accès a changé.');
+  try{return await write();}
+  catch(error){
+   if(!/\bInvalidBlob\b/i.test(String(error?.message||error)))throw error;
+   if(attempt)throw Object.assign(Error('Impossible de conserver le rapport sur cet appareil. Gardez le PDF ouvert, téléchargez une copie de secours puis réessayez.'),{code:'LOCAL_PDF_WRITE_FAILED'});
+  }
+ }
+}
+
 export const reportEngineStorageV2754=createReportEngineStorageV20261028;
 // Shared by native, web and PC shells. Existing legacy copies remain separate
 // until their imported fields and the first server PDF are both confirmed.
@@ -477,7 +491,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
   }
   // Action manuelle. Aucune voie de ce contrôle ne doit envoyer un PDF,
   // débloquer une autre révision ou déclencher une suppression en attente.
-  async function verifyPublication3070(task,exactRead3092=false){
+  async function verifyPublication3070(task,exactRead3092=false,onVersions3097){
     const stamp=generation,account=getAccount(),reportId=task?.jobId,id=key(account,reportId);
     const valid=()=>stamp===generation&&!!account&&getAccount()===account&&account===task.owner&&canWrite();
     const missing=task?.recoverMissing3073===true;
@@ -503,6 +517,45 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
             const before=await storage.get(id);
             if(!valid()||!isOnline()||!matches(before)||!before.pending)return;
             const proof=await readPublication3070({reportId,clientId:task.clientId},undefined,missing||exactRead3092?'read':'status'),pdf=proof?.pdf;
+            // Une vérification explicite peut retrouver un rapport supprimé
+            // depuis l’envoi. Exiger le même constat de suppression définitive
+            // que pour la corbeille. Un 404, une révision seule ou un délai
+            // ne suffisent pas. Le dossier reste local, sans nouveau rapport.
+            if(onVersions3097&&!missing&&!exactRead3092&&valid()&&before.blocked&&before.fields&&
+               proof?.engine===2754&&proof.ok===true&&proof.found===true&&proof.reportId===reportId&&
+               proof.deleted===true&&proof.drivePending===false&&pdf?.status==='deleted'&&
+               Number.isSafeInteger(proof.revision)&&proof.revision>=task.reportRevision&&
+               (proof.clientId==null||proof.clientId===task.clientId)&&
+               (proof.destinationId==null||proof.destinationId===task.folderId)&&
+               (proof.row==null||proof.row.reportId===reportId&&proof.row.clientId===task.clientId)&&
+               (!pdf.fileId||pdf.fileId===task.fileId)&&(!proof.fileId||proof.fileId===task.fileId)){
+              await serial(id,async()=>{
+                const current=await storage.get(id);
+                if(!valid()||!matches(current)||!current.pending||recordTokenV2816(current)!==recordTokenV2816(before))return;
+                const kept={...current,remoteDeletedV2784:true,error:DELETED_REPORT_MESSAGE_V2784};
+                await storage.commit(kept,true,current);
+                if(!valid())return;
+                pollSteps3072.delete(id);if(timers.has(id)){clearTimeout(timers.get(id));timers.delete(id);}
+                notify(kept);
+                onVersions3097({recovery:true});
+              });
+              return;
+            }
+            // Diagnostic du contrôle manuel uniquement. Aucune donnée de champ
+            // ne quitte le moteur et ce résumé ne fait jamais office de reçu.
+            if(onVersions3097&&valid()&&proof?.ok===true&&proof.reportId===reportId&&
+               (proof.row?.clientId||proof.clientId)===task.clientId&&
+               (!proof.clientId||proof.clientId===task.clientId)&&
+               (!proof.row?.reportId||proof.row.reportId===reportId)&&
+               (!proof.destinationId||proof.destinationId===task.folderId)&&
+               (!task.fileId||!pdf?.fileId||pdf.fileId===task.fileId)){
+              const revision=proof.currentRevision??proof.revision;
+              onVersions3097({
+                server:Number.isSafeInteger(revision)&&revision>0?revision:0,
+                published:pdf?.fileId&&pdf.driveRevision&&Number.isSafeInteger(pdf.revision)&&pdf.revision>0?pdf.revision:0,
+                conflict:pdf?.status==='conflict',deleted:proof.deleted===true
+              });
+            }
             if((missing||exactRead3092)&&!exactMissingReceipt3073(before.payload,proof))return;
             if(exactRead3092&&(!before.blocked||recordTokenV2816(before.fields)!==recordTokenV2816(before.payload.fields)))return;
             if(!valid()||!proof?.ok||proof.dataSaved===false||proof.deleted||proof.reportId!==reportId||proof.revision!==task.reportRevision||
@@ -697,7 +750,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
    const payload=reportPayloadV2754(prior?.context||editor.context,fields,requestId,name);
    if(preparedPdf)payload.preparedPdfV2759=await prepareReportPdfV2759(payload,preparedPdf);
    const updated={key:id,account,context:structuredClone(editor.context),payload,fields:payload.fields,name,unresolvedAncestorV20261103:captureUnresolvedAncestorV20261103(observed),pending:true,dataSaved:false,blocked:false,error:'',savedAt:Date.now(),pdf:editor.expected?.pdf||{status:'pending'},localEditorV2816:token,parentRequestsV2816:editor.expected?.pending&&!editor.expected.dataSaved?[...(editor.expected.parentRequestsV2816||[]),editor.expected.payload.requestId]:[]};
-   const kept=await journal.preserve(updated,token);updated.draftKeyV2816=kept.key;
+   const kept=await ecritureLocale3097(()=>journal.preserve(updated,token),valid);updated.draftKeyV2816=kept.key;
    try{
     if(!valid())throw Error('Le compte ou l’accès a changé.');
     if(kept.reused)throw Object.assign(Error('Cet identifiant a déjà servi à une autre sauvegarde. Les deux copies restent conservées dans Documents hors ligne.'),{code:'IDEMPOTENCY_LOCAL_CONFLICT'});
@@ -706,7 +759,7 @@ export function createReportEngineClientV2754({rpc,storage=reportEngineStorageV2
     if(editBasisV2816(old)!==editBasisV2816(editor.expected))throw conflictV2816();
     if(old?.deleted||old?.remoteDeletedV2784)throw Object.assign(Error(DELETED_REPORT_MESSAGE_V2784),{code:'REPORT_DELETED'});
     updated.listBasis2970=unchangedListBasis2970(old,payload);
-    await storage.commit(updated,true,old);
+    await ecritureLocale3097(()=>storage.commit(updated,true,old),valid);
     editor.expected=structuredClone(updated);editor.lastRequestId=payload.requestId;editor.payloads.set(payload.requestId,{context:structuredClone(updated.context)});
     notify(updated);return updated;
    }catch(error){await journal.mark(kept.key,'conflict',error.message);error.localDraftV2816=updated;throw error;}

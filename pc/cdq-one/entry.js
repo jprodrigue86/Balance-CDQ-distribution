@@ -140,7 +140,7 @@
         legacy,expiresAt:v.expiresAt,directorySync:v.directorySync===true,orderRequests:v.orderRequests===true,deliveryLinks:v.deliveryLinks===true,partLinks:v.role==='bureau'&&v.partLinks===true,officeSignatures:v.role==='bureau'&&v.officeSignatures===true,requestPhotos:v.requestPhotos===true,requestVisits:v.requestVisits===true,clientInvoices:v.role==='bureau'&&v.clientInvoices===true,roadOrigin:v.role==='bureau'&&v.roadOrigin===true,roadRouting:v.role==='bureau'&&v.roadRouting===true,
         roadIssues:Object.freeze(v.role==='bureau'&&Array.isArray(v.roadIssues)?
           v.roadIssues.filter(k=>['space','office','geocoder','routing'].includes(k)):[]),
-        confirmQuantity:v.confirmQuantity===true,internalTime:v.internalTime===true,hourChanges:v.hourChanges===true,charges3065:v.charges3065&&typeof v.charges3065==='object'&&!Array.isArray(v.charges3065)?
+        visitPrices:v.role==='terrain'&&v.visitPrices===true,confirmQuantity:v.confirmQuantity===true,internalTime:v.internalTime===true,hourChanges:v.hourChanges===true,charges3065:v.charges3065&&typeof v.charges3065==='object'&&!Array.isArray(v.charges3065)?
           Object.freeze(Object.fromEntries(Object.entries(v.charges3065).filter(([k,n])=>/^[PS]\d{3}$/.test(k)&&
             (v.role==='bureau'?Number.isFinite(n)&&n>0:n===true)))):null,signedPreview:v.signedPreview===true,...catalog(v.references)});
     }
@@ -200,11 +200,12 @@
     }
     async function dispatch(path,options){
       const match=typeof path==='string' &&
-        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|signed-preview|signed-copy|myDay=\d{4}-\d\d-\d\d|roundTrip=[a-zA-Z0-9_-]{1,160}|serviceSite=[a-zA-Z0-9_-]{1,160}|since=[1-9]\d{0,15}))?$/.exec(path);
+        /^\/cdq-one\/qualification\/team(\?(?:file=[a-f\d]{64}|signal|signed-preview|signed-copy|myDay=\d{4}-\d\d-\d\d|roundTrip=[a-zA-Z0-9_-]{1,160}|serviceSite=[a-zA-Z0-9_-]{1,160}|visitPrices=[a-zA-Z0-9_.:-]{1,160}&rev=[1-9]\d{0,15}|since=[1-9]\d{0,15}))?$/.exec(path);
       if(!match||current()===null||!lease||lease.expiresAt<=Date.now())throw denied();
       const {method,body,signal,headers}=options;
       if(match[1]?.startsWith('?myDay=')&&(method!=='GET'||lease.modes.length!==2))throw denied(403);
       if(match[1]?.startsWith('?roundTrip=')&&(method!=='GET'||lease.role!=='bureau'||(!lease.roadRouting&&!lease.roadOrigin)))throw denied(403);
+      if(match[1]?.startsWith('?visitPrices=')&&(!lease.visitPrices||method!=='GET'||lease.role!=='terrain'))throw denied(403);
       if(match[1]?.startsWith('?serviceSite=')&&(method!=='GET'||lease.role!=='terrain'))throw denied(403);
       if(match[1]?.startsWith('?signed-')&&(!lease.signedPreview||method!=='POST'))throw denied(403);
       if(method!==(body===undefined?'GET':'POST')||body!==undefined&&typeof body!=='string'||
@@ -328,6 +329,58 @@ function mountPages(panel,platform,authority,action,selected){
  .grid2.quick>.btn:not(:last-child:nth-child(odd)){flex-flow:column nowrap}
 }
 `;
+  style.textContent+=`
+/* Ma journée et Horaire du Bureau partagent une bande de dates fixe, sans
+   modifier la grille de répartition ni les autres menus de l’hôte. */
+@media screen {
+ #personal-agenda,#plPlan.team-agenda{min-width:0}
+ .visit-week{border-bottom:1px solid var(--line);padding-bottom:8px}
+ .visit-week .week-title{display:flex;gap:2px;align-items:center;margin:0 0 9px}
+ .visit-week .week-title b{flex:1;font-size:1.06rem;font-weight:600;line-height:1.26}
+ .visit-week .week-jump,.visit-week .week-pick{display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--accent);font-size:1.7rem}
+ .visit-week .week-pick{position:relative;background:var(--skin-active,var(--edge));border:1px solid var(--accent);color:white;border-radius:11px}
+ .visit-week .week-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+ .visit-week .week-pick>svg{width:23px;height:23px}
+ #plPlan .week-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:44px;min-height:0;height:44px;padding:0}
+ #plPlan .week-pick input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+ .visit-week .pl-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:0}
+ :is(#personal-agenda,#plPlan) .visit-week .pl-dates button.pl-date{
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:60px;
+  border:0;padding:0;background:transparent;color:var(--muted);box-shadow:none;font-size:.84rem;font-weight:500}
+ :is(#personal-agenda,#plPlan) .visit-week .pl-date strong{display:grid;place-items:center;color:var(--ink);font-weight:600;
+  font-size:1.08rem;width:min(100%,38px);aspect-ratio:1;border-radius:50%;font-variant-numeric:tabular-nums}
+ :is(#personal-agenda,#plPlan) .visit-week .pl-dates .pl-date[aria-pressed=true]{color:var(--accent)}
+ :is(#personal-agenda,#plPlan) .visit-week .pl-dates .pl-date[aria-pressed=true] strong{
+  color:white;background:linear-gradient(#1979db,#094594);box-shadow:0 0 0 1px var(--accent),0 0 10px #1478ef66}
+ .visit-week .pl-dots{display:flex;gap:3px;height:5px}
+ .visit-week .pl-dots i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+ .visit-week .pl-date[aria-pressed=true] i{visibility:hidden}
+ #personal-agenda+#cdq-personal-day{gap:10px}
+ #cdq-personal-day .day-focus{display:grid;gap:5px;padding:12px}
+ #cdq-personal-day .day-focus strong{color:var(--accent)}
+ #cdq-personal-day .day-focus strong.started{color:var(--good)}
+ #cdq-personal-day .day-focus strong:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:currentColor}
+ #cdq-personal-day .day-focus time{color:var(--muted)}
+ #cdq-personal-day .day-focus b{font-size:1.55rem;letter-spacing:-.02em}
+ #cdq-personal-day .day-focus .btn{width:100%;margin-top:6px;min-height:49px;background:var(--skin-select,linear-gradient(#185bc4,#0a3f99));color:var(--skin-select-ink,white)}
+ #cdq-personal-day .day-focus i{color:inherit}
+ #cdq-personal-day .day-title{overflow-wrap:anywhere}
+ #cdq-personal-day .day-next,#plPlan .team-appointment>a{display:grid;grid-template-columns:4.6em minmax(0,1fr) 15px;
+  align-items:center;gap:7px;min-height:55px;padding:6px 0}
+ #cdq-personal-day .day-next,#plPlan .team-appointment{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+ #cdq-personal-day .day-next time,#plPlan .team-appointment time{color:var(--accent);font-variant-numeric:tabular-nums;font-size:.95rem}
+ #cdq-personal-day .day-next b,#plPlan .team-appointment b{font-size:1.04rem;font-weight:600}
+ #cdq-personal-day .day-next small,#plPlan .team-appointment small,#plPlan .team-appointment .pl-soft{display:block;font-size:.9rem;color:var(--muted)}
+ #plPlan .team-appointment i{font:24px Arial;color:var(--accent)}
+ #plPlan .team-people{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto}
+ #plPlan .team-people>label{font-size:0;gap:0;display:block}
+ #plPlan .team-people select{font-size:1rem;text-align:left;color:var(--accent);font-weight:600;border:0;padding-left:0;background:transparent;box-shadow:none}
+ #plPlan .team-people span{color:var(--muted);font-size:.9rem}
+ #plPlan .team-appointment summary,.day-options>summary{cursor:pointer;color:var(--accent);min-height:44px;align-content:center}
+ #plPlan .team-appointment summary{font-size:.89rem;color:var(--muted);min-height:36px}
+ #plPlan .team-appointment details div{display:grid;gap:8px;padding:4px 0 12px;overflow-wrap:anywhere}
+}
+`;
   // Dans le DOM isolé les règles de Réglages (workspace-v2638.css) ne traversent
   // pas la frontière. La première rangée reproduit sa grille. Les avis de
   // synchronisation ont leur propre place sous le trait, même sur deux lignes.
@@ -409,36 +462,11 @@ function mountPages(panel,platform,authority,action,selected){
         & > .btn {gap:5px;padding-inline:4px}
         @container (width < 19rem) {grid-template-columns:minmax(0,1fr)}
       }
-      & > .section {
-        display:grid;grid-template-columns:minmax(0,1fr);
-        & > .row {
-          display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;
-          & > .btn {min-width:0;gap:5px;padding-inline:4px}
-        }
-      }
-      @container (width < 21rem) {
-        & > .section > .row > .btn {flex-direction:column}
-      }
     }
-    /* Terrain garde ses trois périodes sur une ligne. Le Bureau a une
-       période de plus et deux actions, toutes de même hauteur. */
     #plPlan > .pl-split {
-      align-items:stretch;
-      & > .pl-actions {
-        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-        flex:1 1 19rem;align-items:stretch;gap:6px;
-      }
-      & > .pl-actions > .btn {padding-inline:3px}
-      &:has(> .pl-actions > :nth-child(4)) {
-        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;
-        & > .pl-actions {display:contents}
-        & .btn {padding:7px 5px;gap:6px}
-        & > .pl-actions + .btn:last-child {grid-column:1/-1}
-        @container (min-width:62rem) {
-          grid-template-columns:repeat(6,minmax(0,1fr));
-          & > .pl-actions + .btn:last-child {grid-column:span 2}
-        }
-      }
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+      & .btn {padding:7px 5px;gap:6px}
+      & > .btn:only-child {grid-column:1/-1}
     }
     #plOrder > .pl-actions:has(> a[href^="#order"]) {
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
@@ -492,40 +520,12 @@ function mountPages(panel,platform,authority,action,selected){
         #content:has(.ops-overview,#order-search,.order-links,#plAddress,#plDirectory) {
         --panelbg:var(--cdq-pc-wide-panel,var(--skin-panel));
         & .empty {background:var(--cdq-pc-wide-back,var(--panelbg))}
-        & .slot.featured:has(.order-links) {background:var(--panelbg)}
+        & .slot.featured:has(.order-links,.visit-options) {background:var(--panelbg)}
       }
     }
-    /* Horaire Bureau. Garder les quatre vues ensemble et les deux actions côte à côte.
-       Les autres barres pl-split et le mode Terrain gardent leur disposition. */
-    #plPlan > .pl-split:has(> .pl-actions > :nth-child(2)) {
-      align-items:stretch;
-      justify-content:flex-start;
-      & > .pl-actions {
-        display:grid;
-        grid-template-columns:repeat(4,minmax(max-content,1fr));
-        align-items:stretch;
-        flex:1 1 0;
-        max-width:39rem;
-        margin-inline-end:auto;
-      }
-      & .btn { min-height:46px; padding:6px 10px; gap:6px }
-      & > .btn { flex:0 0 clamp(10.75rem,17cqi,11.5rem) }
-      & > .pl-actions + .btn:last-child { flex-basis:auto }
-      @container (width < 52rem) {
-        & .btn { padding-inline:6px }
-      }
-      @container (width < 45rem) {
-        & > .pl-actions { flex-basis:100%; max-width:none }
-        & > .btn { flex:1 1 0 }
-      }
-      @container (width < 27rem) {
-        & .btn { padding-inline:4px; gap:4px }
-        & .ic { width:1.5rem; height:1.5rem }
-        & > .pl-actions { gap:4px }
-      }
-      @container (width < 18rem) {
-        & > .pl-actions { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr }
-      }
+    #plPlan > .pl-split {
+      align-items:stretch;justify-content:flex-start;
+      & > .btn {flex:1 1 9rem;max-width:17rem;min-height:46px;padding:6px;gap:6px}
     }
     /* Le survol et le focus gardent les styles du thème. L'appui se termine
        au relâchement, même si le bouton conserve le focus après le clic. */
@@ -565,6 +565,85 @@ function mountPages(panel,platform,authority,action,selected){
         & > input:not(:focus)::-webkit-datetime-edit {opacity:0}
         & > input:not(:focus)::-webkit-date-and-time-value {opacity:0}
       }
+    }
+  }`;
+
+  // Présentation propre aux visites, sans modifier le sélecteur Étalonnage.
+  style.textContent+=`
+  .visit-tabs,.job-scales nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  .visit-tabs>:is(a,span),.job-scales nav>:is(a,span,button){display:flex;justify-content:center;align-items:center;min-height:44px;text-align:center;font:inherit;font-size:.94em;color:var(--ink);font-weight:600;padding:6px 2px;border:1px solid var(--line);background:var(--panelbg);border-radius:10px;text-decoration:none;cursor:pointer}
+  :is(.visit-tabs,.job-scales nav) [aria-current=page]{background:linear-gradient(175deg,#1765c2,#0c3784);box-shadow:inset 0 -3px #69c4ff;border-color:#56affd;color:white;cursor:default}
+  .visit-body,.job-scales{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+  .visit-body h2,.job-scales h2{font-size:1.25em;margin:0}
+  .visit-body .visit-label,.job-scales .visit-label,.visit-links{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .visit-label a,.visit-links a,.visit-label button,.visit-action{color:var(--accent);font-weight:600;text-decoration:none}
+  .visit-label a,.visit-label button,.visit-action{display:inline-flex;align-items:center;min-height:40px}
+  .visit-label>span{font-size:.92em;color:var(--muted)}
+  .visit-amount{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:end;gap:10px}
+  .visit-amount>button{min-width:0;padding:0;font-size:1.5em;min-height:46px}
+  .visit-amount .field{min-width:0;margin:0;text-align:center}
+  .visit-amount input{text-align:center;min-height:46px}
+  .visit-body strong{color:var(--ink)}
+  .visit-body :is(.visit-work,.visit-entry,.visit-piece){display:flex;align-items:center;gap:10px;padding:12px;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panelbg);color:var(--ink);text-decoration:none}
+  .visit-body .visit-work{white-space:pre-line;justify-content:space-between;min-height:62px;background:var(--panel)}
+  .visit-body .visit-work>span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .visit-body :is(.visit-work,.visit-entry,.visit-piece) img.ic{flex:none;max-width:38px;max-height:38px;object-fit:contain}
+  .visit-entry b,.visit-add span{font-size:1.35em;color:var(--accent)}
+  .visit-entry b,.visit-qty{margin-left:auto}
+  .visit-qty{white-space:nowrap;font-size:.91em}
+  .visit-body small,.job-scales small{display:block;color:var(--muted);font-size:.9em}
+  .visit-body .visit-note{color:var(--muted)}
+  .visit-body .visit-next{margin-top:8px;min-height:52px}
+  .visit-more{margin-top:10px;min-width:0}
+  .visit-more>summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--accent);font-weight:600}
+  .job-scales nav{margin-bottom:0}
+  .job-scales .visit-label button,.visit-action{border:none;background:transparent;cursor:pointer;font-size:1em;padding:4px 0}
+  .job-scales button[disabled]{opacity:.6}
+  .job-scales progress{width:100%;height:9px;accent-color:var(--accent);border:0}
+  .job-scales h3{font-size:1em;color:var(--accent);margin-top:14px}
+  .job-scales [data-act=visitFile]{display:flex;align-items:center;width:100%;gap:8px;justify-content:space-between;background:transparent;color:var(--ink);min-height:57px;border:0;border-bottom:1px solid var(--line);padding:9px 0;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+  .job-scales .scale-list{min-width:0}
+  .visit-sign-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .visit-sign-actions>*{flex:auto}
+  @media(max-width:420px){.visit-body .visit-piece{gap:6px;padding:10px 8px}.visit-qty{font-size:.84em}}
+  `;
+  style.textContent+=`
+  @media screen {
+    .one-panel3101 {
+      display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+      width:100%;max-width:920px;margin-inline:auto;overflow-wrap:anywhere;
+      & .one-tabs3101 {
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+        & .btn {min-width:0;min-height:46px;padding:6px 2px;font-size:clamp(.81rem,3.7vw,.97rem)}
+      }
+      & .one-heading3101 {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;justify-content:space-between}
+      & .one-heading3101 h2 {font-size:1.3rem}
+      & .one-heading3101 a,& .one-heading3101 button {color:var(--accent);background:transparent;border:0;box-shadow:none;padding:2px 0;min-height:40px}
+      & .one-list3101 {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+      & .one-list3101 h3 {color:var(--accent);margin:15px 0 3px;font-size:1.03rem}
+      & .one-item3101 {
+        display:flex;align-items:center;gap:10px;min-width:0;width:100%;text-align:left;
+        padding:12px 0;min-height:58px;color:inherit;background:transparent;border:0;
+        border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;line-height:1.28;
+        & > span:first-of-type {min-width:0;flex:1}
+        & > img.ic {width:34px;height:34px;flex:none}
+        & b {font-size:1rem;font-weight:620}
+        & small {display:block;font-size:.9rem;margin-top:3px;color:var(--muted)}
+        & i {font-style:normal;font-weight:500;color:var(--accent);font-size:1.3rem}
+        & em {font-size:.91rem;font-weight:600;font-style:normal;color:var(--accent)}
+      }
+      & :is(a,button).one-item3101:hover {background:var(--panelbg)}
+      & .one-count3101 {font-variant-numeric:tabular-nums;min-width:2rem;padding:4px 8px;text-align:center;border-radius:1rem;border:1px solid var(--line);color:var(--accent);background:var(--panel)}
+      & .one-action3101 {width:100%;min-height:52px}
+      & > details > summary {min-height:44px;padding:10px 0;cursor:pointer;color:var(--accent)}
+      & .one-total3101 {display:grid;gap:3px;padding:11px 13px}
+      & .one-total3101 strong {font-size:1.4rem;color:var(--accent);font-variant-numeric:tabular-nums}
+      & .one-total3101 small {font-size:.91rem;color:var(--muted)}
+      & .one-attention3101 :is(b,small) {color:var(--warn)}
+    }
+    @media (max-width:360px) {
+      .one-panel3101 .one-item3101 {gap:6px}
+      .one-panel3101 .one-item3101 > img.ic {width:29px;height:29px}
     }
   }`;
   shell.append(style,element);
@@ -732,6 +811,21 @@ const ancienneVue=()=>remote.projection!=='soumissions'
 const reponseConfirmee=(id,text)=>remote.original?.equipmentRequests?.some(r=>r.id===id&&r.response===text)===true
 // N’annoncer que la version effectivement reçue par le serveur, même
 // lorsqu’un autre formulaire de cette session comporte encore un brouillon.
+function statutBonRecu(o){
+ if(!One.team?.active)return true
+ // La demande peut être conservée dans IndexedDB pendant un redémarrage.
+ // Reconnaître le statut partagé, jamais la seule copie locale d’une transition.
+ return !!(o&&remote.base&&remote.scope?.actor===who().id&&remote.scope?.role===who().role&&
+  remote.original?.orders?.some(x=>x.id===o.id&&x.status===o.status))
+}
+// Comparer la même semaine et sa décision, sans copier les pièces de la session.
+function semaineRecue(a){
+ if(!One.team?.active)return true
+ if(!a?.id||!remote.base||remote.reload||remote.scope?.actor!==who().id||remote.scope?.role!==who().role)return false
+ const row=remote.original?.hourApprovals?.find(x=>x.id===a.id)
+ return !!row&&['userId','week','minutes','bank','pay','status','submittedBy','submittedAt',
+   'decidedBy','decidedAt','reason','revisedAt','revisedBy'].every(k=>row[k]===a[k])
+}
 function forfaitRecu(line){
  if(!line||!One.team.active||!office()||remote.reload||!remote.base||remote.scope?.actor!==who().id)return null
  const row=remote.original?.billingLines?.find(x=>x.id===line.id&&x.ref==='CDQ-CAL-FLAT')
@@ -1195,10 +1289,11 @@ async function saveTeam(next,draft){
  // Un formulaire peut être resté ouvert pendant des écritures d'une autre
  // fenêtre. Garder son point de départ et préserver l'opération en attente.
  const first={data:next,remote:One.team.stage(next,remote)}
- let record=first,version=data.revision,serial=remote.serial
+ let record=first,version=data.revision,serial=remote.serial,priorRequest=remote.pending?.requestId
  for(let tries=0;tries<4;tries++){
   try{
-   await storage.commit(record,version,false,serial,'compare',draft)
+   const replaced=priorRequest&&record.remote.pending?.requestId!==priorRequest
+   await storage.commit(record,version,replaced?'rebase':false,serial,'compare',draft)
    data=record.data;remote=record.remote;baseline=copy(data)
    // Après oncomplete, un avis entre onglets ne doit pas transformer
    // une sauvegarde confirmée en échec ni inviter à un double enregistrement.
@@ -1211,7 +1306,7 @@ async function saveTeam(next,draft){
   const latest=await storage.read('document')
   try{
    const merged=One.team.combine(baseline,next,latest)
-   version=latest.data.revision;serial=latest.remote.serial
+   version=latest.data.revision;serial=latest.remote.serial;priorRequest=latest.remote.pending?.requestId
    merged.revision=version+1
    validateSize(merged)
    record={data:merged,remote:One.team.stage(merged,latest.remote)}
@@ -1230,6 +1325,7 @@ async function save(label='Mise à jour',options={}){
   next.revision=revision+1
   next.audit.unshift({id:uid('e'),by:user.name,at:new Date().toISOString(),label})
   if(options.retiredAppointment) next.audit[0].retiredAppointment=options.retiredAppointment
+  if(options.retiredOrder) next.audit[0].retiredOrder=options.retiredOrder
   validateSize(next)
   if(One.team.active && (options.replace||options.remote)) throw Error('Un dossier partagé ne peut pas être remplacé par un import.')
   if(One.team.active){
@@ -1318,7 +1414,119 @@ function go(name,params={}){
  if(location.hash===h)redraw()
  else location.hash=h
 }
+// Retour du téléphone. Le montage est propre au compte et au mode actif.
+// On ne retient que des destinations internes et le défilement, jamais le HTML
+// ni les valeurs des formulaires. Les autorisations sont relues par render.
+let steps3103=[],restoring3103=false,replace3103=false
+// Les volets ouverts par le technicien sont des niveaux de navigation.
+// Un bloc initialement déplié par un formulaire ne constitue pas une étape.
+let disclosures3103=[]
+if(typeof platform!=='undefined'&&platform==='android'){
+ document.addEventListener('click',event=>{
+  const box=event.target.closest?.('summary')?.parentElement
+  if(!box?.matches('details')||!box.closest('#content'))return
+  disclosures3103=disclosures3103.filter(node=>node!==box&&node.isConnected&&node.open)
+  if(!box.open)disclosures3103.push(box)
+ },true)
+}
+function checkpoint3103(){
+ return {hash:last,top:$('#content')?.scrollTop||0}
+}
+function key3103(h){
+ const [name,q]=h.split('?'),p=new URLSearchParams(q)
+ if(name==='#plan'||name==='#day'){
+  p.delete('date');p.delete('focusVisit')
+ }
+ p.sort()
+ return name+'?'+p.toString()
+}
+function remember3103(p,next,navigate){
+ if(!navigate||!last||restoring3103||key3103(last)===key3103(next))return
+ const prev=steps3103.at(-1)
+ if(replace3103){
+  if(prev&&key3103(prev.hash)===key3103(next))steps3103.pop()
+  return
+ }
+ // Revenir au bon depuis son dossier ou après un ajout ne doit jamais
+ // réafficher les boutons de confirmation intermédiaires.
+ if(p.name==='order'&&!p.params.balances&&p.params.visit){
+  const isDetail=h=>{
+   const [path,q]=h.split('?'),a=new URLSearchParams(q)
+   return (path==='#order'&&a.get('balances')==='1'||['#client','#catalog'].includes(path)&&a.get('fromVisit')==='1')&&
+    a.get('order')===p.params.order&&a.get('visit')===p.params.visit
+  }
+  if(isDetail(last)){
+   while(steps3103.length&&isDetail(steps3103.at(-1).hash))steps3103.pop()
+   const before=steps3103.at(-1)?.hash
+   if(before&&key3103(before)===key3103(next))steps3103.pop()
+   return
+  }
+ }
+ const from=new URLSearchParams(last.split('?')[1])
+ if(prev&&['day','plan'].includes(p.name)&&prev.hash.split('?')[0]==='#'+p.name&&
+    from.get('visit')&&from.get('visit')===p.params.focusVisit){steps3103.pop();return}
+ steps3103.push(checkpoint3103())
+ if(steps3103.length>100)steps3103.shift()
+}
+function restore3103(step,remaining){
+ const old=last
+ restoring3103=true
+ try{
+  history.replaceState(null,'',step.hash)
+  render(true)
+  if(last!==step.hash)return false
+  steps3103=remaining
+  $('#content').scrollTop=step.top
+  return true
+ }catch(e){history.replaceState(null,'',old);throw e}
+ finally{restoring3103=false}
+}
+function confirmPlanning3103(){
+ const edit=$('#plOrder [data-team-edit],#plAppointment [data-team-edit]')
+ return !edit||window.confirm('Quitter sans enregistrer la saisie en cours ?')
+}
+const androidTrail3103={
+ has:()=>steps3103.length>0,
+ confirmPlanning:confirmPlanning3103,
+ mayLeave:()=>confirmPlanning3103()&&One.guard?.()!==false,
+ park(){
+  const head=checkpoint3103(),trail=steps3103.slice()
+  return ()=>restore3103(head,trail)
+ },
+ enter(){steps3103=[];last=''},
+ finish(name,params){
+  replace3103=true
+  try{go(name,params)}finally{replace3103=false}
+ }
+}
+function pop3103(){
+ const step=steps3103.at(-1)
+ if(!step)return 'root'
+ if(!confirmPlanning3103())return 'blocked'
+ // Une visite peut chevaucher minuit. Garder le jour, la semaine et les
+ // filtres réellement visités, en recentrant la carte de la visite.
+ const target={...step},p=current(),v=p.params.visit||p.params.focusVisit
+ if(v&&/^#(plan|day)(\?|$)/.test(step.hash)){
+  const [path,q]=step.hash.split('?'),args=new URLSearchParams(q)
+  args.set('focusVisit',v)
+  target.hash=path+'?'+args.toString()
+ }
+ return restore3103(target,steps3103.slice(0,-1))?'popped':'blocked'
+}
 function back(){
+ if(typeof platform!=='undefined'&&platform==='android'){
+  if($('#team-locked'))return 'blocked'
+  const diag=Array.from(document.querySelectorAll('dialog[open]')).at(-1)
+  if(diag){
+   if(diag.dispatchEvent(new Event('cancel',{cancelable:true}))&&diag.open)diag.close()
+   return 'dialog'
+  }
+  while(disclosures3103.length){
+   const box=disclosures3103.pop()
+   if(box.open&&box.getClientRects().length){box.open=false;return 'panel'}
+  }
+  return pop3103()
+ }
  const diag=$('dialog[open]')
  if(diag){diag.close();return 'dialog'}
  if(trailV3045.length>1){history.replaceState(null,'',trailV3045.at(-2));render(true);return 'popped'}
@@ -1496,13 +1704,33 @@ function render(navigate=false){
  const thisHash=location.hash||hash(home())
  if(last!==thisHash){
   if(last&&One.guard?.()===false){history.replaceState(null,'',last);return}
-  const tabV3045=tabOfV3045(p.name)
+  if(typeof platform!=='undefined'&&platform==='android'){
+   remember3103(p,thisHash,navigate)
+   last=thisHash
+  }else{
+  // Les heures de la visite restent dans le fil du bon. L'ouverture
+  // depuis Mes heures conserve le retour à la feuille hebdomadaire.
+  const insideOrder=trailTabV3045==='orders'&&p.params.order&&
+   new URLSearchParams(last.split('?')[1]).get('order')===p.params.order
+  const tabV3045=insideOrder&&(['time','appointment'].includes(p.name)||['catalog','client'].includes(p.name)&&p.params.fromVisit==='1')?'orders':tabOfV3045(p.name)
+  // Au retour explicite au bon, retirer les étapes intermédiaires du dossier
+  // ou du catalogue. Un retour Android simple conserve le pas précédent.
+  if(insideOrder&&p.name==='order'&&!p.params.balances&&p.params.visit){
+   const subpage=h=>{
+    const [path,q]=h.split('?'),a=new URLSearchParams(q)
+    return (path==='#order'&&a.get('balances')==='1'||['#client','#catalog'].includes(path)&&a.get('fromVisit')==='1')&&
+     a.get('order')===p.params.order&&a.get('visit')===p.params.visit
+   }
+   while(trailV3045.length>1&&subpage(trailV3045.at(-1)))trailV3045.pop()
+   if(trailV3045.at(-1)===thisHash)trailV3045.pop()
+  }
   if(tabV3045&&tabV3045!==trailTabV3045){trailV3045=[thisHash];trailTabV3045=tabV3045}
-  else if(trailRootsV3045.has(p.name)){trailV3045=[thisHash];trailTabV3045=p.name}
+  else if(trailRootsV3045.has(p.name)&&tabV3045===p.name){trailV3045=[thisHash];trailTabV3045=p.name}
   else if(trailV3045.at(-2)===thisHash)trailV3045.pop()
   else trailV3045.push(thisHash)
   last=thisHash
   if(trailV3045.length>80)trailV3045.shift()
+  }
  }
  try{
   element.setAttribute('aria-label',page.title)
@@ -1512,7 +1740,7 @@ function render(navigate=false){
    const issue=document.createElement('aside')
    issue.id='team-issue';issue.hidden=true;issue.className='card'
    issue.setAttribute('role','status')
-   issue.innerHTML='<p></p><button type="button" class="btn small" hidden>Réessayer maintenant</button>'
+   issue.innerHTML='<p></p><button type="button" class="btn small" hidden>Réessayer maintenant</button><button type="button" class="btn small" data-rejected-review hidden>Comparer avec l’équipe</button>'
    main.firstElementChild.prepend(issue)
    One.team.paintIssue()
   }
@@ -1577,7 +1805,7 @@ async function init(){
   crash=true;throw e
  }
 }
-window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:form=>draftStates.get(form)?.discard(),busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,prepareDateInputs,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
+window.One={androidTrail:typeof platform!=='undefined'&&platform==='android'?androidTrail3103:null,statutBonRecu,semaineRecue,storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,discardDraft:form=>draftStates.get(form)?.discard(),busy:()=>switching||persisting,db,who,copy,acceptTeam,followTeam,office,order,visit,client,canSee,save,notify,esc,uid,today,money,fmtDate,prepareDateInputs,hash,button,link,icon,route,act,go,back,current,redraw,after,toast,confirmAsk,download,print:()=>window.print(),init,home,host,bridge,storage,remoteState,remoteScope:()=>remote.scope?{...remote.scope}:null,ancienneVue,reponseConfirmee,requestConfirmed:id=>remote.original?.notices?.some(n=>n.id===id)===true,internalReady:()=>One.sync?.internalAllowed?.(remote.scope)===true,remote:()=>copy(remote),routes,actions}
 })()
 
 ;One=window.One;
@@ -2459,6 +2687,19 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     return data
   }
 
+  // Lecture à la demande. Aucune modification du dossier, de la file ou des tarifs locaux.
+  async function visitPrices(expected,base,order,visit) {
+    valid(expected?.role==='terrain' && id(order) && id(visit) && integer(base) && base>0)
+    const d=await request(undefined,expected,teamPath+'?visitPrices='+visit+'&rev='+base)
+    if(d.rev!==base)reject('La visite a changé.',409)
+    valid(d.role==='terrain' && d.order===order && d.visit===visit && Array.isArray(d.sales) &&
+      d.sales.every(l=>object(l) && Object.keys(l).sort().join(',')==='name,price,qty,unit' &&
+        typeof l.name==='string' && l.name.trim() && typeof l.unit==='string' && l.unit.trim() &&
+        Number.isFinite(l.price) && l.price>=0 && l.price<=999999 &&
+        Number.isFinite(l.qty) && l.qty>0 && l.qty<=99999))
+    return d.sales
+  }
+
   async function roundTrip(expected,clientId,address,originId='') {
     if(expected?.role!=='bureau'||!/^[a-zA-Z0-9_-]{1,160}$/.test(clientId)||!address)return {status:'missing'}
     const auth=await authorization()
@@ -2630,7 +2871,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     }else valid(d.value===null)
     return d
   }
-  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,roundTrip,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,roadOriginAllowed,officeSignaturesAllowed,deliveryLinksAllowed,partLinksAllowed,internalAllowed,hourChangesAllowed,orderRequestsAllowed,requestVisitsAllowed,requestPhotosAllowed,clientInvoicesAllowed,serviceMessage,previewAllowed,previewRemaining,verifySigned})
+  const api = Object.freeze({pack,open,validate,localFits,enabled,push,pull,scope,teamScope,roundTrip,visitPrices,exchange,signal,metadata,separateFiles,confirmedFiles,documents,pointer,roadOriginAllowed,officeSignaturesAllowed,deliveryLinksAllowed,partLinksAllowed,internalAllowed,hourChangesAllowed,orderRequestsAllowed,requestVisitsAllowed,requestPhotosAllowed,clientInvoicesAllowed,serviceMessage,previewAllowed,previewRemaining,verifySigned})
   if (host.One) host.One.sync = api
   else host.CDQOneSync = api // Worker et tests isolés
 })()
@@ -2701,7 +2942,10 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
               const received=table==='stock' && v===other && !row.from && row.to && !row.lineId
               const append=!a && (received||table==='lines'||(table==='stock' && row.from && !row.to))
               const keys=append?additions:locked
-              keys.add('référence:'+(table==='customItems'?row.id:row.ref))
+              // Le forfait est un prix négocié pour ce bon. Sa référence
+              // générique n’est ni un article de stock ni un tarif partagé.
+              if(!(table==='billingLines'&&row.ref==='CDQ-CAL-FLAT'&&row.orderId))
+                keys.add('référence:'+(table==='customItems'?row.id:row.ref))
               locked.add(table+':'+id)
             }
             if(table==='clients')locked.add('client:'+id)
@@ -2842,7 +3086,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     offline:'Hors ligne',retrying:'Nouvel essai prévu',conflict:'Conflit',blocked:'À vérifier',denied:'Accès refusé'}
   const recheck='Un rapport d’étalonnage a changé ou sa publication reste à confirmer. Vérifie le rapport avec le Bureau.'
   const upgrade='Mise à jour de l’équipe requise. Le serveur a refusé cet envoi. '
-  let refusedOrder='',refusalAt=''
+  let refusedOrder='',refusalAt='',refusedFlat
   function upgradeIssue(e){
     return upgrade+(e.context||'')+'Copie locale conservée. Vérifie cette saisie avec le Bureau. Réessaie après sa correction ou la mise à jour du service.'
   }
@@ -2963,18 +3207,21 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     if(running){retryAfterRead=true;paint();return}
     show('pending');schedule(0)
   }
-  // Seul l'enregistrement volontaire du forfait refusé peut réveiller
-  // cette opération. La vérification du reçu d'origine reste obligatoire.
+  const flatRow=doc=>doc?.billingLines?.find(l=>l.id===refusedFlat.id&&l.orderId===refusedFlat.orderId&&l.ref==='CDQ-CAL-FLAT')
+  function changedFlat(next,m){
+    if(!refusedFlat||state!=='blocked'||scope.role!=='bureau'||!same(m.scope,scope)||
+       !refusedRequest||!m.dirty||!m.pending)return false
+    const saved=flatRow(next)
+    return saved?.by===scope.actor&&saved.clientId===refusedFlat.clientId&&saved.visitId===refusedFlat.visitId&&
+      ['price','included','extraPrice'].some(k=>saved[k]!==refusedFlat[k])
+  }
+  // Le nouveau contenu a été validé et conservé avant toute relance.
   function retryFlat(orderId,lineId){
-    if(state!=='blocked'||retryAfterRead||!refusedRequest||!orderId||refusedOrder!==orderId||
-       scope?.role!=='bureau'||!O.office()||!O.canSee(orderId))return false
+    if(!refusedFlat||refusedFlat.id!==lineId||refusedOrder!==orderId||retryAfterRead||
+       !O.office()||!O.canSee(orderId))return false
     const m=O.remote()
-    if(!m.dirty||m.pending?.requestId!==refusedRequest||m.scope?.actor!==scope.actor||
-       m.scope?.role!==scope.role||m.scope?.space!==scope.space)return false
-    const find=doc=>doc?.billingLines?.find(row=>row.id===lineId&&row.orderId===orderId&&row.ref==='CDQ-CAL-FLAT')
-    const sent=find(m.pending.value),saved=find(O.db())
-    if(!sent||!saved||same(sent,find(m.original))||saved.by!==scope.actor||
-       !['price','included','extraPrice'].some(key=>saved[key]!==sent[key]))return false
+    if(!changedFlat(O.db(),m)||m.pending.requestId===refusedRequest||
+       !same(flatRow(m.pending.value),flatRow(O.db())))return false
     retry()
     return true
   }
@@ -2997,14 +3244,22 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     button.hidden=!paused()||state==='denied'
     button.disabled=retryAfterRead
     button.onclick=retry
+    const compare=pane.querySelector('[data-rejected-review]')
+    if(compare){
+      compare.hidden=!canReviewRefusal()
+      compare.onclick=()=>{if(canReviewRefusal())O.go('queue')}
+    }
   }
   function paint(){
     if(!active())return
     paintIssue()
     paintAlerts()
     O.paintRequest?.()
+    O.paintBillingReceipt?.()
     O.paintFlatReceipt?.()
+    O.paintWeekReceipt?.()
     O.paintReview?.()
+    O.paintHandoff?.()
     const suffix=alerts.length?' · '+alerts.length+(truncated?'+':'')+(alerts.length===1?' alerte':' alertes'):unavailable?' · Avis indisponibles':''
     const label=labels[state]+suffix
     // Prévenir aussi la barre des écrans natifs quand le panneau est masqué.
@@ -3031,6 +3286,8 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     if(line){
       line.textContent=label+(detail?' · '+detail:'')
       document.querySelector('#team-resolve').hidden=scope.role!=='bureau'||!['blocked','conflict'].includes(state)||detail.startsWith(upgrade)
+      const review=document.querySelector('#team-rejected')
+      if(review)review.hidden=!canReviewRefusal()
       const refresh=document.querySelector('#team-refresh')
       if(refresh){refresh.hidden=!['blocked','conflict'].includes(state);refresh.disabled=retryAfterRead}
       document.querySelector('#team-base').textContent='Dernière version d’équipe reçue · '+remoteState().base+
@@ -3046,7 +3303,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   }
   function show(s,message=''){
     state=s;detail=message;issue=paused()?message:''
-    if(!paused()||state==='denied'){refusedRequest='';refusedOrder='';refusalAt=''}
+    if(!paused()||state==='denied'){refusedRequest='';refusedOrder='';refusalAt='';refusedFlat=null}
     paint()
   }
   async function database(){
@@ -3067,6 +3324,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     try{tabs?.postMessage(1)}catch{}
   }
   function checkTabs(){
+    idleReads=0
     tabChanged=true
     if(state==='starting'||state==='denied')return
     if(running)again=true
@@ -3132,7 +3390,12 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     throw Object.assign(Error('Espace non initialisé.'),{status:403})
   }
   function stage(next,meta){
-    return {...meta,dirty:true,serial:meta.serial+1,pending:meta.pending||operation(meta.base,next)}
+    // Après un 422 confirmé, ne pas soumettre l'ancien tarif pour savoir si
+    // le serveur l'accepterait maintenant. L'identifiant change avec la saisie.
+    // La révision d'origine reste obligatoire et le contrôle 409 reste actif.
+    const corrected=changedFlat(next,meta)&&meta.pending.requestId===refusedRequest&&
+      same(flatRow(meta.pending.value),refusedFlat)&&!quantityReview3088(meta.original,next)
+    return {...meta,dirty:true,serial:meta.serial+1,pending:!corrected&&meta.pending||operation(meta.base,next)}
   }
   function editing(){
     return !!document.querySelector('#content [data-team-edit],#content [data-dirty],dialog[open]') ||
@@ -3142,7 +3405,19 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   const paused=()=>['blocked','conflict','denied'].includes(state)
   // Une réception peut être suivie d'autres remises de la même équipe.
   // Accélérer brièvement la relecture au Bureau, puis revenir au rythme de repos.
-  let burstUntil=0
+  let burstUntil=0,idleReads=0
+  // Ralentir uniquement les sondages inchangés. Un poste sans canal entre
+  // fenêtres doit continuer sa relève locale même au repos.
+  function nextRead(){
+    if(Date.now()<burstUntil)return 350
+    if(idleReads<3||O.followTeam&&!tabs||queued(remoteState())||tabChanged)return 1900
+    return idleReads===3?3800:idleReads===4?7600:15000
+  }
+  function resumeReading(){
+    const delayed=idleReads>=3
+    idleReads=0
+    if(delayed&&!running&&state==='synced'&&!wait&&!pageHidden()&&!queued(remoteState()))schedule(40)
+  }
   // Le panneau One se ferme aussi pendant la consultation du sélecteur.
   // Ses échéances et alertes restent actives tant que la page est visible.
   const pageHidden=()=>document.documentElement?.ownerDocument?.hidden??document.hidden
@@ -3158,6 +3433,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
   }
   function wake(){
     if(!active()||paused())return
+    idleReads=0
     show('pending')
     if(running)again=true
     else schedule(50)
@@ -3239,6 +3515,14 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     if(/^BT-\d{1,10}$/.test(number))labels.unshift(number)
     if(labels.length)error.context='Envoi concerné · '+labels.slice(0,4).join(' · ')+'. '
     refusedOrder=id
+    // Uniquement un refus de l’écriture d’équipe, pas une panne ou un
+    // refus de pièce jointe. La preuve est liée à ce profil et à cette requête.
+    refusedFlat=null
+    if(error.teamWriteRefused&&id&&scope.role==='bureau'&&m.pending.requestId===refusedRequest){
+      const lines=changesInLot(m.original,sent,'billingLines')
+      const row=lines.length===1&&lines[0].value
+      if(row?.ref==='CDQ-CAL-FLAT'&&row.orderId===id&&row.by===scope.actor)refusedFlat=copy(row)
+    }
     return corrected
   }
   async function retryCorrected(m,refusal){
@@ -3326,7 +3610,12 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     const r=await O.sync.exchange(scope,null,m.reload||O.ancienneVue?.()?undefined:m.base)
     readAlerts(r)
     if(remoteState().serial!==m.serial){again=true;return}
-    if(r.unchanged){if(state!=='synced')show('synced');return}
+    if(r.unchanged){
+      idleReads=Date.now()<burstUntil||queued(m)||O.followTeam&&!tabs?0:Math.min(5,idleReads+1)
+      if(state!=='synced')show('synced')
+      return
+    }
+    idleReads=0
     if(!r.rev||r.rev<m.base)throw Object.assign(Error(),{status:409})
     const match=same({...O.remote().original,revision:r.value.revision},r.value)
     if(!match && editing()){show('editing',unchangedText);return}
@@ -3399,6 +3688,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       else await tick()
       wait=0
     }catch(e){
+      idleReads=0
       // Une sonde non confirmée ou un service occupé ne prouve pas une panne réseau.
       const offline=typeof navigator!=='undefined'&&navigator.onLine===false
       let flag=e.status===409?'conflict':e.status===401||e.status===403?'denied':
@@ -3428,7 +3718,7 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       const requested=retryAfterRead
       retryAfterRead=false
       if(requested&&paused()&&state!=='denied')retry()
-      else if(state!=='denied')schedule(again?25:paused()?30000:(wait||(Date.now()<burstUntil?350:1900)))
+      else if(state!=='denied')schedule(again?25:paused()?30000:(wait||nextRead()))
     }
   }
   function start(){
@@ -3440,12 +3730,49 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
     }
     for(const ev of ['input','change'])document.addEventListener(ev,mark,true)
     addEventListener('online',wake)
-    addEventListener('pageshow',()=>{if(!running&&!paused())schedule(25)})
+    for(const event of ['pointerdown','keydown','focus'])addEventListener(event,resumeReading,true)
+    addEventListener('pageshow',()=>{idleReads=0;if(!running&&!paused())schedule(25)})
     document.addEventListener('visibilitychange',()=>{
       if(!pageHidden())checkTabs()
       else if(idleInBackground())clearTimeout(timer)
     })
     wake()
+  }
+  function canReviewRefusal(){
+    return scope?.role==='bureau'&&O.office()&&state==='blocked'&&
+      detail.startsWith(upgrade)&&mayLeaveRefusal(scope)
+  }
+  // Un refus explicite et vérifié permet de comparer les versions. Une
+  // expiration, un autre compte ou une écriture entre-temps n'autorise rien.
+  async function reviewRefusal(){
+    if(running||!canReviewRefusal()||O.current().name!=='queue')return
+    const m=remoteState(),request=refusedRequest
+    const valid=()=>!lifetime.signal.aborted&&O.current().name==='queue'&&canReviewRefusal()&&
+      refusedRequest===request&&m.serial===remoteState().serial
+    running=true
+    try{
+      const r=await O.sync.exchange(scope)
+      if(!valid())return
+      if(!r.value||!r.rev||r.rev<m.base)throw Object.assign(Error(),{status:409})
+      const number=refusedOrder&&O.canSee(refusedOrder)&&O.order(refusedOrder)?.number
+      const context=number?'Bon '+number+' · ':''
+      const ok=await O.confirmAsk('Reprendre la version de l’équipe ?',
+        context+'Version locale basée sur la révision '+m.base+'. Version de l’équipe reçue · '+r.rev+
+        '. Toutes les modifications non envoyées de ce profil resteront sur cet appareil dans une copie de récupération. Leur envoi automatique sera arrêté.')
+      if(!ok)return
+      if(!valid()||!await O.acceptTeam(m.serial,clean(r.rev,r.value),r.value,true)){
+        O.toast('Le dossier a changé. Reprends la comparaison.','error')
+        return
+      }
+      show('synced')
+      O.toast('Version de l’équipe reprise. Copie locale conservée.')
+    }catch(e){
+      if(e.status===401||e.status===403){show('denied',problem(e));lock();return}
+      O.toast('Comparaison impossible. Vérifie la connexion. Copie locale conservée.','error')
+    }finally{
+      running=false
+      if(state!=='denied'&&!lifetime.signal.aborted)schedule(paused()?30000:1900)
+    }
   }
   async function resolve(){
     if(running||scope.role!=='bureau'||!paused()||detail.startsWith(upgrade)||state==='denied')return
@@ -3564,12 +3891,14 @@ window.One={storedRequest,technicalRef,orderLabel,appointmentLabel,forfaitRecu,d
       }
       userAction('refresh',retry)
       userAction('resolve',resolve)
+      if(document.querySelector('#team-rejected'))userAction('rejected',reviewRefusal)
     })
     return '<div class="stack">'+deliveryBox()+'<section class="card stack"><h2>Échanges de l’équipe</h2>'+
       '<strong id="team-state" role="status"></strong><span class="muted" id="team-base"></span>'+
       '<p>La synchronisation est automatique. En cas de conflit, vérifie les changements avant de reprendre la version de l’équipe.</p>'+
       '<div class="row"><button type="button" class="btn" id="team-refresh" hidden>'+O.icon('refresh')+'Réessayer maintenant</button>'+
       '<button type="button" class="btn" id="team-order" hidden>Ouvrir le bon</button>'+
+      '<button type="button" class="btn" id="team-rejected" hidden>Comparer avec la version de l’équipe</button>'+
       '<button type="button" class="btn" id="team-resolve" hidden>Reprendre la version de l’équipe</button></div></section>'+
       (bureau?'<details class="card"><summary>Outils avancés de l’administration</summary>'+local+
       '<section class="card stack"><h2>Sauvegarde du Bureau</h2>'+
@@ -4011,6 +4340,7 @@ globalThis.CDQPrices = Object.freeze([]);
     .map(p=>({id:p.id,sku:p.sku,name:p.name,price:rateFor(p)})):[]
   const canChange=(o,v)=>o&&v&&o.status==='open'&&v.orderId===o.id&&O.canSee(o.id)&&
     (office()||v.userIds.includes(who().id))&&!O.signed(o.id,v.id)&&!invoices(o).length
+  O.visitLinesEditable=(o,v)=>canChange(o,v)&&O.commerceReady()
   function receiptItem(v,line){
     const m=v.delivery
     if(!m||line.version!=='visite-v1'||line.stock||!line.ref?.startsWith('P'))return
@@ -4078,6 +4408,8 @@ globalThis.CDQPrices = Object.freeze([]);
     if(matches.length>1||saved&&(saved.version!=='visite-v1'||saved.stock||!visitCard(saved)))return sub('Cette ligne existante doit être vérifiée au Bureau.')
     const gap=saved&&receiptGap(v,saved)
     const rate=saved?.price??active
+    const quantity=input('actualQty',saved?(piece(card)?'Quantité remise':'Quantité réalisée'):'Quantité prévue',saved?.qty??1,'inputmode="decimal" maxlength="10"')
+    const stepper=active&&param().fromVisit==='1'
     if(active)O.after(()=>{
       const input=field('actualQty'),summary=field('quantityCheck')
       if(!input||!summary)return
@@ -4088,7 +4420,25 @@ globalThis.CDQPrices = Object.freeze([]);
             (saved&&n>saved.plannedQty?' · Dépassement à confirmer':!saved&&largePlan(n)?' · Quantité à confirmer':'')
         }catch{summary.textContent='Vérifie la quantité.'}
       }
-      input.addEventListener('input',paint);paint()
+      if(stepper){
+        const down=field('less'),up=field('more')
+        const update=()=>{
+          const n=Number(input.value.replace(',','.'))
+          down.disabled=!Number.isFinite(n)||n<=1
+          up.disabled=!Number.isFinite(n)||n>99998
+          paint()
+        }
+        const step=delta=>{
+          try{
+            const n=decimal(input.value,99999,false,['pcs','unité','chaque'].includes(card.unit))
+            input.value=fmt((milli(n)+1000*delta)/1000)
+            input.dispatchEvent(new Event('input',{bubbles:true}))
+          }catch{input.focus();paint()}
+        }
+        down.addEventListener('click',()=>step(-1))
+        up.addEventListener('click',()=>step(1))
+        input.addEventListener('input',update);update()
+      }else{input.addEventListener('input',paint);paint()}
     })
     return '<div class="stack" data-line-editor>'+
       (!active?warn('Consultation seulement. '+(O.commerceReady()?'Aucun tarif confirmé pour cette référence.':unavailableRates())+
@@ -4097,7 +4447,8 @@ globalThis.CDQPrices = Object.freeze([]);
       (saved?sub('Quantité initiale · '+fmt(saved.plannedQty)+' '+card.unit):'')+
       (gap&&active?(gap.qty?button('Reprendre la quantité remise · '+fmt(gap.qty),'useReceipt',{qty:gap.qty},'small','list'):
         warn('Aucune unité remise. Si cette ligne ne doit pas être facturée, indique le motif puis retire-la.')):'')+
-      input('actualQty',saved?(piece(card)?'Quantité remise':'Quantité réalisée'):'Quantité prévue',saved?.qty??1,'inputmode="decimal" maxlength="10"')+
+      (stepper?'<div class="visit-amount"><button id="cat-less" type="button" aria-label="Réduire la quantité">−</button>'+quantity+
+        '<button id="cat-more" type="button" class="primary" aria-label="Augmenter la quantité">+</button></div>':quantity)+
       (active?'<output id="cat-quantityCheck" for="cat-actualQty" aria-live="polite"></output>':'')+
       (saved?input('qtyReason','Motif si quantité différente ou retrait',saved.reason||'','maxlength="240"'):'')+
       (active?row(button(saved?'Enregistrer la quantité':'Ajouter au bon','jobLine',{},'primary','save')+
@@ -4163,16 +4514,16 @@ globalThis.CDQPrices = Object.freeze([]);
         price:office()?rate:0,version:'visite-v1',...audit()})
     }
     await save(o.number+' · '+card.sku+' · '+(remove?'Retrait':fmt(qty)+' '+card.unit)+(reason?' · '+reason:''),{form:el.closest('[data-line-editor]')})
-    go('lines',{order:o.id,visit:v.id})
+    if(el.isConnected&&param().order===o.id&&param().visit===v.id)go(p.fromVisit==='1'?'order':'lines',{order:o.id,visit:v.id})
     toast('Lignes du bon enregistrées sur cet appareil.')
   })
   function catalog(args) {
     const {o,v,c,q,date} = ctx(args)
     if ((args.quote&&args.visit) || (args.order&&!o) || (args.visit&&!v) || (args.quote&&(!q||!office()))) return blocked()
     const back = q ? link('Soumission','quotes',{order:o.id,quote:q.id},'small','opportunities') :
-      v ? link('Lignes du bon','lines',{order:o.id,visit:v.id},'small','list') :
+      v && args.fromVisit==='1' ? visitLink(o,v) : v ? link('Lignes du bon','lines',{order:o.id,visit:v.id},'small','list') :
       o ? visitLink(o,v) : args.stock ? link('Stock','inventory',{},'small','inventory') : ''
-    const scope = q ? {order:o.id,quote:q.id} : v ? {order:o.id,visit:v.id} :
+    const scope = q ? {order:o.id,quote:q.id} : v ? {order:o.id,visit:v.id,...(args.fromVisit==='1'?{fromVisit:'1'}:{})} :
       o ? {order:o.id} : args.stock ? {stock:'1'} : {}
     const heading = o ? split('<div>'+h(c.name)+sub([orderLabel(o),q?'Estimation':v?visitTag(v):'Choisir une visite',c.account].filter(Boolean).join(' · '))+'</div>',back) : back
     const onglets = !o && !q && !v ? '<div class="tabs">'+link('Références','catalog',{},'small primary','catalogue')+link('Stock','inventory',{},'small','inventory')+'</div>' : ''
@@ -4610,9 +4961,11 @@ globalThis.CDQPrices = Object.freeze([]);
   const requestState=r=>finished(r)?'Finalisée':offers(r).length?'En préparation':r.response?'Réponse du Bureau':office()?'À traiter':'Demandée'
   const requestLink=r=>'<div class="cat-line">'+split(link(identity(r).name+' · '+(r.spec.type||category(r)),'quotes',
     {equipment:r.id},'small','price'),badge(requestState(r)))+sub(category(r)+' · '+fmtDate(r.date))+'</div>'
+  const toHandle=()=>requestRows().filter(r=>!finished(r))
+  O.quoteInboxCount=()=>office()?toHandle().length:0
   O.quoteInbox=()=>{
     if(!office())return ''
-    const pending=requestRows().filter(r=>!finished(r)).reverse()
+    const pending=toHandle().reverse()
     return box(split(h('Soumissions à traiter · '+pending.length),link('Toutes les demandes','quotes',{},'small','price'))+
       pending.slice(0,4).map(requestLink).join(''))
   }
@@ -5436,12 +5789,94 @@ globalThis.CDQPrices = Object.freeze([]);
   // jamais les heures réelles, les tarifs d’origine ou les quantités facturées.
   const extras = o => arr('billingLines').filter(l=>l.orderId===o.id)
   const originalRows = o => orderLines(o).concat(extras(o))
-  const billable = o => originalRows(o).map(l=>{
+  // CDQ_VISIT_SALES_START · Même quantité et même prix que la préparation de facture.
+  function adjustedSale(o,l){
     const adjustment=(o.adjustments||[]).slice().reverse().find(a=>a.lineId===l.id)
     if (!adjustment || adjustment.originalQty!==l.qty || adjustment.originalPrice!==l.price) return l
     return {...l,price:adjustment.price,qty:adjustment.qty,adjustment}
-  })
+  }
+  function visitSales(data,o,v,visible){
+    const result=[]
+    for(const row of [...data.lines,...(data.billingLines||[])]){
+      if(row.orderId!==o.id||row.visitId!==v.id)continue
+      const l=adjustedSale(o,row)
+      if(l.qty===0)continue
+      // Exclure notes, motifs, identifiants internes et références réservées au Bureau.
+      const flat=o.kind==='calibration'&&['CDQ-CAL-FLAT','CDQ-CAL-EXTRA'].includes(l.ref)
+      if(!flat&&!visible(l))continue
+      if(l.clientId!==o.clientId||l.date!==v.date||!Number.isFinite(l.qty)||l.qty<0||l.qty>99999||
+        !Number.isFinite(l.price)||l.price<0||l.price>999999||!l.unit||!l.name)throw Error('Ligne commerciale à vérifier.')
+      result.push({name:l.name,unit:l.unit,qty:l.qty,price:l.price})
+    }
+    return result
+  }
+  // CDQ_VISIT_SALES_END
+  const billable = o => originalRows(o).map(l=>adjustedSale(o,l))
   const sourceRows = (o,v) => billable(o).filter(l=>l.visitId===v.id)
+  // L’aperçu reste hors du rapport imprimé et de ses signatures. L’écran ne
+  // conserve ni réponse, ni tarif après fermeture, y compris au Retour Android.
+  O.customerPriceButton=(o,v)=>canChange(o,v)?
+    '<button type="button" class="btn ghost small" data-act="customerPrices"'+attrsForPrices(o,v)+
+    ' style="display:flex;align-items:center;justify-content:center;gap:8px;margin:auto;min-height:44px">'+
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'+
+    '<path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Voir les prix</button>':''
+  const attrsForPrices=(o,v)=>' data-order="'+e(o.id)+'" data-visit="'+e(v.id)+'"'
+  function customerPriceDetail(lines){
+    if(!lines.length)return sub('Aucun prix de vente confirmé pour cette visite. Vérifie les pièces et services avec le Bureau.')
+    const list=lines.map(l=>'<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">'+
+      '<div style="overflow-wrap:anywhere"><strong>'+e(l.name)+'</strong>'+sub(fmt(l.qty)+' '+l.unit+' × '+money(l.price))+'</div>'+
+      '<b class="amount">'+e(due(cents(l.price,l.qty)))+'</b></div>').join('')
+    return list+'<div style="margin:16px 0">'+stat('Sous-total des lignes affichées avant taxes',e(due(total(lines))))+'</div>'+
+      sub('Ce montant exclut les lignes réservées au Bureau ainsi que les heures, trajets et suppléments sans tarif confirmé.')
+  }
+  act('customerPrices',el=>{
+    const {o,v}=ctx(el.dataset)
+    if(!canChange(o,v)||!el.isConnected||document.querySelector('dialog[open]'))return
+    const dialog=document.createElement('dialog')
+    dialog.setAttribute('aria-label','Détail des prix')
+    dialog.setAttribute('data-visit-prices','')
+    dialog.style.cssText='max-height:86dvh;overflow:auto;overscroll-behavior:contain;padding:16px'
+    dialog.innerHTML='<div class="stack">'+h('Détail des prix')+sub(orderLabel(o)+' · '+visitTag(v))+
+      '<div role="status" aria-live="polite">Vérification des prix…</div>'+
+      '<button type="button" class="btn" autofocus>Retour au rapport</button></div>'
+    const area=dialog.querySelector('[role=status]')
+    dialog.querySelector('button').onclick=()=>dialog.close()
+    dialog.addEventListener('close',()=>{
+      dialog.remove()
+      if(el.isConnected)el.focus({preventScroll:true})
+    },{once:true})
+    // Dans le contenu de la visite afin que toute navigation ferme aussi l’aperçu.
+    document.querySelector('#content').append(dialog)
+    dialog.showModal()
+    const actor=who().id,scope=O.remoteScope?.(),base=O.remoteState?.().base
+    const current=()=>dialog.open&&dialog.isConnected&&el.isConnected&&who()?.id===actor&&
+      O.order(o.id)===o&&O.visit(v.id)===v&&canChange(o,v)
+    const matches=()=>{
+      const latest=O.remoteScope?.(),m=O.remoteState?.()
+      return scope?.role==='terrain'&&latest?.actor===actor&&latest.space===scope.space&&
+        latest.role===scope.role&&m.base===base&&base>0&&!m.pending&&!m.dirty&&!m.reload
+    }
+    async function display(){
+      if(office()){
+        area.innerHTML=customerPriceDetail(visitSales(db(),o,v,l=>!/^([PS]CDQ-)/.test(l.ref)))
+        return
+      }
+      if(!matches()){
+        area.textContent='Attends la synchronisation de la visite pour consulter les prix. Tu peux revenir au rapport.'
+        return
+      }
+      const sales=await O.sync.visitPrices(scope,base,o.id,v.id)
+      if(!current())return
+      if(!matches())throw Object.assign(Error('Visite modifiée.'),{status:409})
+      area.innerHTML=customerPriceDetail(sales)
+    }
+    // Libérer le gestionnaire de navigation sans attendre la réponse réseau.
+    display().catch(error=>{
+      if(!current())return
+      area.textContent=error?.status===409?'La visite a changé. Synchronise le bon et rouvre les prix.':
+        'Prix indisponibles. Vérifie la connexion ou confirme les prix avec le Bureau. Tu peux revenir au rapport.'
+    })
+  })
   // Reprendre les quantités préparées, jamais les sommes encaissées. Les identifiants
   // et les montants d’origine doivent concorder avant d’afficher un solde chiffré.
   function balance(o,contract,sent){
@@ -5473,6 +5908,34 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   const dollars=n=>due(n)
   const stat=(label,value)=>split('<span>'+e(label)+'</span>','<strong class="amount">'+value+'</strong>')
+  const billingWait='Synchronisation en attente'
+  // Le reçu peut confirmer la copie courante sans provoquer un nouveau rendu.
+  // Seul le message suit l'échange, sans toucher aux avertissements métier ni à la saisie.
+  function awaitingBillingReceipt(){
+    const m=O.remoteState?.()||O.remote?.()
+    return !!(m?.dirty||m?.pending||m?.reload)
+  }
+  function billingNotice(message=billingWait){
+    const waiting=awaitingBillingReceipt()
+    return '<p id="cat-billingReceipt" class="cat-note warn" role="status" data-message="'+e(message)+'"'+
+      (waiting?'>':' hidden>')+(waiting?e(message):'')+'</p>'
+  }
+  O.paintBillingReceipt=()=>{
+    const el=field('billingReceipt')
+    if(!el)return
+    const hidden=!awaitingBillingReceipt()
+    if(el.hidden===hidden)return
+    el.textContent=hidden?'':el.dataset.message
+    el.hidden=hidden
+    // La liste peut avoir été ouverte pendant l’envoi. Conserver le filtre,
+    // la pagination et le lien actif, même si le statut du bon vient de changer.
+    if(hidden)for(const node of field('billList')?.querySelectorAll('[data-bill-status]')||[]){
+      const o=byId('orders',node.dataset.billStatus)
+      if(!o)continue
+      node.innerHTML=preparationStatus(o,review(o))
+      node.closest('.cat-line').querySelector('[data-bill-label]').textContent=billStateLabel(o)
+    }
+  }
   function review(o){
     const sent=invoices(o), contract=O.calibrations?.settlement(o)
     const {rows,mismatch,projected}=balance(o,contract,sent)
@@ -5505,7 +5968,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const parts=partPairs(db(),o)
     const missingParts=parts.filter(p=>!p.request.identification)
     const confirmedParts=parts.filter(p=>p.request.identification&&!p.line)
-    const concerns=[missingParts.length?missingParts.length+' pièce(s) à identifier avant facturation':'',
+    const notices=[missingParts.length?missingParts.length+' pièce(s) à identifier avant facturation':'',
       confirmedParts.length?confirmedParts.length+' pièce(s) identifiée(s) à rapprocher avec un tarif validé':'',
       parts.length&&!canLinkParts()&&!priorParts(o)?'Le rapprochement des pièces nécessite un service compatible.':'',
       po===true&&!numbers.length?'PO obligatoire à confirmer':'',
@@ -5519,8 +5982,8 @@ globalThis.CDQPrices = Object.freeze([]);
       contract?.blocked?'Décompte, forfait ou tarif des suppléments à vérifier':'',
       unpriced.length?unpriced.length+' ligne(s) à chiffrer':'',
       excessive?'Quantité déjà préparée trop élevée':'',
-      !rows.length?'Aucune ligne de facture':'',
-      pending?'Synchronisation en attente':''].filter(Boolean)
+      !rows.length?'Aucune ligne de facture':''].filter(Boolean)
+    const concerns=pending?[...notices,billingWait]:notices
     const prepared=sent.reduce((n,i)=>n+i.cents,0),received=sent.reduce((n,i)=>n+i.received,0)
     const issuedTotal=sent.reduce((n,i)=>n+(i.issued?.total||0),0)
     const toIssue=sent.filter(i=>!i.issued).reduce((n,i)=>n+i.cents-i.received,0)
@@ -5535,7 +5998,7 @@ globalThis.CDQPrices = Object.freeze([]);
         if(gap)gaps.set(line.id,{v,line,gap})
       }
     }
-    return {rows,parts,projected,centsOpen,gaps,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
+    return {rows,parts,projected,centsOpen,gaps,notices,concerns,changes,contract,numbers,po,prepared,received,unpaid:prepared-received,issuedTotal,toIssue}
   }
   const remaining=n=>n===null?'À vérifier':dollars(n)
   const remainingLabel=(gaps,n)=>gaps.size?'Quantités à rapprocher':remaining(n)
@@ -5686,20 +6149,20 @@ globalThis.CDQPrices = Object.freeze([]);
         (r.toIssue?stat('Préparations restantes avant taxes',e(dollars(r.toIssue))):'')+
         sub('Le paiement se vérifie séparément à la comptabilité.'):
         stat('Règlements consignés',e(dollars(r.received)))+stat('Préparations non réglées',e(dollars(r.unpaid))))+
-      r.concerns.map(warn).join(''))+partsReview(o,r)+
+      r.notices.map(warn).join('')+billingNotice())+partsReview(o,r)+
       deliveryReview(o,canPrepare(o)&&O.commerceReady()&&!r.projected&&!r.changes.length&&r.centsOpen!==null&&r.rows.some(l=>l.left>0))
   }
   O.toBill=()=>{
     if(!office())return ''
     const dueRows=orders().filter(o=>['review','approved','closed'].includes(o.status)&&!o.noBill)
-      .map(o=>({o,...review(o)})).filter(r=>r.gaps.size||r.centsOpen||r.concerns.length||r.unpaid)
-    return box(split(h('Travaux et soldes'),link('Finances','finances',{},'small','invoices'))+
-      (dueRows.map(({o,gaps,centsOpen,unpaid,concerns,projected,issuedTotal,toIssue})=>{
+      .map(o=>({o,...review(o)})).filter(r=>r.gaps.size||r.centsOpen||r.notices.length||r.unpaid)
+    return box(split(h('Travaux et soldes'),link('Finances','finances',{},'small','invoices'))+billingNotice()+
+      (dueRows.map(({o,gaps,centsOpen,unpaid,notices,projected,issuedTotal,toIssue})=>{
         const vs=visits(o),last=vs.at(-1), delay=last?Math.max(0,Math.round((Date.parse(today())-Date.parse(last.date))/86400000)):null
         const names=(last?.userIds||[]).map(id=>userLabel(byId('users',id))).filter(Boolean).join(', ')
         return '<div class="cat-line">'+split(h(O.client(o.clientId).name),link(orderLabel(o)+' · '+remainingLabel(gaps,centsOpen),'invoices',{order:o.id},'small','invoices'))+
           sub([names,delay!==null?delay+' j':'',issuedTotal?'Facturé avec taxes '+dollars(issuedTotal):'',toIssue?'À facturer avant taxes '+dollars(toIssue):''].filter(Boolean).join(' · '))+
-          sub(concerns.join(' · ')||(projected?'Estimation interne du supplément':centsOpen?'Vérifier et préparer la facture':toIssue?'Vérifier les préparations':'Vérifier le règlement en comptabilité'))+'</div>'
+          sub(notices.join(' · ')||(projected?'Estimation interne du supplément':centsOpen?'Vérifier et préparer la facture':toIssue?'Vérifier les préparations':'Vérifier le règlement en comptabilité'))+'</div>'
       }).join('')||empty('Aucun solde sur les bons disponibles.')))
   }
   // Les factures d'essai, les paiements et les dépenses ont leurs propres dates.
@@ -5822,7 +6285,6 @@ globalThis.CDQPrices = Object.freeze([]);
     const nav=(label,n)=>link(label,'finances',{start,end,fiscal,page:n},'small')
     const paging=pages===1?'':row((page>1?nav('Mois précédents',page-1):'')+
       badge('Page '+page+' / '+pages)+(page<pages?nav('Mois suivants',page+1):''))
-    const sync=O.remote?.()
     O.after(()=>{
       // Les dates personnalisées s’appliquent dès leur modification, avec les
       // mêmes validations que les préréglages (chemin act('period')).
@@ -5838,7 +6300,7 @@ globalThis.CDQPrices = Object.freeze([]);
       row(button('Mois','period',{kind:'month'},'small')+button('Trimestre civil','period',{kind:'quarter'},'small')+
        button('Exercice à date','period',{kind:'year'},'small'))+
       (end>=now?warn('Période en cours ou incomplète.'):'')+
-      (sync?.pending||sync?.dirty?warn('Synchronisation en attente. Les montants peuvent changer.'):'')+
+      billingNotice(billingWait+'. Les montants peuvent changer.')+
       (omitted?warn(omitted+' écriture(s) exclue(s) des calculs. Vérifier les dates et les montants.'):'')+
       sub('Calcul limité aux écritures disponibles sur cet appareil. Ouvrez un montant pour accéder aux écritures.'))+
       box(h('Comparaisons')+sub('L’écart compare la sélection ou le cumul à la période antérieure affichée. Le pourcentage utilise cette période comme base.')+
@@ -5874,7 +6336,7 @@ globalThis.CDQPrices = Object.freeze([]);
       ready:!!time?.confirmed&&!t.estimates&&!t.missing&&(g!=='km'||!basis||basis.valid),
       covered:o.kind==='calibration' || (g!=='travail'&&sum('forfait')>0),unit:g==='km'?'km':'h',label:{travail:'Sur place',route:'Route',km:basis?'Km depuis le bureau CDQ':'Véhicules'}[g]}))
   }
-  const canPrepare = o => office() && o?.status==='approved'
+  const canPrepare = o => office() && o?.status==='approved' && O.statutBonRecu?.(o)!==false
   // Le kilométrage contractuel reste distinct des trajets réels et de la paie.
   const officeWarning='Le lieu ou les kilomètres depuis le bureau CDQ ont changé. Vérifie la visite et sa préparation.'
   const officeDetail=b=>fmt(b.out)+' km aller × 2 × '+b.count+(b.count===1?' véhicule':' véhicules')+' = '+fmt(b.qty)+' km'
@@ -6426,6 +6888,9 @@ globalThis.CDQPrices = Object.freeze([]);
   O.roadSiteValid3080=roadSiteValid3080
   const issueAllowed=()=>O.team?.active&&O.sync?.clientInvoicesAllowed?.(O.remoteScope?.()||O.remote?.()?.scope)
   function billData(i){
+    const site=O.client(i.clientId)
+    const po=value('billPO')
+    check(!O.siteInstructions?.(site)?.poRequired||po,'Le numéro de commande est obligatoire pour ce site.')
     const rate=key=>{
       const s=value(key).replace(',','.')
       check(/^(?:0|[1-9]\d{0,2})(?:\.\d{1,3})?$/.test(s),'Saisis chaque taux de taxe ou 0 si elle ne s’applique pas.')
@@ -6433,7 +6898,7 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     return clientBill(db(),i,{
       number:value('billNo').toUpperCase(),date:value('billDate'),dueDate:value('billDue'),
-      customer:value('billName'),address:value('billAddress'),po:value('billPO'),terms:value('billTerms'),
+      customer:value('billName'),address:value('billAddress'),po,terms:value('billTerms'),
       gstRate:rate('billGST'),qstRate:rate('billQST'),gstId:value('billGSTId'),qstId:value('billQSTId'),
       at:new Date().toISOString()
     },who().id)
@@ -6469,7 +6934,7 @@ globalThis.CDQPrices = Object.freeze([]);
         'L’adresse de service est proposée pour cette facture. Vérifie l’adresse de facturation et les taux.':
         'Vérifie l’adresse de facturation et les taux pour ce client. La date proposée est modifiable.')+
       grid(input('billName','Facturé à',name,'maxlength="180"')+input('billAddress','Adresse de facturation',addr,'maxlength="320"'))+
-      grid(input('billNo','Numéro de facture du Bureau','','maxlength="32"')+input('billPO','Commande du client',r.numbers.join(', '),'maxlength="160"'))+
+      grid(input('billNo','Numéro de facture du Bureau','','maxlength="32"')+input('billPO',r.po===true?'Commande du client obligatoire':'Commande du client',r.numbers.join(', '),'maxlength="160"'))+
       grid(input('billDate','Date de facturation',initial,'type="date"')+input('billDue','Échéance',later.toISOString().slice(0,10),'type="date"'))+
       grid(rate('billGST','TPS (%)')+input('billGSTId','Numéro de TPS',before?.gstId||'','maxlength="36"')+
         rate('billQST','TVQ (%)')+input('billQSTId','Numéro de TVQ',before?.qstId||'','maxlength="36"'))+
@@ -6491,8 +6956,12 @@ globalThis.CDQPrices = Object.freeze([]);
     const deliveries=checkDeliveries(o)
     const bill=billData(i),lines=JSON.stringify(i.lines),addressBefore=billingDefault(O.client(o.clientId))
     await O.makeInvoicePdf(i,bill,true)
-    if(!await confirmAsk('Émettre la facture '+bill.number+' ?',bill.customer+' · '+due(bill.total)+
-      ' CAD. Après confirmation, la facture est figée. Aucun envoi automatique.'))return
+    const original=review(o).numbers.join(', ')
+    const changed=original&&original!==bill.po
+    const reminder=changed?' Commande du bon · '+original+'. Commande de la facture · '+(bill.po||'aucune')+'.':
+      bill.po?' Commande · '+bill.po+'.':''
+    if(!await confirmAsk((changed?'Commande différente · ':'')+'Émettre la facture '+bill.number+' ?',bill.customer+' · '+due(bill.total)+
+      ' CAD.'+reminder+' Après confirmation, la facture est figée. Aucun envoi automatique.'))return
     check(el.isConnected&&canIssue(o,i)&&addressBefore===billingDefault(O.client(o.clientId))&&
       lines===JSON.stringify(i.lines)&&
       JSON.stringify({...billData(i),at:bill.at})===JSON.stringify(bill),
@@ -6526,6 +6995,7 @@ globalThis.CDQPrices = Object.freeze([]);
         !i.payments.length&&i.cents>0?link('Préparer la facture client','invoices',{order:i.orderId,bill:i.id},'primary','invoices'):''))
   }
   function preparationStatus(o,r){
+    if(O.statutBonRecu?.(o)===false)return badge('Confirmation en attente')
     if(o.noBill)return badge('Sans facture')
     if(!['approved','review','closed'].includes(o.status))return badge('À vérifier')
     if(r.gaps.size||r.centsOpen===null||r.concerns.length)return badge('À vérifier')
@@ -6535,20 +7005,22 @@ globalThis.CDQPrices = Object.freeze([]);
     if(r.unpaid)return badge('Préparé non réglé '+dollars(r.unpaid),'accent')
     return badge(o.status==='closed'?'Soldé':'À vérifier')
   }
+  const billPriority=o=>o.noBill?4:({approved:0,review:1,open:2,closed:3}[o.status]??5)
+  const billStateLabel=o=>O.statutBonRecu?.(o)===false?'Changement local':
+    ['Approuvé','En révision','Ouvert','Fermé','Sans facture'][billPriority(o)]||'Autre état'
   route('invoices','Facturation','invoices',p=>{
     if (!office()) return blocked()
     if (!p.order) {
-      const priority=o=>o.noBill?4:({approved:0,review:1,open:2,closed:3}[o.status]??5)
       const os=orders().map(o=>{
         const name=O.client(o.clientId)?.name||'Client à vérifier'
         return {o,name,key:fold(o.number+' '+orderLabel(o)+' '+name+' '+o.title)}
-      }).sort((a,b)=>priority(a.o)-priority(b.o)||a.name.localeCompare(b.name,'fr')||a.o.number.localeCompare(b.o.number,'fr',{numeric:true}))
+      }).sort((a,b)=>billPriority(a.o)-billPriority(b.o)||a.name.localeCompare(b.name,'fr')||a.o.number.localeCompare(b.o.number,'fr',{numeric:true}))
       // Ne recalculer que les bons affichés. Les détails d’une ligne sont relus
       // à l’ouverture du bon, même après une recherche ou un changement de page.
       let page=0
       const list=(search='',state='')=>{
         const words=fold(search).split(' ')
-        const found=os.filter(({o,key})=>(!state||String(priority(o))===state)&&words.every(w=>key.includes(w)))
+        const found=os.filter(({o,key})=>(!state||String(billPriority(o))===state)&&words.every(w=>key.includes(w)))
         const size=20
         page=Math.min(Math.max(page,0),Math.max(0,Math.ceil(found.length/size)-1))
         const start=page*size
@@ -6556,8 +7028,9 @@ globalThis.CDQPrices = Object.freeze([]);
           const r=review(o)
           const open=o.noBill?0:!r.rows.length?null:r.centsOpen
           return '<div class="cat-line stack">'+
-            split(link([orderLabel(o),name,O.technicalRef?.(o.number)&&o.title].filter(Boolean).join(' · '),'invoices',{order:o.id},'small','invoices'),preparationStatus(o,r))+
-            sub(['Approuvé','En révision','Ouvert','Fermé','Sans facture'][priority(o)]||'Autre état')+
+            split(link([orderLabel(o),name,O.technicalRef?.(o.number)&&o.title].filter(Boolean).join(' · '),'invoices',{order:o.id},'small','invoices'),
+              '<span data-bill-status="'+e(o.id)+'">'+preparationStatus(o,r)+'</span>')+
+            '<div class="muted cat-sub" data-bill-label>'+e(billStateLabel(o))+'</div>'+
             split('<span>Déjà préparé · '+e(dollars(r.prepared))+'</span> ',
               '<span>'+(r.projected?'Estimation':'Reste à préparer')+' · '+e(remainingLabel(r.gaps,open))+'</span>')+'</div>'
         }).join('')
@@ -6580,7 +7053,7 @@ globalThis.CDQPrices = Object.freeze([]);
           search.scrollIntoView?.({block:'nearest'})
         }
       })
-      return wrap(rateWarning()+box(h('Préparations et factures clients')+sub('Montants avant taxes. Les bons approuvés apparaissent en premier.')+
+      return wrap(rateWarning()+box(h('Préparations et factures clients')+sub('Montants avant taxes. Les bons approuvés apparaissent en premier.')+billingNotice()+
         grid(input('billSearch','Numéro, client ou intervention','','type="search" autocomplete="off"')+
           select('billState','État du bon',choose('','Tous les états')+
             ['Approuvés','En révision','Ouverts','Fermés','Sans facture'].map((label,i)=>choose(String(i),label)).join('')))+
@@ -6599,6 +7072,7 @@ globalThis.CDQPrices = Object.freeze([]);
       grid('<div class="stack">'+reviewBox(o,r)+actualPanel(o,r.changes)+adjustments(o)+list.map(viewInvoice).join('')+'</div>'+prepare(o,r)))
   })
   function readyToInvoice(o) {
+    if(O.statutBonRecu?.(o)===false)return false
     const allVisits=visits(o),details=O.totals(o.id),hours=confirmedHours(o)
     return !!allVisits.length&&!o.noBill&&!details.missing&&!details.estimates&&allVisits.every(v=>{
       if(!O.signed(o.id,v.id)||officeChanged(o,v))return false
@@ -6737,10 +7211,10 @@ globalThis.CDQPrices = Object.freeze([]);
   const nameOf = o => client(o.clientId)?.name || 'Compagnie non trouvée';
   // Noms proches : signaler les fiches à vérifier, sans fusion de comptes ni d'affectations.
   const personKey = value => fold(value).replace(/[\s.'’‐‑–—-]/g,'');
-  function planningUsers(){
+  function planningUsers(omit=new Set()){
     const seen=new Map(), names=new Map();
     for(const row of db().users) {
-      if(seen.has(row.id)) continue;
+      if(omit.has(row.id)||seen.has(row.id)) continue;
       const display=O.profileNameFor?.(row);
       const u=display?{...row,name:display}:row;
       seen.set(u.id,u);
@@ -6882,7 +7356,7 @@ globalThis.CDQPrices = Object.freeze([]);
         link('Feuille de temps','hours',{user:u.id,date:p.date},'small','time') + '</th>' + flatten(cells) + '</tr>';
     });
     return '<div class="pl-scroller" tabindex="0"><table class="pl-grid" aria-label="Répartition des rendez-vous"><thead><tr><th>Équipe</th>' +
-      flatten(days.map(d => '<th scope="col"' + (d === today() ? ' class="pl-today"' : '') + '>' + weekday(d) + ' ' + dayNum(d) + '</th>')) +
+      flatten(days.map(d => '<th scope="col"' + (d === today() ? ' class="pl-today"' : '') + '>' + link(weekday(d)+' '+dayNum(d),'plan',{...p,view:'day',date:d},'ghost small') + '</th>')) +
       '</tr></thead><tbody>' + flatten(rows) + '</tbody></table></div>' +
       empty('Les heures prévues viennent des visites. La paie inclut le temps interne sans doubler les chevauchements. Sélectionne une visite ou glisse-la vers un autre créneau pour vérifier le changement avant de le confirmer.');
   }
@@ -6897,7 +7371,7 @@ globalThis.CDQPrices = Object.freeze([]);
           link('Ouvrir le bon','order',{order:o.id,visit:v.id,planDate:date},'','bon');
         return '<article class="pl-day"' + attr('plan-visit',v.id) + attr('plan-date',date) +
           '><div class="pl-split"><b class="pl-time">' + esc(plText(v,date)) + '</b>' +
-          tag(appointmentLabel(num(o,v))) + '</div><strong class="pl-title">' + esc(join([nameOf(o),o.title])) + '</strong>' +
+          tag(appointmentLabel(num(o,v))) + '</div><strong class="pl-title">' + esc(join([o.priority==='Urgente'?'Urgent':'',nameOf(o),o.title])) + '</strong>' +
           soft(join([orderLabel(o), teamNames(v), v.vehicleIds.map(vehicle).join(', ')])) + (v.note ? soft(v.note) : '') +
           group(open + (movable(o,v) ? link('Déplacer','appointment',{order:o.id, visit:v.id},'','move') : '')) + '</article>';
       })) || empty(week ? 'Aucune visite.' : 'Aucun rendez-vous pour cette journée et ces filtres.'));
@@ -6937,13 +7411,101 @@ globalThis.CDQPrices = Object.freeze([]);
     if (id) go('appointment',{...query,order:id});
     else go('newOrder', query);
   }
+  function changePlanDate(date) {
+    const current = O.current();
+    if (!['plan','day'].includes(current.name) || !validDate(date)) return;
+    const main = document.querySelector('#content'), top = main.scrollTop;
+    // Une date change la sélection, pas la page. Ne pas recentrer une ancienne visite.
+    const params = {...current.params,date};
+    delete params.focusVisit;
+    history.replaceState(null,'',O.hash(current.name,params));
+    O.redraw();
+    if (top > 0 && main.scrollTop < top) {
+      // Même une semaine vide doit laisser les flèches sous le doigt.
+      const body = main.querySelector('.body-wrap');
+      if (body) body.style.minHeight = (main.clientHeight + top) + 'px';
+      main.scrollTop = top;
+    }
+  }
+  function bindDays(row,date) {
+    if (!row) return;
+    row.style.touchAction = 'pan-y pinch-zoom';
+    let start;
+    row.addEventListener('touchstart',e => {
+      start = e.touches.length === 1 ? e.touches[0] : null;
+    },{passive:true});
+    row.addEventListener('touchcancel',() => { start = null; });
+    row.addEventListener('touchend',e => {
+      const first = start, last = e.changedTouches[0];
+      start = null;
+      if (!first || e.touches.length || first.identifier !== last?.identifier) return;
+      const dx = last.clientX-first.clientX, dy = last.clientY-first.clientY;
+      if (Math.abs(dx) < 30 || Math.abs(dx) < 1.5*Math.abs(dy)) return;
+      if (e.cancelable) e.preventDefault();
+      changePlanDate(shift(date,dx>0?1:-1));
+    },{passive:false});
+  }
+  // La rangée de dates reste ouverte. Seule la journée sélectionnée change.
+  function dateStrip(days,date,visits) {
+    return '<div class="pl-dates" role="group" aria-label="Jours de la semaine">' + flatten(days.map(d => {
+      const n = visits.filter(v => onDay(v,d)).length;
+      return '<button type="button" class="pl-date" data-act="plDate"' + attr('date',d) + ' aria-pressed="' + (d === date) +
+        '" aria-label="' + short(d) + ', ' + n + (n>1?' visites"':' visite"') + (d === today() ? ' aria-current="date"' : '') + '>' +
+        weekday(d) + '<strong>' + dayNum(d) + '</strong><span class="pl-dots">' + '<i></i>'.repeat(Math.min(n,3)) + '</span></button>';
+    })) + '</div>';
+  }
+  const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'+
+    '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M3 10h18M7 14h2m3 0h2M7 17h2"/></svg>';
+  function weekBand(date,days,visits,personal){
+    const name = short(date,{weekday:'long',month:'long',year:'numeric'});
+    const arrow = (step,label) => '<button type="button" data-act="plDate" class="week-jump" aria-label="'+label+'"'+
+      attr('date',shift(date,step))+'>'+(step>0?'›':'‹')+'</button>';
+    const picker = personal ?
+      '<a class="week-pick" title="Voir la semaine" aria-label="Voir la semaine" href="'+esc(O.hash('plan',{date,view:'week',fromDay:'1'}))+'">'+calendarIcon+'</a>' :
+      '<div class="week-pick">'+calendarIcon+'<input type="date" aria-label="Choisir une date" name="date" value="'+date+'"></div>';
+    return '<div class="visit-week"><div class="week-title"><b>'+esc(name[0].toUpperCase()+name.slice(1))+'</b>'+
+      arrow(-7,'Semaine précédente')+arrow(7,'Semaine suivante')+picker+'</div>'+dateStrip(days,date,visits)+'</div>';
+  }
+  O.planningDate=dateOf;
+  O.personalCalendar=(date,visits)=>{
+    after(()=>bindDays(document.querySelector('#personal-agenda .pl-dates'),date));
+    return weekBand(date,dayList(monday(date),7),visits,true);
+  };
+  function teamAgenda(p,days,visits,visibleOrders,actions){
+    const date=p.date, list=visits.filter(v=>onDay(v,date)), users=planningUsers();
+    const whoFilter=select('user','Technicien',[['','Toute l’équipe'],...users.map(u=>[u.id,u.name])],p.user);
+    const orderFilter=select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o=>[o.id,join([orderLabel(o),nameOf(o),O.technicalRef?.(o.number)&&o.title])])],p.order);
+    const pay=p.user?payLink(O.calendarHours?.([date])?.get(p.user+'|'+date),p.user,date)||
+      link('Feuille de temps','hours',{user:p.user,date},'small','time'):'';
+    const rows=list.map(v=>{
+      const o=order(v.orderId);
+      const staff=unique(v.userIds).map(id=>getName(users,id)).join(', ')||'À assigner';
+      const edit=movable(o,v)?link('Déplacer','appointment',{order:o.id,visit:v.id},'small ghost','move'):'';
+      return '<article class="team-appointment"'+attr('plan-visit',v.id)+attr('plan-date',date)+'>'+
+        '<a href="'+esc(O.hash('order',{order:o.id,visit:v.id,planDate:date}))+'">'+
+        '<time>'+esc(isNext(v,date)?'Suite':pretty(v.start))+'</time><span><b>'+esc(join([o.priority==='Urgente'?'Urgent':'',nameOf(o)]))+'</b>'+
+        '<small>'+esc(join([staff,v.vehicleIds.map(vehicle).join(', ')]))+'</small>'+(v.note?soft(v.note):'')+'</span><i aria-hidden="true">›</i></a>'+
+        '<details class="team-meta"><summary>'+esc(join([plText(v,date),orderLabel(o),appointmentLabel(num(o,v))]))+'</summary>'+
+        '<div>'+esc(o.title)+edit+'</div></details></article>';
+    });
+    return weekBand(date,days,visits,false)+
+      '<div class="pl-filters team-people">'+whoFilter+'<span>'+list.length+' visite'+(list.length>1?'s':'')+'</span></div>'+
+      (p.order?'<div class="pl-filters">'+orderFilter+'</div>':'')+
+      '<div class="team-visits">'+(flatten(rows)||empty('Aucun rendez-vous pour cette journée et ces filtres.'))+'</div>'+
+      pay+(p.order?'':'<div class="pl-filters">'+orderFilter+'</div>')+
+      '<div class="pl-split">'+actions+'</div>';
+  }
   function planEvents(p) {
     const el = document.querySelector('#plPlan');
     if (!el) return;
+    bindDays(el.querySelector('.pl-dates'),p.date);
     el.addEventListener('change', e => {
-      if (e.target.name) go('plan',{...p,[e.target.name]:e.target.value});
+      if (e.target.name === 'date') changePlanDate(e.target.value);
+      else if (e.target.name) go('plan',{...p,[e.target.name]:e.target.value});
     });
     if (!office()) return;
+    const pick=el.querySelector('.week-pick input');
+    pick?.addEventListener('click',()=>{try{pick.showPicker?.()}catch{/* Sélecteur natif. */}});
     let drag;
     const clear = () => el.querySelectorAll('.pl-target').forEach(cell => cell.classList.remove('pl-target'));
     el.addEventListener('dragstart', e => {
@@ -6979,9 +7541,8 @@ globalThis.CDQPrices = Object.freeze([]);
   act('plPending', el => go('appointment',{order:el.dataset.order,sheet:el.dataset.sheet}));
   route('plan','Horaire et répartition','gantt',p => {
     const isOffice = office(), date = dateOf(p);
-    const views = isOffice ? [['day','Jour'],['work','5 jours'],['week','Semaine']] : [['day','Jour'],['week','Semaine']];
-    const view = views.some(([id])=>id===p.view) ? p.view :
-      (isOffice && !matchMedia('(max-width:850px)').matches ? 'work' : 'day');
+    const views = isOffice ? ['day','work','week'] : ['day','week'];
+    const view = views.includes(p.view) ? p.view : 'day';
     const params = {date,view,order:p.order || '',user:isOffice ? (byId(db().users,p.user)?.id || '') : who().id};
     if (!isOffice && p.fromDay==='1') params.fromDay='1';
     if (!isOffice && p.fromWeek==='1' && view==='day') params.fromWeek='1';
@@ -6997,37 +7558,31 @@ globalThis.CDQPrices = Object.freeze([]);
     const title = short(start, start.slice(0,4) === end.slice(0,4) ? {} : {year:'numeric'}) + ' – ' + short(end,{year:'numeric'});
     after(() => {
       planEvents(params);
-      if (!isOffice && p.focusVisit) {
+      if (p.focusVisit) {
         const row = [...document.querySelectorAll('[data-plan-visit]')].find(el =>
           el.dataset.planVisit===p.focusVisit && el.dataset.planDate===date);
         row?.scrollIntoView({block:'nearest'});
       }
     });
-    return '<div id="plPlan" class="pl">' + (O.settings?.notice() || '') + '<div class="pl-split">' +
-      group(link('Aujourd’hui','plan',{...params,date:today()},'small',isOffice?'deadline':'') +
-        flatten(views.map(([id,label]) => link(label,'plan',{...params,view:id,
-          fromWeek:!isOffice && id==='day' && (view==='week'||params.fromWeek) ? '1':undefined},
-          view === id ? 'small primary':'small')))) +
-      (params.order && order(params.order).status === 'open' ?
-        link('Ajouter une visite','appointment',{order:params.order,date},'','add') :
-        link('Nouveau bon','newOrder',{date},'','add')+(isOffice?link('Livraison','newOrder',{date,delivery:'1'},'','folder'):'')) + '</div>' +
+    const addVisit = params.order && order(params.order).status === 'open';
+    const actions = (isOffice ? link('5 jours','plan',{...params,view:view==='work'?'day':'work'},
+      view==='work'?'small primary':'small') : '') +
+      (addVisit ? link('Ajouter une visite','appointment',{order:params.order,date},'','add') :
+       isOffice ? link('Livraison','newOrder',{date,delivery:'1'},'','folder') : '');
+    if(isOffice && view==='day')return '<div id="plPlan" class="pl team-agenda">'+(O.settings?.notice()||'')+
+      teamAgenda(params,days,visits,visibleOrders,actions)+pendingItems(params)+'</div>';
+    return '<div id="plPlan" class="pl">' + (O.settings?.notice() || '') +
+      (actions ? '<div class="pl-split">'+actions+'</div>' : '') +
       '<div class="pl-week">' + jump(shift(date,-step),'Période précédente','prev') + '<b>' + title + '</b>' +
       jump(shift(date,step),'Période suivante','next') + '</div>' +
       '<div class="pl-filters">' + select('order','Bon',[['','Tous les bons'],...visibleOrders.map(o => [o.id,join([orderLabel(o),nameOf(o),O.technicalRef?.(o.number)&&o.title])])],params.order) +
       (isOffice ? select('user','Technicien',[['','Toute l’équipe'],...planningUsers().map(u => [u.id,u.name])],params.user) : '') +
       input('date',view === 'work' ? 'Premier jour' : 'Date',date,'date') + '</div>' +
-      (view==='day' && isOffice && params.user ? payLink(O.calendarHours?.([date])?.get(params.user+'|'+date),params.user,date)||
-        link('Feuille de temps','hours',{user:params.user,date},'small','time') : '') +
-      (view === 'day' ? '<div class="pl-dates">' + flatten(days.map(d => {
-        const n = visits.filter(v => onDay(v,d)).length;
-        return '<button type="button" class="pl-date" data-act="plDate"' + attr('date',d) + ' aria-pressed="' + (d === date) +
-          '" aria-label="' + short(d) + ', ' + n + ' visites"' + (d === today() ? ' aria-current="date"' : '') + '>' +
-          weekday(d) + '<strong>' + dayNum(d) + '</strong><span class="pl-dots">' + '<i></i>'.repeat(Math.min(n,3)) + '</span></button>';
-      })) + '</div>' + card(agenda(date,visits)) :
+      (view === 'day' ? dateStrip(days,date,visits) + card(agenda(date,visits)) :
         isOffice ? calendar(params,days,visits) : personalWeek(params,days,visits)) +
       pendingItems(params) + '</div>';
   });
-  act('plDate',el => go('plan',{...O.current().params,date:el.dataset.date}));
+  act('plDate',el => changePlanDate(el.dataset.date));
 
   // La suggestion suit les identifiants de l'équipe sélectionnée. Une
   // dérogation manuelle reste prioritaire jusqu'à une demande explicite.
@@ -7048,6 +7603,9 @@ globalThis.CDQPrices = Object.freeze([]);
     !db().trips.some(t=>t.visitId===v.id&&(t.orderId!==o.id||t.vehicleId||t.km!==0||t.sharedTripId||t.estimate))&&
     !db().daySheets?.some(s=>s.visitId===v.id&&s.done)&&!db().invoices.some(i=>i.orderId===o.id));
   O.canAssignFirstVehicle=assignFirstVehicle;
+  O.vehicleMissing=()=>office()&&!db().vehicles.some(active);
+  O.manageVehicles=()=>soft('Aucun véhicule actif. Ajoute ou réactive un véhicule avant de l’affecter à cette visite.')+
+    link('Gérer les véhicules','team',{},'small','move');
   const lateAssignment=(p,o,v)=>p.vehicleOnly==='1'&&!p.sheet&&assignFirstVehicle(o,v);
   const unchangedTeam=(v,s)=>['date','start','end'].every(k=>s[k]===v[k])&&
     JSON.stringify(v.userIds)===JSON.stringify(s.userIds)&&s.vehicleIds.length>0;
@@ -7073,7 +7631,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const plan=v?.roadPlan;
     if(!plan){
       if(assignFirstVehicle(o,v))
-        return card(link('Affecter un véhicule','appointment',{order:o.id,visit:v.id,vehicleOnly:'1'},'small','move')+
+        return O.vehicleMissing()?card(O.manageVehicles()):card(link('Affecter un véhicule','appointment',{order:o.id,visit:v.id,vehicleOnly:'1'},'small','move')+
           soft('La date, les heures et le travail déjà inscrits seront conservés.'));
       return office()&&v?.vehicleIds?.length&&o.location!=='Atelier'&&o.status==='open'?
         soft('Véhicules · '+v.vehicleIds.map(vehicle).join(', ')+' · Aucune prévision kilométrique sur la visite.'):'';
@@ -7276,6 +7834,7 @@ globalThis.CDQPrices = Object.freeze([]);
     form.addEventListener('change',()=>refresh());
     form.querySelector('#plSuggestVehicles')?.addEventListener('click',()=>refresh());
     refresh();
+    return refresh;
   }
   function scheduleEditor(p,o,v,sheet,previous) {
     const last = o && assigned(o).sort((a,b) => b.date.localeCompare(a.date))[0];
@@ -7322,6 +7881,7 @@ globalThis.CDQPrices = Object.freeze([]);
       '<div id="plAvailability" aria-live="polite"></div></div>';
   }
   function readSchedule(form,preview=false) {
+    if(form.querySelector('fieldset[aria-busy=true]'))return {error:'Vérification des techniciens en cours.'};
     if(!preview&&routeInputs.get(form)?.pending&&roadContext(form))
       return {error:'Calcul routier en cours. Attends le résultat ou choisis « Retirer la prévision » pour continuer sans distance.'};
     const data = new FormData(form);
@@ -7366,6 +7926,7 @@ globalThis.CDQPrices = Object.freeze([]);
       'Durée prévue · ' + duration(batch.reduce((n,v) => n+length(v),0)) +
       (batch[0].end < batch[0].start ? ' · Fin le lendemain' : '') : '';
   }
+  const pairedAssignments=new WeakMap();
   function scheduleEvents(form) {
     const reset = form.querySelector('#plSuggestVehicles');
     const hint = form.querySelector('#plVehicleHint');
@@ -7391,7 +7952,47 @@ globalThis.CDQPrices = Object.freeze([]);
       form.querySelector('.pl-error[role=alert]').textContent = '';
       reviewSchedule(form);
     });
-    roadEvents(form);
+    const refreshRoad=roadEvents(form);
+    const team=form.querySelector('input[type=checkbox][name=user]')?.closest('fieldset');
+    if(team&&office()&&O.assignmentPairs&&O.canManageUsers?.()){
+      // Le registre est la seule preuve de correspondance entre deux profils.
+      const verify=async()=>{
+        const selected=[...team.querySelectorAll('input[name=user]:checked')].map(el=>el.value);
+        const label=team.querySelector('legend'),choices=team.querySelector('.pl-tools');
+        team.querySelector('[data-pair-retry]')?.remove();
+        team.disabled=true;
+        choices.hidden=true;
+        team.setAttribute('aria-busy','true');
+        label.textContent='Vérification des techniciens…';
+        let timer,pairs;
+        try{
+          pairs=await Promise.race([O.assignmentPairs(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5000);})]);
+        }catch{}finally{clearTimeout(timer);}
+        if(!team.isConnected)return;
+        if(!pairs){
+          team.disabled=false;
+          choices.hidden=false;
+          team.removeAttribute('aria-busy');
+          label.textContent='Techniciens';
+          const retry=document.createElement('button');
+          retry.type='button';
+          retry.dataset.pairRetry='1';
+          retry.className='btn small';
+          retry.textContent='Profils non vérifiés · Réessayer';
+          retry.onclick=verify;
+          team.append(retry);
+        }else{
+          const map=new Map(pairs);
+          pairedAssignments.set(form,map);
+          const ids=unique(selected.map(id=>map.get(id)||id));
+          team.outerHTML=fieldset('user','Techniciens',planningUsers(map),ids);
+          if(!form.dataset.visit&&reset?.hidden&&selected.some(id=>map.has(id)))suggest();
+        }
+        refreshRoad?.();
+        reviewSchedule(form);
+      };
+      verify();
+    }
     reviewSchedule(form);
   }
   act('plAddDate',el => {
@@ -7426,10 +8027,10 @@ globalThis.CDQPrices = Object.freeze([]);
     } while (index >= 0);
     return str;
   }
-  function register(o,batch,edit,sheet) {
+  function register(o,batch,edit,sheet,pairs) {
     const ids = [];
     for (const spec of batch) {
-      const oldUsers = edit ? [...edit.userIds] : [];
+      const oldUsers = edit ? edit.userIds.filter(id=>!spec.userIds?.includes(pairs?.get(id))) : [];
       let v = edit;
       if (edit) {
         const prior = {date:v.date,start:v.start,end:v.end,userIds:v.userIds,vehicleIds:v.vehicleIds,note:v.note};
@@ -7565,6 +8166,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const limited=lateAssignment(p,o,v);
     if (o.status !== 'open' || (p.sheet && (!sheet || p.visit)) || (p.vehicleOnly==='1'?!limited:v && !movable(o,v)))
       return wrap(tip('Cette visite est déjà traitée ou réservée au bureau. Les saisies sont conservées.') + buttonLink(o,v));
+    if(limited&&O.vehicleMissing())return wrap(card(O.manageVehicles()+buttonLink(o,v)));
     bind('#plAppointment',scheduleEvents);
     return formOpen('plAppointment',v) +
       '<div class="pl-split"><div class="pl-entry"><h2>' + esc(join([orderLabel(o),nameOf(o)])) + '</h2>' + soft(o.title) +
@@ -7617,11 +8219,11 @@ globalThis.CDQPrices = Object.freeze([]);
       const {vehicleIds,roadPlan}=batch[0];
       batch[0]={vehicleIds,...(roadPlan?{roadPlan}:{})};
     }
-    const ids = register(o,batch,v,sheet);
+    const ids = register(o,batch,v,sheet,pairedAssignments.get(form));
     if (v) O.reviewFollowups({orderId:o.id});
     await save(join([o.number,limited?'Véhicules affectés':v ? 'Rendez-vous modifié' : 'Visites planifiées',summary]));
     const resume=p.resumeTrips==='1'&&!!v;
-    go(resume?'trips':'order',{order:o.id,visit:ids[0],
+    ;(O.androidTrail?.finish||go)(resume?'trips':'order',{order:o.id,visit:ids[0],
       ...(resume&&p.tripUser&&v.userIds.includes(p.tripUser)?{user:p.tripUser}:{}),
       ...(resume&&p.tripEdit?{edit:p.tripEdit}:{})});
     toast(limited?'Affectation enregistrée.':v ? 'Rendez-vous modifié.' : 'Planification enregistrée.');
@@ -7648,6 +8250,16 @@ globalThis.CDQPrices = Object.freeze([]);
     // Ne jamais transformer un poste ou un code de commande en chiffres du numéro.
     const digits = phone.replace(/\s*(?:poste|ext\.?|x|#)\s*\d+$/i,'').replace(/[\s().-]/g,'');
     const number = /^\+?\d{7,15}$/.test(digits) ? digits : '';
+    if(compact==='profile'){
+      const line=(symbol,title,value,attrs,label)=>{
+        const tag=attrs?'a':'div';
+        return '<'+tag+' class="one-item3101" '+attrs+'>'+O.icon(symbol,34)+'<span><b>'+esc(title)+'</b><small>'+
+          esc(value)+'</small></span>'+(attrs?'<em>'+label+'</em>':'')+'</'+tag+'>';
+      };
+      return line('users',c.contact||'Téléphone',phone||'Aucun numéro disponible pour ce site',number?'data-phone href="tel:'+number+'"':'','Appeler')+
+        line('gps','Adresse de service',address||'Adresse à préciser',gps?'data-gps rel="noopener noreferrer external" target="_blank" href="'+
+          esc('https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination='+gps)+'"':'','Itinéraire');
+    }
     const details = compact ? '' : join([address,c.contact,!number && phone]);
     if (!details && !address && !number) return '';
     return '<div class="pl-contact">' + (details ? '<div>' + esc(details) + '</div>' : '') +
@@ -7702,13 +8314,32 @@ globalThis.CDQPrices = Object.freeze([]);
           select('related','Bon d’étalonnage associé', [['','Aucun · appel indépendant'],
             ...choices.map(a => [a.id,join([orderLabel(a),a.title])])], '') : '';
       };
+      const count=form.elements.scaleCount;
+      let countTicket=0, countClient=form.elements.client.value, manual=false;
+      const manualEntry=()=>{manual=true;count.placeholder='';countTicket++;};
+      count.addEventListener('input',manualEntry);
+      count.addEventListener('change',manualEntry);
       const updateKind = () => {
-        const count = form.elements.scaleCount;
         count.disabled = count.closest('label').hidden = form.elements.kind.value !== 'calibration';
         relation();
+        if(o||linked)return;
+        const selected=form.elements.client.value, request=++countTicket;
+        if(selected!==countClient){
+          countClient=selected;
+          manual=false;
+          count.value=selected===id&&dueCount?String(dueCount):'';
+        }
+        count.placeholder='';
+        if(count.disabled||!selected||count.value||manual||!O.reportScaleCount)return;
+        count.placeholder='Vérification du dossier…';
+        O.reportScaleCount(selected).catch(()=>null).then(total=>{
+          if(!form.isConnected||request!==countTicket||form.elements.client.value!==selected||
+             count.disabled||count.value||manual)return;
+          count.placeholder='';
+          if(Number.isSafeInteger(total)&&total>0)count.value=String(total);
+        });
       };
       form.elements.kind.addEventListener('change',updateKind);
-      updateKind();
       const update = () => {
         const id = form.elements.client.value, company = O.effectiveContact(client(id));
         const check = ++ticket, first = !!id && !company && extra.some(c=>c.id===id);
@@ -7750,12 +8381,7 @@ globalThis.CDQPrices = Object.freeze([]);
           tip('Vérifie les bons ouverts avant de créer une autre intervention.') +
           group(flatten(others.map(a => link(orderLabel(a) + ' · ' + a.title,'order',{order:a.id},'small','bon')))) : '';
       };
-      form.elements.client.addEventListener('change',()=>{
-        // Une quantité suggérée pour un autre client ne doit pas suivre le changement de dossier.
-        if(dueCount&&form.elements.client.value!==id&&form.elements.scaleCount.value===String(dueCount))
-          form.elements.scaleCount.value='';
-        update();
-      });
+      form.elements.client.addEventListener('change',update);
       update();
       scheduleEvents(form);
       const skip = form.elements.skip;
@@ -7794,10 +8420,11 @@ globalThis.CDQPrices = Object.freeze([]);
     if (O.team?.active && !office()) {
       let number;
       do { number = 'BT-T-' + uid('bt').slice(-12).toUpperCase(); }
-      while (db().orders.some(o => o.number === number));
+      while (db().orders.some(o => o.number === number) || db().audit.some(e => e.retiredOrder === number));
       return number;
     }
-    const existing = db().orders.map(o => /^BT-(\d{1,8})$/.exec(o.number)).filter(Boolean);
+    const existing = db().orders.map(o => o.number).concat(db().audit.map(e => e.retiredOrder))
+      .map(number => /^BT-(\d{1,8})$/.exec(number)).filter(Boolean);
     return 'BT-' + (existing.reduce((max,match) => Math.max(max,Number(match[1])),1000) + 1);
   }
   O.nextOrderNumber = nextNumber;
@@ -7862,7 +8489,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const ids = register(o,batch);
     if (old) for (const v of assigned(o)) assignedNotice(o,v,[], 'Bon modifié');
     await save(join([o.number,old ? 'Mandat modifié' : 'Bon créé',fields.title]));
-    go('order',{order:o.id,...(ids.length ? {visit:ids[0]} : {})});
+    ;(O.androidTrail?.finish||go)('order',{order:o.id,...(ids.length ? {visit:ids[0]} : {})});
     toast(orderLabel(o) + (old ? ' modifié.' : ' créé.'));
   });
 
@@ -8123,13 +8750,21 @@ globalThis.CDQPrices = Object.freeze([]);
     }finally{el.disabled=false}
   });
   // END CDQ_SERVICE_SITES
+  // La recherche et la position restent en mémoire pour le profil courant.
+  // Aucun nom de compagnie dans le lien, l’historique ou le stockage partagé.
+  let directoryView;
   route('clients','Compagnies','team',() => {
     const companies = clientsByName();
+    const owner=JSON.stringify([who().id,who().role]);
+    if(directoryView?.owner!==owner)directoryView={owner,query:'',top:0};
+    const view=directoryView;
     after(() => {
       const list = document.querySelector('#plDirectory');
       if (!list) return;
-      list.querySelector('input').addEventListener('input',e => {
-        const tokens = fold(e.target.value).split(' ');
+      const search=list.querySelector('[name=filter]'),main=list.closest('#content');
+      function filter(){
+        view.query=search.value;
+        const tokens = fold(view.query).split(' ');
         let count = 0;
         list.querySelectorAll('[data-company]').forEach(row => {
           row.hidden = !tokens.every(t => row.dataset.company.includes(t));
@@ -8137,11 +8772,17 @@ globalThis.CDQPrices = Object.freeze([]);
         });
         list.querySelector('#plCount').textContent = count + ' / ' + companies.length;
         list.querySelector('#plMissing').hidden = count > 0;
-      });
+      }
+      search.addEventListener('input',()=>{view.top=0;filter()});
+      list.addEventListener('click',e=>{
+        if(main&&e.target.closest('a'))view.top=main.scrollTop;
+      },true);
+      if(view.query)filter();
+      if(main&&view.top)main.scrollTop=view.top;
     });
     return '<div class="pl" id="plDirectory"><div class="pl-split"><h2>Répertoire <span class="pl-pill" id="plCount">' +
       companies.length + '</span></h2>' + '</div>' +
-      input('filter','Nom, site, contact ou adresse','','search','placeholder="Rechercher une compagnie"') +
+      input('filter','Nom, site, contact ou adresse',view.query,'search','placeholder="Rechercher une compagnie"') +
       originCard() + siteImportCard() +
       card('<div>' + flatten(companies.map(c => {
         const shortName = clientName(c);
@@ -8169,34 +8810,94 @@ globalThis.CDQPrices = Object.freeze([]);
       toast('L’adresse est sélectionnée. Utilise la commande Copier.');
     }
   });
-  route('client','Fiche client','folder',p => {
+  act('plEditSite',el=>{
+    const field=document.querySelector('#plSite [name=address]');
+    if(!field||!office()||O.current().params.client!==el.dataset.client)return;
+    field.closest('details').open=true;
+    field.scrollIntoView({block:'center'});
+    field.focus({preventScroll:true});
+  });
+  route('client','Fiche client','users',p => {
     const c = O.effectiveContact(client(p.client));
-    if (p.client && !c) return backTo('Compagnie introuvable.','clients');
-    if (c) {
-      const orders = clientOrders(c.id);
-      const contactInfo = (office()?detail('Entente ALCOA',c.account):
-        soft('Coordonnées en consultation · les modifications se font en mode Bureau.')+
-        '<div class="pl-three">' + detail('Site',c.site) + detail('Adresse',c.address) +
-        detail('Contact',c.contact) + detail('Téléphone',String(c.phone||'').trim()||'Aucun numéro disponible pour ce site') + detail('Courriel',c.email) +
-        '</div>') +
-        O.visitContact(c,true) +
-        (c.address ? group(button('Copier l’adresse pour le GPS','plAddress',{client:c.id},'small','copy')) +
-          '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>' + esc(c.address) + '</textarea>' : '') +
-        (c.notes ? tip(c.notes) : '');
-      return wrap('<h2>'+esc(c.name)+'</h2>'+ (office()?siteCard(c):'')+
-        (contactInfo.replace(/<[^>]+>/g,'').trim() ? card(contactInfo) : '') +
-        (!office()?siteCard(c):'')+
-        group(
-        button('Dossier d’étalonnage','plOpenCalibration',{client:c.id},'small','etal')+
-        button('Sites d’étalonnage','plOpenCalibration',{client:c.id,portal:'sites'},'small','folder')+
-        button('Page client','plOpenCalibration',{client:c.id,portal:'yes'},'small','portal')+
-        link('Demander une soumission','quotes',{client:c.id,equipment:'new'},'small','price')+
-        (office() ? link('Nouvelle opportunité','opportunities',{new:'1',client:c.id},'small','opportunities') : '') +
-        link('Nouveau bon','newOrder',{client:c.id},'','add') +
-        link('Appel de service','newOrder',O.serviceParams(c.id),'','add')) +
-        serviceHistory(c,orders)+link('Répertoire','clients',{},'ghost','team'));
+    if (!c) return backTo(p.client?'Compagnie introuvable.':'Consulte le répertoire des compagnies depuis Étalonnage.','clients');
+    const id={client:c.id},desk=office(),orders=clientOrders(c.id),jobs=new Map(orders.map(o=>[o.id,o]));
+    const visits=db().visits.filter(v=>jobs.has(v.orderId)&&(desk||v.userIds.includes(who().id)))
+      .sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+    const source=p.fromVisit==='1'&&visits.find(v=>v.id===p.visit&&v.orderId===p.order);
+    const self=source?{...id,order:source.orderId,visit:source.id,fromVisit:'1'}:id;
+    const tab=['balances','history'].includes(p.tab)?p.tab:'contact';
+    const tabs='<nav class="one-tabs3101" aria-label="Fiche client">'+
+      [['contact','Coordonnées'],['balances','Balances'],['history','Historique']].map(([key,label])=>
+        link(label,'client',{...self,tab:key},key===tab?'primary':'')).join('')+'</nav>';
+    const header='<div class="one-heading3101"><h2>'+esc(c.name)+'</h2>'+
+      (desk&&tab==='contact'?button('Modifier','plEditSite',id,'small ghost'):'')+'</div>';
+    const frame=html=>wrap('<div class="one-panel3101">'+tabs+header+html+
+      (source?link('Retour au bon','order',{order:source.orderId,visit:source.id},'ghost','back'):
+        link('Répertoire','clients',{},'ghost','team'))+'</div>');
+    if(tab==='history')return frame(serviceHistory(c,orders));
+    const line=(icon,title,info,action='')=>O.icon(icon,34)+'<span><b>'+esc(title)+'</b>'+
+      (info?'<small>'+esc(info)+'</small>':'')+'</span>'+(action?'<em>'+action+'</em>':'<i aria-hidden="true">›</i>');
+    const item=(route,params,body)=>'<a class="one-item3101" href="'+esc(O.hash(route,params))+'">'+body+'</a>';
+    const files=button('Dossier d’étalonnage','plOpenCalibration',id,'small','etal')+
+      button('Sites d’étalonnage','plOpenCalibration',{...id,portal:'sites'},'small','folder');
+    const checks=visits.filter(v=>jobs.get(v.orderId).status!=='cancelled').flatMap(v=>(v.calibrations||[]).map(r=>({v,r})));
+    const current=[],seen=new Set();
+    for(const row of checks){
+      const key=row.r.scaleId||row.r.serial||row.r.reportId;
+      if(!key||seen.has(key))continue;
+      seen.add(key);
+      current.push(row);
     }
-    return backTo('Consulte le répertoire des compagnies depuis Étalonnage.','clients');
+    if(tab==='balances'){
+      const rows=current.map(({v,r})=>item('order',{order:v.orderId,visit:v.id,balances:'1'},
+        line('list',r.scaleId||r.serial||'Balance',join([O.fmtDate(v.date),r.conformity==='nonconforming'?'Non conforme':
+          r.conformity==='conforming'?'Conforme':'État à vérifier'])))).join('');
+      return frame(group(files)+'<div class="one-list3101"><h3>Balances relevées sur les bons accessibles</h3>'+
+        (rows||empty('Aucun relevé lié à un bon. Consulte le dossier d’étalonnage.'))+'</div>');
+    }
+    parseOpenSite=O.serviceAddressFields;
+    const location=siteFields(c.address),place=join([c.site,[location.city,location.province].filter(Boolean).join(', ')]);
+    const summary=(place?soft(place):'')+(!desk?soft('Coordonnées en consultation · les modifications se font en mode Bureau.'):'');
+    const signed=new Map();
+    for(const r of db().reports)if(jobs.has(r.orderId)&&r.status==='signed')
+      for(const key of r.visitIds)signed.set(key,r);
+    const recent=visits.find(v=>signed.get(v.id)?.orderId===v.orderId);
+    const last=recent?'<h3>Dernière visite signée</h3>'+item('report',{order:recent.orderId,id:signed.get(recent.id).id},
+      line('report','Rapport de service',join([O.fmtDate(recent.date),orderLabel(jobs.get(recent.orderId))]),'Voir le rapport')):'';
+    const day=today(),checked=current.filter(({v})=>v.date===day).length;
+    const available=orders.filter(o=>o.status==='open');
+    const active=visits.filter(v=>jobs.get(v.orderId).status==='open'&&onDay(v,day));
+    // Une seule cible déterminée. S’il y a plusieurs bons du jour, laisser choisir dans l’historique.
+    const target=active.length===1?{order:active[0].orderId,visit:active[0].id}:
+      available.length===1?{order:available[0].id}:null;
+    const primary=source?'':target?link('Ouvrir le bon en cours','order',target,'primary one-action3101','bon'):
+      available.length?link('Choisir le bon en cours','client',{...id,tab:'history'},'primary one-action3101','bon'):
+      link('Nouveau bon','newOrder',id,'primary one-action3101','add');
+    if(O.reportScaleCount)after(()=>{
+      const field=document.querySelector('#plClientBalances b');
+      if(!field)return;
+      O.reportScaleCount(c.id).then(total=>{
+        if(!field.isConnected||O.current().params.client!==c.id||!Number.isSafeInteger(total)||total<0)return;
+        field.textContent=total+(total===1?' balance':' balances');
+      }).catch(()=>{}); // Le dossier et les bons restent utilisables hors connexion.
+    });
+    const balances='<a id="plClientBalances" class="one-item3101" href="'+esc(O.hash('client',{...self,tab:'balances'}))+'">'+
+      line('list','Balances',checked?checked+(checked===1?' relevée':' relevées')+' sur les visites du jour':'Consulter les relevés')+'</a>';
+    const portal='<button type="button" class="one-item3101" data-act="plOpenCalibration" data-client="'+esc(c.id)+'" data-portal="yes">'+
+      line('portal','Page client','Documents publiés')+'</button>';
+    return frame(summary+'<div class="one-list3101">'+O.visitContact(c,'profile')+last+
+      '<h3>Dossier du client</h3>'+balances+portal+'</div>'+primary+
+      (!desk?siteCard(c):'')+(c.notes?tip(c.notes):'')+
+      (desk?detail('Entente ALCOA',c.account):detail('Courriel',c.email))+
+      '<details id="plClientMore"><summary>Autres actions</summary><div class="stack">'+
+      (c.address?button('Copier l’adresse pour le GPS','plAddress',id,'small ghost','copy')+
+        '<textarea id="plAddressCopy" aria-label="Adresse pour le GPS" hidden readonly>'+esc(c.address)+'</textarea>':'')+
+      group(files+(available.length?link('Nouveau bon','newOrder',id,'small','add'):'')+
+        link('Appel de service','newOrder',O.serviceParams(c.id),'small','add')+
+        link('Demander une soumission','quotes',{...id,equipment:'new'},'small','price')+
+        (desk?link('Nouvelle opportunité','opportunities',{new:'1',...id},'small','opportunities'):''))+
+      '</div></details>'+
+      (desk?'<details id="plEditContact"><summary>Modifier les coordonnées</summary>'+siteCard(c)+'</details>':''));
   });
 
   const teamList = type => type === 'vehicle' ? db().vehicles : db().users;
@@ -8399,7 +9100,8 @@ globalThis.CDQPrices = Object.freeze([]);
         }catch{hint.textContent='Préparation indisponible.'}
       })
     })
-    return '<section class="card stack"><h2>Préparer ma journée</h2><small>Les fiches ci-dessous sont sur cet appareil. Vérifie les documents dans Étalonnage avant le départ.</small>'+
+    const intro=office()?'<h2>Préparer ma journée</h2>':'';
+    const content='<section class="card stack">'+intro+'<small>Les fiches ci-dessous sont sur cet appareil. Vérifie les documents dans Étalonnage avant le départ.</small>'+
       appointments.map(v=>{
         const o=order(v.orderId), c=contact(o), m=v.delivery
         const labels=taskLabels.filter(([key])=>key!=='weights'||o.kind==='calibration')
@@ -8414,6 +9116,7 @@ globalThis.CDQPrices = Object.freeze([]);
           button('Conserver les vérifications','plPrepare',{visit:v.id},'small','save')+'</fieldset>'+
           link(m?'Ouvrir la remise':'Ouvrir le bon','order',{order:o.id,visit:v.id},'small','bon')+'</div></details>'
       }).join('')+'</section>'
+    return office()?content:'<details class="day-options"><summary>Préparer ma journée</summary>'+content+'</details>'
   }
   act('plDocuments',async el=>{
     const v=visit(el.dataset.visit),o=order(v?.orderId)
@@ -8578,43 +9281,63 @@ globalThis.CDQPrices = Object.freeze([]);
     await save('Livraison · '+o.number+' · '+deliveryState(m),{form:box})
     redraw()
   })
-  O.checkCancellation=async o=>{
-    if(!office()||!o||o.status!=='open'||!O.team.active||!navigator.onLine)return false
-    const state=O.remote()
-    if(!['synced','editing'].includes(O.team.status())||!state.scope||state.scope.actor!==who().id||
-       state.scope.role!=='bureau'||!state.base||state.dirty||state.pending||state.reload)return false
+  async function removalIssue(o) {
+    if(!office()||!o||o.status!=='open')return 'Seul le Bureau peut retirer un bon ouvert.'
+    if(!O.team.active||!navigator.onLine)return 'Reconnecte-toi pour vérifier le bon avec l’équipe.'
+    const state=O.remoteState(),scope=O.remoteScope()
+    const ready=()=>{
+      const now=O.remoteState(),active=O.remoteScope()
+      return office()&&O.team.active&&['synced','editing'].includes(O.team.status())&&
+        active?.role==='bureau'&&active.actor===who().id&&active.actor===scope?.actor&&active.space===scope.space&&
+        now.base&&now.base===state.base&&now.serial===state.serial&&!now.dirty&&!now.pending&&!now.reload&&order(o.id)===o
+    }
+    const stale='Actualise les données de l’équipe avant de réessayer.'
+    if(!ready())return stale
     try{
-      const reply=await O.sync.exchange(state.scope,null,state.base)
-      const now=O.remote()
-      return reply.unchanged===true&&reply.rev===state.base&&now.base===state.base&&now.serial===state.serial&&
-        !now.dirty&&!now.pending&&!reply.deliveryAlertsUnavailable&&!reply.deliveryAlertsTruncated&&
-        Array.isArray(reply.deliveryAlerts)&&!reply.deliveryAlerts.some(a=>!a.orderId||a.orderId===o.id)&&
-        office()&&order(o.id)===o&&who().id===state.scope.actor
-    }catch{return false}
+      const reply=await O.sync.exchange(scope,null,state.base)
+      if(reply.unchanged!==true||reply.rev!==state.base||!ready())return stale
+      if(reply.deliveryAlertsUnavailable||reply.deliveryAlertsTruncated||!Array.isArray(reply.deliveryAlerts))
+        return 'Impossible de vérifier les envois Terrain. Réessaie après la synchronisation.'
+      if(reply.deliveryAlerts.some(a=>a.orderId===o.id))
+        return 'Un envoi Terrain attend la synchronisation de ce bon. Consulte les avis du Bureau avec la cloche.'
+      if(reply.deliveryAlerts.some(a=>!a.orderId))
+        return 'Un envoi Terrain est bloqué sans numéro de bon. Consulte les avis du Bureau avec la cloche avant le retrait.'
+      return ''
+    }catch{return stale}
   }
-  function cancellable(o){
-    return office()&&o?.status==='open'&&canSee(o.id)&&O.canEditOrder(o)&&
-      !db().visits.some(v=>v.orderId===o.id&&(v.delivery||v.calibrations?.length||v.preparations?.length||
-        v.startedAt||v.completedAt||v.done||v.signed))&&
-      !db().orders.some(r=>r.sourceOrderId===o.id)&&
-      !['expenses','feedback','stock','opportunities'].some(k=>(db()[k]||[]).some(r=>r.orderId===o.id))
+  O.checkCancellation=async o=>!(await removalIssue(o))
+  function removable(o){
+    if(!office()||o?.status!=='open'||!canSee(o.id)||!O.canEditOrder(o)||o.sourceOrderId||
+       o.adjustments?.length||db().orders.some(r=>r.sourceOrderId===o.id))return false
+    const visits=db().visits.filter(v=>v.orderId===o.id)
+    if(visits.some(v=>v.work||v.delivery||v.calibrations?.length||v.preparations?.length||v.deliverySerials?.length||
+       v.startedAt||v.completedAt||v.done||v.signed||db().roadArchive?.includes(v.id)))return false
+    const ids=new Set(visits.map(v=>v.id))
+    return !['hours','trips','daySheets','lines','billingLines','reports','attachments','quotes','invoices',
+      'expenses','feedback','stock','opportunities','partRequests','equipmentRequests','signedMail']
+      .some(k=>(db()[k]||[]).some(r=>r.orderId===o.id||r.internalOrderId===o.id||ids.has(r.visitId)||
+        ids.has(r.followVisitId)||(Array.isArray(r.visitIds)&&r.visitIds.some(id=>ids.has(id)))))
   }
-  O.cancelPanel=o=>cancellable(o)?'<details class="card"><summary>Annuler le bon</summary><div class="stack">'+
-    '<label class="field">Motif d’annulation<input maxlength="300" id="pl-cancel-reason"></label>'+
-    button('Annuler ce bon','plCancel',{order:o.id},'danger','cancel')+'</div></details>':''
+  O.cancelPanel=o=>removable(o)?button('Supprimer le bon','plCancel',{order:o.id},'small danger','delete'):''
   act('plCancel',async el=>{
-    const o=order(el.dataset.order), reason=document.getElementById('pl-cancel-reason')?.value.trim()
-    if(!cancellable(o)||!reason)return warn('Vérifie le bon et indique le motif.')
-    if(!await confirmAsk('Annuler le bon ?',(O.orderLabel?.(o)||o.number)+' · '+contact(o).name+' · '+reason+'. Les visites seront retirées de l’horaire. Le bon et son historique seront conservés.'))return
-    if(!el.isConnected||!await O.checkCancellation(o)||!el.isConnected||!cancellable(o))
-      return warn('Vérifie la synchronisation de l’équipe avant d’annuler ce bon.')
-    const recipients=[...new Set(db().visits.filter(v=>v.orderId===o.id).flatMap(v=>v.userIds))]
-    o.status='cancelled'
-    o.cancellation={reason,at:new Date().toISOString(),by:who().id}
-    if(recipients.length)notify('Bon annulé · '+o.number,'order',{order:o.id},recipients)
-    await save('Bon annulé · '+o.number)
-    redraw()
-    toast('Annulation enregistrée sur cet appareil. Confirmation de l’équipe en attente.')
+    const o=order(el.dataset.order)
+    const changed='Le bon a changé ou le travail a commencé. Rouvre sa fiche.'
+    if(!removable(o))return warn(changed)
+    const visits=db().visits.filter(v=>v.orderId===o.id)
+    const rev=db().revision,actor=who().id
+    const valid=()=>el.isConnected&&who().id===actor&&order(o.id)===o&&db().revision===rev&&removable(o)
+    const detail=[o.number,contact(o)?.name,o.title].filter(Boolean).join(' · ')
+    if(!await confirmAsk('Supprimer le bon ?',detail+'. Le bon et ses visites seront retirés de la liste et de l’horaire. Une trace restera dans le journal.'))return
+    if(!valid())return warn(changed)
+    const issue=await removalIssue(o)
+    if(issue||!valid())return warn(issue||changed)
+    db().orders=db().orders.filter(row=>row.id!==o.id)
+    db().visits=db().visits.filter(v=>v.orderId!==o.id)
+    const recipients=[...new Set(visits.flatMap(v=>v.userIds))]
+    if(recipients.length)notify('Bon retiré de l’horaire · '+o.number,'plan',{date:visits[0].date},recipients)
+    await save('Bon supprimé · '+detail,{retiredOrder:o.number})
+    O.go('orders')
+    toast('Bon retiré sur cet appareil. Synchronisation en cours.')
   })
 })()
 
@@ -8942,12 +9665,16 @@ globalThis.CDQPrices = Object.freeze([]);
     return trip ? canTrip(c,r) : !c.signed && !r.tripId && mayRecord(c,r.userId);
   }
   // Annuler toute approbation touchée, même si le nombre de minutes est inchangé.
-  function invalidate(rows) {
-    for (const a of db().hourApprovals || []) {
-      if (a.status!=='pending' && a.status!=='approved') continue;
+  function approvalsAffected(rows) {
+    return (db().hourApprovals || []).filter(a=>{
+      if (a.status!=='pending' && a.status!=='approved') return false;
       const end = shift(a.week,7);
-      if (!rows.some(r=>r.userId===a.userId && r.date>=shift(a.week,-1) && r.date<end &&
-        duration(r,instant(a.week,'00:00'),instant(end,'00:00'))>0)) continue;
+      return rows.some(r=>r.userId===a.userId && r.date>=shift(a.week,-1) && r.date<end &&
+        duration(r,instant(a.week,'00:00'),instant(end,'00:00'))>0);
+    });
+  }
+  function invalidate(rows) {
+    for (const a of approvalsAffected(rows)) {
       a.previous = a.status;
       a.status = 'revised';
       a.revisedAt = new Date().toISOString();
@@ -9024,8 +9751,12 @@ globalThis.CDQPrices = Object.freeze([]);
       }
     }
     check(entry || !(c.signed && old?.estimate), 'Confirmez ce retour estimé avant de terminer le bon.');
-    if (preview) return [...warnings].join(' ');
     const touched = [...changed,...next];
+    if (preview) {
+      if(entry&&old&&approvalsAffected(touched).length)
+        warnings.add('Cette modification annulera la demande ou l’approbation des semaines touchées. Elles devront être soumises à nouveau.');
+      return [...warnings].join(' ');
+    }
     invalidate(touched);
     db().hours = db().hours.filter(r=>!changed.includes(r)).concat(next);
     if (trip) {
@@ -9180,7 +9911,7 @@ globalThis.CDQPrices = Object.freeze([]);
       note('Une fin plus tôt que le début indique le lendemain.')+
       pause+vehicle+(trip&&!c.v.vehicleIds.length&&c.o.location!=='Atelier'?
         note('Sans véhicule affecté, aucun kilomètre ne peut être enregistré.','warn')+
-        (assignment?link('Affecter un véhicule','appointment',{...c.ids,...assignment,resumeTrips:'1',
+        (assignment&&O.vehicleMissing?.()?O.manageVehicles():assignment?link('Affecter un véhicule','appointment',{...c.ids,...assignment,resumeTrips:'1',
           tripUser:preferred,tripEdit:r?.id},'small','move'):
           note('Le Bureau doit vérifier l’affectation. Une visite déjà utilisée conserve ses données.')):'')+
       shared+km+people+estimate+
@@ -9220,7 +9951,8 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   const unavailableHours=key=>(O.sync?.serviceMessage?.(key)||(key==='internalTime'?
     'Service du bon interne indisponible.':'Service de correction après signature indisponible.'))+
-    ' Gardez votre brouillon sur cet appareil et réessayez avec une session compatible.'
+    (key==='hourChanges'?' Seules les corrections des heures signées sont indisponibles. Vous pouvez terminer une feuille ouverte sans modifier les heures.':
+      ' Gardez votre brouillon sur cet appareil. Demandez au Bureau de vérifier le service du bon interne.')
   function correctionForm(c,source,trip){
     if(!correctionAllowed(c,source,trip))return inactive();
     const mode=trip?'trips':'time',r=currentTime(source,trip);
@@ -9336,7 +10068,9 @@ globalThis.CDQPrices = Object.freeze([]);
       card((p.edit ? note('Cette ligne ne peut plus être modifiée.') : '')+link('Consulter les travaux','work',c.ids,'','note')+
         (estimated?link('Confirmer un retour','trips',{...c.ids,edit:estimated.id},'','move'):'')+
         link('Rapport de service','report',c.ids,'','report'));
-    return stack(summary(c)+tabs(c,trip?'trips':'time',p.user)+cols(left,entryList(c,trip,p.user)+link('Mes heures de la semaine','hours',{date:c.v.date,...(allowed(c,p.user)?{user:p.user}:{})},'hr-holder','time')));
+    const simple=!trip&&editable&&!p.edit
+    const top=simple?O.visitTabs(c.o,c.v,'time')+split('<b>'+esc(orderLabel(c.o))+' · '+esc(fmtDate(c.v.date))+'</b>',link('Trajets','trips',visitParams(c,p.user),'small ghost','move')):summary(c)+tabs(c,trip?'trips':'time',p.user)
+    return stack(top+cols(left,entryList(c,trip,p.user)+link('Mes heures de la semaine','hours',{date:c.v.date,...(allowed(c,p.user)?{user:p.user}:{})},'hr-holder','time'))+(simple?link('Vérifier le rapport','report',c.ids,'primary','report')+summary(c)+tabs(c,'time',p.user):''));
   }
   route('time','Heures de la visite','time',p=>entryPage(p,false));
   route('trips','Trajets et kilomètres','move',p=>entryPage(p,true));
@@ -9353,6 +10087,14 @@ globalThis.CDQPrices = Object.freeze([]);
     }
     return {...r,userId:val('user'),pauseStart:val('pauseStart'),pauseEnd:val('pauseEnd'),note:val('note')};
   }
+  function unchangedEntry(before,after,trip){
+    if(!before||!after)return false;
+    const fields=['id','orderId','visitId','date','start','end','kind','minutes',
+      ...(trip?['sharedTripId','vehicleId','km']:['userId','pauseStart','pauseEnd','note'])];
+    if(!fields.every(k=>(before[k]??'')===(after[k]??'')))return false;
+    return !trip||!!before.estimate===!!after.estimate&&before.userIds.length===after.userIds.length&&
+      after.userIds.every(id=>before.userIds.includes(id));
+  }
   async function persistEntry(el,remove) {
     const p=el.dataset, trip=p.mode==='trips';
     if (remove && !await confirmAsk(trip?'Supprimer ce trajet et les heures de ses occupants ?':'Supprimer cette plage ?','Les feuilles concernées devront être confirmées de nouveau.')) return;
@@ -9364,10 +10106,18 @@ globalThis.CDQPrices = Object.freeze([]);
     if(trip&&entry?.km>0&&!entry.vehicleId){
       el.closest('[data-hr]').querySelector('[name=vehicle]')?.focus();
       check(false,c.v.vehicleIds.length?'Choisis le véhicule qui a parcouru ces kilomètres.':
+        O.vehicleMissing?.()?'Aucun véhicule actif. Ajoute ou réactive un véhicule pour compter les kilomètres.':
         O.canAssignFirstVehicle?.(c.o,c.v)||O.canMoveVisit?.(c.o,c.v)?
           'Utilise « Affecter un véhicule » sous le choix du véhicule.':'Demande au Bureau d’affecter un véhicule à cette visite.');
     }
     const actor=who().id, originalRows=[db().hours,db().trips], warning=applyEntry(c,old,entry,trip,true);
+    // La validation et le calcul de durée ont déjà eu lieu. Un clic sans
+    // modification ne doit invalider ni feuille, ni approbation, ni trajet.
+    if(unchangedEntry(old,entry,trip)){
+      await O.discardDraft?.(el.closest('[data-hr]'));
+      go(trip?'trips':'time',visitParams(c,trip?p.user:entry.userId));
+      return toast('Aucune modification à enregistrer.');
+    }
     const reviewKm=trip&&entry&&distanceToConfirm.has(el.closest('[data-hr]'));
     const kmPrompt=reviewKm?'Confirmez la distance après le changement de trajet · '+vehicleName(entry.vehicleId)+' · '+kinds[entry.kind]+' · '+kmText(entry.km):'';
     if(warning||reviewKm) {
@@ -9399,8 +10149,10 @@ globalThis.CDQPrices = Object.freeze([]);
       const sheet = findSheet(c.v.id,id);
       const done = sheet?.done;
       const text = done ? (sheet.absence?'Absence confirmée':'Terminée') : 'À confirmer';
+      const selected = user===id && !done && c.open;
       return '<div class="hr-record">'+split(`<strong>${esc(displayName(id))}</strong>`,`<b>${fmt(forPerson(c,id))}</b>`)+
-        split(note(text,done?'good':'warn'),(office() && user!==id) ? link('Consulter','dayEnd',{...c.ids,user:id},'small','users'):'')+
+        split(note(text,done?'good':'warn'),selected ? button('Voir la feuille à terminer','hrShowFinish',{},'small','time') :
+          (office() && user!==id) ? link(done?'Consulter':'Voir la feuille à terminer','dayEnd',{...c.ids,user:id},'small','users'):'')+
         (sheet?.next?note('Suite · '+esc(sheet.next) + (sheet.followVisitId?' · planifiée':sheet.nextDate?' · '+esc(fmtDate(sheet.nextDate)):' · à planifier')):'')+'</div>';
     }).join('')+
      row(link('Travaux et photos','work',c.ids,'','note')+link('Rapport et signature','report',c.ids,'','report')));
@@ -9453,13 +10205,75 @@ globalThis.CDQPrices = Object.freeze([]);
       (O.workSummary(c.v.id)?note(esc(O.workSummary(c.v.id))):'')+
       work+missing+follow+note('Les autres feuilles restent indépendantes. Les heures enregistrées comptent déjà dans la semaine.')+action+'</section>';
   }
+  // Le cumul du résumé et celui de la paie reposent sur les mêmes minutes,
+  // y compris pour les pauses, les chevauchements et le passage de minuit.
+  function dayDigest(c,user){
+    const date=c.v.date;
+    const day=weekRows(user,date).find(x=>x.date===date);
+    const total=kind=>day.entries.filter(r=>kind.includes(r.kind)).reduce((sum,r)=>sum+r.paid,0);
+    const work=total(['work']),travel=total(['out','back']),other=total(['internal']);
+    const onDay=db().visits.filter(v=>v.userIds.includes(user)&&O.canSee(v.orderId)&&
+      O.order(v.orderId)?.status!=='cancelled'&&(v.date===date||O.onVisitDay?.(v,date)||day.entries.some(r=>r.visitId===v.id)))
+      .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    const pending=db().trips.filter(t=>t.estimate&&t.userIds.includes(user)&&
+      onDay.some(v=>v.id===t.visitId&&v.orderId===t.orderId&&O.order(v.orderId).status==='open'));
+    const left=onDay.filter(v=>O.order(v.orderId).status==='open'&&!O.visitDone(v.id,user));
+    const title=new Date(epoch(date)).toLocaleDateString('fr-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).replace(/^./,x=>x.toUpperCase());
+    const heading='<div><div class="one-heading3101"><h2>'+esc(title)+'</h2>'+
+      (left.length||pending.length?'<span class="badge warn">À vérifier</span>':
+        onDay.length&&onDay.every(v=>O.visitDone(v.id,user))?'<span class="badge good">Feuilles terminées</span>':'')+
+      '</div>'+note(esc(displayName(user)))+'</div>';
+    const breakdown=fmt(work)+' sur place · '+fmt(travel)+' de route'+(other?' · '+fmt(other)+' en interne':'');
+    const panel='<div class="card one-total3101"><div class="one-heading3101"><b>Temps travaillé</b><strong>'+fmt(day.minutes)+
+      '</strong></div><small>'+breakdown+'</small></div>';
+    const rows=onDay.map(v=>{
+      const o=O.order(v.orderId),client=O.client(o.clientId);
+      const records=day.entries.filter(r=>r.visitId===v.id&&r.orderId===v.orderId);
+      const minutes=records.reduce((sum,x)=>sum+x.paid,0);
+      const work=records.filter(r=>r.kind==='work').map(timeRange);
+      const subtitle=work.length?work.join(' · '):'Prévu · '+timeRange(v);
+      const done=O.visitDone(v.id,user);
+      const path=v.id===c.v.id?'order':'dayEnd';
+      const args=path==='order'?c.ids:{order:v.orderId,visit:v.id,user};
+      return '<a class="one-item3101" href="'+esc(O.hash(path,args))+'">'+
+        '<span><b>'+esc(client?.name||orderLabel(o))+'</b><small>'+esc(subtitle)+
+        (done?' · Confirmée':'')+'</small></span><span class="one-count3101">'+fmt(minutes)+'</span><i aria-hidden="true">›</i></a>';
+    }).join('');
+    const alerts=pending.map(t=>'<a class="one-item3101 one-attention3101" href="'+
+      esc(O.hash('trips',{order:t.orderId,visit:t.visitId,edit:t.id,user}))+'">'+O.icon('move',34)+
+      '<span><b>Trajet de retour</b><small>'+esc(orderLabel(O.order(t.orderId)))+' · Estimation à confirmer</small></span><em>Vérifier</em></a>').join('');
+    const firstReturn=pending.find(t=>atVisit(c,t));
+    const action=firstReturn?link('Compléter le trajet','trips',{...c.ids,edit:firstReturn.id,user},'primary one-action3101','move'):
+      c.open&&!O.visitDone(c.v.id,user)?button(office()?'Vérifier la feuille':'Vérifier ma feuille','hrReviewSheet',{},'primary one-action3101','time'):
+      link('Voir le bon','order',c.ids,'primary one-action3101','bon');
+    return heading+panel+'<div class="one-list3101"><h3>'+(office()?'Visites':'Mes visites')+'</h3>'+rows+
+      (alerts?'<h3>À compléter</h3>'+alerts:'')+'</div>'+action;
+  }
+  act('hrReviewSheet',()=>{
+    const sheet=document.querySelector('[data-day-user]');
+    if(!sheet)return;
+    const field=sheet.querySelector('textarea[name=work],input[name=absence]')||sheet.querySelector('[data-act=hrFinish]');
+    (field||sheet).scrollIntoView({block:'center'});
+    field?.focus({preventScroll:true});
+  });
   route('dayEnd','Fin de journée','save',p=>{
     const c=context(p);
     if (!c) return inactive();
     const user = allowed(c,p.user) ? p.user : office() ? c.v.userIds[0] : who().id;
-    return stack(summary(c)+tabs(c,'dayEnd',user)+cols(user?dayForm(c,user):card('Aucun technicien affecté.'),teamSheets(c,user)));
+    const nav='<nav class="one-tabs3101" aria-label="Fin de journée">'+
+      [['dayEnd','Résumé'],['time','Heures'],['trips','Trajets']].map(([name,title])=>
+        link(title,name,{...c.ids,user},name==='dayEnd'?'primary':'')).join('')+'</nav>';
+    return '<div class="one-panel3101">'+nav+(user?dayDigest(c,user):'')+
+      '<details><summary>Équipe et cumul de la visite · '+esc(orderLabel(c.o))+'</summary>'+summary(c)+'</details>'+
+      cols(user?dayForm(c,user):card('Aucun technicien affecté.'),teamSheets(c,user))+'</div>';
   });
   const validDay = d => /^(?:19|20|21)\d\d-\d\d-\d\d$/.test(d) && Number.isFinite(epoch(d)) && shift(d,0)===d;
+  act('hrShowFinish',()=>{
+    const form=document.querySelector('[data-day-user]')
+    const target=form?.querySelector('[data-act="hrFinish"]')||form
+    target?.scrollIntoView({block:'center'})
+    target?.focus?.({preventScroll:true})
+  });
   act('hrFinish',async el=>{
     const {user}=el.dataset, c=context(el.dataset);
     check(c?.open && allowed(c,user) && !O.visitDone(c.v.id,user), 'Cette feuille ne peut plus être modifiée.');
@@ -9492,13 +10306,34 @@ globalThis.CDQPrices = Object.freeze([]);
   const decisions = {pending:'À approuver',approved:'Approuvée',returned:'À corriger',revised:'Modifiée depuis la demande'};
   const records = () => db().hourApprovals||[];
   const request = (user,week) => records().filter(a=>a.week===week && a.userId===user).at(-1);
-  const details = a => `<div class="hr-record">`+
-    split(`<b>${esc(displayName(a.userId))}</b>`,`<span class="badge ${a.status==='approved'?'good':'warn'}">${decisions[a.status]}</span>`)+
+  function weekStatus(a){
+    const label=decisions[a.status];
+    if(O.semaineRecue(a))return {label,good:a.status==='approved'};
+    return {label:label+' sur cet appareil · Synchronisation à confirmer',good:false};
+  }
+  // Le reçu peut arriver pendant la saisie d’un commentaire du Bureau.
+  // Actualiser le seul état visible sans redessiner le formulaire.
+  O.paintWeekReceipt=()=>{
+    for(const el of document.querySelectorAll('[data-hr-receipt]')){
+      const a=records().find(r=>r.id===el.dataset.hrReceipt);
+      if(!a)continue;
+      const {label,good}=weekStatus(a);
+      if(el.textContent!==label)el.textContent=label;
+      el.classList.toggle('good',good);
+      el.classList.toggle('warn',!good);
+    }
+  };
+  const details = a => {
+    const {label,good}=weekStatus(a);
+    return `<div class="hr-record">`+
+    split(`<b>${esc(displayName(a.userId))}</b>`,`<span class="badge ${good?'good':'warn'}" data-hr-receipt="${esc(a.id)}" aria-live="polite">${label}</span>`)+
     note(esc(fmtDate(a.week))+' · '+fmt(a.minutes)+' au total')+
     (a.minutes>2400?note('Payer '+fmt(a.pay)+' · Mettre en banque '+fmt(a.bank),'accent'):'')+
     (a.reason?note(esc(a.reason)):'')+
     (a.status==='revised' ? note((a.previous==='approved'?'Approbation annulée':'Demande annulée')+' après modification par '+esc(displayName(a.revisedBy))+' le '+esc(fmtDate(a.revisedAt))):'')+
     (a.decidedBy?note('Décision de '+esc(displayName(a.decidedBy))):'')+'</div>';
+
+  };
 
   const localClock=t=>{
     const parts=Object.fromEntries(zone.formatToParts(t*60000).map(p=>[p.type,p.value]));
@@ -9604,11 +10439,18 @@ globalThis.CDQPrices = Object.freeze([]);
     if (!entries) return `<div class="hr-day muted">${date}<span>—</span></div>`;
     return `<details><summary>${date}<b class="accent">${fmt(day.minutes)}</b></summary>${day.gaps.length?note('Temps non compté, pauses comprises · '+gapText(day),'warn'):''}${entries}</details>`;
   }
+  function bankSplit(el,extra){
+    const h=getValue(el,'bh'),m=getValue(el,'bm');
+    if(!/^\d+$/.test(h)||Number(h)>168)return {error:'Entrez des heures entières de 0 à 168.'};
+    if(!/^\d+$/.test(m)||Number(m)>59)return {error:'Entrez des minutes entières de 0 à 59.'};
+    const bank=Number(h)*60+Number(m);
+    return bank>extra?{error:'La durée en banque ne peut pas dépasser '+fmt(extra)+'.'}:{bank};
+  }
   function newRequest(user,week,total) {
     const extra=Math.max(0,total-2400);
     const splitInput = !extra ? '' : `<div class="stack"><strong>${fmt(extra)} supplémentaires</strong>`+
       options('choice','Répartition',[['pay','Tout faire payer'],['bank','Tout mettre en banque'],['split','Répartir les heures']],'pay')+
-      `<div class="hr-bank" hidden>`+twin(input('bh','Heures en banque','number','0','min="0" max="168"'),input('bm','Minutes','number','0','min="0" max="59"'))+
+      `<div class="hr-bank" hidden>`+twin(input('bh','Heures en banque','text','0','inputmode="numeric"'),input('bm','Minutes','text','0','inputmode="numeric"'))+
       '<output class="accent" aria-live="polite"></output></div></div>';
     if (extra) O.after(()=>{
       const el = document.querySelector('#hr-request');
@@ -9616,8 +10458,8 @@ globalThis.CDQPrices = Object.freeze([]);
       const box = el.querySelector('.hr-bank');
       const calc=()=>{
         box.hidden = getValue(el,'choice')!=='split';
-        const bank=Number(getValue(el,'bh'))*60+Number(getValue(el,'bm'));
-        box.querySelector('output').textContent = bank<0 || bank>extra || !Number.isInteger(bank) ? 'Répartition invalide.' : 'À payer · '+fmt(extra-bank);
+        const {bank,error}=bankSplit(el,extra);
+        box.querySelector('output').textContent=error||'À payer · '+fmt(extra-bank);
       };
       el.addEventListener('input',calc);
       el.addEventListener('change',calc);
@@ -9663,10 +10505,9 @@ globalThis.CDQPrices = Object.freeze([]);
     const minutes=O.weekMinutes(user,week), extra=Math.max(0,minutes-2400);
     check(minutes && !['pending','approved'].includes(request(user,week)?.status),'Demande déjà traitée ou feuille vide.');
     const mode=getValue(el,'choice');
-    const h=Number(getValue(el,'bh')), m=Number(getValue(el,'bm'));
-    const bank=mode==='bank'?extra:mode==='split'?h*60+m:0;
-    check(mode!=='split' || (Number.isInteger(h)&&h>=0 && Number.isInteger(m)&&m>=0&&m<60&&bank<=extra),
-      'La durée en banque doit être comprise entre zéro et '+fmt(extra)+'.');
+    check(!extra||['split','bank','pay'].includes(mode),'Choisissez comment répartir les heures supplémentaires.');
+    const {bank,error}=mode==='split'?bankSplit(el,extra):{bank:mode==='bank'?extra:0};
+    check(!error,error);
     const days=weekRows(user,week);
     const gaps=days.filter(d=>d.gaps.length).map(d=>fmtDate(d.date)+' · '+gapText(d));
     const rows=days.flatMap(d=>d.entries.map(r=>({id:r.id,date:d.date,start:r.start,end:r.end,paid:r.paid,orderId:r.orderId,visitId:r.visitId})));
@@ -9675,7 +10516,8 @@ globalThis.CDQPrices = Object.freeze([]);
     notify(name(user)+' · '+fmt(minutes)+' à approuver'+(gaps.length?' · Intervalles non comptés, pauses comprises · '+gaps.join(' / '):''), 'hours',{user,date:week},[]);
     await save('Semaine du '+week+' soumise pour '+name(user));
     O.redraw();
-    toast('La demande apparaît dans Approbations.');
+    toast(O.semaineRecue(a)?'La demande apparaît dans Approbations.':
+      'Demande enregistrée sur cet appareil. Synchronisation à confirmer.');
   });
   function decisionForm(a) {
     return `<div data-hr class="stack">` + input('why','Commentaire du bureau','text','','maxlength="300"')+
@@ -9693,7 +10535,8 @@ globalThis.CDQPrices = Object.freeze([]);
     notify('Semaine du '+fmtDate(a.week)+' · '+decisions[choice],'hours',{user:a.userId,date:a.week},[a.userId]);
     await save(decisions[choice]+' · '+name(a.userId)+' · '+a.week);
     O.redraw();
-    toast('Décision enregistrée.');
+    toast(O.semaineRecue(a)?'Décision enregistrée.':
+      'Décision enregistrée sur cet appareil. Synchronisation à confirmer.');
   });
   route('approvals','Approbations','office',(p={})=>{
     if (!office()) return card('Accès réservé au bureau.'+link('Mes heures','hours',{},'','time'));
@@ -9734,7 +10577,8 @@ globalThis.CDQPrices = Object.freeze([]);
   const hrs = min => Math.floor(min/60) + ' h ' + String(min%60).padStart(2,'0');
   const fmt = n => Number(n).toLocaleString('fr-CA',{maximumFractionDigits:3});
   const dateTime = date => new Date(date).toLocaleString('fr-CA',{timeZone:'America/Toronto', dateStyle:'medium',timeStyle:'short'});
-  const visitDate = v => fmtDate(v.date) + ' · ' + v.start;
+  const clock = time => String(time).replace(':',' h ');
+  const visitDate = v => fmtDate(v.date) + ' · ' + clock(v.start);
   const stateName = {signed:'Signé',refused:'Signature refusée',absent:'Client absent'};
   const sum = (rows,key) => rows.reduce((n,row) => n + Number(row[key]), 0);
   const latest = (oid,vid) => reports(oid).reverse().find(r => r.visitIds.includes(vid));
@@ -10066,7 +10910,7 @@ globalThis.CDQPrices = Object.freeze([]);
     const rows = d.time.map(t => '<tr><td>' + txt(t.person) + '</td><td>' + txt(label[t.kind]) +
       (t.date !== d.date ? ' · '+txt(fmtDate(t.date)):'') + '<br>' + txt(t.start) + '–' + txt(t.end) +
       (t.end < t.start?' (+1 j)':'') + (t.pause?'<br>Pause ' + txt(t.pause):'') + '</td><td>' + hrs(t.minutes) + '</td></tr>').join('');
-    return band(fmtDate(d.date),'RDV ' + d.start + ' – ' + d.end) +
+    return band(fmtDate(d.date),'RDV ' + clock(d.start) + ' – ' + clock(d.end)) +
       bodyLine('Équipement', d.equipment) + bodyLine('Commande', d.po) + bodyLine('Demande',d.problem) +
       bodyLine('Travaux',d.summary || 'À compléter') + bodyLine('Suivi',d.follow,true) +
       (rows?'<table><thead><tr><th>Technicien</th><th>Intervention</th><th>Durée</th></tr></thead><tbody>' +
@@ -10619,6 +11463,11 @@ globalThis.CDQPrices = Object.freeze([]);
       ctx.clearRect(0,0,canvas.width,canvas.height); paths.forEach(p => line(p.points));
       undo.disabled = clear.disabled = !paths.length;
     }
+    // Chrome peut absorber le toucher suivant un tracé comme un arrêt de défilement.
+    // Réserver le geste au canevas. La confirmation passe toujours par le clic natif.
+    canvas.addEventListener('touchstart', e => {
+      if (e.cancelable) e.preventDefault();
+    }, {passive:false});
     canvas.onpointerdown = e => {
       if (pointer !== null || e.button !== 0) return;
       e.preventDefault(); canvas.setPointerCapture(e.pointerId); pointer = e.pointerId; trail = [point(e)];
@@ -10840,8 +11689,9 @@ globalThis.CDQPrices = Object.freeze([]);
       const noSummary = !String(d.summary).trim();
       // Un résumé automatique suffit pour signer. Garder la saisie accessible
       // au même endroit, y compris depuis le rapport de plusieurs journées.
+      const locked=!canWrite(o,v)||O.signed(o.id,v.id);
       if(!noSummary){
-        const action=O.workSummary(v.id)?.trim()?'Modifier les travaux':'Inscrire les travaux';
+        const action=locked?'Consulter les travaux':O.workSummary(v.id)?.trim()?'Modifier les travaux':'Inscrire les travaux';
         edits.push(link(action+(s.days.length>1?' · '+visitDate(v):''),'work',args,'small','note'));
       }
       // Le motif de l'absence reste dans la feuille interne, jamais dans le rapport client.
@@ -10852,7 +11702,7 @@ globalThis.CDQPrices = Object.freeze([]);
           h.orderId === o.id && h.visitId === d.id && h.userId === id && h.kind !== 'internal'));
       if (noSummary || missing.length || !d.time.length) {
         gaps.push('<div class="rep-col"><b>' + txt(visitDate(v)) + '</b>' +
-          (noSummary ? link('Inscrire les travaux','work',args,'','note') : '') +
+          (noSummary ? link(locked?'Consulter les travaux':'Inscrire les travaux','work',args,'','note') : '') +
           (missing.length || !d.time.length ?
             '<small>Heures à confirmer · ' + txt(missing.map(byUser).join(', ')) + '</small>' +
             link('Vérifier les heures','time',args,'','time'):'') + '</div>');
@@ -10980,6 +11830,13 @@ globalThis.CDQPrices = Object.freeze([]);
     toast('Brouillon enregistré. Aucun envoi.');
   });
 
+  act('visitSign',()=>{
+    const source=document.getElementById('rep-sign')||document.querySelector('[data-before-sign]')
+    if(!source)return
+    source.tabIndex=-1
+    source.focus({preventScroll:true})
+    source.scrollIntoView({block:'start'})
+  })
   route('report','Rapport de service','report',p => {
     const oid = p.order, o = O.order(oid);
     if (!viewable(oid)) return notFound();
@@ -11029,11 +11886,15 @@ globalThis.CDQPrices = Object.freeze([]);
         records.map(r => r === frozen?'<strong>' + txt(r.number) + ' · Document ouvert</strong>' :
           link(r.number + ' · ' + stateName[r.status] + ' · ' + dateTime(r.created),'report',{order:oid,id:r.id},'','history')).join('') +
       '</div>' : '';
-    return `<div class="rep-grid">
+    const singleVisit=visit&&!p.id&&single===visit.id&&(office()||visit.userIds.includes(who().id))
+    const check=editable?progress(o,s,p):''
+    const direct=singleVisit&&editable
+    return `${singleVisit?O.visitTabs(o,visit,'report'):''}<div class="rep-grid">
       <div class="rep-col">
         ${picker}
         ${internalCopy?'<small class="warn">Original interne avec le motif du suivi. Ne le transmets pas au client.</small>':''}
         <div class="rep-preview" id="rep-preview">${documentHtml(s,frozen)}</div>
+        ${direct?'<div class="visit-sign-actions">'+(O.customerPriceButton?.(o,visit)||'')+button(check.includes('id="rep-sign"')?'Faire signer':'Avant la signature','visitSign',{},'primary','rename')+'</div>':''}
         <div class="rep-flex">
         ${button(internalCopy?'Télécharger l’original interne':'Télécharger le PDF','repPdf',{},'','pdf')}
         ${O.androidHost?'':button('Imprimer','repPrint',{},'','report')}
@@ -11043,7 +11904,7 @@ globalThis.CDQPrices = Object.freeze([]);
       <div class="rep-col">
         ${frozen ? (O.returnToCorrection?.(p)||'')+(O.reportAmendments?.(frozen)||'')+O.signedMailAction(frozen)+O.remoteSignatureAction(frozen)+supplement(frozen) : ''}
         ${frozen&&frozen.visitIds.length>1?'<div class="card rep-col"><h3>Heures par visite</h3>'+all.filter(v=>frozen.visitIds.includes(v.id)&&(office()||v.userIds.includes(who().id))).map(v=>link(visitDate(v),'time',{order:oid,visit:v.id},'small','time')).join('')+'</div>':''}
-        ${editable ? progress(o,s,p) : ''}
+        ${direct?'<div class="rep-col" data-before-sign>'+check+'</div>':check}
         ${canResume ? link('Recueillir la signature manquante','report',{...params,resume:'1'},'','rename'):''}
         ${frozen && frozen.status !== 'signed' && !single && unresolved.length && o.status === 'open' ?
           link('Reprendre les visites à signer','report',{order:oid},'','report'):''}
@@ -11851,7 +12712,7 @@ globalThis.CDQPrices = Object.freeze([]);
         button('Inscrire le report','calDefer',{},'small','save')+'</div></details>':'')+
       (canLink&&!remainder?O.link('Continuer vers les travaux','work',{order:o.id,visit:v.id},'primary','report'):'')+
       (canLink?'<small>Enregistre le rapport final dans Étalonnage, puis confirme la balance de cette visite. Le PDF reste dans CDQ Drive.</small>'+
-        button('Étalonnage du client','oneCompany',{},'','etal')+
+        (O.current?.()?.params?.balances==='1'?'':O.link('Rapports d’étalonnage','order',{order:o.id,visit:v.id,balances:'1'},'','etal'))+
         button('Relever les résultats enregistrés','calReceipts',{},'','list')+
         '<div id="one-receipts" class="stack" aria-live="polite"></div>':'')+
       (editable(o)&&!rates?'<small>Forfait en lecture seule. La tarification du Bureau doit être activée sur le serveur.</small>':'')+
@@ -12096,7 +12957,11 @@ globalThis.CDQPrices = Object.freeze([]);
  const visible=()=>db().orders.filter(o=>canSee(o.id))
  const assigned=()=>db().visits.filter(v=>order(v.orderId)&&order(v.orderId).status!=='cancelled'&&(office()||v.userIds.includes(who().id))).sort(byTime)
  const visits=id=>db().visits.filter(v=>v.orderId===id).sort(byTime)
+ const localStatus=o=>['review','approved','closed'].includes(o.status)&&O.statutBonRecu?.(o)===false
+ const waitingLabel=o=>({review:'Transmission en attente',approved:'Approbation en attente',closed:'Fermeture en attente'}[o.status])
+ const refused=()=>O.team?.active&&['blocked','conflict','denied'].includes(O.team.status())
  const stat=o=>({open:'Ouvert',review:'À vérifier',approved:'Approuvé',closed:'Fermé',cancelled:'Annulé'}[o.status])
+ const displayStatus=o=>localStatus(o)?waitingLabel(o):stat(o)
  const duration=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0')
  const task=(text,sub,ic,path,p={},c='')=>'<a class="task '+c+'" href="'+esc(hash(path,p))+'">'+icon(ic,40)+'<span><strong>'+esc(text)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><i aria-hidden="true">›</i></a>'
  const empty=(msg)=>'<div class="empty">'+esc(msg)+'</div>'
@@ -12123,7 +12988,7 @@ globalThis.CDQPrices = Object.freeze([]);
  })
  // Parcours ouvert depuis Ma journée ou l’horaire personnel. Le retour
  // normal de chaque onglet et les gardes des formulaires restent prioritaires.
- const visitPages=new Set(['order','trips','time','work','lines','report','dayEnd','drive'])
+ const visitPages=new Set(['order','trips','time','work','lines','report','dayEnd','drive','catalog','client'])
  let dayOrigin,dayFocus,dayJourney
  function observeVisit(p){
   const me=who().id,mode=office(),{name,params:r}=p
@@ -12134,10 +12999,11 @@ globalThis.CDQPrices = Object.freeze([]);
    dayJourney=null
    return
   }
-  if(name==='plan'&&!mode){
+  if(name==='plan'&&(!mode||!r.view||r.view==='day')){
    const date=r.date||today(),view=r.view==='week'?'week':'day'
    const plan={date,view,order:r.order||'',fromDay:r.fromDay==='1'?'1':undefined,
     fromWeek:view==='day'&&r.fromWeek==='1'?'1':undefined}
+   if(mode&&r.user)plan.user=r.user
    dayOrigin={date,me,mode,plan,focusVisit:r.focusVisit}
    dayJourney=null
    return
@@ -12150,12 +13016,12 @@ globalThis.CDQPrices = Object.freeze([]);
   // Un même rendez-vous peut apparaître deux fois dans la semaine. Retenir
   // le jour effectivement ouvert, sans prendre les droits dans l'adresse.
   const date=from.plan&&!from.visit?r.planDate:from.date
-  if(!v||!date||r.order!==v.orderId||!v.userIds.includes(me)||!canSee(r.order)||
+  if(!v||!date||r.order!==v.orderId||(!mode&&!v.userIds.includes(me))||!canSee(r.order)||
     (from.plan?.order&&from.plan.order!==r.order)||(from.visit&&from.visit!==v.id)||!O.onVisitDay(v,date))return
   dayJourney={...from,date,visit:v.id,order:r.order,viaOrder:from.viaOrder||name==='order'}
   if(name!=='order')after(()=>{
    const body=$('#content .body-wrap')
-   if(body&&dayJourney?.visit===v.id)body.insertAdjacentHTML('afterbegin',
+   if(body&&!body.querySelector?.('.visit-tabs')&&dayJourney?.visit===v.id)body.insertAdjacentHTML('afterbegin',
     '<div class="row">'+dayReturn(v)+'</div>')
   })
  }
@@ -12172,6 +13038,8 @@ globalThis.CDQPrices = Object.freeze([]);
  O.hostBack=()=>{
   if(previousHostBack?.()===true)return true
   if($('dialog[open],#team-locked'))return false
+  if(O.androidTrail?.has()){O.back();return true}
+  if(O.androidTrail)return false
   const plan=dayOrigin?.plan
   if(plan&&dayOrigin.me===who().id&&!office()){
    if(plan.fromWeek)go('plan',{...plan,view:'week',fromWeek:undefined,focusVisit:dayOrigin.focusVisit})
@@ -12193,7 +13061,7 @@ globalThis.CDQPrices = Object.freeze([]);
   observeVisit(p)
   const module=office()?'Bureau':'Terrain'
   const home=O.home(),count=O.noticeCount()
-  const heading=headings()[p.name]||page.title
+  const heading=p.name==='order'&&p.params.balances==='1'&&order(p.params.order)?.kind==='calibration'?'Étalonnage du bon':headings()[p.name]||page.title
   document.title=heading+' · CDQ '+module
   $('#mast').innerHTML='<div class="mobile-head"><a class="mobile-mode" href="#settings">'+module+'</a></div><div class="topbar"><div class="page-title">'+icon(page.ic,39)+'</div><h1'+(heading.length>14?' data-long':'')+'>'+esc(heading)+'</h1><div class="head-actions"><a class="local" href="#queue"><i></i> Sauvegarde locale</a><a class="notify" href="#alerts" aria-label="Avis, '+count+(count===1?' non lu':' non lus')+'">'+O.bellArt+(count?'<em aria-hidden="true">'+count+'</em>':'')+'</a><a href="#settings" class="switch">'+module+'</a></div></div>'
   O.team?.paint()
@@ -12202,12 +13070,29 @@ globalThis.CDQPrices = Object.freeze([]);
  }
  act('backOne',O.back)
  const mandate=o=>O.mandate(o)?'<div class="pl-mandate">'+esc(O.mandate(o))+'</div>':''
+ const titleWithPriority=o=>(o.priority==='Urgente'?'Urgent · ':'')+o.title
  function job(v,hero=false){
   const o=order(v.orderId),c=addr(o)
-  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(visitLabel(o.number,v.date))+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([o.title,O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
+  return '<a class="slot '+(hero?'featured':'')+'" href="'+esc(hash('order',{order:o.id,visit:v.id}))+'"><div class="split"><strong>'+esc(visitTime(v))+'</strong><span>'+esc(visitLabel(o.number,v.date))+'</span></div><b>'+esc(c.name)+'</b>'+mandate(o)+'<div class="slot-end"><span>'+esc([titleWithPriority(o),O.deliveryState(v.delivery)].filter(Boolean).join(' · '))+'</span><i>›</i></div></a>'
  }
  // Les deux rôles ont des identifiants différents. Seul le serveur
  // authentifié peut confirmer l'autre profil. Jamais de rapprochement par nom.
+ function terrainVisit(v,hero,date){
+  const o=order(v.orderId),p={order:v.orderId,visit:v.id}
+  const name=esc(addr(o).name),number=esc(visitLabel(o.number,v.date))
+  const summary=esc([titleWithPriority(o),O.deliveryState(v.delivery)].filter(Boolean).join(' · '))
+  const href=esc(hash('order',p)),start=v.date===date?v.start.replace(':',' h '):'Suite'
+  if(!hero)return '<a class="slot day-next" href="'+href+'"><time>'+esc(start)+'</time><span><b>'+name+'</b><small>'+number+
+   (o.priority==='Urgente'?' · Urgent':'')+'</small></span><i aria-hidden="true">›</i></a>'
+  const finished=o.status!=='open'||O.visitDone(v.id,who().id)
+  const begun=v.work?.summary||v.calibrations?.length||v.delivery?.receipts?.length||
+   db().hours.some(h=>h.visitId===v.id)||db().trips.some(t=>t.visitId===v.id)||O.signed(o.id,v.id)
+  const label=finished?'Voir le bon':begun?'Reprendre le bon':'Ouvrir le bon'
+  const status=finished?'Terminée':begun?'En cours':'Prévue'
+  return '<a class="slot featured day-focus" href="'+href+'"><div class="split"><strong class="'+(begun||finished?'started':'')+'">'+status+'</strong>'+
+   '<time>'+esc(visitTime(v))+'</time></div><b>'+name+'</b><span class="day-title">'+summary+'</span>'+
+   '<small>'+number+'</small>'+mandate(o)+'<span class="btn primary">'+label+' <i aria-hidden="true">›</i></span></a>'
+ }
  function daySlots(date,list,reply,state){
   const me=who().id,personal=[],others=[]
   for(const v of list){
@@ -12223,7 +13108,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   personal.sort(byTime)
   function card(v,hero){
-   if(!summaries.has(v))return job(v,hero)
+   if(!summaries.has(v))return office()?job(v,hero):terrainVisit(v,hero,date)
    // Un résumé ne devient jamais un bon local, ni une autorisation de saisie.
    const rail=O.profileSwitchInRail?.()
    return '<button type="button" class="card stack" style="text-align:start" data-other-profile data-act="dayProfile">'+
@@ -12235,24 +13120,39 @@ globalThis.CDQPrices = Object.freeze([]);
   const pending=x=>!summaries.has(x)&&order(x.orderId).status==='open'&&!O.visitDone(x.id,me)&&x.userIds.includes(me)
   const v=focus||personal.find(pending)||personal.find(x=>!summaries.has(x)&&
    order(x.orderId).status==='open'&&!O.visitDone(x.id,reply?.peer||me))||personal[0]
-  let html=''
+  let html='',extras=''
   if(v){
    html=card(v,true)
    if(!summaries.has(v)){
     const mine=v.userIds.includes(me),p={order:v.orderId,visit:v.id},o=order(v.orderId)
     const step=mine&&o.status==='open'?stepFor(o,v):null
     const estimated=step?.route==='trips'
-    html+=O.visitContact(addr(o))+
-     (step?link(step.label,step.route,{...p,...step.extra},'primary',step.ic):'')+
-     '<div class="grid2 quick">'+
+    const next=step?link(step.label,step.route,{...p,...step.extra},office()?'primary':'small ghost',step.ic):''
+    const shortcuts=O.visitContact(addr(o))+'<div class="grid2 quick">'+
      (mine?((estimated?'':link('Trajets','trips',p,'','move'))+
        (step?.route==='time'?'':link('Heures de la visite','time',p,'','time'))):'<small>Affecté à ton profil Terrain</small>')+
-     link('Ouvrir le bon','order',p,'','bon')+'</div>'
+     (office()?link('Ouvrir le bon','order',p,'','bon'):'')+'</div>'
+    if(office())html+=next+shortcuts
+    else{
+     // Une seule action principale. La signature prête reste à portée directe.
+     const ready=step?.route==='report'
+     if(ready)html+=next
+     extras=(ready?'':next)+shortcuts
+    }
    }
-   if(personal.length>1)html+=section('Autres visites')+personal.filter(x=>x!==v).map(x=>
-    card(x,false)+(!summaries.has(x)&&x.userIds.includes(me)?
-     link(technicalRef(order(x.orderId).number)?'Actions de la visite · '+visitTime(x):'Actions du bon '+order(x.orderId).number,
-      'day',{date,focusVisit:x.id},'small','move'):'')).join('')
+   if(personal.length>1){
+    const rest=personal.filter(x=>x!==v)
+    html+=section(!office()&&rest.every(x=>byTime(x,v)>0&&pending(x))?'À venir':'Autres visites')
+    for(const x of rest){
+     html+=card(x,false)
+     if(summaries.has(x)||!x.userIds.includes(me))continue
+     const focusLink=link(technicalRef(order(x.orderId).number)?'Actions de la visite · '+visitTime(x):'Actions du bon '+order(x.orderId).number,
+      'day',{date,focusVisit:x.id},'small','move')
+     if(office())html+=focusLink
+     else extras+=focusLink
+    }
+   }
+   if(extras)html+='<details class="day-options"><summary>Coordonnées et actions</summary><div class="stack">'+extras+'</div></details>'
   }
   if(state==='pending')html+='<small class="muted">Vérification de ton autre profil…</small>'
   else if(state==='failed')html+='<div class="card stack">Horaire de l’autre profil indisponible. Seules les affectations de ce mode sont confirmées.'+button('Réessayer','dayRefresh',{},'small ghost')+'</div>'
@@ -12296,9 +13196,11 @@ globalThis.CDQPrices = Object.freeze([]);
   return '<div class="stack" id="cdq-personal-day" aria-live="polite">'+daySlots(date,list,null,paired?'pending':'ready')+'</div>'
  }
  route('day','Ma journée','home',p=>{
-  const date=p.date||today(),list=assigned().filter(v=>O.onVisitDay(v,date))
+  const date=O.planningDate(p),all=assigned(),list=all.filter(v=>O.onVisitDay(v,date))
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
-  return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date,view:'week',fromDay:office()?undefined:'1'},'ghost small'))+
+  const header=office()?section(fmtDate(date),link('Voir la semaine','plan',{date,view:'week'},'ghost small')):
+   '<div id="personal-agenda">'+O.personalCalendar(date,all)+'</div>'
+  return (O.settings?.notice()||'')+'<div class="columns"><section class="stack">'+header+
    personalDay(date,list)+O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))+'</section><aside class="stack">'+section('Ma semaine')+task('Heures de la semaine',duration(week)+' enregistrées','time','hours',{date})+
    task('Temps interne','Bon personnel · sans client','time','internalHours',{date,user:who().id})+
    (n?button(noticeLabel(n),'readNotice',{id:n.id},'notice','note'):'')+
@@ -12333,20 +13235,47 @@ globalThis.CDQPrices = Object.freeze([]);
   after(()=>O.openSeals($('#cdq-bris-bureau')))
   return '<section id="cdq-bris-bureau" aria-label="Bris de sceau">Chargement des bris de sceau…</section>'
  })
- route('ops','Opérations','office',()=>{
+ route('ops','Opérations','office',(p={})=>{
+  const tab=['visits','finances'].includes(p.tab)?p.tab:'queue'
+  const nav='<nav class="one-tabs3101" aria-label="Opérations">'+
+   [['queue','À traiter'],['visits','Visites'],['finances','Finances']].map(([k,title])=>
+     link(title,'ops',k==='queue'?{}:{tab:k},tab===k?'primary':'')).join('')+'</nav>'
+  const frame=body=>'<div class="one-panel3101 ops-overview">'+nav+O.team.deliveryBox()+body+'</div>'
+  if(tab==='finances')return frame(O.toBill()+
+   task('Facturation','Soldes et paiements','invoices','invoices')+task('Pièces et services','Consulter les références','catalogue','catalog'))
   const all=visible(),unplanned=all.filter(o=>O.needsPlan(o)),rev=all.filter(o=>o.status==='review')
-  const list=assigned().filter(v=>O.onVisitDay(v,today()))
-  const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Bons approuvés','orders',{view:'approved'}]]
-  return '<div class="stack ops-overview">'+O.team.deliveryBox()+(O.quoteInbox?.()||'')+O.toBill()+section(fmtDate(today()),'<div class="row">'+link('Compagnies','clients',{},'','users')+link('Nouveau bon','newOrder',{},'','add')+'</div>')+
-   '<div class="metrics">'+stats.map(([n,t,r,p])=>'<a href="'+esc(hash(r,p))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div><div class="columns"><section class="stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
-   extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section><aside class="stack">'+section('À traiter')+
-   [...rev,...unplanned].slice(0,4).map(orderRow).join('')+task('Heures de l’équipe','Vérifier et approuver les semaines','time','approvals')+task('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+task('Soumissions','Préparer et suivre les demandes','price','quotes')+
-   (O.canReadSeals?.()?task('Bris de sceau','Suivre les envois et retrouver les PDF','report','seals'):'')+
-   task('Facturation','Soldes et paiements','invoices','invoices')+task('Pièces et services','Consulter les références','catalogue','catalog')+'</aside></div></div>'
+  const date=today()
+  if(tab==='visits'){
+   const list=assigned().filter(v=>O.onVisitDay(v,date))
+   const stats=[[list.length,'Visites du jour','plan',{}],[unplanned.length,'À planifier','orders',{view:'waiting'}],[rev.length,'À vérifier','orders',{view:'review'}],[all.filter(o=>o.status==='approved').length,'Bons approuvés','orders',{view:'approved'}]]
+   return frame('<div class="metrics">'+stats.map(([n,t,r,q])=>'<a href="'+esc(hash(r,q))+'"><b>'+n+'</b>'+t+'</a>').join('')+'</div>'+
+    '<section class="card stack">'+section('Visites du jour',link('Répartition','plan',{},'small ghost','deadline'))+
+    extraSchedule()+(list.map(v=>job(v)).join('')||empty('Aucune visite prévue aujourd’hui.'))+'</section>'+
+    (rev.length||unplanned.length?section('Bons en attente')+[...rev,...unplanned].slice(0,4).map(orderRow).join(''):''))
+  }
+  const queue=[
+   ['Bons à planifier','Choisir le technicien et la date','bon','orders',{view:'waiting'},unplanned.length],
+   ['Soumissions','Répondre aux demandes','price','quotes',{},O.quoteInboxCount()],
+   ['Feuilles de temps','Vérifier les heures de l’équipe','time','approvals',{},(db().hourApprovals||[]).filter(a=>a.status==='pending').length]
+  ]
+  if(rev.length)queue.push(['Bons à vérifier','Examiner les bons transmis','bon','orders',{view:'review'},rev.length])
+  const count=queue.reduce((n,r)=>n+r[5],0)
+  const item=(title,sub,ic,path,params={},n)=>'<a class="one-item3101" href="'+esc(hash(path,params))+'">'+
+    icon(ic,34)+'<span><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+
+    (n==null?'':'<strong class="one-count3101">'+n+'</strong>')+'<i aria-hidden="true">›</i></a>'
+  const title=new Date(date+'T12:00:00Z').toLocaleDateString('fr-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).replace(/^./,x=>x.toUpperCase())
+  return frame('<div><div class="one-heading3101"><h2>'+esc(title)+'</h2>'+link('Horaire','plan',{},'small ghost')+'</div>'+
+    '<span class="muted">Bureau · '+count+' élément'+(count===1?'':'s')+' à traiter</span></div>'+
+    '<div class="one-list3101">'+queue.map(r=>item(...r)).join('')+'<h3>Accès rapides</h3>'+
+      item('Compagnies','','users','clients')+
+      (O.canReadSeals?.()?item('Bris de sceau','','report','seals'):'')+'</div>'+
+    link('Nouveau bon','newOrder',{},'primary one-action3101','add')+
+    '<div class="one-list3101">'+item('Opportunités',(O.opportunities?.dueCount()||0)+' à relancer','opportunities','opportunities')+'</div>'+
+    (queue[1][5]?O.quoteInbox():''))
  })
  function orderRow(o){
   const vs=visits(o.id)
-  return task((technicalRef(o.number)?(vs.length?fmtDate(vs[0].date)+' · ':''):o.number+' · ')+addr(o).name,o.title+' · '+(vs.length||o.status==='cancelled'?stat(o):'À planifier'),'bon','order',{order:o.id})
+  return task((technicalRef(o.number)?(vs.length?fmtDate(vs[0].date)+' · ':''):o.number+' · ')+addr(o).name,titleWithPriority(o)+' · '+(vs.length||o.status==='cancelled'?displayStatus(o):'À planifier'),'bon','order',{order:o.id})
  }
  // La recherche reste en mémoire dans cette vue, sans nom de client dans
  // l’adresse ou le stockage partagé. Le filtre de statut suit le fil de retour.
@@ -12487,7 +13416,20 @@ globalThis.CDQPrices = Object.freeze([]);
   redraw()
   toast('Suivi consigné au Bureau. Aucun courriel envoyé.')
  })
+ O.paintHandoff=()=>{
+  const wait=$('[data-transition-locale]')
+  if(!wait||O.team.editing()||O.busy?.())return
+  const o=order(wait.dataset.transitionLocale)
+  // Le dessin du bandeau rappelle paint(). Retirer le marqueur avant de
+  // dessiner le reçu pour qu'une confirmation ne redessine qu'une fois.
+  if(o&&!localStatus(o)){
+   wait.removeAttribute('data-transition-locale')
+   redraw()
+  }
+ }
  function progress(o){
+  if(localStatus(o))return '<section id="one-handoff" class="card stack" tabindex="-1" data-transition-locale="'+esc(o.id)+'">'+
+   '<h2>Contrôle du bon</h2><p role="status">'+esc(waitingLabel(o))+'. Changement conservé sur cet appareil. Attends la confirmation de l’équipe avant de poursuivre.</p></section>'
   const id=o.id,params={order:id}
   const issues=checks(id)
   const follow=visits(id).some(v=>O.signed(id,v.id)&&!O.accepted(id,v.id))
@@ -12512,6 +13454,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const accept=key==='approved'&&o.status==='review'&&office()
   const undo=key==='open'&&['review','approved'].includes(o.status)&&office()&&!db().invoices.some(x=>x.orderId===id)
   if(!(sent||accept||undo))return toast('Cette action n’est plus disponible. Rouvre le bon.','error')
+  if(localStatus(o)||refused())return toast('Synchronisation non confirmée. Vérifie l’envoi en attente avant de poursuivre.','error')
   const issues=undo?[]:checks(id)
   if(issues.length){showHandoff();return toast(issues[0],'error')}
   const reason=$('#review-note')?.value.trim()||''
@@ -12520,14 +13463,16 @@ globalThis.CDQPrices = Object.freeze([]);
   const actor=who().id,previous=o.status,desk=office(),revision=db().revision
   if(!await confirmAsk(sent?'Transmettre le bon au bureau ?':accept?'Approuver ce bon ?':'Rouvrir ce bon ?',orderLabel(o)+' · '+addr(o).name+' · CDQ One'))return
   if(el.isConnected===false||actor!==who().id||office()!==desk||order(id)!==o||!canSee(id)||
-     o.status!==previous||db().revision!==revision||(!undo&&checks(id).length)||(accept&&waiting(o))||
+     localStatus(o)||refused()||o.status!==previous||db().revision!==revision||(!undo&&checks(id).length)||(accept&&waiting(o))||
      (undo&&db().invoices.some(x=>x.orderId===id)))
    return toast('Le bon a changé. Reprends le contrôle avant de confirmer.','error')
   o.status=key
   if(accept&&O.commerceReady?.())O.calibrations?.refresh(o)
   if(!sent)o.reviewNote=reason
   notify(o.number+' · '+stat(o)+(reason?' · '+reason:''),'order',{order:id},sent?[]:[...new Set(visits(id).flatMap(v=>v.userIds))])
-  await save(o.number+' · '+stat(o));redraw();toast(sent?'Transmission enregistrée. Vérifie la synchronisation avec le Bureau.':accept?'Bon approuvé. Ouvre la préparation de facture.':'Bon rouvert.')
+  await save(o.number+' · '+stat(o));redraw()
+  if(O.team?.active)return toast('Changement enregistré sur cet appareil. Confirmation de l’équipe en attente.')
+  toast(sent?'Transmission enregistrée. Vérifie la synchronisation avec le Bureau.':accept?'Bon approuvé. Ouvre la préparation de facture.':'Bon rouvert.')
  })
  function stepFor(o,v){
   const me=who().id
@@ -12536,7 +13481,12 @@ globalThis.CDQPrices = Object.freeze([]);
    const estimate=db().trips.find(t=>t.orderId===o.id&&t.visitId===v.id&&
     t.kind==='back'&&t.estimate&&t.userIds.includes(me))
    if(estimate)return step('Confirmer le retour','trips','move',{edit:estimate.id})
-   return office()||O.visitDone(v.id,me)?null:step('Terminer ma journée','dayEnd','save')
+    if(office()){
+     const user=v.userIds.find(id=>!O.visitDone(v.id,id))
+     if(user)return step('Feuille à confirmer · '+(db().users.find(u=>u.id===user)?.name||'équipe'),'dayEnd','time',{user})
+     return null
+    }
+    return O.visitDone(v.id,me)?null:step('Terminer ma journée','dayEnd','save')
   }
   if(O.calibrations?.missing(o)){
    const partial=O.calibrations.sheets?.(o).some(row=>row.visitId===v.id)&&
@@ -12555,8 +13505,7 @@ globalThis.CDQPrices = Object.freeze([]);
  function nextStep(o,v,args){
   const back=dayReturn(v),step=stepFor(o,v)
   if(!step)return '<div class="row">'+back+button('Contrôler le bon','showHandoff',{},'primary','select-all')+'</div>'
-  const action=step.route==='order'?button(step.label,'showMandate',{},'primary',step.ic):
-   link(step.label,step.route,{...args,...step.extra},'primary',step.ic)
+  const action=link(step.label,step.route,{...args,...step.extra},'primary',step.ic)
   return '<div class="row">'+back+action+'</div>'
  }
  function showHandoff(){
@@ -12571,6 +13520,129 @@ globalThis.CDQPrices = Object.freeze([]);
   panel.scrollIntoView({block:'start'})
  }
  act('showMandate',showBalances)
+
+ // Une seule visite active. Les liens passent par le routeur et ses gardes
+ // de saisie, sans copier le bon ni créer un second panier de facturation.
+ O.visitTabs=(o,v,tab)=>{
+  if(!v||!o||v.orderId!==o.id||!canSee(o.id)||(!office()&&!v.userIds.includes(who().id)))return ''
+  const args={order:o.id,visit:v.id}
+  return '<nav class="visit-tabs" aria-label="Bon de travail">'+
+   [['order','Visite'],['time','Heures'],['report','Rapport']].map(([name,label])=>
+    tab===name?'<span aria-current="page">'+label+'</span>':
+    '<a href="'+esc(hash(name,args))+'">'+label+'</a>').join('')+'</nav>'
+ }
+ function visitOverview(o,v,c){
+  const args={order:o.id,visit:v.id},scale=o.kind==='calibration'
+  const lines=O.charges(o.id,v.id).lines,canEdit=O.visitLinesEditable?.(o,v)
+  const done=O.calibrations?.sheets?.(o)?.length||0,summary=O.workSummary(v.id)?.trim()
+  const report=scale?'<a class="visit-entry" href="'+esc(hash('order',{...args,balances:'1'}))+'">'+
+   icon('list',36)+'<span><strong>Rapports d’étalonnage</strong><small>'+esc(balanceCount(o,done))+'</small></span><b aria-hidden="true">›</b></a>':''
+  const linesView=lines.map(l=>{
+   const edit=canEdit&&l.version==='visite-v1'&&!l.stock
+   const dest=edit?hash('catalog',{...args,ref:l.ref,fromVisit:'1'}):hash('lines',args)
+   return '<a class="visit-piece" href="'+esc(dest)+'">'+icon(l.ref?.startsWith('P')?'inventory':'catalogue',35)+
+    '<span><strong>'+esc(l.name)+'</strong><small>'+esc([l.ref,l.ugs].filter(Boolean).join(' · '))+'</small></span>'+
+    '<span class="visit-qty">Qté '+esc(Number(l.qty).toLocaleString('fr-CA',{maximumFractionDigits:3}))+'</span>'+
+    (edit?'<span aria-label="Modifier">'+icon('rename',27)+'</span>':'')+'</a>'
+  }).join('')
+  return O.visitTabs(o,v,'order')+'<div class="visit-body">'+
+   '<div class="visit-label"><span>'+esc(orderLabel(o))+' · '+esc(c.name)+'</span>'+
+   '<a href="'+esc(hash('client',{client:c.id,...args,fromVisit:'1'}))+'">Fiche client</a></div><h2>'+esc(titleWithPriority(o))+'</h2>'+
+   (o.description?'<p>'+esc(o.description)+'</p>':'')+
+   (v.note?'<p>'+esc(v.note)+'</p>':'')+
+   report+'<a class="visit-work" href="'+esc(hash('work',args))+'"><span>'+esc(summary||'Décrire les travaux et joindre les photos')+'</span>'+icon('rename',27)+'</a>'+
+   '<div class="visit-label"><a href="'+esc(hash('lines',args))+'"><strong>Pièces et services</strong></a>'+
+   (canEdit?'<a class="visit-add" href="'+esc(hash('catalog',{...args,fromVisit:'1'}))+'"><span aria-hidden="true">＋</span> Ajouter</a>':'')+'</div>'+
+   linesView+(lines.length?'<small class="visit-note">'+(O.charges(o.id,v.id).pending?'Lignes à vérifier avant facturation.':'Quantités reprises dans la préparation de la facture.')+'</small>':'')+
+   link('Saisir mes heures','time',args,'primary visit-next','time')+
+   '<div class="visit-links order-links">'+link('Trajets','trips',args,'small ghost','move')+link('Fin de journée','dayEnd',args,'small ghost','save')+'</div></div>'
+ }
+
+ function scaleGroups(o,items,filesOnly){
+  const linked=O.calibrations.sheets(o),deferred=O.calibrations.deferred(o)
+  const key=s=>String(s||'').trim().normalize('NFC').toUpperCase()
+  const states=items.map(f=>{
+   if(filesOnly)return 'Documents'
+   if(f.draft)return 'À terminer'
+   if(linked.some(r=>f.reportId&&r.reportId===f.reportId||
+      !r.reportId&&key(r.scaleId)&&key(r.scaleId)===key(f.label)&&(!r.serial||key(r.serial)===key(f.serial))))return 'Vérifiées'
+   if(deferred.some(r=>key(r.scaleId)&&(key(r.scaleId)===key(f.label)||key(r.scaleId)===key(f.serial))))return 'Reportées'
+   return 'À vérifier'
+  })
+  const show=(f,i)=>'<button type="button" data-act="visitFile" data-file="'+esc(f.id)+'"><span><b>'+
+    esc(filesOnly?f.name:f.label)+'</b><small>'+esc([filesOnly?f.label:f.description,f.serial,f.offline?'Copie locale':''].filter(Boolean).join(' · '))+
+    '</small></span>'+(f.draft?'<span class="badge">Brouillon</span>':'<span aria-hidden="true">›</span>')+'</button>'
+  const first=items.find(f=>f.draft)
+  return ['À terminer','À vérifier','Reportées','Vérifiées','Documents'].map(k=>{
+   const list=items.map((f,i)=>states[i]===k?show(f,i):'').join('')
+   if(!list)return ''
+   return k==='Vérifiées'?'<details class="visit-more"><summary>Vérifiées</summary>'+list+'</details>':'<h3>'+k+'</h3>'+list
+  }).join('')+(first&&!filesOnly?button('Reprendre le brouillon','visitFile',{file:first.id},'primary','rename'):'')
+ }
+ function scaleFolder(o,v,p){
+  const args={order:o.id,visit:v.id},params={...args,balances:'1'},filesOnly=p.docs==='1'
+  const n=O.calibrations.sheets(o).length,actor=who().id
+  if(p.receipts==='1')after(showBalances)
+  const tab=(label,docs)=>docs===filesOnly?'<span aria-current="page">'+label+'</span>':
+   '<a href="'+esc(hash('order',{...params,docs:docs?'1':undefined}))+'">'+label+'</a>'
+  after(async()=>{
+   const box=$('[data-visit-files]')
+   if(!box)return
+   if(navigator.onLine===false){
+    box.innerHTML='<p class="muted">Sans réseau. Dans Étalonnage, choisis '+esc(addr(o).name)+' pour retrouver les copies préparées sur cet appareil.</p>'+
+     button('Ouvrir Étalonnage','hostReturn',{},'small','etal')+button('Réessayer','visitReload',{},'small','refresh')
+    return
+   }
+   let items
+   try{items=await O.visitInventory?.()}catch{}
+   if(!box.isConnected||actor!==who().id||o!==order(o.id)||v!==visit(v.id)||!canSee(o.id))return
+   if(!Array.isArray(items)){
+    box.innerHTML='<p class="muted">Le dossier des rapports est indisponible. Vérifie ta connexion ou consulte les copies hors ligne.</p>'+
+     button('Réessayer','visitReload',{},'small','refresh')
+    return
+   }
+   const note=$('[data-visit-offline]')
+   if(note)note.textContent=items.length&&items.every(f=>f.offline)?'✓ Copies locales à jour':
+     items.some(f=>f.offline)?'Copies locales · '+items.filter(f=>f.offline).length+' sur '+items.length:''
+   box.innerHTML=items.length?scaleGroups(o,items,filesOnly):empty('Aucun rapport PDF dans ce dossier.')
+  })
+  return '<section class="job-scales"><nav aria-label="Dossier d’étalonnage">'+tab('Balances',false)+tab('Documents',true)+
+   '<button type="button" data-act="visitOffline">Hors ligne</button></nav>'+
+   '<div class="visit-label"><h2>'+esc(addr(o).name)+'</h2>'+link('Retour au bon','order',args,'small ghost','back')+'</div>'+
+   '<p>'+esc(orderLabel(o))+' · '+esc(balanceCount(o,n))+'</p>'+
+   '<progress aria-label="Balances vérifiées" value="'+Math.min(n,o.scaleCount)+'" max="'+o.scaleCount+'"></progress>'+
+   '<div class="visit-label"><small data-visit-offline></small><button type="button" data-act="visitCreate">＋ Nouveau rapport</button></div>'+
+   '<div class="scale-list" data-visit-files role="status">Lecture des rapports du client…</div>'+
+   '<details class="visit-more"'+(p.receipts==='1'?' open':'')+'><summary>Confirmer les résultats du bon</summary>'+
+   O.calibrations.panel(o,v)+'</details></section>'
+ }
+ act('visitReload',()=>redraw())
+ async function visitAction(el){
+  const p=O.current().params,v=visit(p.visit),o=order(p.order),actor=who().id
+  if(!o||!v||!el.isConnected||o.kind!=='calibration'||p.balances!=='1'||v.orderId!==o.id||O.current().name!=='order'||
+    !canSee(o.id)||(!office()&&!v.userIds.includes(actor))||o.status!=='open'||O.signed(o.id,v.id))return
+  if(navigator.onLine===false){
+   if(el.dataset.act==='visitOffline')return O.bridge('return')
+   redraw()
+   return
+  }
+  const mode=el.dataset.act==='visitFile'?'visitPdf':el.dataset.act
+  el.disabled=true
+  try{
+   const result=await parent.CDQOneQualification.openCompany(window,mode,v.id,el.dataset.file||'')
+   if(!el.isConnected||who().id!==actor||result==='ok')return
+   toast(result==='other'?'Un autre client est actif. Termine le dossier ouvert dans Étalonnage avant de continuer.':
+     result==='pending'?'Le bon doit être synchronisé. Actualise les données de l’équipe.':
+     result==='busy'?'Une opération est en cours. Réessaie après sa fin.':'Ouverture impossible. Vérifie la connexion et l’accès au dossier.','error')
+  }catch{if(el.isConnected)toast('Dossier indisponible. Le bon est conservé.','error')}
+  finally{el.disabled=false}
+ }
+ for(const key of ['visitFile','visitCreate','visitOffline'])act(key,visitAction)
+
+ function balanceCount(o,n){
+  return n+' balance'+(n===1?' vérifiée':'s vérifiées')+' sur '+o.scaleCount
+ }
+
  route('order','Bon de travail','bon',p=>{
   const o=order(p.order)
   if(!o)return link('Consulter les bons','orders')
@@ -12581,6 +13653,7 @@ globalThis.CDQPrices = Object.freeze([]);
    vs.map(x=>'<small>'+esc([fmtDate(x.date),x.start.replace(':',' h '),x.note].filter(Boolean).join(' · '))+'</small>').join('')+
    link('Retour aux bons','orders',{},'','back')+'</section>'
   const access=v&&(office()||v.userIds.includes(who().id))
+  if(access&&v.id===p.visit&&o.status==='open'&&o.kind==='calibration'&&Number.isSafeInteger(o.scaleCount)&&p.balances==='1'&&!O.signed(id,v.id))return scaleFolder(o,v,p)
   const day=v&&O.totals(id,v.id)
   if(access&&p.handoff==='1'&&p.visit===v.id)after(showHandoff)
   else if(access&&p.balances==='1'&&o.kind==='calibration')after(()=>{
@@ -12593,12 +13666,18 @@ globalThis.CDQPrices = Object.freeze([]);
   }).join(' · ')
   const sub=(title,hint,ic,p)=>task(title,hint,ic,p,vp)
   const related=visible().filter(other=>other.sourceOrderId===id||other.id===o.sourceOrderId)
-  return '<div class="stack"><section class="slot featured"><div class="split"><strong>'+esc(technicalRef(o.number)?'Bon de travail':o.number)+'</strong><span class="badge">'+esc(stat(o))+'</span></div><b>'+esc(c.name)+'</b><div>'+esc(o.title)+'</div>'+
-   mandate(o)+O.visitContact(c)+(v&&access?O.roadSummary?.(o,v)||'':'')+
+  const compact=access&&o.status==='open'&&!O.signed(id,v.id)&&!p.handoff&&!p.balances&&!p.receipts&&!p.delivery
+  const showChecks=compact&&(localStatus(o)||v.userIds.some(uid=>O.visitDone(v.id,uid)))
+  const road=access&&O.roadSummary?.(o,v)||''
+  const delivery=access?O.deliveryPanel(o,v):''
+  const mandatePanel=access&&O.calibrations?.panel(o,v)||''
+  const details='<div class="stack"><section class="slot featured"><div class="split"><strong>'+esc(technicalRef(o.number)?'Bon de travail':o.number)+'</strong><span class="badge">'+esc(displayStatus(o))+'</span></div><b>'+esc(c.name)+'</b><div>'+esc(titleWithPriority(o))+'</div>'+
+   mandate(o)+O.visitContact(c)+(compact?'':road)+
    (access&&o.status==='open'?nextStep(o,v,vp):dayJourney?.visit===v?.id&&v?dayReturn(v):'')+
    (o.description?'<p class="muted">'+esc(o.description)+'</p>':'')+
-   '<div class="row order-links">'+link('Fiche client','client',{client:c.id},'small','users')+
+   '<div class="row '+(compact?'visit-options':'order-links')+'">'+link('Fiche client','client',{client:c.id},'small','users')+
    (O.canEditOrder(o)?link('Modifier','newOrder',props,'small','rename'):'')+
+   O.cancelPanel(o)+
    (o.kind!=='service'&&o.status==='open'&&(office()||access)?
      '<a data-new-service class="btn small" href="'+esc(hash('newOrder',o.kind==='calibration'?
        {sourceOrderId:id,sourceVisitId:v?.id}:{client:c.id,service:'1'}))+'">'+icon('add')+'Nouvel appel de service</a>':'')+
@@ -12612,7 +13691,7 @@ globalThis.CDQPrices = Object.freeze([]);
     (access?'<div class="grid2">'+sub('Heures de la visite',duration(day.minutes)+' · équipe','time','time')+sub('Trajets',day.km+' km au bon','move','trips')+
      sub('Intervention',O.workSummary(v.id)||'Travaux et photos','photo','work')+
      sub('Pièces et services',O.charges(id,v.id).lines.length+' ligne(s)','inventory','lines')+'</div>'+
-     (O.calibrations?.panel(o,v)||'')+O.deliveryPanel(o,v)+
+     (compact?(!office()?mandatePanel:''):mandatePanel+delivery)+
      sub('Rapport de service',O.accepted(id,v.id)?'Signé':O.signed(id,v.id)?'Signature client · suivi au Bureau':
        O.calibrations?.missing(o)?'Signature · vérifier les balances et le rapport':'Faire signer ou documenter une absence ou un refus','report','report')+
      O.signedMailAction(db().reports.find(r=>r.status==='signed'&&r.orderId===id&&r.visitIds.includes(v.id)))+
@@ -12620,8 +13699,10 @@ globalThis.CDQPrices = Object.freeze([]);
      '<p class="muted">Visite attribuée à une autre équipe.</p>'):'')+'</section><aside class="stack">'+section('Ensemble du bon')+O.orderDate(o)+
    '<div class="summary"><div><b>'+duration(stats.minutes)+'</b> Équipe</div><div><b>'+stats.km+' km</b> Véhicules</div><div><b>'+lines.lines.length+'</b> Lignes</div></div>'+
    (vs.length?task('Rapport global','Vérifier les visites incluses','pdf','report',props):'')+
-   task('Soumissions','Consulter ou préparer une demande','price','quotes',access?vp:props)+progress(o)+O.cancelPanel(o)+
+   task('Soumissions','Consulter ou préparer une demande','price','quotes',access?vp:props)+(showChecks?'':progress(o))+
    (o.kind==='calibration'&&access&&o.status==='open'&&!O.signed(id,v.id)?'':button('Étalonnage du client','oneCompany',{},'','etal'))+'</aside></div></div>'
+  if(!compact)return details
+  return visitOverview(o,v,c)+(dayJourney?.visit===v.id?dayReturn(v):'')+road+delivery+(office()?mandatePanel:'')+(showChecks?progress(o):'')+'<details class="visit-more"><summary>Autres actions du bon</summary>'+details+'</details>'
  })
  route('teamSettings','Consignes de l’équipe','users',()=>office()?O.settings.panel():'')
  route('alerts','Avis','bell',()=>{
@@ -12807,7 +13888,10 @@ globalThis.CDQPrices = Object.freeze([]);
       const a=e.target.closest('a[href^="#"]');
       if(!a||e.defaultPrevented)return;
       e.preventDefault();
-      jump(a.getAttribute('href'));
+      const href=a.getAttribute('href');
+      if(One.androidTrail&&href!==route&&!['#content','#settings','#calibration','#more'].includes(href)&&
+         !One.androidTrail.confirmPlanning())return;
+      jump(href);
     });
     if(window.cdqNativePdfDownloadResultV2657){
       const original=view.cdqNativePdfDownloadResultV2657;
@@ -12823,7 +13907,7 @@ globalThis.CDQPrices = Object.freeze([]);
         // pour le jour choisi, uniquement dans ce montage et ce profil.
         const resume=this.resumeDay;
         this.resumeDay=null;
-        if(name==='day'&&resume&&resume===route)One.redraw();
+        if((name==='day'&&resume&&resume===route)||(platform==='android'&&route==='#'+name))One.redraw();
         else jump('#'+name);
       }};
   }catch(error){dispose();throw error}
@@ -13571,7 +14655,7 @@ globalThis.CDQPrices = Object.freeze([]);
       return {reportId,clientId:job.clientId,revision:r.serverRevision,date:meta.reportDate,
         scaleId:key(meta.identification),serial:key(meta.numeroSerie),conformity:meta.conformity};
     },
-    async openCompany(child,portal=false,visitKey=''){
+    async openCompany(child,portal=false,visitKey='',fileId=''){
       const pinned=active;
       const host=()=>valid() && active===pinned && workspace?.ready && visible && panel?.isConnected &&
         child===workspace.window && !panel.inert && !document.hidden && !parent.cdqReaderBusyV2679?.() &&
@@ -13583,6 +14667,19 @@ globalThis.CDQPrices = Object.freeze([]);
       const documents=portal==='documents',fromCard=route.name==='client'&&validCompanyKey(route.params.client)
       if(portal==='sites'&&(!fromCard||typeof window.cdqRapportsV2578?.sites!=='function'))return 'unavailable'
       const state=one.remote()
+      const jobAction=['visitPdf','visitCreate','visitOffline'].includes(portal)
+      const selectedVisit=one.visit(visitKey), chosen=workspace.visitFiles
+      const file=portal==='visitPdf'?chosen?.rows.find(r=>r.id===fileId):null
+      const visitAllowed=()=>{
+        const now=one.current(),o=one.order(route.params.order),v=one.visit(visitKey)
+        return route.name==='order'&&now.name==='order'&&now.params.order===o?.id&&now.params.balances==='1'&&
+          now.params.visit===visitKey&&v&&v===selectedVisit&&v.orderId===o.id&&o.kind==='calibration'&&
+          o.status==='open'&&!one.signed(o.id,v.id)&&one.canSee(o.id)&&(one.office()||v.userIds.includes(one.who().id))&&
+          (portal!=='visitPdf'||file&&chosen===workspace.visitFiles&&chosen.validVisit()&&chosen.job===o&&chosen.v===v)&&
+          (portal!=='visitCreate'||typeof window.cdqRapportsV2578?.open==='function')&&
+          (portal!=='visitOffline'||typeof window.cdqOffline24?.open==='function')
+      }
+      if(jobAction&&!visitAllowed())return 'unavailable'
       const shift=documents&&state.original?.visits?.find(v=>v.id===visitKey)
       const jobId=documents?shift?.orderId:route.params.order
       const canPrepare=()=>{
@@ -13597,7 +14694,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const company=state.original?.clients?.find(c=>c.id===(fromCard?route.params.client:row?.clientId));
       if(!company || !state.scope || !Number.isSafeInteger(state.base)||state.base<1)return 'pending';
       const unchanged=()=>{
-        if(!host() || child.One!==one || one.current().name!==route.name ||
+        if(!host() || child.One!==one || one.current().name!==route.name || (jobAction&&!visitAllowed()) ||
            (documents?!canPrepare():one.current().params.order!==jobId) ||
            (fromCard?one.current().params.client!==company.id:one.order(jobId)?.clientId!==company.id||!one.canSee(jobId)) ||
            one.client(company.id)?.name!==company.name || one.who()?.id!==state.scope.actor)return false;
@@ -13623,6 +14720,24 @@ globalThis.CDQPrices = Object.freeze([]);
       finally{if(visible)root.setAttribute('data-terrain-view','')}
       if(status==='ok' && host()){
         leave();
+        if(jobAction){
+          const stillHere=()=>{
+            const target=window.cdqReaderWorkspaceV2767?.()
+            return valid()&&active===pinned&&workspace?.window===child&&target?.ready&&target.clientId===company.id&&
+              target.owner===window.cdqDriveEntryV2632?.approvedEmail()&&String(compagnieSelectionnee)===company.id&&
+              one.who().id===state.scope.actor&&visitAllowed()
+          }
+          if(!stillHere())return 'unavailable'
+          const done=followVisitReader(one,stillHere)
+          try{
+            if(portal==='visitPdf')await window.cdqOpenPdfV2520(file.id,{nom:file.name})
+            else if(portal==='visitCreate')window.cdqRapportsV2578.open()
+            else await window.cdqOffline24.open()
+          }catch{
+            window.afficherMessage?.('Ouverture impossible. Vérifie le dossier et la connexion, puis réessaie.',true)
+            return 'unavailable'
+          }finally{done()}
+        }
         if(documents){
           const target=window.cdqReaderWorkspaceV2767?.()
           if(!valid()||active!==pinned||!target?.ready||target.clientId!==company.id||
@@ -13670,6 +14785,18 @@ globalThis.CDQPrices = Object.freeze([]);
   function back(){
     if(!visible)return previousBack?.()??false;
     const one=workspace.window.One;
+    if(typeof platform!=='undefined'&&platform==='android')try{
+      if(parent.cdqReaderBusyV2679?.()||root.classList.contains('cdq-workspace-reader-open'))return previousBack?.()??true;
+      // Les fenêtres du sélecteur vivent à l'extérieur du panneau One.
+      if(window.cdqWorkspaceV2638?.overlayBack?.())return true;
+      if(switchingMode||workspace.document.querySelector('#team-locked'))return true;
+      if(guardPanel()){one.back();return true}
+      if(one.hostBack?.()===true||one.back()!=='root')return true;
+      if(!one.androidTrail.mayLeave())return true;
+      if(window.cdqReturn3103?.pop(leave))return true;
+      if(['client','clients'].includes(one.current().name))leave();
+      return true;
+    }catch{ return true }
     if(one.hostBack?.()===true)return true;
     if(guardPanel())one.back();
     else if(one.current().name==='day')leave();
@@ -13688,6 +14815,57 @@ globalThis.CDQPrices = Object.freeze([]);
     window.cdqWorkspaceV2638?.measure?.();
     finish();
   }
+
+  // Le retour est temporaire et lié à l'ouverture depuis ce seul bon.
+  // Le raccourci Étalonnage ordinaire ne crée jamais cet observateur.
+  function followVisitReader(one,stillHere){
+    const turn=attempt;
+    let seen=false,stopped=false,frame=0;
+    // Les indicateurs du lecteur peuvent changer plusieurs fois par image.
+    // Vérifier le dossier complet seulement quand le lecteur est refermé.
+    let scheduled=0;
+    const watcher=new MutationObserver(()=>{
+      if(!scheduled&&!stopped)scheduled=requestAnimationFrame(()=>{scheduled=0;check()});
+    });
+    function stop(){
+      if(stopped)return;
+      stopped=true;watcher.disconnect();cancelAnimationFrame(scheduled);cancelAnimationFrame(frame);
+      window.removeEventListener('cdq:drive-cleared-v2632',stop);
+      window.removeEventListener('pagehide',stop);
+      document.removeEventListener('visibilitychange',check);
+      document.removeEventListener('click',cancelNav,true);
+    }
+    function cancelNav(e){
+      if(e.target.closest?.('.bottom-nav-item,#companyButton,.company-item'))stop();
+    }
+    function check(){
+      if(stopped)return;
+      if(visible||turn!==attempt){stop();return}
+      const open=parent.cdqReaderBusyV2679?.()||root.classList.contains('cdq-workspace-reader-open')||
+       document.querySelector('#cdqReaderFrame,#legacy-pdf-reader,#cdqReportOverlayV2578:not([hidden])')||
+       document.getElementById('cdqDocumentPrepare')?.getClientRects().length;
+      if(open){seen=true;return}
+      if(!seen||document.hidden||frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(stopped||turn!==attempt||visible||!stillHere()){stop();return}
+        if(blocked()||document.hidden||guardPanel()||window.cdqWorkspaceV2638?.active())return;
+        stop();
+        previousBack=parent.cdqHandleAndroidBackV2602;parent.cdqHandleAndroidBackV2602=back;
+        visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
+        size();one.redraw();selected();
+      });
+    }
+    const options={childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']};
+    watcher.observe(root,options);
+    if(parent!==window&&parent.document?.body)watcher.observe(parent.document.body,{childList:true,subtree:true});
+    document.addEventListener('click',cancelNav,true);
+    document.addEventListener('visibilitychange',check);
+    window.addEventListener('cdq:drive-cleared-v2632',stop);
+    window.addEventListener('pagehide',stop);
+    return ()=>{seen=true;check()};
+  }
+
   function dismissSettings(){
     if(platform!=='pc')return true;
     // Réglages peut s'ouvrir par un raccourci avant que le sélecteur adopte la page.
@@ -13703,17 +14881,33 @@ globalThis.CDQPrices = Object.freeze([]);
     window.scrollTo({top:0,behavior:'instant'});
   }
   function beforeNative(){
-    if(visible)return calibration();
+    if(visible)return calibration(true);
     // Empêcher une ouverture lente de recouvrir le dernier choix. Laisser
     // au sélecteur ses retours dans une même catégorie et ses propres gardes.
     if(switchingMode)modeRequest?.abort();
     ++attempt;finish();
     return true;
   }
-  function calibration(){
+  function rememberPanel3103(throughHome){
+    if(platform!=='android'||!visible||!workspace?.ready)return;
+    const w=workspace,account=active,one=w.window.One,resume=one.androidTrail.park();
+    window.cdqReturn3103?.fromOne(()=>{
+      if(!valid()||active!==account||workspace!==w||switchingMode||
+        one.team.status()==='denied')return;
+      clearPage();
+      previousBack=parent.cdqHandleAndroidBackV2602;parent.cdqHandleAndroidBackV2602=back;
+      visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;
+      size();one.androidTrail.enter();resume();selected();finish();
+    },throughHome);
+  }
+
+  function calibration(throughHome=false){
     if(!valid()||blocked()||visible&&guardPanel())return false;
     if(!dismissSettings())return false;
     if(switchingMode)modeRequest?.abort();
+    if(visible&&platform==='android'&&!workspace.window.One.androidTrail.mayLeave())return false;
+    if(platform==='android'&&!visible&&!throughHome)window.cdqReturn3103?.toHome();
+    rememberPanel3103(throughHome);
     leave();clearPage();
     document.getElementById('companyButton')?.focus({preventScroll:true});
     return true;
@@ -13747,6 +14941,7 @@ globalThis.CDQPrices = Object.freeze([]);
     if(type==='retry'){leave();unmount();check(true)}
   }
   function unmount(){
+    if(platform==='android')window.cdqReturn3103?.clear();
     workspace?.dispose();workspace=null;panel?.remove();panel=null;mounting=null;
     window.cdqTerrainNav.noticeCount?.(null);
   }
@@ -13842,6 +15037,156 @@ globalThis.CDQPrices = Object.freeze([]);
       return !directory?.clients.length||profileMatches(directory,c);
     };
     w.window.One.loadServiceSite=id=>loadServiceSite(w,id);
+    // Une affectation est une personne. Seul le registre des accès peut
+    // lier deux acteurs. Ne transmettre ni courriel ni droit à la planification.
+    w.window.One.assignmentPairs=async()=>{
+      const current=()=>w===workspace&&active===pinned&&!switchingMode&&canManageUsers()&&navigator.onLine;
+      if(!current())return null;
+      const result=await api.access({action:'list'});
+      if(!current()||result?.ok!==true||!Array.isArray(result.users))return null;
+      const users=w.window.One.db().users, counts=new Map(), pairs=[];
+      for(const account of result.users)for(const id of Object.values(account.acteurs||{}))
+        counts.set(id,(counts.get(id)||0)+1);
+      const matches=(id,role)=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)&&counts.get(id)===1&&
+        users.filter(u=>u.id===id).length===1&&users.some(u=>u.id===id&&u.active!==false&&u.role===role);
+      for(const {acteurs,modes} of result.users){
+        if(!Array.isArray(modes)||modes.length!==2||!modes.includes('bureau')||!modes.includes('terrain'))continue;
+        if(matches(acteurs?.bureau,'bureau')&&matches(acteurs?.terrain,'terrain'))
+          pairs.push([acteurs.bureau,acteurs.terrain]);
+      }
+      return pairs;
+    };
+    // Décompte indicatif, à partir des fichiers du bon dossier uniquement.
+    // Ne jamais déclencher une génération de Liste ou lire un PDF pour ce champ.
+    w.window.One.reportScaleCount=clientId=>readReportFolder(clientId,false);
+    const readReportFolder=async(clientId,details)=>{
+      const company=w.window.One.db().clients.find(c=>c.id===clientId);
+      const session=serviceDirectory()?.sessionId;
+      const current=()=>{
+        const d=serviceDirectory();
+        return !!session&&d?.sessionId===session&&w===workspace&&active===pinned&&navigator.onLine&&
+          profileMatches(d,company)&&profileMatches(d,w.window.One.db().clients.find(c=>c.id===clientId));
+      };
+      if(!current())return null;
+      const [tree,list,folders,sources,index]=await Promise.all([
+        window.cdqAppelServeur('obtenirContenuDossierParesseux',[clientId,clientId,'inventory3098']),
+        window.cdqAppelServeur('cdqReportEngineV2754',['list',{clientId}]).catch(()=>null),
+        import(new URL('./creation-destination-v2978.mjs',document.baseURI).href),
+        import(new URL('./report-source-tree-v2895.mjs',document.baseURI).href),
+        import(new URL('./balance-list-index-v2751.mjs',document.baseURI).href)
+      ]);
+      if(!current()||tree?.source!=='drive'||tree.idCompagnie!==clientId)return null;
+      const indexed=list?.ok===true&&list.engine===2754&&list.kind==='list'&&list.found===true&&list.clientId===clientId&&
+         list.baselineComplete===true&&!list.reconciliationRequired&&!list.suiviListe3088&&
+         list.pdf?.status==='confirmed'&&list.pdf.revision===list.revision&&Array.isArray(list.items);
+      if(!details&&!indexed)return null;
+      const root=folders.creationRootV2978(tree.contenu,clientId,'report');
+      if(!root)return null;
+      let folder;
+      if(Object.hasOwn(tree,'inventory3098')){
+        const batch=tree.inventory3098;
+        if(batch?.clientId!==clientId||!Array.isArray(batch.folders)||batch.partial||batch.incomplete||
+           batch.truncated||batch.tronque||batch.nextPageToken)return null;
+        const matches=batch.folders.filter(f=>f.id===root.id);
+        if(matches.length!==1||matches[0].charge!==true)return null;
+        folder=matches[0];
+      }else{
+        // Le serveur peut omettre le lot groupé des très gros dossiers.
+        const reply=await window.cdqAppelServeur('obtenirContenuDossierParesseux',[root.id,clientId]);
+        if(!current()||reply?.source!=='drive'||reply.idCompagnie!==clientId)return null;
+        folder=reply.contenu;
+      }
+      if(!folders.completeCreationFolderV2978(folder,root.id,{files:true}))return null;
+      const files=new Map(), rows=[];
+      for(const f of folder.fichiers){
+        if(!sources.reportSourceCandidateV2895(f,true))continue;
+        const rev=f.dateModification||f.modifiedTime;
+        if(!f.id||!rev||files.has(f.id))return null;
+        files.set(f.id,rev);
+      }
+      const sameRevision=(a,b)=>a===b||Date.parse(a)===Date.parse(b);
+      if(details){
+        const meta=new Map();
+        for(const r of indexed?list.items:[]){
+          const id=r.fileId||r.pdf?.fileId||r.id;
+          if(!files.has(id)||r.local||r.deleted||r.clientId&&r.clientId!==clientId||r.pdf?.fileId&&r.pdf.fileId!==id||
+             !['confirmed','legacy'].includes(r.pdf?.status)||!sameRevision(files.get(id),r.pdf.driveRevision))continue;
+          meta.set(id,meta.has(id)?null:r);
+        }
+        return folder.fichiers.filter(f=>files.has(f.id)&&[f.type,f.mimeType].some(t=>t==='PDF'||t==='application/pdf')).map(f=>{
+          const r=meta.get(f.id),name=String(f.nom||f.name||'Rapport PDF');
+          return {id:f.id,name,revision:files.get(f.id),label:String(r?.identification||'').trim()||name.replace(/\.pdf$/i,''),
+            reportId:r?.reportId||'',serial:r?.numeroSerie||'',description:[r?.type,r?.capacite].filter(Boolean).join(' · ')};
+        });
+      }
+      for(const row of list.items){
+        const id=row.fileId||row.pdf?.fileId||row.id;
+        if(!files.has(id)||row.deleted)continue;
+        if(row.clientId&&row.clientId!==clientId||row.fileId&&row.pdf?.fileId&&row.fileId!==row.pdf.fileId||
+           row.local||!['confirmed','legacy'].includes(row.pdf?.status)||
+           !sameRevision(files.get(id),row.pdf.driveRevision))return null;
+        const serial=String(row.numeroSerie||'').trim();
+        const identification=row.identification&&serial&&!/^(?:-|n\/a|non renseigné)$/i.test(serial)?
+          row.identification.trim()+'\n'+serial:row.identification;
+        rows.push({id,identification,revision:row.pdf.driveRevision});
+        files.delete(id);
+      }
+      // Un document analysé mais sans balance peut être exclu. Un nouveau
+      // fichier encore absent de l’index interdit un total trompeur.
+      for(const f of list.sources||[])
+        if(files.has(f.id)&&sameRevision(files.get(f.id),f.revision))files.delete(f.id);
+      return files.size?null:index.balanceDisplayRowsV2751(rows).length||null;
+    };
+
+    // Seulement dans Étalonnage du bon. La présence dans le dossier autorise
+    // la navigation, jamais la conclusion ni le décompte de la facturation.
+    w.window.One.visitInventory=async()=>{
+      const one=w.window.One, here=one.current().params,job=one.order(here.order),v=one.visit(here.visit);
+      const d=serviceDirectory(), owner=window.cdqReaderWorkspaceV2767?.()?.owner;
+      const validVisit=()=>!!owner&&!!d?.sessionId&&serviceDirectory()?.sessionId===d.sessionId&&
+        w===workspace&&active===pinned&&one.order(here.order)===job&&one.visit(here.visit)===v&&
+        one.current().name==='order'&&one.current().params.balances==='1'&&one.current().params.order===job?.id&&
+        one.current().params.visit===v?.id&&job?.kind==='calibration'&&v?.orderId===job.id&&one.canSee(job.id)&&
+        (one.office()||v.userIds.includes(one.who().id))&&one.team?.active&&one.team.status()!=='denied'&&
+        profileMatches(serviceDirectory(),one.client(job.clientId))&&window.cdqReaderWorkspaceV2767?.()?.owner===owner;
+      if(!validVisit())return null;
+      const clientId=job.clientId;
+      const local=Promise.resolve().then(()=>window.cdqOffline24?.clientStateV2835?.(clientId)).catch(()=>null);
+      const data=await readReportFolder(clientId,true);
+      if(!data||!validVisit())return null;
+      // Une lecture locale lente ne doit pas immobiliser le dossier en ligne.
+      let timer;
+      const docs=await Promise.race([local,new Promise(r=>{timer=setTimeout(()=>r(null),1200)})]).finally(()=>clearTimeout(timer));
+      if(!validVisit())return null;
+      const copies=new Map((Array.isArray(docs)?docs:[]).filter(r=>r.clientId===clientId&&!r.remoteDeletedV2784&&!r.pending).map(r=>[r.id,r.revision]));
+      const rows=data.map(r=>{
+        const rev=copies.get(r.id);
+        const offline=!!rev&&(rev===r.revision||Date.parse(rev)===Date.parse(r.revision));
+        return {...r,offline,draft:false};
+      });
+      // Le lecteur reste seul responsable de la restauration des champs.
+      // Le bon ne reçoit que le drapeau du brouillon, jamais son contenu.
+      try{
+        const byFile=new Map(rows.map(r=>[r.id,r]));
+        for(let i=0;i<localStorage.length;i++){
+          const key=localStorage.key(i),prefix='cdq-reader-draft-v2767:';
+          if(!key?.startsWith(prefix))continue;
+          try{
+            const identity=key.slice(prefix.length),ids=JSON.parse(identity);
+            if(!Array.isArray(ids)||ids[0]!==owner||!byFile.has(ids.at(-1)))continue;
+            const draft=JSON.parse(localStorage.getItem(key)),ctx=draft?.context;
+            if(ctx?.owner===owner&&ctx.clientId===clientId&&ctx.fileId===ids.at(-1)&&!ctx.localCopy&&ctx.revision&&ctx.sessionId&&
+                (ids.length===2||ids.length===3&&ids[1]===ctx.sessionId)&&draft.fields&&draft.dirty===true&&
+                !draft.imported&&draft.identity===identity&&localStorage.getItem('cdq-recovered:3013:'+identity)!==String(draft.at))
+              byFile.get(ctx.fileId).draft=true;
+          }catch{}
+        }
+      }catch{}
+      // Conserver les identifiants vérifiés dans le pont, sans faire confiance
+      // à une adresse de page ou une valeur fournie par le DOM.
+      w.visitFiles={job,v,session:d.sessionId,owner,rows:rows.map(r=>({...r})),validVisit};
+      return rows;
+    };
     w.window.One.dayVisible=()=>w===workspace&&valid()&&visible&&!panel?.inert;
     w.window.One.pairedDay=()=>w===workspace&&valid()&&active.modes?.length===2;
     w.window.One.loadPersonalDay=date=>loadPersonalDay(w,date);
@@ -13926,6 +15271,7 @@ globalThis.CDQPrices = Object.freeze([]);
       if(!visible&&blocked()){finish();return}
       if(!dismissSettings())return;
       if(!visible){
+        if(platform==='android'){window.cdqReturn3103?.toOne(booting);one.androidTrail.enter();if(route==='day'&&w.window.location.hash==='#day')one.redraw()}
         clearPage();
         previousBack=parent.cdqHandleAndroidBackV2602;parent.cdqHandleAndroidBackV2602=back;
         visible=true;root.setAttribute('data-terrain-view','');panel.hidden=false;panel.inert=false;

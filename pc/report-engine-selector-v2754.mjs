@@ -3,7 +3,7 @@ import {unchangedListBasis2970} from './list-save-impact-v2970.mjs';
 // server signing keys stay in their existing authority boundaries.
 import {listConsultationDescriptorV2755} from './list-consultation-v2755.mjs';
 import {createReportOpenPrewarmV2835} from './report-open-prewarm-v2835.mjs';
-export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,currentClient=()=>'',post,instant,background,preparedJournal,loadClient,loadTemplate,readLocal=async()=>null,publish=()=>{},promoteOpenRead=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}){
+export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoch,onAvailability=()=>{},currentClient=()=>'',post,instant,background,preparedJournal,loadClient,loadTemplate,readLocal=async()=>null,publish=()=>{},promoteOpenRead=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false}){
   let capability=null,capabilityFlight=null,clientFlight=null,lease=0;const pendingReports=new Set(),legacyScopes=new Map(),receiptFlightsV2757=new Map();
   const valid=(email,stamp)=>email===owner()&&stamp===epoch()&&canRead();
   const fail=result=>{if(!result?.ok)throw Object.assign(Error(result?.error||result?.message||'Le moteur de rapports est indisponible.'),{code:result?.code,acceptedEvidence:!!(result?.acceptedEvidence||result?.dataSaved||result?.revision!=null||result?.pdf!=null||result?.ok!==false)});return result;};
@@ -15,7 +15,23 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     if(available?.ready!==true||available.googleReadManyProtocol!==1||available.readManyProtocol!==1)return {count:0,unsupported:true};
     return openPrewarmV2835.warm(items);
   }
-  async function capabilities(){if(capability)return capability;if(capabilityFlight)return capabilityFlight;const email=owner(),stamp=epoch();const flight=call('capabilities').then(result=>{if(valid(email,stamp))capability=result;return result;}).catch(()=>null).finally(()=>{if(capabilityFlight===flight)capabilityFlight=null;});capabilityFlight=flight;return flight;}
+  async function capabilities(){
+    if(capability)return capability;
+    if(capabilityFlight)return capabilityFlight;
+    const email=owner(),stamp=epoch();
+    const notify=()=>{try{onAvailability();}catch(_){}};
+    const flight=call('capabilities').then(result=>{
+      if(capabilityFlight===flight&&valid(email,stamp))capability=result;
+      return result;
+    }).catch(()=>null).finally(()=>{
+      if(capabilityFlight!==flight)return;
+      capabilityFlight=null;
+      if(valid(email,stamp))notify();
+    });
+    capabilityFlight=flight;
+    notify();
+    return flight;
+  }
   function changed(record){
     if(record.account!==owner()||!canRead())return;
     if(record.observationOnlyV2784!==true||record.deleted||record.remoteDeletedV2784)openPrewarmV2835.invalidate({reportId:record.context?.reportId});
@@ -215,6 +231,8 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
     try{return await flight;}finally{if(receiptFlightsV2757.get(flightKey)===flight)receiptFlightsV2757.delete(flightKey);}
   }
   async function resume(){if(canRead()){
+    // Revalider une réponse négative à la reprise, jamais à chaque affichage.
+    if(capability?.ready===false)capability=null;
     // Pending records already contain their immutable template and original
     // request. A fresh capability RPC must not consume a short network return.
     // Keep the returned handshake gated by capability readiness: its caller
@@ -224,6 +242,6 @@ export function createReportEngineSelectorV2754({rpc,owner,canRead,canWrite,epoc
   }}
   function reset(){openPrewarmV2835.reset();lease++;receiptFlightsV2757.clear();capability=null;capabilityFlight=null;pendingReports.clear();legacyScopes.clear();clientFlight?.then(value=>value.lock()).catch(()=>{});background?.setPending?.('report-engine',0,owner());}
   function importContext(fileId){const scope=legacyScopes.get(String(fileId));return scope&&canRead()?{...scope,reportId:crypto.randomUUID(),baseRevision:0}:null;}
-  return {call,client,capabilities,recordForOpen,prewarmReports,invalidateOpen:detail=>openPrewarmV2835.invalidate(detail),prewarmState:()=>openPrewarmV2835.state(),importContext,save,handle,resume,reset,endEditV2816:context=>clientFlight?.then(engine=>engine.endEditV2816(context)).catch(()=>{}),get enabled(){return capability?.ready===true;}};
+  return {call,client,capabilities,recordForOpen,prewarmReports,invalidateOpen:detail=>openPrewarmV2835.invalidate(detail),prewarmState:()=>openPrewarmV2835.state(),importContext,save,handle,resume,reset,endEditV2816:context=>clientFlight?.then(engine=>engine.endEditV2816(context)).catch(()=>{}),get checking(){return !!capabilityFlight;},get enabled(){return capability?.ready===true;}};
 }
 

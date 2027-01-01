@@ -39,11 +39,14 @@
     render();
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
     try{
-      const response=await fetch(new URL('../android-release-update.json',canonicalBase),
+      // Le résumé de l’APK vérifié est publié avec la version PC, dans le périmètre autorisé.
+      const response=await fetch(new URL('release.json',canonicalBase),
         {cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
       if(!response.ok)throw Error();
-      const meta=await response.json();
-      if(meta?.channel!=='stable'||typeof meta.versionName!=='string'||
+      const release=await response.json(),meta=release?.androidRelease;
+      if(release?.published!==true||release.candidateOnly!==false||release.channel!=='production'||
+         release.platform!=='pc-pwa'||release.version!==meta?.versionName||release.versionCode!==meta?.versionCode||
+         meta?.channel!=='stable'||typeof meta.versionName!=='string'||
          !/^[1-9]\d\.\d{2}$/.test(meta.versionName)||
          meta.versionCode!==Number(meta.versionName.replace('.',''))||
          !/^[0-9a-f]{64}$/.test(meta.sha256))throw Error();
@@ -270,7 +273,7 @@
           const response=await fetch(new URL('release.json',base),{cache:'no-store',redirect:'error',signal:controller.signal});
           if(!response.ok)throw Error('Le serveur de mise à jour ne répond pas. Réessayez.');
           latest=await response.json();
-          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3096||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
+          if(latest.channel!=='production'||latest.pcOrigin!==origin||latest.platform!=='pc-pwa'||latest.published!==true||latest.candidateOnly!==false||!Number.isSafeInteger(latest.versionCode)||latest.versionCode<3106||!/^[a-f0-9]{64}$/.test(latest.release)||typeof latest.version!=='string')throw Error('Informations de mise à jour invalides.');
         }finally{clearTimeout(timer);}
         if(await finishActive3007()||await waiting())return;
         // waiting() a déjà reconnu la bonne version. Une version intermédiaire

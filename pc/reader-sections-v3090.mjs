@@ -26,7 +26,9 @@ async function ressources(famille){
 }
 export function nombreSections3090(fields){
   const n=String(fields?.section?.value??'');
-  return /^[1-6]$/.test(n)&&/^Balance à (camion|train)$/.test(fields?.type_balance?.value)&&fields?.B4_Aller_P6_AvantCorrection?Number(n):0;
+  // Une capture allégée peut omettre les mesures vides, notamment P6.
+  // L’adaptation vérifie encore le modèle et ses ressources avant le dessin.
+  return /^[1-6]$/.test(n)&&/^Balance à (camion|train)$/.test(fields?.type_balance?.value)?Number(n):0;
 }
 export function verifierSections3090(fields,n){
   if(!Number.isInteger(n)||n<1||n>6)throw Error('Choisissez de 1 à 6 sections.');

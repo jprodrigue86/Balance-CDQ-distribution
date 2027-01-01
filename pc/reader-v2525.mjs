@@ -98,7 +98,7 @@ import {refreshReaderCamionDisplayV2741} from './reader-camion-display-v2741.mjs
 import {installReaderTableColumnV2737} from './reader-table-column-v2737.mjs';
 import {installFirstPageRenderLeaseV2731} from './reader-first-paint-scheduler-v2731.mjs';
 let qaFirstPageLeaseCleanupV2731=()=>{},qaFirstPaintOwnerV2731=null;
-import {installMeasurementValidationV2736,measurementErrorV2736,isCorrectionReadingV2736,isCompleteMeasurementInputV2736} from './reader-measurements-v2736.mjs';
+import {validMeasurementStep3097,installMeasurementValidationV2736,measurementErrorV2736,isCorrectionReadingV2736,isCompleteMeasurementInputV2736} from './reader-measurements-v2736.mjs';
 import {refreshReportVisualV2736} from './reader-report-visual-v2736.mjs';
 import {firstReaderPaintV2682} from './reader-first-paint-v2682.mjs';
 import {paintReaderResults} from './reader-results-v2648.mjs';
@@ -342,6 +342,9 @@ function rememberReaderV2767(allowClearV3045=false,edit3088=false){
   for(const widget of field.widgets||[]){widget.value=active.value;delete widget.formattedValue;}
  }
  const meaningfulDirtyV2783=!!fields&&hasChangesV2782(fields);
+ if(meaningfulDirtyV2783)for(const key of reprises3098.keys()){
+  if(fields[key])fields[key].saisieInterrompue3098=true;
+ }
  try{const interventionCDQ=bris3013?.state();const ok=resumeJournalV2767.write(resumeContextV2767,{fields,interventionCDQ,dirty:meaningfulDirtyV2783||!!interventionCDQ,clearDirty:allowClearV3045===true,edit3088:edit3088===true&&userEditedV2783&&!mustSaveV2782&&!resumeSavedV2767?.dirty&&!!fields,viewport:{scale:viewer.currentScale,page:viewer.currentPageNumber,left:$('container').scrollLeft,top:$('container').scrollTop}});if(ok&&interventionCDQ)bris3013.pointer();return ok;}
  catch(error){status(error.message);return false;}
 }
@@ -352,6 +355,20 @@ window.addEventListener('pagehide',rememberReaderV2767);
 $('container').addEventListener('scroll',scheduleReaderResumeV2767,{passive:true});
 let editingBuffer3011=null;
 $('viewer').addEventListener('beforeinput',verifierInsertion3096,true);
+$('viewer').addEventListener('keydown',e=>{
+  if(!e.target.value&&(['Backspace','Delete'].includes(e.key)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a')))reprendreSaisie3098(e.target);
+},true);
+$('viewer').addEventListener('beforeinput',e=>{
+  if(!e.target.value&&e.inputType?.startsWith('delete'))reprendreSaisie3098(e.target);
+},true);
+$('viewer').addEventListener('input',e=>{
+  if(e.isTrusted&&e.inputType?.startsWith('delete'))reprendreSaisie3098(e.target);
+},true);
+$('viewer').addEventListener('focusout',e=>{
+  effacerAvisInsertion3097();
+  const message=erreurSaisie3098(e.target);
+  if(message)signalerSaisie3098(e.target,message);
+},true);
 for(const event of ['beforeinput','input','change'])$('viewer').addEventListener(event,e=>{
  if(cdqTextEntryFieldV2550(e.target))editingBuffer3011=e.target;
  scheduleReaderResumeV2767();
@@ -827,7 +844,13 @@ function renderReaderSaveProgressV2758(requestId,initial=false){
   readerSaveProgressV2758.displayed(value);return true;
 }
 function busy(value){saving=value;reportHistory.controls();document.body.classList.toggle('cdq-saving-v2812',value);if(value)$('savingMask').style.setProperty('top',Math.max(0,$('readerTop').getBoundingClientRect().bottom)+'px','important');$('viewer').inert=value||opening||closed||!!bris3013?.receipt();$('savingMask').hidden=!value;for(const id of ['save','saveClose','doneFields','dismissKeyboard','discard','file'])$(id).disabled=value||!doc||opening||readOnly;}
-function fail(error){busy(false);status(error.message||String(error));$('closeError').textContent=error.message||String(error);closeAfterSave=false;}
+function fail(error){
+  const detail=String(error?.message||error);
+  const message=/\bInvalidBlob\b/i.test(detail)
+    ?'Impossible de conserver le rapport sur cet appareil. Gardez le PDF ouvert, téléchargez une copie de secours puis réessayez.'
+    :detail;
+  busy(false);status(message);$('closeError').textContent=message;closeAfterSave=false;
+}
 let cleanSignatureV2782=null,mustSaveV2782=false,userEditedV2783=false;
 function hasChangesV2782(snapshot){if(staticDocumentV2788||readOnly)return false;return mustSaveV2782||(userEditedV2783&&(cleanSignatureV2782===null?dirty:reportValueSignatureV2782(snapshot??capturePreparedReaderFieldsV2759())!==cleanSignatureV2782));}
 function modified(){if(!readOnly&&!opening){userEditedV2783=true;dirty=true;version++;status('');clearSavePreparationV20261103();scheduleSavePreparationV20261103();}}
@@ -875,19 +898,68 @@ function close(){if(bris3013?.pending()){status('Terminez le bris de sceau avant
 // La validation embarquée peut ouvrir deux alertes natives au départ de la
 // case. Intercepter les insertions invalides avant PDF.js et le journal de saisie.
 function mesureRapport3096(field){
-  const match=/^(essai_cdq_)?(capacite_maximale|echelon)$/.exec(field?.name);
-  if(!match)return false;
+  const name=String(field?.name??'');
+  const match=/^(essai_cdq_)?(?:capacite_maximale|echelon|charge_excentricite|charge_point_\d+_charge_(?:utilisee|contrainte)(?:_2)?)$/.exec(name);
+  if(!match&&!isCorrectionReadingV2736(name))return false;
   if(reportEngineV2754?.family||actifSilo3090||actifPont3090)return true;
   // Ouverture du fichier autonome, sans le contexte du dossier client.
-  const prefix=match[1]||'';
+  const prefix=name.startsWith('essai_cdq_')?'essai_cdq_':'';
   return cdqFieldDefinitionsV2581('essai_cdq_statut_global').length>0&&
     ['capacite_maximale','echelon','etendue_verifiee','identification_balance']
       .every(name=>cdqFieldDefinitionsV2581(prefix+name).length);
 }
+let avisInsertion3097='';
+function effacerAvisInsertion3097(){
+  if(avisInsertion3097&&$('status').textContent===avisInsertion3097)status('');
+  avisInsertion3097='';
+}
+// Un caractère écarté au milieu d’une frappe ne doit pas produire un autre nombre.
+// La couche PDF peut recréer les widgets. Le refus suit le champ du
+// document ouvert et sa copie locale, jamais le PDF remis au client.
+const reprises3098=new Map();
+function messageReprise3098(name){
+  const label=name.endsWith('echelon')?'Échelon':name.endsWith('capacite_maximale')?'Capacité':
+    isCorrectionReadingV2736(name)?'Lecture':'Charge';
+  return label+' · Saisie interrompue. Effacez ou sélectionnez la valeur complète pour la corriger.';
+}
+function controleSaisie3098(field){
+  if(!field?.name||!doc||!mesureRapport3096(field))return false;
+  return reportEngineV2754?.family!=='precision'&&!cdqFieldDefinitionsV2581('type_plateau').length;
+}
+function erreurSaisie3098(field){
+  if(reprises3098.has(field?.name))return reprises3098.get(field.name);
+  const name=String(field?.name||'').replace(/^essai_cdq_/,'');
+  if(!/^(?:charge_excentricite|charge_point_\d+_charge_(?:contrainte|utilisee)(?:_2)?)$/.test(name)||!controleSaisie3098(field))return '';
+  const v=String(field.value??'').replace(/\s/g,'');
+  if(!v||v==='-'&&(name.includes('_contrainte')||chargeTiret3086(field.name)))return '';
+  if(/[a-zé]/i.test(v))return 'Charge · Saisissez seulement le nombre dans l’unité du rapport.';
+  return /^\+?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(v)?'':'Charge · Entrez un nombre complet ou effacez le champ.';
+}
+function signalerSaisie3098(field,message){
+  field.dataset.invalidCharge3098='1';
+  field.setCustomValidity(message);
+  field.setAttribute('aria-invalid','true');
+  status(message);
+}
+function reprendreSaisie3098(field){
+  if(!reprises3098.delete(field.name))return;
+  delete field.dataset.invalidCharge3098;
+  field.setCustomValidity('');
+  field.removeAttribute('aria-invalid');
+  effacerAvisInsertion3097();
+}
 function verifierInsertion3096(event){
+  effacerAvisInsertion3097();
   const field=event.target;
   if(!event.cancelable||event.isComposing||!event.inputType?.startsWith('insert')||
      !doc||opening||saving||readOnly||closed||field.disabled||field.readOnly)return;
+  if(reprises3098.has(field?.name)){
+    if(field.value.length&&field.selectionStart===0&&field.selectionEnd===field.value.length)reprendreSaisie3098(field);
+    else{
+      event.preventDefault();event.stopImmediatePropagation();
+      signalerSaisie3098(field,reprises3098.get(field.name));return;
+    }
+  }
   const client=clientExamen3096(field);
   if(!client&&!mesureRapport3096(field))return;
   const text=event.data??event.dataTransfer?.getData('text/plain');
@@ -902,11 +974,39 @@ function verifierInsertion3096(event){
   }
   // Conserver les formes en cours de saisie comme « 0, ». Les règles métier
   // (valeur, précision, avertissements) restent celles du rapport à la validation.
-  if(/^\+?\d*(?:[.,]\d*)?$/.test(value.replace(/\s/g,'')))return;
+  const raw=value.replace(/\s/g,'');
+  const lecture=isCorrectionReadingV2736(field.name);
+  // Une lecture refusée ne doit jamais parvenir au compteur du formulaire.
+  if(lecture&&/^[+-]?(?:\d|[.,]\d)/.test(raw)){
+    const source=field.name.startsWith('essai_cdq_')?'essai_cdq_echelon':'echelon';
+    const echelon=$('viewer').querySelector('[name="'+source+'"]')?.value??cdqStoredFieldStateV2581(source).value;
+    if(!validMeasurementStep3097(echelon)){
+      event.preventDefault();event.stopImmediatePropagation();
+      avisInsertion3097='Lecture · Entrez un échelon valide avant de saisir cette mesure.';
+      status(avisInsertion3097);return;
+    }
+  }
+  const charge=/(?:^|_)charge_(?:excentricite|utilisee(?:_2)?)$/.test(field.name);
+  const contrainte=/_charge_contrainte(?:_2)?$/.test(field.name);
+  // Le clavier doit pouvoir construire une surcharge, une mesure signée ou
+  // une charge suivie de son unité. La validation complète reste à la sortie.
+  if(lecture&&(/^[+-]?\d*(?:[.,]\d*)?$/.test(raw)||/^o(?:\.(?:l)?)?$/i.test(raw)))return;
+  if(!lecture&&/^\+?\d*(?:[.,]\d*)?$/.test(raw))return;
+  if((contrainte||chargeTiret3086(field.name))&&raw==='-')return;
+  if(charge&&/^\d+(?:[.,]\d*)?[a-zé]+$/i.test(raw))return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const label=field.name.endsWith('echelon')?'Échelon':'Capacité';
-  status(label+' · Entrez un nombre avec une seule virgule ou un seul point décimal.');
+  const label=field.name.endsWith('echelon')?'Échelon':charge||contrainte?'Charge':lecture?'Lecture':'Capacité';
+  const remplaceTout=field.selectionStart===0&&field.selectionEnd===field.value.length;
+  if(controleSaisie3098(field)&&((!remplaceTout&&/\d/.test(field.value))||text==='-'||text==='−')){
+    avisInsertion3097=messageReprise3098(field.name);
+    reprises3098.set(field.name,avisInsertion3097);
+    field.setSelectionRange(field.selectionEnd,field.selectionEnd);
+    signalerSaisie3098(field,avisInsertion3097);return;
+  }
+  avisInsertion3097=lecture?'Lecture · Entrez un nombre, un tiret (-) ou O.L pour une surcharge.':
+    label+' · Entrez un nombre avec une seule virgule ou un seul point décimal.';
+  status(avisInsertion3097);
 }
 function isDivision3088(field){
   return !!field&&(field.name===ECHELON_FIELD_V22||
@@ -1140,11 +1240,12 @@ const reportHistory = (() => {
       queued.set(run, sandbox);
       // Traiter la frappe avant qu’un clic ou Tab valide le texte antérieur.
       const actif = document.activeElement;
-      const famille = reportEngineV2754?.family;
+      // PDF.js fabrique la touche suivante depuis la valeur DOM courante.
+      // Ne laisser aucune frappe de texte derrière un timer (lectures, charges,
+      // identité). La file conserve l’ordre des événements du même document.
       const frappeImmediate = event.name === 'Keystroke' && !event.willCommit &&
         actif?.getAttribute('data-element-id') === event.id &&
-        ((famille === 'table' && isCorrectionReadingV2736(actif.name)) ||
-         mesureRapport3096(actif));
+        (actif.matches?.('.textWidgetAnnotation input,.textWidgetAnnotation textarea') || mesureRapport3096(actif));
       queueMicrotask(() => {
         if (!queued.has(run)) return;
         if (!frappeImmediate) { setTimeout(run, 0); return; }
@@ -1338,6 +1439,9 @@ async function finishDocument(){
 }
 async function save(external=false){
   if(!doc||opening||closed||saving||readOnly&&!external)return;
+  // Ctrl+S peut précéder la sortie du champ. Éviter que le script PDF
+  // efface le préfixe refusé ou ouvre une alerte avant la correction.
+  if(!readOnly&&erreurSaisie3098(document.activeElement)&&decimalGuard&&!decimalGuard.validate())return;
   const preflightDocV2782=doc,preflightGenerationV2782=documentGenerationV2730;
   commitActive();
   const confirmerSceau=()=>closeAfterSave&&!external&&bris3013?.legal(capturePreparedReaderFieldsV2759());
@@ -1508,6 +1612,7 @@ async function open(data,transfer=null){
   visualRefreshV2730.reset();delete $('viewer').dataset.cdqFamily;delete $('viewer').dataset.cdqTemplatePaintV2753;opening=true;closed=false;autoReportName=data.autoReportName===true;
   $('viewer').inert=true;$('viewer').style.opacity='0';name=String(data.name||'Rapport.pdf');fileId=String(data.fileId||'');readOnly=!!data.readOnly;
   reportEngineV2754=reportContextV2754(data.reportEngineV2754);reportSnapshotV2754=data.reportSnapshotV2754?reportFieldsV2754(data.reportSnapshotV2754):null;snapshotUpdatesV2754=[];engineDefaultsAppliedV2754=false;
+  reprises3098.clear();
   resumeContextV2767=data.resumeContextV2767||null;
   resumeSavedV2767=resumeContextV2767?resumeJournalV2767.restore(resumeContextV2767):null;
   protectionSilo3087?.detach();protectionSilo3087=null;
@@ -1715,7 +1820,18 @@ async function open(data,transfer=null){
         await visualRefreshV2730.flush();checkLease();
         if(canvasCandidateV2730)canvasCandidateV2730.viewport=readerViewportV2730(viewer);
         if(reuse&&!canRetainReaderCanvasV2730(canvasCandidateV2730,{epoch:workEpoch,document:doc,pageView:viewer.getPageView(0),controls:$('viewer').querySelectorAll('input,textarea,select,button').length,viewport:retained.viewport}))throw Error('Le rendu du rapport a changé pendant son ouverture.');
-        mustSaveV2782=!readOnly&&(initialPreparedDraftV2730||restoredReaderNeedsSaveV2784(resumeSavedV2767));cleanSignatureV2782=staticDocumentV2788?null:reportValueSignatureV2782(capturePreparedReaderFieldsV2759());userEditedV2783=false;dirty=mustSaveV2782;
+        if(!readOnly&&resumeSavedV2767?.dirty&&!resumeSavedV2767.conflict){
+          for(const el of $('viewer').querySelectorAll('input[name],textarea[name]')){
+            if(resumeSavedV2767.fields?.[el.name]?.saisieInterrompue3098!==true||!controleSaisie3098(el))continue;
+            const message=messageReprise3098(el.name);
+            reprises3098.set(el.name,message);
+            signalerSaisie3098(el,message);
+          }
+        }
+        const champsOuverts3097=staticDocumentV2788?null:capturePreparedReaderFieldsV2759();
+        const siloInitial3097=initialAppliedV2730&&!reportEngineV2754&&doc===documentTiret3086&&champsOuverts3097&&!!nombrePattes3090(champsOuverts3097);
+        mustSaveV2782=!readOnly&&(initialPreparedDraftV2730||siloInitial3097||restoredReaderNeedsSaveV2784(resumeSavedV2767));
+        cleanSignatureV2782=staticDocumentV2788?null:reportValueSignatureV2782(champsOuverts3097);userEditedV2783=false;dirty=mustSaveV2782;
         if(!readOnly&&!staticDocumentV2788&&data.bris3013){
           const reference=doc,lease=generation;
           bris3013=suivreBris3013({c:data.bris3013,engine:reportEngineV2754,context:resumeContextV2767,
@@ -1935,10 +2051,10 @@ try{
       const sandboxDocument=doc,generation=documentGenerationV2730,epoch=pdfWorkV2729().stats().epoch,values=initialValuesV2730,locked=readOnly,preparedDraft=initialPreparedDraftV2730;
       const sandbox=await sandboxReady;
       if ((data.objects instanceof Map ? data.objects.has('essai_cdq_etendue_verifiee') : data.objects?.essai_cdq_etendue_verifiee) && data.docInfo?.actions) {
-        await updateLegacyFloorActions(data.docInfo.actions);
+        await updateLegacyFloorActions(data.docInfo.actions,data.objects);
         useReaderLoads3013(data.docInfo.actions);
       }
-      if(!locked&&sandboxDocument===doc&&(installerTiret3086(data.docInfo?.actions,reportEngineV2754?.family)||(!reportEngineV2754&&grilleSilo3086(data)))){
+      if(!locked&&sandboxDocument===doc&&(installerTiret3086(data.docInfo?.actions,reportEngineV2754?.family||approvedReportMetadataFamilyV2735(data.objects))||(!reportEngineV2754&&grilleSilo3086(data)))){
         documentTiret3086=sandboxDocument;
       }
       documentReprise3088=!locked&&installerReprise3088(data.docInfo?.actions,reportEngineV2754,LAYOUT2949)?sandboxDocument:null;
@@ -1990,7 +2106,7 @@ try{
     },
     onOpen:()=>{choixStatutBris3013=false;cdqDirectTextFieldV2557=null;cdqNavigationTextFieldV2562=null;cdqKeyboardFieldV2550(false);form?.refresh();},
     onClose:()=>form.refresh()});
-  decimalGuard=installMeasurementValidationV2736({allowDash:chargeTiret3086,surface:$('viewer'),getEchelon:()=>cdqStoredFieldStateV2581('echelon').value,getCapacity:()=>cdqStoredFieldStateV2581('capacite_maximale').value,getUnit:()=>cdqStoredFieldStateV2581('unite_mesure').value,status});
+  decimalGuard=installMeasurementValidationV2736({extraError:erreurSaisie3098,allowDash:chargeTiret3086,surface:$('viewer'),getEchelon:()=>cdqStoredFieldStateV2581('echelon').value,getCapacity:()=>cdqStoredFieldStateV2581('capacite_maximale').value,getUnit:()=>cdqStoredFieldStateV2581('unite_mesure').value,status});
   let lastDivisionMessage='';
   function divisionFeedback3088({target,type}){
     if(!doc||closed||opening||saving||readOnly)return;

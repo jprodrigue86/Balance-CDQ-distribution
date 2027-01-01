@@ -1113,6 +1113,8 @@ export function createOfflineTemplates({send,unlock,openPdf:openPdfDirect,warmPd
         folderId:String(c.destination?.folderId||'').slice(0,160),fileName:String(c.name||'PDF local').slice(0,180),count:1,createdAt:Number(c.createdAt)||0,
         canVerifyReceipt3070:!!current.canWrite&&(acceptedPublication3065(c)||lostReceipt3073(c)),
         recoverMissing3073:lostReceipt3073(c),dataSaved:acceptedPublication3065(c),
+        // jobId désigne la copie locale. Le reçu porte sur le rapport et son envoi.
+        ...(acceptedPublication3065(c)?{reportId3098:c.reportPayloadV2754.reportId,requestId:c.reportPayloadV2754.requestId}:{}),
         followingPdf3092:!!current.canWrite&&acceptedPublication3065(c)&&!pausedSyncV2740.has(c.id),
         receiptPaused3092:acceptedPublication3065(c)&&pausedSyncV2740.has(c.id)&&retryCountsV2740.get(c.id)>12,
         errorCode:acceptedPublication3065(c)?c.enginePdfV2754?.errorCode||'':'',

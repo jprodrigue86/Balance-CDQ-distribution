@@ -1,8 +1,14 @@
 {
+  "androidRelease": {
+    "channel": "stable",
+    "sha256": "fd4388728c291994fd87813a3dae627605cd83b2d348ae1ac9fe1b2ce662a704",
+    "versionCode": 3106,
+    "versionName": "31.06"
+  },
   "authenticatedDriveTested": false,
-  "basePublicCommit": "7a161f5f810b890e1792cf318ab41996fc03fbb3",
-  "build": "30.96-pc-production",
-  "buildRunId": 53045725248,
+  "basePublicCommit": "94c424c060ca21133ce9e20603c13d2b0652f4ae",
+  "build": "31.06-pc-production",
+  "buildRunId": 53197156455,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -19,23 +25,23 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "6e8bcfd941fe90215bd64d98f178e357fa43ab0af037816eca1a32da81f5b8e1",
-    "version": "30.91"
+    "release": "7c1b348573eee3e3b4996462d6a5a76cd068218f5f39273fc7b9329037a68e4a",
+    "version": "30.96"
   },
-  "publicationCommit": "9fd07651abd8583c9aaef6b0a58e4f88ff512a56",
+  "publicationCommit": "faf0cb73b87b9cea2de779e6cb0056a3db742de7",
   "published": true,
-  "release": "7c1b348573eee3e3b4996462d6a5a76cd068218f5f39273fc7b9329037a68e4a",
+  "release": "4b6794394a60b20274863ff51962bb4f46cb1547e864b4e28419b092424d7a9e",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "2726836a884417b9ee4d40cce046a57bf887d52a8edb44ff478735adc7b61701",
+    "ownerDecisionSha256": "11fc4ccd4ad6add967ccdf3903d3f579adb88a4966550769bbe2ef80b742675b",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "fb280d551488dc5cc0affaa1fb3400e86b3bac44",
+  "sourceCommit": "f9fbb3a46e28b5176674f861158f135911363496",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "30.96",
-  "versionCode": 3096
+  "version": "31.06",
+  "versionCode": 3106
 }

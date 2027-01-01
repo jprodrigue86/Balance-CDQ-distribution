@@ -33,7 +33,9 @@ export function problemHistory3065(engine,defs){
 // recalculer ces sorties. Réappliquer l'ancien bilan ici pourrait mélanger
 // deux versions, en particulier après reprise d'un brouillon 30.65.
 const generatedText=/^(?:essai_cdq_(?:resume_texte_(?:central|ecc|state)|resume_auto|problemes_(?:detail|nombre)|statut_global)|Statut_conformite)$/;
-const indicator=/^(?:essai_cdq_(?:bloc3|bloc4|conclusion)_(?:green|red|gray|blue|pending)|(?:bloc3|excentricite)_statut_(?:non_)?conforme|Bouton_(?:NonConforme|Conforme|ACompleter))$/;
+// Une ancienne capture peut avoir masqué les trois cadres d’une phase.
+// Comme les voyants, leur visibilité appartient au calcul de réouverture.
+const indicator=/^(?:essai_cdq_cadre_(?:avant|apres)_(?:green|red|gray)|essai_cdq_(?:bloc3|bloc4|conclusion)_(?:green|red|gray|blue|pending)|(?:bloc3|excentricite)_statut_(?:non_)?conforme|Bouton_(?:NonConforme|Conforme|ACompleter))$/;
 export function calculatedOpeningFields(updates,storage,refreshResults=false){
   const result=[];
   for(const update of updates){

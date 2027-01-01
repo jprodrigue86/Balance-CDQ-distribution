@@ -246,10 +246,20 @@ function numberFormats(xml) {
     if (tag === 'cellXfs') inside = true;
     if (inside && tag === 'xf') {
       const id = Number(attrs(raw).numFmtId ?? 0);
-      const code = (custom.get(id) || '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g,'').split(';')[0].toLowerCase();
+      const pattern = (custom.get(id) || '').split(';')[0];
+      const code = pattern.replace(/"[^"]*"|\\.|\[[^\]]*\]/g,'').toLowerCase();
+      // L'heure Excel est une fraction de jour. Ne pas confondre hh:mm avec
+      // une durée cumulée [h]:mm, ni un h entre guillemets avec une horloge.
+      const duration=id===46 || /\[(?:hh?|mm?|ss?)\]/i.test(pattern);
+      const time=duration || [18,19,20,21,22,45,47].includes(id) || /[hs]/.test(code);
+      const seconds=[19,21,45,46,47].includes(id) || /s/.test(code);
+      const currency=[5,6,7,8].includes(id)?'$':pattern.match(/"([$€])"|\\([$€])|\[\$([$€])(?:-[^\]]*)?\]/)?.slice(1).find(Boolean);
+      const decimal=code.trim().match(/^(?:#,##)?0(?:\.(0{1,8}))?$/);
+      const places=[2,4,7,8].includes(id)?2:[5,6].includes(id)?0:
+        decimal?.[1]?decimal[1].length:currency&&decimal?0:null;
       const date = [14,15,16,17,22].includes(id) || /[dy]/.test(code);
       limit(styles.length < 32768);
-      styles.push({ general: id === 0 || code === 'general', date, month: (id === 17 || (code.includes('y') && code.includes('m') && !code.includes('d'))),
+      styles.push({ time,seconds,duration,currency,places, general: id === 0 || code === 'general', date, month: (id === 17 || (code.includes('y') && code.includes('m') && !code.includes('d'))),
         percent: id === 9 ? 0 : id === 10 ? 2 : /^0(?:\.0{1,8})?%$/.test(code) ? Math.max(0, code.length - 3) : null,
         zeros: /^0{2,24}$/.test(code) ? code.length : 0 });
     }
@@ -272,6 +282,13 @@ function generalInteger(s) {
   if (result.length > 24) return s;
   return m[1] === '-' && result !== '0' ? '-' + result : result;
 }
+function clock(n,fmt) {
+  const total=Math.round((fmt.duration?n:n%1)*86400);
+  const v=fmt.duration?total:total%86400;
+  const two=x=>String(x).padStart(2,'0');
+  return two(Math.floor(v/3600))+':'+two(Math.floor(v/60)%60)+
+    (fmt.seconds||v%60?':'+two(v%60):'');
+}
 function display(c, state) {
   const s = c.value;
   if (s === null || s === '') return '';
@@ -281,17 +298,21 @@ function display(c, state) {
     return state.strings[+s];
   }
   if (c.a.t === 'b') { check(/^[01]$/.test(s)); return s === '1' ? 'TRUE' : 'FALSE'; }
-  if (c.a.t === 'd') { check(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(s)); return s.slice(0,10); }
+  if (c.a.t === 'd') { check(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(s)); return s.replace('T',' '); }
   if (['str','inlineStr','e'].includes(c.a.t)) return s;
   check(!c.a.t || c.a.t === 'n', 'XLSX_CELL');
   const fmt = state.styles[c.a.s ?? 0], n = Number(s);
   check(Number.isFinite(n), 'XLSX_NUMBER');
   if (fmt?.date && n >= 0 && n < 2958466) {
-    const serial = Math.floor(n);
+    const serial = fmt.time?Math.floor(Math.round(n*86400)/86400):Math.floor(n);
     check(state.date1904 || serial !== 60, 'XLSX_FICTITIOUS_DATE');
     const day = state.date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, serial < 60 ? 31 : 30);
-    return new Date(day + serial * 86400000).toISOString().slice(0, fmt.month ? 7 : 10);
+    const date=new Date(day + serial * 86400000).toISOString().slice(0, fmt.month ? 7 : 10);
+    return fmt.time?date+' '+clock(n,fmt):date;
   }
+  if (fmt?.time && n>=0 && n<2958466) return clock(n,fmt);
+  if (fmt?.places!=null && Math.abs(n)<1e15)
+    return n.toFixed(fmt.places).replace('.',',')+(fmt.currency?' '+fmt.currency:'');
   if (fmt?.percent != null) return (n * 100).toFixed(fmt.percent) + '%';
   if (fmt?.zeros && n >= 0 && Number.isSafeInteger(n)) return String(n).padStart(fmt.zeros, '0');
   if (fmt?.general || (!fmt && c.a.s == null)) return generalInteger(s);
@@ -321,7 +342,7 @@ function sheetRows(xml, state) {
     if (tag === 'row') {
       const attributes = attrs(raw), number = Number(attributes.r ?? y + 1);
       check(!current && Number.isSafeInteger(number) && number > y && number <= 1048576, 'XLSX_ROW');
-      current = { number, cells: [] };
+      current = { number, cells: [], ...(['1','true'].includes(attributes.hidden)?{hidden:true}:{}) };
       x = 0;
       y = number;
     } else if (tag === 'c' && current) {
@@ -360,11 +381,18 @@ function sheetRows(xml, state) {
         const runs=type==='s'?state.rich.get(+raw):cell.runs;
         // Un champ de mesure vide peut être représenté par <c ...><v/></c>
         // au lieu de <c .../>. Même traitement pour ces deux formes.
-        const fmt=state.styles[cell.a.s];
-        const blank=type==='n'&&!hasFormula&&raw===''&&fmt&&!fmt.date&&fmt.percent==null&&
+        const fmt=state.styles[cell.a.s ?? 0];
+        // Les durées et les horodatages complets doivent conserver leur partie
+        // entière. Seules les heures isolées et valides sont éditables.
+        const time=fmt?.time&&type==='n'&&!fmt.date&&!fmt.duration&&raw!==null&&
+          raw!==''&&Number(raw)>=0&&Number(raw)<1;
+        const fixed=type==='n'&&fmt?.places!=null;
+        const locked=type==='n'&&(fmt?.date||(fmt?.time&&!time));
+        const blank=type==='n'&&!hasFormula&&raw===''&&cell.a.s!=null&&fmt&&!fmt.date&&!fmt.time&&fmt.percent==null&&
           cell.a.cm==null&&cell.a.vm==null;
         current.cells.push({address:address(x,y),column:x,type,raw,value,formula,hasFormula,cached,
-          ...(runs?{runs}:{}),...(blank?{blank:true}:{})});
+          ...(time?{time:true}:{}),...(locked?{locked:true}:{}),...(fixed?{fixed:true}:{}),
+          ...(current.hidden?{hiddenRow:true}:{}),...(runs?{runs}:{}),...(blank?{blank:true}:{})});
       }
       cell = null;
     }
@@ -574,7 +602,7 @@ export async function layout3088(bytes,sheet){
    const ref=attr(node,'r'),index=attr(node,'s');
    if(!ref||index==null||node.childElementCount||node.hasAttribute('cm')||node.hasAttribute('vm'))continue;
    const type=attr(node,'t')||'n',fmt=numbers[index];
-   if(!['n','inlineStr','str'].includes(type)||!fmt||fmt.date||fmt.percent!=null)continue;
+   if(!['n','inlineStr','str'].includes(type)||!fmt||fmt.date||fmt.time||fmt.percent!=null)continue;
    const [x,y]=point(ref),id=x+','+y;
    if(x>160||y>1500||covered.has(id)||cells.has(id))continue;
    blanks.push({id,address:ref,column:x,row:y,type,blank:true,value:'',raw:null,hasFormula:false,formula:null});

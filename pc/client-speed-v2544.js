@@ -200,7 +200,8 @@
     if(cacheContenuCompagnies[id]){
       clearTimeout(timer);displayCached(id,email);return;
     }
-    if(typeof afficherMessage==='function')afficherMessage('Chargement des fichiers...',false);
+    if(window.cdqActivityStatusV2745?.startFolder)window.cdqActivityStatusV2745.startFolder();
+    else if(typeof afficherMessage==='function')afficherMessage('Chargement des fichiers...',false);
     // The network fallback may have started while IndexedDB opened its cache window.
     // A slow connection must not hide an authorized copy already on this device.
     warm(id,email).then(record=>{

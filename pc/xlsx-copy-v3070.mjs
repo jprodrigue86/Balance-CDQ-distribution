@@ -42,8 +42,10 @@ async function pack(parts) {
 }
 
 function source(c) {
-  if (c.hasFormula || c.runs) return null;
+  if (c.hasFormula || c.runs || c.locked) return null;
   if (c.blank) return '';
+  if (c.time) return c.value;
+  if (c.fixed && /^-?\d+(\.\d+)?$/.test(c.raw)) return c.raw.replace('.',',');
   if (c.type==='b') return /^[01]$/.test(c.raw)?c.raw:null;
   // Les anciens exports écrivent parfois 17.0 pour 17. Ne pas étendre
   // cette exception aux dates, aux pourcentages ou aux numéros formatés.
@@ -56,6 +58,12 @@ function normalized(c,value) {
     !/[\x00-\x08\x0a-\x1f\ufffe\uffff]|_x[0-9a-f]{4}_/i.test(value));
   if (c.type==='b') requireSimple(/^[01]$/.test(value));
   if (c.blank || c.type!=='n') return value;
+  if (c.time) {
+    // « 18 » signifie 18 h, et non dix-huit jours. Écrire une fraction de jour.
+    const match=/^(\d{1,2})(?:\s*(?::|h)\s*(\d{2})(?::(\d{2}))?|\s*h)?$/i.exec(value.trim());
+    requireSimple(match && +match[1]<24 && +(match[2]||0)<60 && +(match[3]||0)<60);
+    return String((+match[1]*3600 + +(match[2]||0)*60 + +(match[3]||0))/86400);
+  }
   const number = value.trim().replace(',','.');
   requireSimple(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(number) && number.replace(/\D/g,'').length<=15);
   return number;
@@ -272,10 +280,17 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
     return;
   }
   const edits = new Map(), blanks = new Map();
-  let exported = new Map(), requested = null, savedFile = null;
+  let exported = new Map(), requested = null, savedFile = null, local = null;
   // Un clic sur un lien ne confirme ni le téléchargement ni son contenu.
   protect(()=>edits.size>0 && !unchanged(edits,exported),
-    candidate=>!!requested && unchanged(edits,requested.snapshot) && sameBytes(requested.result,candidate));
+    candidate=>!!requested && unchanged(edits,requested.snapshot) && sameBytes(requested.result,candidate),
+    removed=>{
+      if (removed!==local?.id || !current()) return;
+      if (exported===local.snapshot) {exported=new Map();savedFile=null;}
+      local=null;
+      refresh?.();
+    });
+  let refresh;
   const box = document.createElement('div'), status = document.createElement('span');
   box.className = 'cdq-sheet-actions-3065';
   status.setAttribute('role','status');
@@ -299,7 +314,8 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
     modify.hidden=true;
     let busy = false;
     const controls = ()=>{
-      for (const b of [save,downloadCopy,saveLocal,undo]) if (b) b.disabled=busy || !edits.size;
+      for (const b of [save,downloadCopy,undo]) if (b) b.disabled=busy || !edits.size;
+      if (saveLocal) saveLocal.disabled=busy || !edits.size || !!local && unchanged(edits,local.snapshot);
     };
     // Ne jamais proposer le fichier de départ lorsque des cellules ont changé.
     const offer = ()=>external?.(!edits.size?undefined:unchanged(edits,exported)?savedFile:null);
@@ -309,8 +325,9 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
       status.textContent=edits.size?edits.size+' cellule(s) modifiée(s) · formules à recalculer dans un tableur.':
         'Modifie les cellules soulignées ou les cases à cocher. Les formules sont conservées.';
     };
-    const exportCopy = async (direct,local=false)=>{
-      if (!current() || busy || !edits.size) return;
+    refresh=info;
+    const exportCopy = async (direct,device=false)=>{
+      if (!current() || busy || !edits.size || (device && saveLocal.disabled)) return;
       busy=true;
       controls();
       const snapshot = new Map(edits);
@@ -334,10 +351,11 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
         status.textContent='Préparation de la copie…';
         result = await change(parts,workbook,snapshot,blanks);
         if (!current()) return;
-        if (local) {
+        if (device) {
           stage='write';
-          await shelf.save(name,result,current);
+          const id=await shelf.save(name,result,current);
           if (!current())return;
+          local={id,snapshot};
           exported=snapshot;
           requested=null;
           status.textContent='Copie vérifiée dans « Mes copies sur cet appareil ». Aucun envoi à Drive.';
@@ -402,7 +420,8 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
       const boolean=c.type==='b';
       input.type=boolean?'checkbox':'text';
       if(!boolean)input.maxLength=32767;
-      if (c.type==='n'&&!c.blank) input.inputMode='decimal';
+      if (c.time) {input.placeholder='HH:MM';input.title='Heure de 00:00 à 23:59, secondes facultatives';}
+      else if (c.type==='n'&&!c.blank) input.inputMode='decimal';
       input.setAttribute('aria-label',sheet.title+' · '+c.address);
       if(boolean)input.checked=(edits.get(id)??old)==='1';
       else input.value=edits.get(id)??old;
@@ -426,7 +445,7 @@ export async function attachCopy({bytes,filename,workbook,current,container,disp
         try {normalized(c,value);input.removeAttribute('aria-invalid');}
         catch {
           input.setAttribute('aria-invalid','true');
-          status.textContent='Vérifiez '+sheet.title+' · '+c.address+(c.type==='n'?' (nombre décimal attendu).':'.');
+          status.textContent='Vérifiez '+sheet.title+' · '+c.address+(c.time?' (heure attendue, par exemple 18:30).':c.type==='n'?' (nombre décimal attendu).':'.');
         }
       };
       td.replaceChildren(input);
