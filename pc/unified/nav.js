@@ -23,7 +23,7 @@
     ['order', 'orders'], ['newOrder', 'orders'], ['lines', 'orders'],
     ['work', 'orders'], ['report', 'orders'], ['trips', 'orders'],
     ['dayEnd', 'orders'], ['appointment', 'plan'], ['client', 'calibration'], ['clients', 'calibration'],
-    ['drive', 'orders'], ['hours', 'day'], ['time', 'day'], ['newItem', 'catalog'], ['inventory', 'catalog']
+    ['drive', 'orders'], ['time', 'day'], ['newItem', 'catalog'], ['inventory', 'catalog']
   ]);
   let row = null, actions = null, current = null, scrollTask = 0, nativeClick = false;
   let desktop = false, bureau = false, home = null, saved = null;
@@ -35,17 +35,22 @@
     if (!row) return native;
     const team = routes().map(id => 'team:' + id);
     const allowed = new Set([...team, ...native]);
-    if (stored.includes('team:day')) {
-      return [...new Set(['team:day', ...stored.filter(k => allowed.has(k)), ...allowed])];
+    // Le Bureau garde chaque destination autorisée directement dans la barre.
+    // Une disposition personnalisée demeure prioritaire et ne fuit pas entre rôles.
+    const preferred = bureau
+      ? ['team:ops', 'team:plan', 'team:orders', 'team:clients', 'home', 'team:invoices', 'team:day']
+      : ['team:day', 'team:orders', 'home', ...(!desktop ? ['team:catalog'] : [])];
+    const savedKeys = stored.filter(key => allowed.has(key));
+    if (savedKeys.includes('team:day')) {
+      if (bureau && !savedKeys.includes('team:clients')) {
+        savedKeys.splice(savedKeys.indexOf('team:orders') + 1, 0, 'team:clients');
+      }
+      if (!desktop && !bureau && savedKeys.includes('home') && !savedKeys.includes('team:catalog')) {
+        savedKeys.splice(savedKeys.indexOf('home') + 1, 0, 'team:catalog');
+      }
+      return [...new Set([...(bureau ? [] : ['team:day']), ...savedKeys, ...allowed])];
     }
-    // Migrate a previous layout in memory until the first explicit drag.
-    const primaryKeys = ['team:day', 'team:plan', 'team:orders', 'home'];
-    const others = native.filter(key => key !== 'home');
-    if (bureau) {
-      if (desktop) primaryKeys.splice(1, 0, 'team:ops');
-      else others.splice(1, 0, 'team:ops');
-    }
-    return [...new Set([...primaryKeys, ...others, ...team])];
+    return [...new Set([...preferred.filter(key => allowed.has(key)), ...native, ...team])];
   }
   function paintIcons() {
     if (!row) return;
@@ -112,14 +117,15 @@
     // Only move the navigation itself. Preserve scroll when already in view.
     const axis = desktop ? 'scrollTop' : 'scrollLeft';
     const start = desktop ? 'top' : 'left', end = desktop ? 'bottom' : 'right';
-    if (current === 'day') row[axis] = 0;
+    if (!bureau && current === 'day') row[axis] = 0;
     else if (cell[start] < box[start]) row[axis] += cell[start] - box[start];
     else if (cell[end] > box[end]) row[axis] += cell[end] - box[end];
   }
   function update(name) {
     if (!row) return;
-    const next = links.has('clients') && (name === 'clients' || name === 'client') ?
+    const route = links.has('clients') && (name === 'clients' || name === 'client') ?
       'clients' : sections.get(name) || name;
+    const next = ['plan','hours','internalHours'].includes(route) && !links.has(route) ? 'day' : route;
     if (current === next) return;
     current = next;
     row.toggleAttribute('data-terrain-active', current !== 'calibration');
@@ -340,7 +346,12 @@
     }
     const buttons = document.createDocumentFragment();
     const destinations = [...primary, ...shared, ...(bureau ? office : [])];
-    if (bureau && desktop)
+    if (!bureau) {
+      destinations.splice(destinations.findIndex(([id]) => id === 'plan'), 1);
+      destinations.push(['catalog', 'Pièces', 'catalogue', 'Pièces et services'],
+        ['hours', 'Heures de la semaine', 'history'], ['internalHours', 'Temps interne', 'history']);
+    }
+    if (bureau)
       destinations.splice(destinations.findIndex(([id])=>id==='ops')+1,0,['clients','Compagnies','users']);
     if (bureau && callbacks.seals === true)
       destinations.splice(destinations.findIndex(([id])=>id==='ops')+1,0,['seals','Bris de sceau','report']);
@@ -355,7 +366,7 @@
       b.setAttribute('aria-label', label);
       const holder = document.createElement('span');
       const caption = document.createElement('small');
-      caption.textContent = desktop ? label : compact;
+      caption.textContent = desktop && id !== 'invoices' ? label : compact;
       b.append(holder, caption);
       buttons.append(b);
       links.set(id, b);

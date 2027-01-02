@@ -350,7 +350,7 @@ export function navigate(route,{reselect=false,adopt=false,userInitiated=false,d
     else if(route==='settings')window.cdqOpenSettingsV2294?.();
   }
   measure();syncNav();
-  if(route==='report'&&!$('#cdqReportOverlayV2578:not([hidden])')){active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
+  if(route==='report'&&!$('#cdqReportOverlayV2578:not([hidden])')){resetWorkspaceRoute();}
 }
 function syncHome(){
   restoreDossierControls();
@@ -1027,6 +1027,14 @@ function renderOpportunities(p){
   }
   if(!list.children.length)list.innerHTML='<section class="cdq-workspace-card"><h3>Aucune opportunité</h3><p>Créez un suivi pour un besoin futur, une soumission ou un projet client.</p></section>';
 }
+// À la fermeture, le sélecteur et la barre doivent voir la même page.
+// Une route « report » résiduelle bloquait la prochaine ouverture depuis le bon.
+function resetWorkspaceRoute(){
+  active='';
+  document.documentElement.dataset.cdqWorkspace='';
+  document.documentElement.classList.remove('cdq-workspace-open');
+  syncNav();
+}
 function adoptPages(){
   if(!calibrationIdentity().email)return;
   for(const [route,id] of Object.entries(pageByRoute)){
@@ -1034,10 +1042,10 @@ function adoptPages(){
     const shown=p instanceof HTMLDialogElement?p.open:!p.hidden&&(route!=='settings'||getComputedStyle(p).display!=='none');
     if(shown&&active!==route){navigate(route,{adopt:true});return;}
   }
-  const p=$('#'+pageByRoute[active]);if(p&&(p instanceof HTMLDialogElement?!p.open:p.hidden||active==='settings'&&getComputedStyle(p).display==='none')){active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
+  const p=$('#'+pageByRoute[active]);if(p&&(p instanceof HTMLDialogElement?!p.open:p.hidden||active==='settings'&&getComputedStyle(p).display==='none')){resetWorkspaceRoute();}
 }
 function restoreDossierControls(){const host=document.querySelector('.desktop-main')||document.body;for(const name of ['selectionBar','filesContainer','sendArea','message']){const el=document.getElementById(name);if(el&&el.closest('#cdqDossierPageV2638'))host.append(el);}}
-function clearPrivate(){renderedDrive=null;drivePositions.clear();commercial.reset();document.getElementById(pageByRoute.trash)?.remove();pendingNavigation=null;homeAfterReader=false;homeReaderSource=null;driveEpoch++;opportunityEpoch++;driveCache.clear();opportunities=[];driveState={mode:'drive',id:GENERAL,lastDriveId:GENERAL,items:[],crumbs:[],token:'',query:'',loading:false};restoreDossierControls();for(const id of ['cdqDossierPageV2638','cdqDrivePageV2638','cdqOpportunitiesPageV2638'])$('#'+id)?.remove();hidePages();active='';document.documentElement.classList.remove('cdq-workspace-open');syncNav();}
+function clearPrivate(){renderedDrive=null;drivePositions.clear();commercial.reset();document.getElementById(pageByRoute.trash)?.remove();pendingNavigation=null;homeAfterReader=false;homeReaderSource=null;driveEpoch++;opportunityEpoch++;driveCache.clear();opportunities=[];driveState={mode:'drive',id:GENERAL,lastDriveId:GENERAL,items:[],crumbs:[],token:'',query:'',loading:false};restoreDossierControls();for(const id of ['cdqDossierPageV2638','cdqDrivePageV2638','cdqOpportunitiesPageV2638'])$('#'+id)?.remove();hidePages();resetWorkspaceRoute();}
 const workspaceChromeV2724='.bottom-nav,#appHeader,.company-wrapper,#companyMenu,.top-bar,#cdqTopActionsV2204,#cdqClientActionsV2640,#selectionBar,#sendArea,#message';
 const workspacePagesV2724='.cdq-workspace-page,#cdqInventoryModernV2592,#cdqInvoicePageV2590,#cdqCalibrationDialogV2565,#cdqReportOverlayV2578,#cdqReaderFrame,dialog,.modal-overlay';
 const workspaceHeadingsV2724='.cdq-im-top,.cdq-workspace-head,.cdq-invoice-title,.cdq-cal-head,.deadline-head,.cdq-settings-head-v2967,#cdqReportOverlayV2578 header';

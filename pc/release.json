@@ -1,14 +1,14 @@
 {
   "androidRelease": {
     "channel": "stable",
-    "sha256": "fd4388728c291994fd87813a3dae627605cd83b2d348ae1ac9fe1b2ce662a704",
-    "versionCode": 3106,
-    "versionName": "31.06"
+    "sha256": "2ab0e84bf6127f1361039e33095959b54d7ca825dcef017de39616b000e49ec9",
+    "versionCode": 3111,
+    "versionName": "31.11"
   },
   "authenticatedDriveTested": false,
-  "basePublicCommit": "94c424c060ca21133ce9e20603c13d2b0652f4ae",
-  "build": "31.06-pc-production",
-  "buildRunId": 53197156455,
+  "basePublicCommit": "2796902186a10b5cfc0eed84c398282e076fd111",
+  "build": "31.11-pc-production",
+  "buildRunId": 53246905148,
   "candidateOnly": false,
   "channel": "production",
   "desktopModel": 5,
@@ -25,23 +25,23 @@
   ],
   "platform": "pc-pwa",
   "previousPublished": {
-    "release": "7c1b348573eee3e3b4996462d6a5a76cd068218f5f39273fc7b9329037a68e4a",
-    "version": "30.96"
+    "release": "4b6794394a60b20274863ff51962bb4f46cb1547e864b4e28419b092424d7a9e",
+    "version": "31.06"
   },
-  "publicationCommit": "faf0cb73b87b9cea2de779e6cb0056a3db742de7",
+  "publicationCommit": "05c1b7ef112820f85e42f4c93420adf8989541ad",
   "published": true,
-  "release": "4b6794394a60b20274863ff51962bb4f46cb1547e864b4e28419b092424d7a9e",
+  "release": "fb7f2132e56e3b263659a8ec1322914e657c102416a65547eef08c380088f265",
   "releaseValidation": {
     "criteria": [
       "Contrôles de montage CDQ et vérification des deux paquets."
     ],
-    "ownerDecisionSha256": "11fc4ccd4ad6add967ccdf3903d3f579adb88a4966550769bbe2ef80b742675b",
+    "ownerDecisionSha256": "98f3bec9d29686dba6c3f377e03b1a9f131c2174ebb7821f303aa2cd34fa0a7e",
     "status": "published-with-limited-validation"
   },
   "runtimeQualificationComplete": false,
-  "sourceCommit": "f9fbb3a46e28b5176674f861158f135911363496",
+  "sourceCommit": "8ec28bcd3c5427d77692e8dd3497a1dfcf784361",
   "storage": "cdq-cloudflare",
   "transition": "existing-profile",
-  "version": "31.06",
-  "versionCode": 3106
+  "version": "31.11",
+  "versionCode": 3111
 }

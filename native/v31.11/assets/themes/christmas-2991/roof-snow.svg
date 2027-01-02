@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="snow" x2="0.15" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#f7fdff"/><stop offset=".8" stop-color="#d1e9f5"/><stop offset="1" stop-color="#6d9cb9"/></linearGradient>
+<linearGradient id="fir" x2="1" y2=".7"><stop stop-color="#0a1e1a"/><stop offset=".43" stop-color="#3e6554"/><stop offset=".69" stop-color="#163c31"/><stop offset="1" stop-color="#071c18"/></linearGradient>
+<linearGradient id="needles" x2="1" y2="1"><stop stop-color="#708e6e"/><stop offset=".3" stop-color="#315b40"/><stop offset="1" stop-color="#0c2b22"/></linearGradient>
+<radialGradient id="red" cx=".32" cy=".24"><stop stop-color="#ffccc0"/><stop offset=".27" stop-color="#ec493c"/><stop offset=".66" stop-color="#b41a22"/><stop offset="1" stop-color="#4e0710"/></radialGradient>
+</defs><path d="M40 228L234 34Q247 12 265 30L472 224L460 240Q452 246 444 234L270 62Q256 46 245 61L64 239Q52 253 40 239Z" fill="#6599ba"/><path d="M38 220L232 29Q244 9 260 23Q276 29 278 45L474 218Q474 234 461 230L269 55Q255 40 245 54L63 232Q48 243 38 231Z" fill="url(#snow)"/><path d="M59 212L236 34Q248 18 259 30L442 206" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/></svg>
