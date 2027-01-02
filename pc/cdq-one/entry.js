@@ -387,7 +387,7 @@ function mountPages(panel,platform,authority,action,selected){
   .desk-review .desk-approve{margin-top:2px}
  }
 }
-/* Ma journée et Horaire du Bureau partagent une bande de dates fixe, sans
+/* Ma journée affiche le mois. Horaire du Bureau garde la semaine, sans
    modifier la grille de répartition ni les autres menus de l’hôte. */
 @media screen {
  #personal-agenda,#plPlan.team-agenda{min-width:0}
@@ -421,10 +421,43 @@ function mountPages(panel,platform,authority,action,selected){
  .visit-week .pl-dots{display:flex;gap:3px;height:5px}
  .visit-week .pl-dots i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
  .visit-week .pl-date[aria-pressed=true] i{visibility:hidden}
+ .day-agenda:has(.visit-month){gap:4px}
+ #personal-agenda .visit-month{border-bottom:1px solid var(--line);padding-bottom:2px}
+ #personal-agenda .month-title{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:0}
+ #personal-agenda .month-title h2{margin:0;text-align:center;font-size:clamp(1rem,4.7vw,1.28rem);font-weight:700;color:var(--ink);line-height:1.26;text-wrap:balance}
+ #personal-agenda .month-step{display:grid;place-items:center;width:44px;height:44px;min-width:0;padding:0;background:transparent;color:var(--accent);border:none;box-shadow:none}
+ #personal-agenda .month-step svg{width:22px;height:22px}
+ #personal-agenda .pl-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0;gap:0;align-items:center;text-align:center}
+ #personal-agenda .pl-dates>span{font-size:.88rem;color:var(--muted);font-weight:600;line-height:1.4;margin-bottom:3px}
+ #personal-agenda .pl-dates button.pl-date{position:relative;display:grid;place-items:center;min-width:0;min-height:44px;
+  height:max(2.75rem,44px);margin:0;padding:0;border:0;border-image:none!important;box-shadow:none;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums}
+ #personal-agenda .pl-date strong{display:grid;place-items:center;width:min(1.92rem,95%);aspect-ratio:1;
+  font-size:1.02rem;line-height:1;font-weight:600;border-radius:50%;margin-bottom:8px}
+ #personal-agenda .pl-dates button.outside-month{color:color-mix(in srgb,var(--muted) 56%,var(--bg))}
+ #personal-agenda .pl-dates button[aria-current=date] strong{color:var(--accent);box-shadow:inset 0 0 0 1px currentColor}
+ #personal-agenda .pl-dates button[aria-pressed=true] strong{color:white;background:linear-gradient(#187ce3,#084393);
+  box-shadow:0 0 0 1px #59bcff,0 0 11px #1478ef70}
+ #personal-agenda .pl-dots{position:absolute;display:flex;justify-content:center;gap:4px;inset:auto 0 2px;pointer-events:none}
+ #personal-agenda .month-key{display:flex;align-items:center;justify-content:center;gap:1.5rem;flex-wrap:wrap;row-gap:4px;
+  font-size:.86rem;font-weight:500;color:var(--muted);padding:4px 0 1px}
+ #personal-agenda .month-key span{display:flex;align-items:center;gap:7px}
+ #personal-agenda :is(.month-site,.month-shop){display:block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 4px color-mix(in srgb,currentColor 34%,transparent)}
+ #personal-agenda .month-key i{width:8px;height:8px}
+ .day-agenda{--site-visit:#35d98b;--shop-visit:#2995ff}
+ #personal-agenda .month-site,#cdq-personal-day .day-focus .is-site{color:var(--site-visit)}
+ #personal-agenda .month-shop,#cdq-personal-day .day-focus .is-shop{color:var(--shop-visit)}
+ #personal-agenda button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+ @media(hover:hover){#personal-agenda button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:12px}}
+ @media (forced-colors:active){
+  #personal-agenda [aria-pressed=true] strong{outline:2px solid Highlight}
+  #personal-agenda .pl-dots i{background:Highlight;forced-color-adjust:none}
+ }
  #personal-agenda+#cdq-personal-day{gap:0}
  #cdq-personal-day .day-focus{display:grid;gap:5px;padding:6px 0 12px;background:transparent;box-shadow:none;border:0}
  #cdq-personal-day .day-focus strong{color:var(--accent)}
- #cdq-personal-day .day-focus strong.started{color:var(--good)}
+ #cdq-personal-day .day-focus .day-state{color:var(--muted);font-weight:500}
+ #cdq-personal-day .day-focus time{white-space:nowrap}
+ #cdq-personal-day .day-focus .split{flex-wrap:wrap;row-gap:4px}
  #cdq-personal-day .day-focus strong:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:currentColor}
  #cdq-personal-day .day-focus time{color:var(--muted);font-weight:500}
  #cdq-personal-day .day-focus b{font-size:1.76rem;letter-spacing:-.02em;line-height:1.2;margin-top:9px}
@@ -432,12 +465,23 @@ function mountPages(panel,platform,authority,action,selected){
  #cdq-personal-day .day-open{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:14px;min-height:54px;
   border-radius:12px;border:1px solid var(--accent);font-size:1.07rem;font-weight:700;
   background:var(--skin-active,linear-gradient(#185bc4,#0a3f99));color:var(--skin-select-ink,white)}
+ .day-agenda #cdq-personal-day .day-focus{gap:2px;padding:2px 0 8px}
+ .day-agenda #cdq-personal-day .day-focus .split{line-height:1.25}
+ .day-agenda #cdq-personal-day .day-focus b{margin-top:0;font-size:1.24rem}
+ .day-agenda #cdq-personal-day .day-title{font-size:.95rem;line-height:1.25}
+ .day-agenda #cdq-personal-day .day-open{min-height:44px;margin-top:4px;font-size:1rem}
+ .day-agenda #cdq-personal-day:where(:has(.day-focus + .day-focus)) .day-focus{gap:1px;padding:2px 0 7px;border-radius:0}
+ .day-agenda #cdq-personal-day .day-focus + .day-focus{border-top:1px solid var(--line);padding-top:7px}
+ .day-agenda #cdq-personal-day:where(:has(.day-focus + .day-focus)) .day-focus .split{font-size:.93rem}
+ .day-agenda #cdq-personal-day:where(:has(.day-focus + .day-focus)) .day-focus b{font-size:1.16rem}
+ .day-agenda #cdq-personal-day:where(:has(.day-focus + .day-focus)) .day-title{font-size:.91rem}
+ .day-agenda #cdq-personal-day:where(:has(.day-focus + .day-focus)) .day-open{margin-top:1px;min-height:44px;font-size:.96rem;border-radius:10px}
  #cdq-personal-day .day-open i{font:26px Arial;color:inherit}
- #cdq-personal-day .day-next,#plPlan .team-appointment>a{display:grid;grid-template-columns:4.6em minmax(0,1fr) 15px;
+ #plPlan .team-appointment>a{display:grid;grid-template-columns:4.6em minmax(0,1fr) 15px;
   align-items:center;gap:7px;min-height:60px;padding:6px 0}
- #cdq-personal-day .day-next,#plPlan .team-appointment{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
- #cdq-personal-day .day-next time,#plPlan .team-appointment time{color:var(--accent);font-variant-numeric:tabular-nums;font-size:1rem}
- #cdq-personal-day .day-next b,#plPlan .team-appointment b{font-size:1.04rem;font-weight:600}
+ #plPlan .team-appointment{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+ #plPlan .team-appointment time{color:var(--accent);font-variant-numeric:tabular-nums;font-size:1rem}
+ #plPlan .team-appointment b{font-size:1.04rem;font-weight:600}
  #content:has(#plPlan.team-agenda){background:var(--bg)}
  #plPlan.team-agenda{max-width:960px;--team-height:73px}
  #plPlan.team-agenda .visit-week{position:relative;--team-filter:min(46%,9rem);padding-bottom:17px}
@@ -506,6 +550,20 @@ function mountPages(panel,platform,authority,action,selected){
       grid-template-rows:45px;gap:0 10px;align-items:center;justify-items:center;
       min-height:64px;padding:9px 12px;box-sizing:border-box;background:transparent;
       border:0;border-bottom:1px solid var(--skin-header-line,var(--cdq-line,var(--line)));
+    }
+    /* Le cadre Android surélevé réduit la hauteur disponible. Pour les
+       pages de travail, récupérer les marges sans rogner les zones tactiles. */
+    @media (max-width:760px) {
+      .cdq-unified-root[data-cdq-terrain][data-platform=android]:has(#content :is(.visit-tabs,.job-scales,.desk-review)) {
+        & #mast:not(:empty),& #mast .topbar {min-height:54px}
+        & #mast .topbar {padding-block:4px}
+        & #content .body-wrap {padding-top:4px}
+        & .desk-review #one-handoff {padding-block:7px;gap:3px}
+        & .desk-docs .desk-document {min-height:54px}
+        & .job-scales {row-gap:5px}
+        & .visit-hours [data-on-site].hr-personal3107 {row-gap:3px}
+        & .rep-finish.rep-col {row-gap:2px}
+      }
     }
     .cdq-unified-root #mast .page-title>.ic,.cdq-unified-root #mast .notify{
       grid-area:1 / 1;box-sizing:border-box;align-self:center;justify-self:center;
@@ -1102,11 +1160,11 @@ function mountPages(panel,platform,authority,action,selected){
         & .hr-leg3107 .btn {font-size:.95em;padding-block:3px}
       }
       .one-panel3101.hr-digest3107 {
-        gap:8px;
+        gap:5px;
         & .one-action3101 {min-height:48px}
-        & .one-total3101 {padding:11px 12px}
-        & .one-list3101 h3 {margin-top:8px}
-        & .one-item3101 {padding:8px 0}
+        & .one-total3101 {padding:8px 12px}
+        & .one-list3101 h3 {margin-top:5px}
+        & .one-item3101 {padding:6px 0}
       }
     }
     /* Bureau · heures d’une visite et approbation de la semaine. */
@@ -8352,29 +8410,32 @@ globalThis.CDQPrices = Object.freeze([]);
       main.scrollTop = top;
     }
   }
-  function bindDays(row,date) {
+  function bindDays(row,date,advance=shift) {
     if (!row) return;
     // Juste après un glissement Chrome peut omettre le clic du résumé
     // malgré un appui terminé. Conserver l’activation native au clavier,
     // à la souris, et pour les gestes dont le navigateur garde le contrôle.
-    const title = row.closest('.visit-week')?.querySelector('.week-title');
-    if (title) {
-      let tap;
-      const reset = () => { tap = null; };
+    const month = row.closest('.visit-month');
+    const pad = month || row.closest('.visit-week')?.querySelector('.week-title');
+    if (pad) {
+      let tap,button;
+      const reset = () => { tap = button = null; };
       const near = p => tap && p?.identifier === tap.identifier &&
         Math.hypot(p.clientX - tap.clientX, p.clientY - tap.clientY) < 10;
-      title.addEventListener('touchstart', e => {
-        tap = e.touches.length === 1 ? e.touches[0] : null;
+      pad.addEventListener('touchstart', e => {
+        button = month ? e.target.closest('button[data-act="plDate"]:enabled') : pad;
+        tap = button && e.touches.length === 1 ? e.touches[0] : null;
       }, {passive:true});
-      title.addEventListener('touchmove', e => { if (!near(e.touches[0])) reset(); }, {passive:true});
-      title.addEventListener('touchcancel', reset);
-      title.addEventListener('contextmenu', reset);
-      title.addEventListener('touchend', e => {
+      pad.addEventListener('touchmove', e => { if (!near(e.touches[0])) reset(); }, {passive:true});
+      pad.addEventListener('touchcancel', reset);
+      pad.addEventListener('contextmenu', reset);
+      pad.addEventListener('touchend', e => {
         const activate = !e.touches.length && e.cancelable && !e.defaultPrevented && near(e.changedTouches[0]);
+        const target=button;
         reset();
-        if (!activate) return;
+        if (!activate || !target?.isConnected) return;
         e.preventDefault();
-        title.click();
+        target.click();
       }, {passive:false});
     }
     row.style.touchAction = 'pan-y pinch-zoom';
@@ -8390,7 +8451,7 @@ globalThis.CDQPrices = Object.freeze([]);
       const dx = last.clientX-first.clientX, dy = last.clientY-first.clientY;
       if (Math.abs(dx) < 30 || Math.abs(dx) < 1.5*Math.abs(dy)) return;
       if (e.cancelable) e.preventDefault();
-      changePlanDate(shift(date,dx>0?1:-1));
+      changePlanDate(advance(date,dx>0?1:-1));
     },{passive:false});
   }
   // La rangée de dates reste ouverte. Seule la journée sélectionnée change.
@@ -8427,14 +8488,59 @@ globalThis.CDQPrices = Object.freeze([]);
     const end=shift(date,6);
     return short(date,date.slice(0,4)===end.slice(0,4)?{}:{year:'numeric'})+' – '+short(end);
   };
-  O.personalCalendar=(date,visits,tools='')=>{
-    after(()=>{
-      const agenda=document.querySelector('#personal-agenda');
-      bindDays(agenda?.querySelector('.pl-dates'),date);
-      agenda?.querySelector('.week-pick input')?.addEventListener('change',e=>changePlanDate(e.target.value));
+  // Toujours partir du premier du mois. Le 31 janvier ne doit jamais sauter février.
+  function adjacentMonth(date,step) {
+    const first=date.slice(0,8)+'01';
+    const target=shift(first,step>0?32:-1).slice(0,8)+'01';
+    const last=shift(shift(target,32).slice(0,8)+'01',-1);
+    return shift(target,Math.min(dayNum(date),dayNum(last))-1);
+  }
+  O.personalCalendar=(date,visits)=>{
+    const first=date.slice(0,8)+'01', start=monday(first);
+    const last=shift(shift(first,32).slice(0,8)+'01',-1);
+    const end=shift(monday(last),6);
+    const days=dayList(start,1+(dateObj(end)-dateObj(start))/86400000);
+    const counts=new Map();
+    const previous=shift(start,-1);
+    const add=(d,place)=>{
+      const group=counts.get(d)||{site:0,shop:0};
+      group[place]++;
+      counts.set(d,group);
+    };
+    for(const visit of visits){
+      if(visit.date<previous||visit.date>end||!validDate(visit.date))continue;
+      // Comme le formulaire du bon, Site par défaut. Le nom du client n’indique pas le lieu.
+      const place=order(visit.orderId)?.location==='Atelier'?'shop':'site';
+      add(visit.date,place);
+      const next=shift(visit.date,1);
+      if(onDay(visit,next))add(next,place);
+    }
+    const label=short(date,{weekday:'long',month:'long',year:'numeric'});
+    const heading=esc(label[0].toUpperCase()+label.slice(1));
+    const current=today();
+    const arrow=(step,name)=>{
+      const d=adjacentMonth(date,step);
+      return '<button type="button" class="month-step" aria-label="'+name+'" data-act="plDate"'+
+        attr('date',d)+(validDate(d)?'':' disabled')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" aria-hidden="true"><path d="'+
+        (step>0?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg></button>';
+    };
+    const titles=days.slice(0,7).map(d=>'<span aria-hidden="true">'+weekday(d)+'</span>');
+    const siteDot='<i class="month-site"></i>', shopDot='<i class="month-shop"></i>';
+    const cells=days.map(d=>{
+      const {site,shop}=counts.get(d)||{site:0,shop:0};
+      const visitsAt=(n,where)=>n?n+(n>1?' visites ':' visite ')+where:'';
+      const description=[visitsAt(site,'chez le client'),visitsAt(shop,'en atelier')].filter(Boolean).join(', ')||'aucune visite';
+      const other=d<first||d>last;
+      return '<button type="button" class="pl-date'+(other?' outside-month':'')+'" data-act="plDate"'+attr('date',d)+
+        (validDate(d)?'':' disabled')+' aria-pressed="'+(d===date)+'"'+(d===current?' aria-current="date"':'')+
+        ' aria-label="'+short(d,{weekday:'long',month:'long',year:'numeric'})+', '+description+'">'+
+        '<strong>'+dayNum(d)+'</strong><span class="pl-dots" aria-hidden="true">'+(site?siteDot:'')+(shop?shopDot:'')+'</span></button>';
     });
-    return weekBand(date,dayList(monday(date),7),visits,
-      link('Voir la semaine','plan',{date,view:'week',fromDay:'1'},'small')+tools);
+    after(()=>bindDays(document.querySelector('#personal-agenda .pl-dates'),date,adjacentMonth));
+    return '<div class="visit-month"><div class="month-title">'+arrow(-1,'Mois précédent')+
+      '<h2 aria-live="polite">'+heading+'</h2>'+arrow(1,'Mois suivant')+'</div>'+
+      '<div class="pl-dates" role="group" aria-label="Calendrier mensuel">'+flatten(titles)+flatten(cells)+'</div>'+
+      '<div class="month-key"><span>'+siteDot+'Chez le client</span><span>'+shopDot+'Atelier</span></div></div>';
   };
   function teamAgenda(p,days,visits,visibleOrders,actions,pairs){
     const date=p.date, list=visits.filter(v=>onDay(v,date)), users=planningUsers(pairs);
@@ -8560,7 +8666,14 @@ globalThis.CDQPrices = Object.freeze([]);
   });
   act('plDate',el => {
     const jump = el.closest?.('.week-jump');
+    const month=el.closest?.('.visit-month');
+    const focus=month&&el.matches(':focus-visible');
+    const arrow=focus&&el.classList.contains('month-step')&&el.getAttribute('aria-label');
     changePlanDate(el.dataset.date);
+    if(focus){
+      const target=arrow?'.month-step[aria-label="'+arrow+'"]':'.pl-date[aria-pressed=true]';
+      document.querySelector('#personal-agenda '+target)?.focus({preventScroll:true});
+    }
     if(jump){
       const tools=document.querySelector('.visit-week .week-tools');
       if(tools){
@@ -14565,13 +14678,13 @@ globalThis.CDQPrices = Object.freeze([]);
  }
  // Les deux rôles ont des identifiants différents. Seul le serveur
  // authentifié peut confirmer l'autre profil. Jamais de rapprochement par nom.
- function terrainVisit(v,hero,date){
+ function terrainVisit(v,date){
   const o=order(v.orderId),c=addr(o)
   const name=esc(/^\d+$/.test(c.name)?'Client '+c.name:c.name)
   const href=esc(hash('order',{order:v.orderId,visit:v.id})),start=v.date===date?O.agendaTime(v.start):'Suite'
   const urgent=o.priority==='Urgente'
-  if(!hero)return '<a class="slot day-next" href="'+href+'"><time>'+esc(start)+'</time><span><b>'+name+'</b>'+
-   (urgent?'<small class="warn">Urgent</small>':'')+'</span><i aria-hidden="true">›</i></a>'
+  const place=o.location==='Atelier'?'Atelier':'Chez le client'
+  const placeClass=o.location==='Atelier'?'is-shop':'is-site'
   const finished=o.status!=='open'||O.visitDone(v.id,who().id)
   const begun=v.work?.summary||v.calibrations?.length||v.delivery?.receipts?.length||
    db().hours.some(h=>h.visitId===v.id)||db().trips.some(t=>t.visitId===v.id)||O.signed(o.id,v.id)
@@ -14581,9 +14694,9 @@ globalThis.CDQPrices = Object.freeze([]);
   const title=o.title?.trim()||''
   const type=o.kind==='calibration'?'Étalonnage':mandate
   const same=value=>title.localeCompare(value,'fr-CA',{sensitivity:'base'})===0
-  const summary=[urgent?'Urgent':'',same(type)||same(mandate)?'':title,mandate,O.deliveryState(v.delivery)].filter(Boolean).join(' · ')
+  const summary=[urgent?'Urgent':'',same(type)||same(mandate)?'':title,o.kind==='service'&&title&&!same(mandate)?'':mandate,O.deliveryState(v.delivery)].filter(Boolean).join(' · ')
   const time=start+(start==='Suite'?' jusqu’à ':' – ')+O.agendaTime(v.end)+(v.end<v.start&&v.date===date?' (+1 j)':'')
-  return '<a class="slot day-focus" href="'+href+'"><div class="split"><strong class="'+(begun||finished?'started':'')+'">'+status+'</strong>'+
+  return '<a class="slot day-focus" href="'+href+'"><div class="split"><strong class="'+placeClass+'">'+place+'<span class="day-state"> · '+status+'</span></strong>'+
    '<time>'+esc(time)+'</time></div><b>'+name+'</b><span class="day-title">'+esc(summary)+'</span>'+
    '<span class="day-open">'+label+' <i aria-hidden="true">›</i></span></a>'
  }
@@ -14602,7 +14715,7 @@ globalThis.CDQPrices = Object.freeze([]);
   }
   personal.sort(byTime)
   function card(v,hero){
-   if(!summaries.has(v))return office()?job(v,hero):terrainVisit(v,hero,date)
+   if(!summaries.has(v))return office()?job(v,hero):terrainVisit(v,date)
    // Un résumé ne devient jamais un bon local, ni une autorisation de saisie.
    const rail=O.profileSwitchInRail?.()
    return '<button type="button" class="card stack" style="text-align:start" data-other-profile data-act="dayProfile">'+
@@ -14615,10 +14728,12 @@ globalThis.CDQPrices = Object.freeze([]);
   const v=focus||personal.find(pending)||personal.find(x=>!summaries.has(x)&&
    order(x.orderId).status==='open'&&!O.visitDone(x.id,reply?.peer||me))||personal[0]
   let html=''
-  if(v){
+  if(!office()){
+   // L’ordre sert à la lecture, jamais à imposer le premier bon à ouvrir.
+   html=personal.map(x=>card(x,true)).join('')
+  }else if(v){
    html=card(v,true)
-   // Sur le terrain le bon est l’unique point d’entrée de la visite.
-   if(office()&&!summaries.has(v)){
+   if(!summaries.has(v)){
     const mine=v.userIds.includes(me),p={order:v.orderId,visit:v.id},o=order(v.orderId)
     const step=mine&&o.status==='open'?stepFor(o,v):null
     if(step)html+=link(step.label,step.route,{...p,...step.extra},'primary',step.ic)
@@ -14629,10 +14744,10 @@ globalThis.CDQPrices = Object.freeze([]);
    }
    if(personal.length>1){
     const rest=personal.filter(x=>x!==v)
-    html+=section(!office()&&rest.every(x=>byTime(x,v)>0&&pending(x))?'À venir':'Autres visites')
+    html+=section('Autres visites')
     for(const x of rest){
      html+=card(x,false)
-     if(!office()||summaries.has(x)||!x.userIds.includes(me))continue
+     if(summaries.has(x)||!x.userIds.includes(me))continue
      html+=link(technicalRef(order(x.orderId).number)?'Actions de la visite · '+visitTime(x):'Actions du bon '+order(x.orderId).number,
       'day',{date,focusVisit:x.id},'small','move')
     }
@@ -14684,7 +14799,7 @@ globalThis.CDQPrices = Object.freeze([]);
   const prep=O.shiftPlan(list.filter(v=>v.userIds.includes(who().id)))
   const notice=O.settings?.notice()||''
   if(!office())return notice+'<section class="stack day-agenda"><div id="personal-agenda">'+
-   O.personalCalendar(date,all,prep)+'</div>'+personalDay(date,list)+'</section>'
+   O.personalCalendar(date,all)+'</div>'+personalDay(date,list)+prep+'</section>'
   const n=unread()[0],week=O.weekMinutes?.(who().id,date)||0
   return notice+'<div class="columns"><section class="stack">'+section(fmtDate(date),link('Voir la semaine','plan',{date,view:'week'},'ghost small'))+
    personalDay(date,list)+prep+'</section><aside class="stack">'+section('Ma semaine')+

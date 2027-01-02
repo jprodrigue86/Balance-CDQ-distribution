@@ -1,0 +1,96 @@
+/* La couche de décor est déjà déclarée par Selector et le lecteur.
+   Aucune boîte ajoutée, aucun déplacement, aucune interception de geste. */
+@layer cdqSeasonalArt {
+ @media screen and (forced-colors:none) {
+  /* Même surface au repos et à la prise de focus. Garder visibles le
+     curseur, la sélection de texte, le clavier et l'appui intentionnel. */
+  html:root body #companyMenu #companySearch:not([aria-invalid=true],:user-invalid) {
+    --cdq-control-surface:var(--skin-search,var(--menu-card,var(--cdq-raised,#161b20)))!important;
+    background:var(--cdq-control-surface)!important;
+    box-shadow:none!important;
+  }
+  html:root body #closeDialog > button:is(#saveClose,#keepEditing,#discard):not(:active,[aria-invalid=true],[data-state=error]) {
+    --reader-tool-surface:var(--skin-control,var(--menu-card,var(--reader-raised,#161b20)))!important;
+    background:var(--reader-tool-surface)!important;
+    color:var(--skin-label,var(--menu-label,var(--reader-text,#fff)))!important;
+    -webkit-text-fill-color:currentColor!important;
+    box-shadow:none!important;
+  }
+  html:root body :is(#companyMenu #companySearch,#closeDialog > button):focus-visible {
+    outline:2px solid currentColor!important;
+    outline-offset:-3px!important;
+  }
+
+  /* Dans le thème CDQ les trois dernières commandes recevaient un gris
+     différent. La couleur atténuée du texte distingue les états désactivés. */
+  html:root.cdq-desktop-v2676:is([data-cdq-skin=cdq],:not([data-cdq-skin]):not([data-cdq-palette=light]))
+  body #cdqPcHomeControls :is(#cdqTopActionsV2204,#cdqClientActionsV2640) >
+  button:is(#cdqV19OfflineStatus,#clientNoteButton,#clientPhotoButton,#cdqClientPortalButton20261028,
+            [data-client-folder],[data-client-list],[data-client-report]):not([hidden],[aria-pressed=true]) {
+    --cdq-control-surface:var(--skin-tile,#000)!important;
+    background:var(--cdq-control-surface)!important;
+    &:is(:disabled,[aria-disabled=true]) > span:last-child:not(:first-child) {
+      opacity:.78!important;
+    }
+    &:focus-visible {outline:2px solid currentColor!important;outline-offset:-4px!important}
+  }
+
+  /* 9 tranches. Le cœur reste vide même en cas de redimensionnement.
+     Les contrôles et conteneurs défilants conservent leur géométrie. */
+  html:root:is([data-cdq-pc-scene=christmas],[data-cdq-season=christmas]) {
+    --givre-cdq:url("./cadre.svg") 16 38;
+    & body :is(.bottom-nav,#companyButton,#cdqCreateClientV2640,
+       #cdqTopActionsV2204>button,#cdqClientActionsV2640>button,
+       #cdqTaskStatus3011,#cdqSendPendingOpenV20261112,.cdq-pc-file-search) {
+      border-image:var(--givre-cdq) / 14px min(36px,40%) stretch!important;
+    }
+    & body :is(.cdq-workspace-card,.cdq-cal-card,.cdq-cal-section,.cdq-invoice-panel,
+         .cdq-settings-card,.cdq-settings-card-v2294,.cdq-im-card,.cdq-im-tile,.cdq-op-card,
+         .cdq-drive-toolbar,.cdq-workspace-tools,.cdq-workspace-tabs,.cdq-settings-tabs,
+         .cdq-compact-row,#companyMenu,#closeDialog,#choiceDialog,#more,
+         #deadline-panel [data-field=rows]>details,
+         .cdq-workspace-tools>button,.cdq-drive-toolbar>button,.cdq-settings-options-v2708>button,
+         #closeDialog>button,#formNav>button,[data-season-edge]):not(:where(
+         [data-cdq-close-only-v2963],[data-cdq-heading-close-v2671],[aria-invalid=true],:user-invalid,
+         .error,.danger,.danger-v2294,[data-danger],[data-band],[data-state=error],[role=alert],
+         [aria-selected=true],[aria-pressed=true],.active,.selected,.cdq-workspace-row,.cdq-workspace-row *,
+         .file-row,.folder-header,#appHeader,#appHeader *,#readerTop *,#viewer *,[data-cdq-preview-v2632] *)) {
+      border-image:var(--givre-cdq) / 10px min(26px,38%) stretch!important;
+    }
+    &.cdq-desktop-v2676[data-cdq-desktop-model="5"]:is([data-cdq-pc-scene],[data-cdq-season]) body {
+      & :is(.bottom-nav,.container,.m5-files,.cdq-workspace-body,.cdq-im-body,
+            .cdq-invoice-shell,.cdq-cal-body,.deadline-body,.cdq-settings-v2294,.m5-report-body) {
+        border-image:var(--givre-cdq) / 21px 54px stretch!important;
+        box-shadow:none!important;
+      }
+      & :is(.bottom-nav,.container)::after {content:none!important}
+      & .m5-files {
+        border-image-width:16px 38px!important;
+      }
+      & :is(#cdqTaskStatus3011,#cdqSendPendingOpenV20261112,.cdq-pc-file-search,#companyButton,#cdqCreateClientV2640) {
+        border-image-width:11px min(27px,35%)!important;
+      }
+      & .bottom-nav>button[data-cdq-current=true] {
+        border-image:var(--givre-cdq) / 13px 29px stretch!important;
+      }
+    }
+    &.cdq-desktop-v2676[data-cdq-skin=cdq] body .m5-files #cdqPcFileColumns {
+      background-color:transparent!important;
+    }
+    &.android.cdq-mobile-layout body {
+      /* Déposer le givre sur le contour lui-même, y compris sur la barre
+         défilante. Ne pas masquer l'indicateur d'activité, placé en ::after. */
+      & :is(#companyButton,#cdqCreateClientV2640,#cdqV19OfflineStatus,#clientNoteButton,
+         #clientPhotoButton,#cdqClientPortalButton20261028,#cdqClientActionsV2640>[data-client-folder],
+         #cdqClientActionsV2640>[data-client-list],#cdqClientActionsV2640>[data-client-report],
+         .cdq-workspace-card,.cdq-cal-card,.cdq-invoice-panel,.cdq-settings-card,.cdq-im-card)::after,
+      & #cdqSendPendingOpenV20261112::before {content:none!important}
+      & :is(#companyButton,#cdqCreateClientV2640,#cdqTopActionsV2204>button,#cdqClientActionsV2640>button,
+        #cdqSendPendingOpenV20261112) {border-image:var(--givre-cdq) / 11px min(26px,35%) stretch!important}
+      & [data-season-edge=before]::before,& [data-season-edge=after]::after {
+        border-image-source:none!important;border-color:transparent!important;
+      }
+    }
+  }
+ }
+}
